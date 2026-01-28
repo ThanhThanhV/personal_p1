@@ -464,8 +464,8 @@ public class OffsettingAccountService {
             } else {
                 off.setDebitAcct(detail.getAccountId());
                 off.setCreditAcct(isOffset.getAccountId());
-                off.setReferenceCreditId(detail.getId());
-                off.setReferenceDebitId(isOffset.getId());
+                off.setReferenceCreditId(isOffset.getId());
+                off.setReferenceDebitId(detail.getId());
             }
             offsets.add(off);
         }

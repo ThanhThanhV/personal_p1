@@ -101,6 +101,19 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
     List<ApTransDetails> findAllByCompanyIdAndIdInAndStatus(Long cid, List<Long> ids, Integer status);
 
 
+    @Query("select ap from ApTransDetails ap " +
+            "inner join ApTransHeader ah on " +
+            "ap.apTransHeaderId = ah.id where " +
+            "ap.companyId = :cid and " +
+            "ah.status = 1 and " +
+            "ah.transStage = 3 and ah.docDate in :docDate and " +
+            "ap.accountId in :accountIds")
+    List<ApTransDetails> getByReport(
+            @Param("cid") Long cid,
+            @Param("accountIds") List<Long> accountIds,
+            @Param("docDate") List<Date> docDate);
+
+
     @Query("select ad from ApTransDetails ad inner join ApTransHeader a on " +
             "a.id = ad.apTransHeaderId where a.companyId = :cid and " +
             "ad.companyId = :cid and " +

@@ -757,6 +757,7 @@ public class AccountCustomerHistoryService {
         }
 
         var listReport = offsettingItemRepo.getListReportAr(cid, listCustomerIdsTemp, new HashSet<>(listAccountIds), listBetweenFiscalYearIds, fromDate, toDateFilter);
+        List<Date> docDates = listReport.stream().map(OffSettingItemReportAr::getDocumentDate).distinct().sorted().toList();
 
         Set<Long> referenceItemIds = new HashSet<>();
 
@@ -765,10 +766,10 @@ public class AccountCustomerHistoryService {
             referenceItemIds.add(offSettingItemReportAp.getReferenceDebitId());
         }
 
-        List<ArTransDetails> apTransDetails = arTransDetailsRepo.findAllByCompanyIdAndIdInAndStatus(cid, new ArrayList<>(referenceItemIds), Constants.ENTITY_ACTIVE);
+        List<ArTransDetails> apTransDetails = arTransDetailsRepo.getByReport(cid, listAccountIds, docDates);
         Map<Long, ArTransDetails> arTransDetailsMap = apTransDetails.stream().collect(Collectors.toMap(ArTransDetails::getId, Function.identity()));
 
-        List<GlTransDetails> glTransDetailsList = glTransDetailsRepo.findAllByCompanyIdAndStatusAndReferenceItemIdIn(cid, Constants.ENTITY_ACTIVE, referenceItemIds);
+        List<GlTransDetails> glTransDetailsList = glTransDetailsRepo.findAllByCompanyIdAndStatusAndReferenceItemIdInOrIdIn(cid, Constants.ENTITY_ACTIVE, referenceItemIds, referenceItemIds);
 
         Map<Long, GlTransDetails> glTransDetailsMap = glTransDetailsList.stream().collect(Collectors.toMap(GlTransDetails::getId, Function.identity()));
 

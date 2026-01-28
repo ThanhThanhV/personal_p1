@@ -119,21 +119,39 @@ public class AccountBalanceService {
             Date toDate,
             Long sobId,
             String search,
-            List<Long> accountIds
+            List<Long> accountIds,
+            Integer level,
+            String voucherType,
+            Long currencyId
     ) {
+
+        if (currencyId == null) {
+            currencyId = -1L;
+        }
+
+        /* 0. LOAD ACCOUNT LEVEL (CHỈ ĐỂ BIẾT ACCOUNT CHA)*/
+        List<AccountLevelDTO> listAccountLevel = new ArrayList<>();
+        if (level != null) {
+            listAccountLevel = erpMdModuleService.listAccountLevel(cid, uid);
+        }
+
+        Set<Long> parentAccountIds = listAccountLevel.stream()
+                .map(AccountLevelDTO::getParentId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
 
         List<CashBookDTO> result = new ArrayList<>();
 
-        /* =====================================================
-         * 1. LẤY DANH SÁCH TÀI KHOẢN TIỀN
-         * ===================================================== */
+        /* LẤY DANH SÁCH TÀI KHOẢN TIỀN */
         List<AccountDTO> listAccount =
                 erpMdModuleService.listAccountBySobId(cid, uid, sobId);
+
         Map<Long, String> accountCodeMapLocal = listAccount.stream()
                 .collect(Collectors.toMap(
                         AccountDTO::getId,
                         AccountDTO::getAccountCode
                 ));
+
         if (CollectionUtils.isEmpty(accountIds)) {
             accountIds = listAccount.stream()
                     .map(AccountDTO::getId)
@@ -148,9 +166,7 @@ public class AccountBalanceService {
                         AccountDTO::getAccountCode
                 ));
 
-        /* =====================================================
-         * 2. TÍNH SỐ DƯ ĐẦU KỲ THEO TỪNG ACCOUNT
-         * ===================================================== */
+        /*2. TÍNH SỐ DƯ ĐẦU KỲ*/
         Map<Long, BigDecimal> openingBalanceMap = new HashMap<>();
 
         PeriodDTO periodDTO =
@@ -171,20 +187,17 @@ public class AccountBalanceService {
             );
         }
 
-        /* =====================================================
-         * 3. LẤY PHÁT SINH TRONG KỲ
-         * ===================================================== */
+        /*LẤY PHÁT SINH TRONG KỲ*/
         List<DetailAccountDTO> details =
                 offsettingItemRepo.findForReportDetailInAccountV2(
                         cid,
                         fromDate,
                         toDate,
-                        accountIds
+                        accountIds,
+                        currencyId
                 );
 
-        /* =====================================================
-         * 4. GROUP PHÁT SINH THEO ACCOUNT TIỀN
-         * ===================================================== */
+        /*GROUP PHÁT SINH THEO ACCOUNT TIỀN*/
         List<Long> finalAccountIds1 = accountIds;
         Map<Long, List<DetailAccountDTO>> detailByAccount =
                 details.stream()
@@ -194,16 +207,12 @@ public class AccountBalanceService {
                                         : d.getCreditAccountId()
                         ));
 
-        /* =====================================================
-         * 5. SORT ACCOUNT THEO ACCOUNT CODE
-         * ===================================================== */
+        /*5. SORT ACCOUNT*/
         List<Long> sortedAccountIds = detailByAccount.keySet().stream()
                 .sorted(Comparator.comparing(accountCodeMap::get))
                 .collect(Collectors.toList());
 
-        /* =====================================================
-         * 6. XỬ LÝ THEO TỪNG ACCOUNT
-         * ===================================================== */
+        /* 6. XỬ LÝ THEO TỪNG ACCOUNT*/
         for (Long accountId : sortedAccountIds) {
 
             String accountCode = accountCodeMap.get(accountId);
@@ -212,24 +221,36 @@ public class AccountBalanceService {
                     openingBalanceMap.getOrDefault(accountId, BigDecimal.ZERO);
 
             BigDecimal runningBalance = openingBalance;
-
             BigDecimal totalDebit = BigDecimal.ZERO;
             BigDecimal totalCredit = BigDecimal.ZERO;
 
-            /* =======================
-             * 6.1 SỐ DƯ ĐẦU KỲ
-             * ======================= */
+            boolean isParentAccount = parentAccountIds.contains(accountId);
+
+            /*6.1 SỐ DƯ ĐẦU KỲ*/
             CashBookDTO openingRow = new CashBookDTO();
             openingRow.setDescription("Số dư đầu kỳ");
             openingRow.setAccountCode(accountCode);
             openingRow.setClosingBalance(openingBalance);
             result.add(openingRow);
 
-            /* =======================
-             * 6.2 PHÁT SINH
-             * ======================= */
+            /*6.2 PHÁT SINH*/
             List<DetailAccountDTO> accountDetails =
-                    detailByAccount.get(accountId);
+                    detailByAccount.getOrDefault(accountId, Collections.emptyList());
+
+            boolean hasDirectPosting = !accountDetails.isEmpty();
+
+            //Account cha & KHÔNG có phát sinh → chỉ hiển thị số tiền
+            if (isParentAccount && !hasDirectPosting) {
+                CashBookDTO totalRow = new CashBookDTO();
+                totalRow.setDescription("Cộng");
+                totalRow.setAccountCode(accountCode);
+                totalRow.setTransactionDrAmount(totalDebit);
+                totalRow.setTransactionCrAmount(totalCredit);
+                totalRow.setClosingBalance(runningBalance);
+                totalRow.setIsSummary(true);
+                result.add(totalRow);
+                continue;
+            }
 
             accountDetails.sort(Comparator
                     .comparing(DetailAccountDTO::getPostingDate)
@@ -248,7 +269,6 @@ public class AccountBalanceService {
                 BigDecimal amount = d.getLocalAmount();
 
                 if (isDebitCash) {
-                    // ===== THU =====
                     row.setReceiptNumber(d.getDocumentNumber());
                     row.setTransactionDrAmount(amount);
                     row.setTransactionCrAmount(BigDecimal.ZERO);
@@ -257,9 +277,7 @@ public class AccountBalanceService {
                     totalDebit = totalDebit.add(amount);
 
                     row.setContraAccount(accountCodeMapLocal.get(d.getCreditAccountId()));
-
                 } else {
-                    // ===== CHI =====
                     row.setPaymentNumber(d.getDocumentNumber());
                     row.setTransactionDrAmount(BigDecimal.ZERO);
                     row.setTransactionCrAmount(amount);
@@ -285,12 +303,22 @@ public class AccountBalanceService {
                     }
                 }
 
+                /* ===== FILTER BY VOUCHER TYPE ===== */
+                if (StringUtils.isNotBlank(voucherType)) {
+                    if ("RECEIPT".equalsIgnoreCase(voucherType)
+                            && row.getReceiptNumber() == null) {
+                        continue;
+                    }
+                    if ("PAYMENT".equalsIgnoreCase(voucherType)
+                            && row.getPaymentNumber() == null) {
+                        continue;
+                    }
+                }
+
                 result.add(row);
             }
 
-            /* =======================
-             * 6.3 DÒNG CỘNG
-             * ======================= */
+            /*6.3 DÒNG CỘNG*/
             CashBookDTO totalRow = new CashBookDTO();
             totalRow.setDescription("Cộng");
             totalRow.setAccountCode(accountCode);

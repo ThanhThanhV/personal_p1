@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
+import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.ArTransDetails;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
@@ -94,6 +95,18 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
 
     List<ArTransDetails> findAllByCompanyIdAndIdInAndStatus(Long cid, List<Long> ids, Integer status);
 
+
+    @Query("select ap from ArTransDetails ap " +
+            "inner join ArTransHeader ah on " +
+            "ap.arTransHeaderId = ah.id where " +
+            "ap.companyId = :cid and " +
+            "ah.status = 1 and " +
+            "ah.transStage = 3 and ah.docDate in :docDate and " +
+            "ap.accountId in :accountIds")
+    List<ArTransDetails> getByReport(
+            @Param("cid") Long cid,
+            @Param("accountIds") List<Long> accountIds,
+            @Param("docDate") List<Date> docDate);
     @Query("select ad from ArTransDetails ad inner join ArTransHeader a on " +
             "a.id = ad.arTransHeaderId where a.companyId = :cid and " +
             "ad.companyId = :cid and " +

@@ -29,10 +29,7 @@ import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayInputStream;
@@ -317,44 +314,38 @@ public class ExcelUtils {
                 inputStream = null;
             }
         }
-
         // TẠO EXCEL SHEET (phần này giữ nguyên như cũ)
         ExcelSheet excelSheet = new ExcelSheet();
         excelSheet.setName("Sheet1");
         excelSheet.setCode("Sheet1");
-
         Map<String, Object> styleExcelSheet = new HashMap<>();
         Map<String, Object> paperSetup = new HashMap<>();
         paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
         paperSetup.put("paperSize", PaperSizeType.PAPER_A_4);
         styleExcelSheet.put("paperSetup", paperSetup);
-
         excelSheet.setStyle(styleExcelSheet);
         excelSheet.setHeaders(excelHeaders);
         excelSheet.setBody(excelRows);
-
         List<ExcelSheet> excelSheets = List.of(excelSheet);
-
         // EXPORT
         ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
         ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
-
         HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-
+        //headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
         switch (type) {
             case FILE_PDF:
                 processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
-                headers.setContentDispositionFormData("attachment", "example.pdf");
+                headers.setContentType(MediaType.APPLICATION_PDF);
+                headers.setContentDisposition(ContentDisposition.attachment().filename("example.pdf").build());
                 break;
             case FILE_EXCEL:
                 processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
-                headers.setContentDispositionFormData("attachment", "example.xlsx");
+                headers.setContentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
+                headers.setContentDisposition(ContentDisposition.attachment().filename("example.xlsx").build());
                 break;
             default:
                 throw new BusinessException("Type not found");
         }
-
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
 
