@@ -414,8 +414,17 @@ public class TrialBalanceService {
                     parent.setPtdCreditAmount(parent.getPtdCreditAmount().add(child.getPtdCreditAmount()));
                     parent.setDebitAmount(parent.getDebitAmount().add(child.getDebitAmount()));
                     parent.setCreditAmount(parent.getCreditAmount().add(child.getCreditAmount()));
-                    parent.setEndDebitAmount(parent.getEndDebitAmount().add(child.getEndDebitAmount()));
-                    parent.setEndCreditAmount(parent.getEndCreditAmount().add(child.getEndCreditAmount()));
+
+                    BigDecimal endBalanceParent = parent.getEndDebitAmount().add(child.getEndDebitAmount())
+                            .add(parent.getEndCreditAmount().add(child.getEndCreditAmount()));
+
+                    if (endBalanceParent.compareTo(BigDecimal.ZERO) > 0) {
+                        parent.setEndDebitAmount(endBalanceParent);
+                        parent.setEndCreditAmount(BigDecimal.ZERO);
+                    } else {
+                        parent.setEndDebitAmount(BigDecimal.ZERO);
+                        parent.setEndCreditAmount(endBalanceParent);
+                    }
                 }
             }
 
