@@ -2,7 +2,6 @@ package com.xdp.erp.accounting.service;
 
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
-import com.xdp.erp.accounting.dto.AccountBalanceDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.dto.trialBalance.AccountTrialBalanceDTO;
 import com.xdp.erp.accounting.dto.trialBalance.TrialBalanceDTO;
@@ -19,7 +18,6 @@ import com.xdp.erp.md.share.dto.ExtendPeriodDTO;
 import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.utils.MapUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.ss.usermodel.*;
@@ -410,8 +408,6 @@ public class TrialBalanceService {
                         continue;
                     }
 
-                    parent.setPtdDebitAmount(parent.getPtdDebitAmount().add(child.getPtdDebitAmount()));
-                    parent.setPtdCreditAmount(parent.getPtdCreditAmount().add(child.getPtdCreditAmount()));
                     parent.setDebitAmount(parent.getDebitAmount().add(child.getDebitAmount()));
                     parent.setCreditAmount(parent.getCreditAmount().add(child.getCreditAmount()));
 
@@ -424,6 +420,17 @@ public class TrialBalanceService {
                     } else {
                         parent.setEndDebitAmount(BigDecimal.ZERO);
                         parent.setEndCreditAmount(endBalanceParent);
+                    }
+
+                    BigDecimal ptdBalanceParent = parent.getPtdDebitAmount().add(child.getPtdDebitAmount())
+                            .add(parent.getPtdCreditAmount().add(child.getPtdCreditAmount()));
+
+                    if (ptdBalanceParent.compareTo(BigDecimal.ZERO) > 0) {
+                        parent.setPtdDebitAmount(ptdBalanceParent);
+                        parent.setPtdCreditAmount(BigDecimal.ZERO);
+                    } else {
+                        parent.setPtdDebitAmount(BigDecimal.ZERO);
+                        parent.setPtdCreditAmount(ptdBalanceParent);
                     }
                 }
             }
