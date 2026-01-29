@@ -755,6 +755,15 @@ public class ClearingHeaderService {
             fromDate = new SimpleDateFormat("yyyy-MM-dd").parse("1900-01-01");
         }
 
+        if (currencyIds == null || currencyIds.isEmpty()) {
+            List<UnitDTO> currencyDTOs =
+                    erpMdModuleService.getAllUnitCurrencyByCid(cid, uid);
+
+            currencyIds = currencyDTOs.stream()
+                    .map(UnitDTO::getId)
+                    .collect(Collectors.toList());
+        }
+
         var listClearingTrans = repo.searchByVendorId(cid, search, vendorIds, listAccountIds, clearingStatus, currencyIds, fromDate, toDate, recordType); //byType
         if (listClearingTrans.size() > 0) {
             for (var clearingTrans : listClearingTrans) {
