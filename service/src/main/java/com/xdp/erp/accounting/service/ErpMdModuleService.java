@@ -2283,26 +2283,17 @@ public class ErpMdModuleService {
         return result;
     }
 
-    public List<TransactionTypeDTO> getTransactionTypeBySobId(Long cid, String uid, Long sobId) {
-
+    public List<TransactionTypeDTO> getAllTransactionType(Long cid, String uid) {
         RestTemplate restTemplate = new RestTemplate();
-
         final HttpHeaders headers = new HttpHeaders();
         headers.set("cid", String.valueOf(cid));
         headers.set("uid", uid);
         headers.set("key", ErpMDServiceKey);
-
         Map<String, Object> map = new HashMap<>();
-
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
-
-        UriComponentsBuilder builder = UriComponentsBuilder
-                .fromUriString(ErpMDServiceURL + "/erp/transaction-type/get-by-sobId/" + sobId);
-        var responseType = new ParameterizedTypeReference<BaseResponse<List<TransactionTypeDTO>>>() {
-        };
-
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/transaction-type//list/all");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<TransactionTypeDTO>>>() {};
         List<TransactionTypeDTO> result = null;
-
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(),
                 HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();

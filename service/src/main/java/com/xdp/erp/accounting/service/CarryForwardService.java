@@ -136,7 +136,7 @@ public class CarryForwardService {
     }
 
     private void validCarryForward(Long cid, String uid, CarryForwardDTO request) {
-        List<TransactionTypeDTO> transactionTypeDTOS = erpMdModuleService.getTransactionTypeBySobId(cid, uid, request.getSobId());
+        List<TransactionTypeDTO> transactionTypeDTOS = erpMdModuleService.getAllTransactionType(cid, uid);
         if (transactionTypeDTOS.stream().noneMatch(t -> t.getId().equals(request.getTransactionTypeId()))) {
             throw new BusinessException(errorMessage("transaction-type-not-found-in-sob"));
         }
@@ -269,7 +269,6 @@ public class CarryForwardService {
     public CarryForwardDTO update(Long cid, String uid, Long id, CarryForwardDTO request) {
         CarryForward obj = repo.findByCompanyIdAndIdAndStatus(cid, id, Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         validCarryForward(cid, uid, request);
-
         if (obj.getCarryForwardStage().equals(Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
             obj.setSobId(request.getSobId());
             obj.setTransactionTypeId(request.getTransactionTypeId());
