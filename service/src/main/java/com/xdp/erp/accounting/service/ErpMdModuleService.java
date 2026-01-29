@@ -2291,7 +2291,7 @@ public class ErpMdModuleService {
         headers.set("key", ErpMDServiceKey);
         Map<String, Object> map = new HashMap<>();
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/transaction-type//list/all");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/transaction-type/list");
         var responseType = new ParameterizedTypeReference<BaseResponse<List<TransactionTypeDTO>>>() {};
         List<TransactionTypeDTO> result = null;
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(),
