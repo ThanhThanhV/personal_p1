@@ -1118,6 +1118,13 @@ public class PrePaymentService {
         }).collect(Collectors.toMap(m -> m.get("name").toString(), m -> m, (m1, m2) -> m1, LinkedHashMap::new));
         List<Map<String, Object>> listResult = prePayments.stream().map(p -> {
             Map<String, Object> map = new LinkedHashMap<>();
+            Optional<CoElementDetail> optional = coElementDetailRepo.findByCompanyIdAndAndCoElementId(cid, p.getId());
+            map.put("segmentValueCode", 0);
+            map.put("segmentValueName", "");
+            optional.ifPresent(coElementDetail -> {
+                map.put("segmentValueCode", coElementDetail.getSegmentValueId());
+                map.put("segmentValueName", coElementDetail.getSegmentValueName());
+            });
             map.put("code", p.getPrepaymentCode());
             map.put("name", p.getPrepaymentName());
             map.put("unitName", mapUnitName.get(p.getCurrencyId() != null ? p.getCurrencyId() : 0L));
@@ -1201,7 +1208,6 @@ public class PrePaymentService {
         if (request.getFromDate() == null) throw new BusinessException("from-date-is-null");
         if (request.getToDate() == null) throw new BusinessException("to-date-is-null");
         if (request.getSobId() == null) throw new BusinessException("sob_id_is_null");
-
     }
 
     public static List<String> getMonthsBetweenDates(Date startDate, Date endDate) {
