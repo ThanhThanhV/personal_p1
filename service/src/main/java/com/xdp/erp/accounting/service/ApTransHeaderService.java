@@ -2608,7 +2608,8 @@ public class ApTransHeaderService {
                 });
             }
 
-            if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+            if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v()) &&
+                !Objects.equals(apTransHeader.getTransStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
 
                 createAcquisition(cid, uid, apTransHeader);
                 //check period module GL
@@ -5821,7 +5822,8 @@ public class ApTransHeaderService {
         }
         ApTransHeader apTransHeader = repo.findByCompanyIdAndIdOrProcessInstanceId(cid, rootId, processInstanceId)
                 .orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, rootId));
-        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v()) &&
+            !Objects.equals(apTransHeader.getTransStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
             try {
                 apTransHeader.setApproveBy(uid);
                 apTransHeader.setApproveDate(new Date());
@@ -5899,6 +5901,19 @@ public class ApTransHeaderService {
                 var gl = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndPeriodIdAndStatus(cid, apTransHeader.getRootDocumentNumber(), apTransHeader.getPeriodId(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
                 if (Objects.equals(apTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
                     transHeaderDTO.setCancelFromId(gl.getId());
+                }
+
+                Optional<GlTransHeader> existed = glTransHeaderRepo
+                        .findByCompanyIdAndModuleIdAndFuncTypeAndFuncIdAndPeriodIdAndDocumentNumberAndTransactionTypeIdAndReferenceDocument(
+                                cid, transHeaderDTO.getModuleId(), transHeaderDTO.getFuncType(), transHeaderDTO.getFuncId(),
+                                transHeaderDTO.getPeriodId(), transHeaderDTO.getDocumentNumber(), transHeaderDTO.getTransactionTypeId(),
+                                transHeaderDTO.getReferenceDocument());
+
+                if (existed.isPresent()) {
+                    throw new BusinessException(errorMessage(
+                            String.format("GL already exists for funcId=%s, funcType=%s", transHeaderDTO.getFuncId(), transHeaderDTO.getFuncType()
+                            )
+                    ));
                 }
 
                 var glHeaderDTO = glTransHeaderService.createGeneralLedgerV2(cid, uid, transHeaderDTO);
