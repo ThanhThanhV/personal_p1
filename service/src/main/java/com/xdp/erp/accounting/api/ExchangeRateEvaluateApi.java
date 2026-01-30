@@ -21,6 +21,8 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.Date;
 import java.util.List;
 
+import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeFromDate;
+import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeToDateExclusive;
 import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
 
 @RestController
@@ -144,7 +146,7 @@ public class ExchangeRateEvaluateApi {
             , Pageable pageable){
         try {
             return ResponseUtils.handlerSuccess(service.search(cid, processSearchString(search), exRateEvaluateStage,
-                    fromDate, toDate, pageable));
+                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate), pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

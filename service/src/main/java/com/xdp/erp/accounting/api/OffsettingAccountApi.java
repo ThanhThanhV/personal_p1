@@ -20,6 +20,9 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.Date;
 import java.util.List;
 
+import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeFromDate;
+import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeToDateExclusive;
+
 @RestController
 @RequestMapping("offsetting-account")
 @RequiredArgsConstructor
@@ -49,7 +52,8 @@ public class OffsettingAccountApi {
                                              Pageable pageable
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.getDocumentOffsetting(cid, uid, key, fromDate, toDate,
+            return ResponseUtils.handlerSuccess(service.getDocumentOffsetting(
+                    cid, uid, key, normalizeFromDate(fromDate), normalizeToDateExclusive(toDate),
                     documentNumber, documentTypeId, offsetStatus, createdBy, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);

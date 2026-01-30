@@ -24,6 +24,9 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
+import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeFromDate;
+import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeToDateExclusive;
+
 @RestController
 @RequestMapping("carry-forward")
 @RequiredArgsConstructor
@@ -206,7 +209,8 @@ public class CarryForwardApi {
             , @RequestParam(value = "toDate", required = false) Date toDate
             , Pageable pageable) {
         try{
-            Page<Map<String, Object>> results = service.search(cid, uid, search, carryForwardStages, fromDate, toDate, pageable);
+            Page<Map<String, Object>> results = service.search(cid, uid, search, carryForwardStages,
+                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate), pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
