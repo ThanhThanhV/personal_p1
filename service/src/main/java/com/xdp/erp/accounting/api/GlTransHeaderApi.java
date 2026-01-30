@@ -30,6 +30,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeFromDate;
+import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeToDateExclusive;
+
 @RestController
 @RequestMapping("gl-trans-header")
 @RequiredArgsConstructor
@@ -59,7 +62,9 @@ public class GlTransHeaderApi {
             , @RequestParam(value = "toDate", required = false) Date toDate
             , Pageable pageable) {
         try {
-            Page<Map<String, Object>> results = service.search(cid, uid, search, transactionTypeIds, currencyIds, transactionStages, cancelStatuses, fromDate, toDate, pageable);
+            Page<Map<String, Object>> results = service.search(
+                    cid, uid, search, transactionTypeIds, currencyIds, transactionStages, cancelStatuses,
+                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate), pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -87,7 +92,9 @@ public class GlTransHeaderApi {
             , @RequestParam(value = "funcType", defaultValue = "0") Integer funcType
             , Pageable pageable) {
         try {
-            Page<Map<String, Object>> results = service.searchByType(cid, uid, search, transactionTypeIds, exchangeRateIds, transactionStages, fromDate, toDate, funcType, pageable);
+            Page<Map<String, Object>> results = service.searchByType(
+                    cid, uid, search, transactionTypeIds, exchangeRateIds, transactionStages,
+                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate), funcType, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);

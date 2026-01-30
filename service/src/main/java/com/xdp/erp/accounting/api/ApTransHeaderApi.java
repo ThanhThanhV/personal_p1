@@ -31,6 +31,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeFromDate;
+import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeToDateExclusive;
 import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
 
 @RestController
@@ -63,7 +65,9 @@ public class ApTransHeaderApi {
             , @RequestParam(value = "vendorId", defaultValue = "0") Long vendorId
             , Pageable pageable) {
         try {
-            Page<Map<String, Object>> results = service.search(cid, uid, processSearchString(search.trim()), transactionTypeIds, fromCurrencyIds, transactionStages, fromDate, toDate, vendorId, pageable);
+            Page<Map<String, Object>> results = service.search(
+                    cid, uid, processSearchString(search.trim()), transactionTypeIds, fromCurrencyIds, transactionStages,
+                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate), vendorId, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -89,7 +93,9 @@ public class ApTransHeaderApi {
             , @RequestParam(value = "transStageIds", defaultValue = "0") String transStageIds
             , Pageable pageable) {
         try {
-            return ResponseUtils.handlerSuccess(service.searchAllDocument(cid, uid, vendorId, fromDate, toDate, processSearchString(search.trim()), transStageIds, pageable));
+            return ResponseUtils.handlerSuccess(service.searchAllDocument(
+                    cid, uid, vendorId,
+                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate), processSearchString(search.trim()), transStageIds, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -565,7 +571,8 @@ public class ApTransHeaderApi {
     ) {
         try {
             ;
-            return ResponseUtils.handlerSuccess(service.listOfInvoiceDocumentsReport(cid, uid, fromDate, toDate));
+            return ResponseUtils.handlerSuccess(service.listOfInvoiceDocumentsReport(cid, uid,
+                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate)));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -589,7 +596,8 @@ public class ApTransHeaderApi {
             , @RequestParam(value = "toDate", required = false) Date toDate
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.trialBalanceReport(cid, uid, vendorIds, vendorId, accountIds, fromDate, toDate));
+            return ResponseUtils.handlerSuccess(service.trialBalanceReport(cid, uid, vendorIds, vendorId, accountIds,
+                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate)));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -613,7 +621,8 @@ public class ApTransHeaderApi {
     ) {
         try {
             ;
-            return ResponseUtils.handlerSuccess(service.accountsPayablePaymentsReport(cid, uid, vendorIds, accountIds, fromDate, toDate));
+            return ResponseUtils.handlerSuccess(service.accountsPayablePaymentsReport(cid, uid, vendorIds, accountIds,
+                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate)));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -638,7 +647,9 @@ public class ApTransHeaderApi {
     ) {
         try {
             ;
-            return ResponseUtils.handlerSuccess(service.accountsPayablePaymentsReportVer3(cid, uid, vendorIds, vendorId, accountIds, fromDate, toDate));
+            return ResponseUtils.handlerSuccess(service.accountsPayablePaymentsReportVer3(
+                    cid, uid, vendorIds, vendorId, accountIds,
+                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate)));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

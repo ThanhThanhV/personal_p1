@@ -18,6 +18,9 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Date;
 
+import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeFromDate;
+import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeToDateExclusive;
+
 @RestController
 @RequestMapping("account-customer-history")
 @RequiredArgsConstructor
@@ -65,7 +68,9 @@ public class AccountCustomerHistoryApi {
             , @RequestParam(value = "toDate", required = false) Date toDate
     ) {
         try{
-            return ResponseUtils.handlerSuccess(service.listTrialBalanceV2(cid, uid, customerIds, accountIds, fromDate, toDate));
+            return ResponseUtils.handlerSuccess(service.listTrialBalanceV2(
+                    cid, uid, customerIds, accountIds,
+                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate)));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

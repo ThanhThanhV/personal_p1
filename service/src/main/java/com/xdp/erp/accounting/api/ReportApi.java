@@ -24,6 +24,9 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.Date;
 import java.util.Map;
 
+import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeFromDate;
+import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeToDateExclusive;
+
 @RestController
 @RequestMapping("gl-report")
 @RequiredArgsConstructor
@@ -133,7 +136,8 @@ public class ReportApi {
                                                     @RequestParam(value = "search", required = false) String search
     ) {
         try {
-            return ResponseUtils.handlerSuccess(reportDetailAccountService.reportDetailAccount(cid, uid, fromDate, toDate, accountId, search));
+            return ResponseUtils.handlerSuccess(reportDetailAccountService.reportDetailAccount(cid, uid,
+                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate), accountId, search));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

@@ -24,6 +24,8 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.Date;
 import java.util.List;
 
+import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeFromDate;
+import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeToDateExclusive;
 import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
 
 @RestController
@@ -155,7 +157,9 @@ public class ClearingHeaderApi {
     ) {
         try{
             ;
-            return ResponseUtils.handlerSuccess(service.listByCustomerIdAndType(cid, uid, processSearchString(search), customerIds, accountIds, fromDate, toDate, clearingStatus, currencyId, recordType, debitStatus));
+            return ResponseUtils.handlerSuccess(service.listByCustomerIdAndType(
+                    cid, uid, processSearchString(search), customerIds, accountIds,
+                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate), clearingStatus, currencyId, recordType, debitStatus));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -184,7 +188,9 @@ public class ClearingHeaderApi {
     ) {
         try{
             ;
-            return ResponseUtils.handlerSuccess(service.listByVendorIdAndType(cid, uid, processSearchString(search), vendorIds, accountIds, fromDate, toDate, clearingStatus, currencyId, recordType, debitStatus));
+            return ResponseUtils.handlerSuccess(service.listByVendorIdAndType(
+                    cid, uid, processSearchString(search), vendorIds, accountIds,
+                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate), clearingStatus, currencyId, recordType, debitStatus));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -354,7 +360,9 @@ public class ClearingHeaderApi {
             , @RequestParam(value = "type") String type
     ) {
         try{
-            return (ResponseEntity) service.searchByCustomerExport(cid, uid, search, customerIds, accountIds, clearingStatus, currencyIds, fromDate, toDate, recordType, debitStatus, file, type);
+            return (ResponseEntity) service.searchByCustomerExport(
+                    cid, uid, search, customerIds, accountIds, clearingStatus, currencyIds,
+                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate), recordType, debitStatus, file, type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
