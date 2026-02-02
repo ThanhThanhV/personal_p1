@@ -1863,10 +1863,6 @@ public class ArTransHeaderService {
                 throw new BusinessException(errorMessage("clearing_status_is_null"));
             }
 
-            if (Objects.isNull(item.getCustomerId()) && request.getArDocType() != Constants.AR_DOC_TYPE.postWithClearing.v()) {
-                throw new BusinessException(errorMessage("customer_id_is_null"));
-            }
-
             if (Objects.isNull(item.getBlockStatus())) {
                 throw new BusinessException(errorMessage("block_status_is_null"));
             }
@@ -1974,9 +1970,6 @@ public class ArTransHeaderService {
                 if (Objects.isNull(t.getAccountId())) {
                     throw new BusinessException(errorMessage("account_id_is_null"));
                 }
-//                if (!accountIds.contains(t.getAccountId())) {
-//                    throw new BusinessException(errorMessage("account_id_is_not_exist_in_sob_and_transaction_type"));
-//                }
             });
         }
 
@@ -1993,10 +1986,6 @@ public class ArTransHeaderService {
 
             if (Objects.isNull(item.getClearingStatus())) {
                 throw new BusinessException(errorMessage("clearing_status_is_null"));
-            }
-
-            if (Objects.isNull(item.getCustomerId()) && request.getArDocType() != Constants.AR_DOC_TYPE.postWithClearing.v()) {
-                throw new BusinessException(errorMessage("customer_id_is_null"));
             }
 
             if (Objects.isNull(item.getBlockStatus())) {
