@@ -1116,15 +1116,21 @@ public class PrePaymentService {
             map.put("value", BigDecimal.ZERO);
             return map;
         }).collect(Collectors.toMap(m -> m.get("name").toString(), m -> m, (m1, m2) -> m1, LinkedHashMap::new));
+
+
+
         List<Map<String, Object>> listResult = prePayments.stream().map(p -> {
             Map<String, Object> map = new LinkedHashMap<>();
-            Optional<CoElementDetail> optional = coElementDetailRepo.findByCompanyIdAndAndCoElementId(cid, p.getId());
-            map.put("segmentValueCode", 0);
-            map.put("segmentValueName", "");
-            optional.ifPresent(coElementDetail -> {
-                map.put("segmentValueCode", coElementDetail.getSegmentValueId());
-                map.put("segmentValueName", coElementDetail.getSegmentValueName());
-            });
+
+            List<PrePaymentSettingDetailDTO> prePaymentSettingDTOs = prePaymentSettingRepo.findAllByPrePaymentId(p.getId()).stream()
+                    .map(prePaymentSetting -> mapper.convertValue(prePaymentSetting, PrePaymentSettingDetailDTO.class))
+                    .collect(Collectors.toList());
+            List<Long> prePaymentSettingIds = prePaymentSettingDTOs.stream()
+                    .map(PrePaymentSettingDetailDTO::getId)
+                    .toList();
+            List<CoElementDetail> coElementDetailList = coElementDetailRepo.findByCompanyIdAndCoElementIdInAndStatusAndType(
+                    cid, prePaymentSettingIds, Constants.STATUS_ACTIVE, ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT_ALLO.v()).orElse(new ArrayList<>());
+            map.put("segment", coElementDetailList);
             map.put("code", p.getPrepaymentCode());
             map.put("name", p.getPrepaymentName());
             map.put("unitName", mapUnitName.get(p.getCurrencyId() != null ? p.getCurrencyId() : 0L));
@@ -1446,200 +1452,4 @@ public class PrePaymentService {
         String result = decimalFormat.format(amount);
         return result;
     }
-
-//    public Object exportListPrepaymen(Long cid, String uid, String attachment, MultipartFile file, String type) throws Exception {
-//        attachment = attachment.replaceAll("[\\[\\]\\s]", "");
-//        String[] parts = attachment.split(",");
-//
-//        List<Long> ids = Arrays.stream(parts)
-//                .map(Long::parseLong)
-//                .collect(Collectors.toList());
-//
-//        if (ids == null || ids.isEmpty()) {
-//            throw new BusinessException("id-not-found");
-//        }
-//        var prePayments = prePaymentRepo.findAllByCompanyIdAndIds(cid, ids);
-//        List<PrePaymentDTO> prepaymentDTOs = new ArrayList<>();
-//        for (PrePayment prePayment : prePayments) {
-//            PrePaymentDTO prePaymentDTO = mapper.convertValue(prePayment, PrePaymentDTO.class);
-//            //so tien phan bo theo ky
-//            BigDecimal allocationPerPeriod = prePayment.getPrepaymentSum().divide(BigDecimal.valueOf(prePayment.getNumPeriodAllo()), 2, RoundingMode.HALF_UP);
-//            prePaymentDTO.setAllocationPerPeriod(allocationPerPeriod);
-//
-//            //so tien da phan bo
-//            List<PrePaymentHis> prePaymentHis = prePaymentHisRepo.findByPrePaymentId(prePayment.getId());
-//            BigDecimal allocatedAmt = BigDecimal.ZERO;
-//            allocatedAmt = prePaymentHis.stream().map(PrePaymentHis::getAllowcationAmt).reduce(allocatedAmt, BigDecimal::add);
-//            prePaymentDTO.setAllocationAmt(allocatedAmt);
-//
-//            //so tien con lai
-//            prePaymentDTO.setAllocationRemain(prePaymentDTO.getPrepaymentSum().subtract(allocatedAmt));
-//
-//            boolean isAllocated = prePaymentHisRepo.existByPrepaymentId(prePayment.getId());
-//            prePaymentDTO.setAllocated(isAllocated);
-//            prepaymentDTOs.add(prePaymentDTO);
-//        }
-//
-//        var result = prepaymentDTOs.stream().map(dto -> {
-//            Map<String, Object> map = new HashMap<>();
-//
-//            map.put("id", dto.getId());
-//            map.put("prepaymentCode", dto.getPrepaymentCode());
-//            map.put("prepaymentName", dto.getPrepaymentName());
-//            map.put("numPeriodAllo", dto.getNumPeriodAllo());
-//            map.put("startDate", dto.getStartDate());
-//            map.put("endDate", dto.getEndDate());
-//            map.put("currencyId", dto.getCurrencyId());
-//            map.put("prepaymentSum", formatAmount(dto.getPrepaymentSum().abs()));
-//            map.put("allocationAmt", formatAmount(dto.getAllocationAmt().abs()));
-//            map.put("allocationRemain", formatAmount(dto.getAllocationRemain().abs()));
-//            map.put("allowStatus", dto.getAllowStatus());
-//
-//            return map;
-//        }).collect(Collectors.toList());
-//
-//        var listCurrency = prePaymentHisRepo.findAllCurrencyByCompanyId(cid);
-//
-//        List<Map<String, Object>> modifiedResult = new ArrayList<>();
-//
-//        for (Map<String, Object> objectMap : result) {
-//            Map<String, Object> modifiableMap = new HashMap<>(objectMap);
-//
-//            Object currencyId = modifiableMap.get("currencyId");
-//            for (Map<String, Object> t : listCurrency) {
-//                Object id = t.get("id");
-//
-//                if (id != null && currencyId != null) {
-//                    if (Long.valueOf(id.toString()).equals(Long.valueOf(currencyId.toString()))) {
-//                        modifiableMap.put("currencyCode", t.get("currency_code"));
-//                        break;
-//                    }
-//                }
-//            }
-//
-//
-//            Integer status = (Integer) modifiableMap.get("allowStatus");
-//            if (status != null) {
-//                if (status.equals(1)) {
-//                    modifiableMap.put("statusTex", "Hoạt động");
-//                } else if (status.equals(0)) {
-//                    modifiableMap.put("statusTex", "Không hoạt động");
-//                }
-//            }
-//
-//            modifiedResult.add(modifiableMap);
-//        }
-//
-//        for (int i = 0; i < result.size(); i++) {
-//            result.set(i, modifiedResult.get(i));
-//        }
-//
-//
-//        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
-//
-//        return ListPrepaymenExport(cid, uid, file, listDataFieldsTemplate, result, type);
-//
-//    }
-
-//    public ResponseEntity ListPrepaymenExport(Long cid, String uid, MultipartFile file, Map<String, Object> listDataFieldsTemplate, Object result, String type) throws Exception {
-//        InputStream inputStream = null;
-//        if (file != null) {
-//            try {
-//                inputStream = file.getInputStream();
-//            } catch (Exception ex) {
-//                System.out.println(ex);
-//            }
-//        }
-//
-//        if (inputStream != null) {
-//            Workbook workbook = new XSSFWorkbook(inputStream);
-//            Sheet sheet = workbook.getSheetAt(0); // Lấy sheet đầu tiên, bạn có thể thay đổi nếu cần
-//            for (Row row : sheet) {
-//                for (Cell cell : row) {
-//                    if (cell.getCellType() == CellType.STRING) {
-//                        String cellValue = cell.getStringCellValue();
-//                        for (Map.Entry<String, Object> entry : listDataFieldsTemplate.entrySet()) {
-//                            String placeholder = "${" + entry.getKey() + "}";
-//                            if (cellValue.contains(placeholder)) {
-//                                cellValue = cellValue.replace(placeholder, entry.getValue().toString());
-//                            }
-//                        }
-//                        cell.setCellValue(cellValue);
-//                    }
-//                }
-//            }
-//
-//            // Ghi workbook đã cập nhật vào một ByteArrayOutputStream
-//            ByteArrayOutputStream updatedInputStream = new ByteArrayOutputStream();
-//            workbook.write(updatedInputStream);
-//            workbook.close();
-//            inputStream.close();
-//
-//            // Đổi inputStream thành updatedInputStream
-//            inputStream = new ByteArrayInputStream(updatedInputStream.toByteArray());
-//        }
-//
-//        List<Map<String, Object>> listResult = (List<Map<String, Object>>) result;
-//        //tao format ListExcelSheet
-//        ExcelSheet excelSheet = new ExcelSheet();
-//        //ten trung voi ten sheet trong template hoac de trong
-//        excelSheet.setName("Sheet1");
-//        excelSheet.setCode("Sheet1");
-//        //tao style cho sheet
-//        Map<String, Object> styleExcelSheet = new HashMap<>();
-//        Map<String, Object> paperSetup = new HashMap<>();
-//        paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
-//        styleExcelSheet.put("paperSetup", paperSetup);
-//        excelSheet.setStyle(styleExcelSheet);
-//        // tao cac cot
-//        // cai nay tu tao kieu gi ra List<ExcelColumn> tuong ung voi cac cot trong file excel
-//        List<ExcelHeader> listHeader = new LinkedList<>();
-//
-//        //custom style align trai
-//        Map<String, Object> styleAlignLeft = new HashMap<>();
-//        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
-//        //custom style align giua
-//        Map<String, Object> styleAlignCenter = new HashMap<>();
-//        styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
-//
-//        listHeader.add(new ExcelHeader("statusTex", ConstantsAccounting.getLocalisedText("status-tex"), styleAlignLeft));
-//        listHeader.add(new ExcelHeader("prepaymentCode", ConstantsAccounting.getLocalisedText("prepayment-code"), styleAlignLeft));
-//        listHeader.add(new ExcelHeader("prepaymentName", ConstantsAccounting.getLocalisedText("prepayment-name"), styleAlignLeft));
-//        listHeader.add(new ExcelHeader("numPeriodAllo", ConstantsAccounting.getLocalisedText("num-period-allo"), styleAlignLeft));
-//        listHeader.add(new ExcelHeader("startDate", ConstantsAccounting.getLocalisedText("start-date"), styleAlignLeft));
-//        listHeader.add(new ExcelHeader("endDate", ConstantsAccounting.getLocalisedText("end-date"), styleAlignLeft));
-//        listHeader.add(new ExcelHeader("currencyCode", ConstantsAccounting.getLocalisedText("currency-code"), styleAlignLeft));
-//        listHeader.add(new ExcelHeader("prepaymentSum", ConstantsAccounting.getLocalisedText("prepayment-sum"), styleAlignLeft));
-//        listHeader.add(new ExcelHeader("allocationAmt", ConstantsAccounting.getLocalisedText("allocation-amt"), styleAlignLeft));
-//        listHeader.add(new ExcelHeader("allocationRemain", ConstantsAccounting.getLocalisedText("allocation-remain"), styleAlignLeft));
-//
-//
-//        excelSheet.setHeaders(listHeader);
-//        excelSheet.setBody(listResult.stream().map(r -> {
-//            ExcelRow row = new ExcelRow();
-//            row.setData(r);
-//            return row;
-//        }).collect(Collectors.toList()));
-//
-//        List<ExcelSheet> excelSheets = List.of(excelSheet);
-//        //goi ham xu ly export
-//        ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
-//        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
-//
-//        if (type.trim().equals("pdf")) {
-//            processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
-//        } else if (type.trim().equals("excel")) {
-//            processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
-//        } else {
-//            throw new BusinessException("type note found");
-//        }
-//        HttpHeaders headers = new HttpHeaders();
-//        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-//        if (type.trim().equals("pdf")) {
-//            headers.setContentDispositionFormData("attachment", "example.pdf");
-//        } else if (type.trim().equals("excel")) {
-//            headers.setContentDispositionFormData("attachment", "example.xlsx");
-//        }
-//        return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
-//    }
 }
