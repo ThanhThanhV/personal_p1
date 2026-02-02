@@ -203,9 +203,9 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .assetId(request.getAssetId())
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())
-                .localAmount(request.getLocalAmount().abs())
-                .baseAmount(request.getBaseAmount().abs())
-                .transferAmount(request.getTransferAmount().abs())
+                .localAmount(requireAmount(request.getLocalAmount()))
+                .baseAmount(requireAmount(request.getBaseAmount()))
+                .transferAmount(requireAmount(request.getTransferAmount()))
                 .description(request.getDescription())
                 .clearingStatus(request.getClearingStatus())
                 .blockStatus(request.getBlockStatus())
@@ -224,6 +224,13 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .taxAmount(request.taxAmount)
                 .printFormatNumberHeader(request.getPrintFormatNumberHeader())
                 .build();
+    }
+
+    private static BigDecimal requireAmount(BigDecimal value) {
+        if (value == null) {
+            return BigDecimal.ZERO;
+        }
+        return value.abs();
     }
 
 }
