@@ -186,8 +186,9 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
         return ArTransDetailsDTO.builder()
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())
-                .localAmount(request.getLocalAmount().abs())
-                .baseAmount(request.getBaseAmount().abs())
+                .localAmount(requireAmount(request.getLocalAmount()))
+                .baseAmount(requireAmount(request.getBaseAmount()))
+                .transferAmount(requireAmount(request.getTransferAmount()))
                 .description(request.getDescription())
                 .referenceItemId(request.getReferenceItemId())
                 .isTax(request.getIsTax())
@@ -211,8 +212,14 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .isExchangeRateDiff(request.getIsExchangeRateDiff())
                 .indexItem(request.getIndexItem())
                 .printFormatNumberHeader(request.getPrintFormatNumberHeader())
-                .invoiceId(request.getInvoiceId())
                 .build();
+    }
+
+    private static BigDecimal requireAmount(BigDecimal value) {
+        if (value == null) {
+            return BigDecimal.ZERO;
+        }
+        return value.abs();
     }
 
 }
