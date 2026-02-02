@@ -2648,30 +2648,47 @@ public class ApTransHeaderService {
                     }
                 }
 
-                var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid,
-                        apTransHeader.getId(), Constants.ENTITY_ACTIVE);
+                var listApDetails = apTransDetailsRepo
+                        .findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(
+                                cid, apTransHeader.getId(), Constants.ENTITY_ACTIVE);
                 List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
                 List<PoPostingDTO> poPostingDTOS = new ArrayList<>();
-
-//                //Auto doi ung
-//                if (listApDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listApDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {
-//                    offsettingAccountService.autoOffsettingDocument(cid, uid, Arrays.asList(apTransHeader.getId()));
-//                }
+                var itemIds = listApDetails.stream().map(ApTransDetails::getId).toList();
+                var listCoElements = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, itemIds);
+                Map<Long, CoElement> coElementMap = listCoElements.stream()
+                        .collect(Collectors.toMap(
+                                CoElement::getTransactionItemId,
+                                x -> x
+                        ));
 
                 for (var apToGlItem : listApDetails) {
                     var itemGL = ApTransDetailDTO.toGlTransDetailsDTO(apToGlItem, transHeaderDTO);
-
-                    if (apToGlItem.getReferenceItemId() != null) {
-                        itemGL.setReferenceItemId(apToGlItem.getReferenceItemId());
-                    } else {
-                        itemGL.setReferenceItemId(apToGlItem.getId());
+                    itemGL.setReferenceItemId(
+                            apToGlItem.getReferenceItemId() != null
+                                    ? apToGlItem.getReferenceItemId()
+                                    : apToGlItem.getId()
+                    );
+                    var coElement = coElementMap.getOrDefault(
+                            apToGlItem.getId(),
+                            new CoElement()
+                    );
+                    if (!coElement.isNew()) {
+                        List<CoElementDetail> coElementDetails =
+                                coElementDetailRepo.findByCompanyIdAndCoElementIdAndType(
+                                        cid,
+                                        coElement.getId(),
+                                        ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()
+                                ).orElse(new ArrayList<>());
+                        List<GlTransDetailsSegmentDTO> segmentDTOS =
+                                coElementDetails.stream()
+                                        .map(CoElementDetail::toDTOTrans)
+                                        .toList();
+                        itemGL.setSegments(segmentDTOS);
                     }
-
-                    itemGL.setTransactionAmount(itemGL.getTransactionAmount());
-                    itemGL.setLocalAmount(itemGL.getLocalAmount());
                     listGlDetails.add(itemGL);
+                    if (apToGlItem.getPurchaseOrderId() != null
+                            && apToGlItem.getPurchaseOrderItemId() != null) {
 
-                    if (apToGlItem.getPurchaseOrderId() != null && apToGlItem.getPurchaseOrderItemId() != null) {
                         PoPostingDTO poPostingDTO = new PoPostingDTO();
                         poPostingDTO.setAccountId(itemGL.getAccountId());
                         poPostingDTO.setPoHeaderId(apToGlItem.getPurchaseOrderId());
@@ -5869,23 +5886,47 @@ public class ApTransHeaderService {
                     }
                 }
 
-                var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid,
-                        apTransHeader.getId(), Constants.ENTITY_ACTIVE);
+                var listApDetails = apTransDetailsRepo
+                        .findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(
+                                cid, apTransHeader.getId(), Constants.ENTITY_ACTIVE);
                 List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
                 List<PoPostingDTO> poPostingDTOS = new ArrayList<>();
+                var itemIds = listApDetails.stream().map(ApTransDetails::getId).toList();
+                var listCoElements = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, itemIds);
+                Map<Long, CoElement> coElementMap = listCoElements.stream()
+                        .collect(Collectors.toMap(
+                                CoElement::getTransactionItemId,
+                                x -> x
+                        ));
 
                 for (var apToGlItem : listApDetails) {
                     var itemGL = ApTransDetailDTO.toGlTransDetailsDTO(apToGlItem, transHeaderDTO);
-                    if (apToGlItem.getReferenceItemId() != null) {
-                        itemGL.setReferenceItemId(apToGlItem.getReferenceItemId());
-                    } else {
-                        itemGL.setReferenceItemId(apToGlItem.getId());
+                    itemGL.setReferenceItemId(
+                            apToGlItem.getReferenceItemId() != null
+                                    ? apToGlItem.getReferenceItemId()
+                                    : apToGlItem.getId()
+                    );
+                    var coElement = coElementMap.getOrDefault(
+                            apToGlItem.getId(),
+                            new CoElement()
+                    );
+                    if (!coElement.isNew()) {
+                        List<CoElementDetail> coElementDetails =
+                                coElementDetailRepo.findByCompanyIdAndCoElementIdAndType(
+                                        cid,
+                                        coElement.getId(),
+                                        ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()
+                                ).orElse(new ArrayList<>());
+                        List<GlTransDetailsSegmentDTO> segmentDTOS =
+                                coElementDetails.stream()
+                                        .map(CoElementDetail::toDTOTrans)
+                                        .toList();
+                        itemGL.setSegments(segmentDTOS);
                     }
-                    itemGL.setTransactionAmount(itemGL.getTransactionAmount());
-                    itemGL.setLocalAmount(itemGL.getLocalAmount());
                     listGlDetails.add(itemGL);
+                    if (apToGlItem.getPurchaseOrderId() != null
+                            && apToGlItem.getPurchaseOrderItemId() != null) {
 
-                    if (apToGlItem.getPurchaseOrderId() != null && apToGlItem.getPurchaseOrderItemId() != null) {
                         PoPostingDTO poPostingDTO = new PoPostingDTO();
                         poPostingDTO.setAccountId(itemGL.getAccountId());
                         poPostingDTO.setPoHeaderId(apToGlItem.getPurchaseOrderId());
@@ -5902,7 +5943,6 @@ public class ApTransHeaderService {
                 if (Objects.equals(apTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
                     transHeaderDTO.setCancelFromId(gl.getId());
                 }
-
                 Optional<GlTransHeader> existed = glTransHeaderRepo
                         .findByCompanyIdAndModuleIdAndFuncTypeAndFuncIdAndPeriodIdAndDocumentNumberAndTransactionTypeIdAndReferenceDocument(
                                 cid, transHeaderDTO.getModuleId(), transHeaderDTO.getFuncType(), transHeaderDTO.getFuncId(),
