@@ -2160,20 +2160,50 @@ public class ArTransHeaderService {
                 }
 
                 List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
+                var itemIds = listArDetails.stream()
+                        .map(ArTransDetails::getId)
+                        .toList();
+                var listCoElements = coElementRepo
+                        .findByCompanyIdAndTransactionItemIdIn(cid, itemIds);
+                Map<Long, CoElement> coElementMap = listCoElements.stream()
+                        .collect(Collectors.toMap(
+                                CoElement::getTransactionItemId,
+                                x -> x
+                        ));
 
                 for (var arToGlItem : listArDetails) {
+
                     var itemGL = ArTransDetailsDTO.toGlTransDetailsDTO(arToGlItem, transHeaderDTO);
-                    if (arToGlItem.getReferenceItemId() != null) {
-                        itemGL.setReferenceItemId(arToGlItem.getReferenceItemId());
-                    } else {
-                        itemGL.setReferenceItemId(arToGlItem.getId());
-                    }
+                    itemGL.setReferenceItemId(
+                            arToGlItem.getReferenceItemId() != null
+                                    ? arToGlItem.getReferenceItemId()
+                                    : arToGlItem.getId()
+                    );
                     itemGL.setTransactionAmount(itemGL.getTransactionAmount());
                     itemGL.setLocalAmount(itemGL.getLocalAmount());
+                    var coElement = coElementMap.getOrDefault(
+                            arToGlItem.getId(),
+                            new CoElement()
+                    );
+                    if (!coElement.isNew()) {
+                        List<CoElementDetail> coElementDetails =
+                                coElementDetailRepo.findByCompanyIdAndCoElementIdAndType(
+                                        cid,
+                                        coElement.getId(),
+                                        ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()
+                                ).orElse(new ArrayList<>());
+                        List<GlTransDetailsSegmentDTO> segmentDTOS =
+                                coElementDetails.stream()
+                                        .map(CoElementDetail::toDTOTrans)
+                                        .toList();
+                        itemGL.setSegments(segmentDTOS);
+                    }
+
                     listGlDetails.add(itemGL);
                 }
 
                 transHeaderDTO.setItems(listGlDetails);
+
                 var gl = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndPeriodIdAndStatus(cid, arTransHeader.getRootDocumentNumber(), arTransHeader.getPeriodId(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
                 if (Objects.equals(arTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
                     transHeaderDTO.setCancelFromId(gl.getId());
@@ -6068,16 +6098,45 @@ public class ArTransHeaderService {
                 }
 
                 List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
+                var itemIds = listArDetails.stream()
+                        .map(ArTransDetails::getId)
+                        .toList();
+                var listCoElements = coElementRepo
+                        .findByCompanyIdAndTransactionItemIdIn(cid, itemIds);
+                Map<Long, CoElement> coElementMap = listCoElements.stream()
+                        .collect(Collectors.toMap(
+                                CoElement::getTransactionItemId,
+                                x -> x
+                        ));
 
                 for (var arToGlItem : listArDetails) {
+
                     var itemGL = ArTransDetailsDTO.toGlTransDetailsDTO(arToGlItem, transHeaderDTO);
-                    if (arToGlItem.getReferenceItemId() != null) {
-                        itemGL.setReferenceItemId(arToGlItem.getReferenceItemId());
-                    } else {
-                        itemGL.setReferenceItemId(arToGlItem.getId());
-                    }
+                    itemGL.setReferenceItemId(
+                            arToGlItem.getReferenceItemId() != null
+                                    ? arToGlItem.getReferenceItemId()
+                                    : arToGlItem.getId()
+                    );
                     itemGL.setTransactionAmount(itemGL.getTransactionAmount());
                     itemGL.setLocalAmount(itemGL.getLocalAmount());
+                    var coElement = coElementMap.getOrDefault(
+                            arToGlItem.getId(),
+                            new CoElement()
+                    );
+                    if (!coElement.isNew()) {
+                        List<CoElementDetail> coElementDetails =
+                                coElementDetailRepo.findByCompanyIdAndCoElementIdAndType(
+                                        cid,
+                                        coElement.getId(),
+                                        ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()
+                                ).orElse(new ArrayList<>());
+                        List<GlTransDetailsSegmentDTO> segmentDTOS =
+                                coElementDetails.stream()
+                                        .map(CoElementDetail::toDTOTrans)
+                                        .toList();
+                        itemGL.setSegments(segmentDTOS);
+                    }
+
                     listGlDetails.add(itemGL);
                 }
 
