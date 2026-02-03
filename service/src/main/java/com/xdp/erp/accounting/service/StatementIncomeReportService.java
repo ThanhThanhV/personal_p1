@@ -141,7 +141,48 @@ public class StatementIncomeReportService {
             }
 
         }
+        for (StatementIncomeDTO root : statementIncomeDTOS) {
+            normalizeSignByPnlType(root);
+        }
         return statementIncomeDTOS;
+    }
+
+    public void normalizeSignByPnlType(StatementIncomeDTO node) {
+
+        if (ObjectUtils.isEmpty(node.getChildStatementIncomeDTO())) {
+            Integer pnl = node.getPnlType();
+            if (pnl != null && pnl == 2) {
+                // Chi phí → phải âm
+                node.setTotalThisYear(node.getTotalThisYear().abs().negate());
+                node.setTotalPreviousYear(node.getTotalPreviousYear().abs().negate());
+            } else if (pnl != null && pnl == 1) {
+                // Doanh thu → phải dương
+                node.setTotalThisYear(node.getTotalThisYear().abs());
+                node.setTotalPreviousYear(node.getTotalPreviousYear().abs());
+            }
+            return;
+        }
+
+        for (var child : node.getChildStatementIncomeDTO()) {
+            normalizeSignByPnlType(child);
+        }
+
+        BigDecimal sumThis = BigDecimal.ZERO;
+        BigDecimal sumPrev = BigDecimal.ZERO;
+        for (var child : node.getChildStatementIncomeDTO()) {
+            sumThis = sumThis.add(
+                    child.getTotalThisYear() != null
+                            ? child.getTotalThisYear()
+                            : BigDecimal.ZERO
+            );
+            sumPrev = sumPrev.add(
+                    child.getTotalPreviousYear() != null
+                            ? child.getTotalPreviousYear()
+                            : BigDecimal.ZERO
+            );
+        }
+        node.setTotalThisYear(sumThis);
+        node.setTotalPreviousYear(sumPrev);
     }
 
 
