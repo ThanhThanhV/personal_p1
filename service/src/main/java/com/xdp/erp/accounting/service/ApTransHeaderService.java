@@ -1302,6 +1302,7 @@ public class ApTransHeaderService {
             clonedRequest.setInvoiceFormat(invoiceRoot.getInvoiceFormat());
             clonedRequest.setInvoiceSign(invoiceRoot.getInvoiceSign());
             clonedRequest.setInvoiceNo(invoiceRoot.getInvoiceNumber());
+            clonedRequest.setPartnerIssueId(invoiceRoot.getPartnerIssueId());
 
             clonedRequest.setCancelStatus(Constants.CANCEL_STATUS_OPEN);
             clonedRequest.setDocDate(request.getDocDate());
