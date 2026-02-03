@@ -211,7 +211,6 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .isMoney(request.getIsMoney())
                 .isExchangeRateDiff(request.getIsExchangeRateDiff())
                 .indexItem(request.getIndexItem())
-                .printFormatNumberHeader(request.getPrintFormatNumberHeader())
                 .build();
     }
 

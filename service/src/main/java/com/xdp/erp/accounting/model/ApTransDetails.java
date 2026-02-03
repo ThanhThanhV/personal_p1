@@ -222,7 +222,6 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .purchaseOrderId(request.getPurchaseOrderId())
                 .purchaseOrderItemId(request.getPurchaseOrderItemId())
                 .taxAmount(request.taxAmount)
-                .printFormatNumberHeader(request.getPrintFormatNumberHeader())
                 .build();
     }
 
