@@ -1295,7 +1295,14 @@ public class ApTransHeaderService {
                     rootApTransHeader.getId(),
                     Constants.ENTITY_ACTIVE
             );
+            var invoiceRoot = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, rootApTransHeader.getId(), Constants.ENTITY_ACTIVE)
+                    .orElse(new Invoice());
             BeanUtils.copyProperties(rootApTransHeader, clonedRequest);
+
+            clonedRequest.setInvoiceFormat(invoiceRoot.getInvoiceFormat());
+            clonedRequest.setInvoiceSign(invoiceRoot.getInvoiceSign());
+            clonedRequest.setInvoiceNo(invoiceRoot.getInvoiceNumber());
+
             clonedRequest.setCancelStatus(Constants.CANCEL_STATUS_OPEN);
             clonedRequest.setDocDate(request.getDocDate());
             clonedRequest.setRootDocumentNumber(rootApTransHeader.getDocumentNumber());

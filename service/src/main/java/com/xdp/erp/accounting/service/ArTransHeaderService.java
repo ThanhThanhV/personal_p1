@@ -6538,7 +6538,14 @@ public class ArTransHeaderService {
                     rootArTransHeader.getId(),
                     Constants.ENTITY_ACTIVE
             );
+            var invoiceRoot = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, rootArTransHeader.getId(), Constants.ENTITY_ACTIVE)
+                    .orElse(new Invoice());
             BeanUtils.copyProperties(rootArTransHeader, clonedRequest);
+
+            clonedRequest.setInvoiceFormat(invoiceRoot.getInvoiceFormat());
+            clonedRequest.setInvoiceSign(invoiceRoot.getInvoiceSign());
+            clonedRequest.setInvoiceNo(invoiceRoot.getInvoiceNumber());
+
             clonedRequest.setCancelStatus(Constants.CANCEL_STATUS_OPEN);
             clonedRequest.setDocDate(request.getDocDate());
             clonedRequest.setPostingDate(request.getPostingDate());
