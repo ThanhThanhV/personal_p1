@@ -2666,7 +2666,8 @@ public class ArTransHeaderService {
                         : req.getTransactionStageIds(),
                 cancelStatuses,
                 cancelStatusEmpty,
-                search
+                search,
+                req.getArDocType()
         );
 
         var listArTransIds = new ArrayList<Long>();
