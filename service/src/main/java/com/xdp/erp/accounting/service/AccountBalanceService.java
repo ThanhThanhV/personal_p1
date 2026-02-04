@@ -57,6 +57,8 @@ import org.apache.poi.ss.usermodel.*;
 import java.io.*;
 import java.util.*;
 
+import static com.xdp.erp.accounting.utils.ConstantsAccounting.ACCOUNT_TYPE_MONEY;
+
 
 @Service
 @Transactional
@@ -130,24 +132,6 @@ public class AccountBalanceService {
         /* LẤY DANH SÁCH TÀI KHOẢN TIỀN */
         List<AccountDTO> listAccount =
                 erpMdModuleService.listAccountBySobId(cid, uid, sobId);
-//        List<AccountDTO> listAccount = erpMdModuleService
-//                .listAccountBySobId(cid, uid, sobId)
-//                .stream()
-//                .filter(acc ->
-//                        ACCOUNT_TYPE_MONEY.equals(acc.getAccountType())
-//                                && acc.getHouseBankId() != null
-//                )
-//                .toList();
-
-        listAccount = listAccount.stream()
-                .filter(Objects::nonNull)
-                .filter(a -> a.getAccountCode() != null
-                        && a.getAccountCode().startsWith("111"))
-                .toList();
-        if (listAccount.isEmpty()) {
-            return result;
-        }
-
 
         Map<Long, String> accountCodeMapLocal = listAccount.stream()
                 .collect(Collectors.toMap(
@@ -155,13 +139,24 @@ public class AccountBalanceService {
                         AccountDTO::getAccountCode
                 ));
 
+        listAccount = listAccount.stream()
+                .filter(Objects::nonNull)
+                .filter(acc ->
+                        ACCOUNT_TYPE_MONEY.equals(acc.getAccountType())
+                                && acc.getHouseBankId() != null
+                )
+                .toList();
+        if (listAccount.isEmpty()) {
+            return result;
+        }
+
         if (CollectionUtils.isEmpty(accountIds)) {
 
             accountIds = listAccount.stream()
-//                    .filter(acc ->
-//                            ACCOUNT_TYPE_MONEY.equals(acc.getAccountType())
-//                                    && acc.getHouseBankId() != null
-//                    )
+                    .filter(acc ->
+                            ACCOUNT_TYPE_MONEY.equals(acc.getAccountType())
+                                    && acc.getHouseBankId() != null
+                    )
                     .map(AccountDTO::getId)
                     .collect(Collectors.toList());
         }
