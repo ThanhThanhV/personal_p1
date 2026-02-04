@@ -174,13 +174,29 @@ public class AssetAccountingService {
                 periods = erpMdModuleService.listPeriodByIds(cid, uid, periodIds);
             }
 
-            if (assetType != null || depSituation != null || sobId != null) {
-                assets = assets.stream().filter(o ->
-                        (assetType == null || assetType == o.getAssetType())
-                                && (depSituation == null || depSituation == o.getDeprSituation())
-                                && (sobId == null || sobId.equals(o.getSobId()))
-                ).collect(Collectors.toList());
+            if (assets != null && !assets.isEmpty()
+                    && (assetType != null || depSituation != null || sobId != null || toStartDeprDate != null)) {
+
+                assets = assets.stream()
+                        .filter(Objects::nonNull)
+                        .filter(o ->
+                                (assetType == null || assetType == o.getAssetType())
+                                        && (
+                                        (toStartDeprDate != null
+                                                && o.getStartDepreciationDate() != null
+                                                && toStartDeprDate.after(o.getStartDepreciationDate())
+                                                && (o.getEndDepreciationDate() == null
+                                                || toStartDeprDate.before(o.getEndDepreciationDate())))
+                                                ||
+                                                (o.getStartDepreciationDate() == null
+                                                        && depSituation != null
+                                                        && depSituation == o.getDeprSituation())
+                                )
+                                        && (sobId == null || sobId.equals(o.getSobId()))
+                        )
+                        .collect(Collectors.toList());
             }
+
             List<Long> unitIds = new ArrayList<>();
             for (AssetDTO asset : assets) {
                 if (asset.getUnitId() != null && !unitIds.contains(asset.getUnitId())) {
