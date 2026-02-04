@@ -13,6 +13,9 @@ public  class ConstantsAccounting {
     public static final Integer ACCOUNT_TYPE_EXPENSE_ITEM = 3;
     public static final Integer ACCOUNT_TYPE_MONEY = 4;
 
+    public static final Long CASH_BOOK_REPORT_TYPE = 0L;
+    public static final Long BANK_BOOK_REPORT_TYPE = 1L;
+
     public static final String DATE_IMPORT_FORMAT = "dd/MM/yyyy";
     public enum PREPAYMENT_TYPE {
         REVENUE(1), COST(2), OTHER(3);

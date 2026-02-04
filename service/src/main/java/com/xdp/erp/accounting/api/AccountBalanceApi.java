@@ -75,9 +75,12 @@ public class AccountBalanceApi {
             , @Parameter(description = "search") @RequestParam(required = false, defaultValue = "") String search
             , @Parameter(description = "type") @RequestParam(required = false, defaultValue = "") String type
             , @Parameter(description = "currencyId") @RequestParam(required = false) Long currencyId
+            , @Parameter(description = "reportMoneyType") @RequestParam(required = false) Long reportMoneyType
     ) {
         try {
-            List<CashBookDTO> results = service.getDataCashBook(cid, uid, fromDate,toDate, sobId, search, accountIds, level, type, currencyId);
+            List<CashBookDTO> results = service.getDataCashBook(
+                    cid, uid, fromDate,toDate, sobId, search, accountIds, level, type, currencyId, reportMoneyType
+            );
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
