@@ -57,7 +57,7 @@ import org.apache.poi.ss.usermodel.*;
 import java.io.*;
 import java.util.*;
 
-import static com.xdp.erp.accounting.utils.ConstantsAccounting.ACCOUNT_TYPE_MONEY;
+import static com.xdp.erp.accounting.utils.ConstantsAccounting.*;
 
 
 @Service
@@ -109,7 +109,8 @@ public class AccountBalanceService {
             List<Long> accountIds,
             Integer level,
             String voucherType,
-            Long currencyId
+            Long currencyId,
+            Long reportMoneyType
     ) {
 
         if (currencyId == null) {
@@ -139,24 +140,37 @@ public class AccountBalanceService {
                         AccountDTO::getAccountCode
                 ));
 
-        listAccount = listAccount.stream()
-                .filter(Objects::nonNull)
-                .filter(acc ->
-                        ACCOUNT_TYPE_MONEY.equals(acc.getAccountType())
-                                && acc.getHouseBankId() != null
-                )
-                .toList();
+        /* === FILTER THEO LOẠI BÁO CÁO === */
+        if (Objects.equals(reportMoneyType, CASH_BOOK_REPORT_TYPE)) {
+            // Sổ quỹ tiền mặt → 11: không có houseBank
+            listAccount = listAccount.stream()
+                    .filter(Objects::nonNull)
+                    .filter(acc ->
+                            ACCOUNT_TYPE_MONEY.equals(acc.getAccountType())
+                                    && acc.getHouseBankId() == null
+                    )
+                    .toList();
+
+        } else if (Objects.equals(reportMoneyType, BANK_BOOK_REPORT_TYPE)) {
+            // Sổ tiền gửi → 112: phải có houseBank
+            listAccount = listAccount.stream()
+                    .filter(Objects::nonNull)
+                    .filter(acc ->
+                            ACCOUNT_TYPE_MONEY.equals(acc.getAccountType())
+                                    && acc.getHouseBankId() != null
+                    )
+                    .toList();
+
+        } else {
+            throw new BusinessException("Invalid report money type: " + reportMoneyType);
+        }
+
         if (listAccount.isEmpty()) {
             return result;
         }
 
         if (CollectionUtils.isEmpty(accountIds)) {
-
             accountIds = listAccount.stream()
-                    .filter(acc ->
-                            ACCOUNT_TYPE_MONEY.equals(acc.getAccountType())
-                                    && acc.getHouseBankId() != null
-                    )
                     .map(AccountDTO::getId)
                     .collect(Collectors.toList());
         }
