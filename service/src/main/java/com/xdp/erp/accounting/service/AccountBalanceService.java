@@ -146,6 +146,16 @@ public class AccountBalanceService {
         List<AccountDTO> listAccount =
                 erpMdModuleService.listAccountBySobId(cid, uid, sobId);
 
+        listAccount = listAccount.stream()
+                .filter(Objects::nonNull)
+                .filter(a -> a.getAccountCode() != null
+                        && a.getAccountCode().startsWith("111"))
+                .toList();
+        if (listAccount.isEmpty()) {
+            return result;
+        }
+
+
         Map<Long, String> accountCodeMapLocal = listAccount.stream()
                 .collect(Collectors.toMap(
                         AccountDTO::getId,
