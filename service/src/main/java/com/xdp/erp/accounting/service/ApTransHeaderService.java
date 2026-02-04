@@ -569,7 +569,8 @@ public class ApTransHeaderService {
                         : req.getTransactionStageIds(),
                 cancelStatuses,
                 cancelStatusEmpty,
-                search
+                search,
+                req.getApDocType()
         );
 
         var listApTransIds = new ArrayList<Long>();

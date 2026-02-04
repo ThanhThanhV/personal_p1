@@ -72,6 +72,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
                     "and (ath.customerId in :customerIds or (COALESCE(:customerIds, '1') = '1') ) " +
                     "and (ath.transStage in :transStage or (COALESCE(:transStage, '1') = '1') ) " +
                     "and (:cancelStatusEmpty = true or ath.cancelStatus in :cancelStatus) " +
+                    "and (:arDocType IS NULL OR ath.arDocType = :arDocType) " +
                     "and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate)) " +
                     "and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate)) " +
                     "and ( lower(concat( " +
@@ -92,7 +93,9 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             @Param("transStage") List<Integer> transStage,
             @Param("cancelStatus") List<Integer> cancelStatus,
             @Param("cancelStatusEmpty") boolean cancelStatusEmpty,
-            @Param("search") String search
+            @Param("search") String search,
+            @Param("arDocType") Integer arDocType
+
     );
 
     @Query(value = "select ath " +

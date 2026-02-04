@@ -81,6 +81,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
                     "and (ap.vendorId in :vendorIds or (COALESCE(:vendorIds, '1') = '1') ) " +
                     "and (ap.transStage in :transStage or (COALESCE(:transStage, '1') = '1') ) " +
                     "and (:cancelStatusEmpty = true or ap.cancelStatus in :cancelStatus) " +
+                    "and (:apDocType IS NULL OR ap.apDocType = :apDocType) " +
                     "and ((COALESCE(:fromDate, '#') = '#') or (ap.postingDate >= :fromDate)) " +
                     "and ((COALESCE(:toDate, '#') = '#') or (ap.postingDate <= :toDate)) " +
                     "and ( lower(concat( " +
@@ -101,7 +102,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             @Param("transStage") List<Integer> transStage,
             @Param("cancelStatus") List<Integer> cancelStatus,
             @Param("cancelStatusEmpty") boolean cancelStatusEmpty,
-            @Param("search") String search
+            @Param("search") String search,
+            @Param("apDocType") Integer apDocType
     );
 
     @Query(
