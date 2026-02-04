@@ -8,6 +8,10 @@ import java.util.List;
 
 public  class ConstantsAccounting {
     public static final List<Integer> TAX_CATEGORY = new ArrayList<>(List.of(1, 2, 3));
+    public static final Integer ACCOUNT_TYPE_REVENUE_COST = 1;
+    public static final Integer ACCOUNT_TYPE_BALANCE_SHEET = 2;
+    public static final Integer ACCOUNT_TYPE_EXPENSE_ITEM = 3;
+    public static final Integer ACCOUNT_TYPE_MONEY = 4;
 
     public static final String DATE_IMPORT_FORMAT = "dd/MM/yyyy";
     public enum PREPAYMENT_TYPE {

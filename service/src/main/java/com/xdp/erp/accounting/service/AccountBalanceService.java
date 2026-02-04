@@ -13,7 +13,6 @@ import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.fm.sdk.utils.StringUtils;
 import com.xdp.lib.exceptions.BusinessException;
-import lombok.extern.log4j.Log4j2;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.CollectionUtils;
 import org.springframework.stereotype.Service;
@@ -28,9 +27,6 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 
-import com.aspose.cells.PageOrientationType;
-import com.xdp.erp.accounting.dto.AccountBalanceDTO;
-import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
@@ -38,23 +34,15 @@ import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
-import com.xdp.erp.md.share.dto.PeriodDTO;
-import com.xdp.erp.md.share.utils.Constants;
-import lombok.extern.log4j.Log4j2;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
-import java.math.BigDecimal;
 import java.util.*;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -62,15 +50,12 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
 import java.io.*;
 import java.util.*;
-import java.util.stream.Collectors;
 
 import org.apache.poi.ss.usermodel.*;
-import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
 
 import java.io.*;
 import java.util.*;
-import java.util.stream.Collectors;
 
 
 @Service
@@ -145,6 +130,14 @@ public class AccountBalanceService {
         /* LẤY DANH SÁCH TÀI KHOẢN TIỀN */
         List<AccountDTO> listAccount =
                 erpMdModuleService.listAccountBySobId(cid, uid, sobId);
+//        List<AccountDTO> listAccount = erpMdModuleService
+//                .listAccountBySobId(cid, uid, sobId)
+//                .stream()
+//                .filter(acc ->
+//                        ACCOUNT_TYPE_MONEY.equals(acc.getAccountType())
+//                                && acc.getHouseBankId() != null
+//                )
+//                .toList();
 
         listAccount = listAccount.stream()
                 .filter(Objects::nonNull)
@@ -163,7 +156,12 @@ public class AccountBalanceService {
                 ));
 
         if (CollectionUtils.isEmpty(accountIds)) {
+
             accountIds = listAccount.stream()
+//                    .filter(acc ->
+//                            ACCOUNT_TYPE_MONEY.equals(acc.getAccountType())
+//                                    && acc.getHouseBankId() != null
+//                    )
                     .map(AccountDTO::getId)
                     .collect(Collectors.toList());
         }
@@ -209,18 +207,27 @@ public class AccountBalanceService {
 
         /*GROUP PHÁT SINH THEO ACCOUNT TIỀN*/
         List<Long> finalAccountIds1 = accountIds;
-        Map<Long, List<DetailAccountDTO>> detailByAccount =
-                details.stream()
-                        .collect(Collectors.groupingBy(d ->
-                                finalAccountIds1.contains(d.getDebitAccountId())
-                                        ? d.getDebitAccountId()
-                                        : d.getCreditAccountId()
-                        ));
+        Map<Long, List<DetailAccountDTO>> detailByAccount = new HashMap<>();
+
+        for (DetailAccountDTO d : details) {
+
+            if (accountIds.contains(d.getDebitAccountId())) {
+                detailByAccount
+                        .computeIfAbsent(d.getDebitAccountId(), k -> new ArrayList<>())
+                        .add(d);
+            }
+
+            if (accountIds.contains(d.getCreditAccountId())) {
+                detailByAccount
+                        .computeIfAbsent(d.getCreditAccountId(), k -> new ArrayList<>())
+                        .add(d);
+            }
+        }
 
         /*5. SORT ACCOUNT*/
         List<Long> sortedAccountIds = detailByAccount.keySet().stream()
                 .sorted(Comparator.comparing(accountCodeMap::get))
-                .collect(Collectors.toList());
+                .toList();
 
         /* 6. XỬ LÝ THEO TỪNG ACCOUNT*/
         for (Long accountId : sortedAccountIds) {
@@ -276,9 +283,13 @@ public class AccountBalanceService {
                 row.setAccountCode(accountCode);
 
                 boolean isDebitCash = accountId.equals(d.getDebitAccountId());
-                BigDecimal amount = d.getLocalAmount();
+
+                BigDecimal amount = d.getLocalAmount() == null
+                        ? BigDecimal.ZERO
+                        : d.getLocalAmount().abs();
 
                 if (isDebitCash) {
+
                     row.setReceiptNumber(d.getDocumentNumber());
                     row.setTransactionDrAmount(amount);
                     row.setTransactionCrAmount(BigDecimal.ZERO);
@@ -286,8 +297,12 @@ public class AccountBalanceService {
                     runningBalance = runningBalance.add(amount);
                     totalDebit = totalDebit.add(amount);
 
-                    row.setContraAccount(accountCodeMapLocal.get(d.getCreditAccountId()));
+                    row.setContraAccount(
+                            accountCodeMapLocal.getOrDefault(d.getCreditAccountId(), "")
+                    );
+
                 } else {
+
                     row.setPaymentNumber(d.getDocumentNumber());
                     row.setTransactionDrAmount(BigDecimal.ZERO);
                     row.setTransactionCrAmount(amount);
@@ -295,7 +310,9 @@ public class AccountBalanceService {
                     runningBalance = runningBalance.subtract(amount);
                     totalCredit = totalCredit.add(amount);
 
-                    row.setContraAccount(accountCodeMapLocal.get(d.getDebitAccountId()));
+                    row.setContraAccount(
+                            accountCodeMapLocal.getOrDefault(d.getDebitAccountId(), "")
+                    );
                 }
 
                 row.setClosingBalance(runningBalance);
