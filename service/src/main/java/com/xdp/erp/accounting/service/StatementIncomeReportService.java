@@ -2,14 +2,15 @@ package com.xdp.erp.accounting.service;
 
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
-import com.xdp.erp.accounting.dto.balanceSheet.BalanceSheetDTO;
 import com.xdp.erp.accounting.dto.statementOfIncome.StatementIncomeDTO;
 import com.xdp.erp.accounting.model.AccountHistory;
+import com.xdp.erp.accounting.model.GlTransDetails;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.AccountHistoryRepo;
+import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.dto.AccountCriteriaDTO;
 import com.xdp.erp.md.share.dto.AccountDTO;
@@ -41,13 +42,15 @@ import java.util.stream.Collectors;
 @Service
 public class StatementIncomeReportService {
     private final AccountHistoryRepo accountHistoryRepo;
+    private final GlTransDetailsRepo glTransDetailsRepo;
     private final ErpMdModuleService erpMdModuleService;
 
     private final Collator collator;
 
     private static final String LANGUAGE = "vi";
-    public StatementIncomeReportService(AccountHistoryRepo accountHistoryRepo, ErpMdModuleService erpMdModuleService) {
+    public StatementIncomeReportService(AccountHistoryRepo accountHistoryRepo, GlTransDetailsRepo glTransDetailsRepo, ErpMdModuleService erpMdModuleService) {
         this.accountHistoryRepo = accountHistoryRepo;
+        this.glTransDetailsRepo = glTransDetailsRepo;
         this.erpMdModuleService = erpMdModuleService;
         collator = Collator.getInstance(new Locale(LANGUAGE));
         collator.setStrength(Collator.TERTIARY);
@@ -185,42 +188,106 @@ public class StatementIncomeReportService {
         node.setTotalPreviousYear(sumPrev);
     }
 
+    private BigDecimal calculateTotalAmountForCriteria(
+            Long cid,
+            List<AccountDTO> accountDTOS,
+            List<Long> periodIds,
+            List<AccountCriteriaDTO> accountCriteria) {
 
-    private BigDecimal calculateTotalAmountForCriteria(Long cid, List<AccountDTO> accountDTOS, List<Long> periodIds, List<AccountCriteriaDTO> accountCriteria) {
         BigDecimal totalAmount = BigDecimal.ZERO;
-        for (AccountCriteriaDTO accountCriteriaDTO : accountCriteria) {
-            //get account code from list all account
-            Long fromAccountCode = accountDTOS.stream()
-                    .filter(acc -> Objects.nonNull(accountCriteriaDTO.getFromAccountId())
-                            && acc.getId().equals(accountCriteriaDTO.getFromAccountId()))
-                    .findFirst().orElse(new AccountDTO()).getRefAccountCode();
-            if (fromAccountCode == null) {
-                throw new BusinessException("Not-found-from-account-code");
-            }
-            Long toAccountCode = accountDTOS.stream()
-                    .filter(acc -> Objects.nonNull(accountCriteriaDTO.getToAccountId())
-                            && acc.getId().equals(accountCriteriaDTO.getToAccountId()))
-                    .findFirst().orElse(new AccountDTO()).getRefAccountCode();
+        Set<Long> usedHeaderIds = new HashSet<>();
+        for (AccountCriteriaDTO c : accountCriteria) {
 
-            //Get List accountIds in range from - to
-            List<Long> accountIds;
-            if (!Objects.isNull(toAccountCode)) {
-                accountIds = accountDTOS.stream()
-                        .filter(acc -> (fromAccountCode <= acc.getRefAccountCode()
-                                && acc.getRefAccountCode() <= toAccountCode))
-                        .map(AccountDTO::getId)
-                        .collect(Collectors.toList());
-            } else {
-                accountIds = accountDTOS.stream()
-                        .filter(acc -> fromAccountCode.equals(acc.getRefAccountCode()))
-                        .map(AccountDTO::getId)
-                        .collect(Collectors.toList());
-            }
-            List<AccountHistory> accountHistories = accountHistoryRepo.getAccountHistoryInRangeIdsAndPeriodIds(cid, accountIds, periodIds);
-            BigDecimal totalPerCriteria = sumBalanceAccountHistory(accountCriteriaDTO.getType(), accountHistories);
+            List<Long> accountIds = resolveAccountRange(
+                    c.getFromAccountId(),
+                    c.getToAccountId(),
+                    accountDTOS
+            );
+            List<Long> refAccountIds = resolveAccountRange(
+                    c.getFromRefaccountId(),
+                    c.getToRefaccountId(),
+                    accountDTOS
+            );
+            List<GlTransDetails> gls =
+                    glTransDetailsRepo.findByAccountAndCounter(
+                            cid,
+                            periodIds,
+                            accountIds,
+                            refAccountIds.isEmpty() ? null : refAccountIds
+                    );
+            List<GlTransDetails> glsFiltered = gls.stream()
+                    .filter(g -> !usedHeaderIds.contains(g.getGlTransHeaderId()))
+                    .toList();
+            glsFiltered.forEach(g ->
+                    usedHeaderIds.add(g.getGlTransHeaderId())
+            );
+            BigDecimal totalPerCriteria =
+                    sumFromGlDetails(c.getType(), glsFiltered);
             totalAmount = totalAmount.add(totalPerCriteria);
         }
+
         return totalAmount;
+    }
+
+    private List<Long> resolveAccountRange(
+            Long fromId,
+            Long toId,
+            List<AccountDTO> accountDTOS) {
+
+        if (fromId == null) return new ArrayList<>();
+
+        Long fromCode = accountDTOS.stream()
+                .filter(a -> a.getId().equals(fromId))
+                .map(AccountDTO::getRefAccountCode)
+                .findFirst()
+                .orElseThrow(() ->
+                        new BusinessException("Not-found-from-account-code"));
+
+        Long toCode = null;
+        if (toId != null) {
+            toCode = accountDTOS.stream()
+                    .filter(a -> a.getId().equals(toId))
+                    .map(AccountDTO::getRefAccountCode)
+                    .findFirst()
+                    .orElse(null);
+        }
+
+        final Long fCode = fromCode;
+        final Long tCode = toCode;
+
+        return accountDTOS.stream()
+                .filter(acc -> {
+                    if (tCode != null) {
+                        return fCode <= acc.getRefAccountCode()
+                                && acc.getRefAccountCode() <= tCode;
+                    }
+                    return fCode.equals(acc.getRefAccountCode());
+                })
+                .map(AccountDTO::getId)
+                .toList();
+    }
+
+    private BigDecimal sumFromGlDetails(
+            Integer criteriaType,
+            List<GlTransDetails> gls) {
+        BigDecimal debit = BigDecimal.ZERO;
+        BigDecimal credit = BigDecimal.ZERO;
+        for (GlTransDetails d : gls) {
+
+            if (d.getLocalAmount() == null) continue;
+            if (d.getRecordType() == 1) {
+                debit = debit.add(d.getLocalAmount());
+            } else {
+                credit = credit.add(d.getLocalAmount());
+            }
+        }
+        return switch (criteriaType) {
+            case 4 -> credit.add(debit);   // creIncurred
+            case 3 -> debit.add(credit);   // debtIncurred
+
+            default -> throw new BusinessException(
+                    "Invalid criteria type for P&L: " + criteriaType);
+        };
     }
 
     private BigDecimal sumBalanceAccountHistory(int criteriaType, List<AccountHistory> accountHistories){

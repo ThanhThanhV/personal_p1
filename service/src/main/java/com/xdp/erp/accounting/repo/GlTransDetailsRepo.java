@@ -119,4 +119,25 @@ public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
             @Param("periodId") Long periodId,
             @Param("transactionStage") Integer stage);
 
+    @Query("""
+SELECT DISTINCT d1
+FROM GlTransDetails d1
+JOIN GlTransDetails d2
+   ON d2.glTransHeaderId = d1.glTransHeaderId
+   AND d2.id <> d1.id
+
+JOIN GlTransHeader h ON h.id = d1.glTransHeaderId
+
+WHERE h.companyId = :cid
+  AND h.periodId IN :periodIds
+  AND d1.accountId IN :accountIds
+  AND (:refAccountIds IS NULL OR d2.accountId IN :refAccountIds)
+""")
+    List<GlTransDetails> findByAccountAndCounter(
+            @Param("cid") Long cid,
+            @Param("periodIds") List<Long> periodIds,
+            @Param("accountIds") List<Long> accountIds,
+            @Param("refAccountIds") List<Long> refAccountIds
+    );
+
 }
