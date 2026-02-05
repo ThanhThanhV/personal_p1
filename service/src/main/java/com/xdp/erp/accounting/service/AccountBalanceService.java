@@ -107,6 +107,7 @@ public class AccountBalanceService {
             Long sobId,
             String search,
             List<Long> accountIds,
+            List<Long> accountIdOffsetS,
             Integer level,
             String voucherType,
             Long currencyId,
@@ -115,6 +116,10 @@ public class AccountBalanceService {
 
         if (currencyId == null) {
             currencyId = -1L;
+        }
+
+        if (accountIdOffsetS == null || accountIdOffsetS.isEmpty()) {
+            accountIdOffsetS = Collections.singletonList(-1L);
         }
 
         /* 0. LOAD ACCOUNT LEVEL (CHỈ ĐỂ BIẾT ACCOUNT CHA)*/
@@ -292,6 +297,17 @@ public class AccountBalanceService {
                 row.setAccountCode(accountCode);
 
                 boolean isDebitCash = accountId.equals(d.getDebitAccountId());
+
+                Long contraAccountId = isDebitCash
+                        ? d.getCreditAccountId()
+                        : d.getDebitAccountId();
+
+                /* ===== FILTER BY CONTRA ACCOUNT ===== */
+                if (!accountIdOffsetS.contains(-1L)
+                        && (contraAccountId == null
+                        || !accountIdOffsetS.contains(contraAccountId))) {
+                    continue;
+                }
 
                 BigDecimal amount = d.getLocalAmount() == null
                         ? BigDecimal.ZERO

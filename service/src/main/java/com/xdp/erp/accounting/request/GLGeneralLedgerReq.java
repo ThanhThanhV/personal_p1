@@ -29,5 +29,7 @@ public class GLGeneralLedgerReq {
 
     private String search = "";
     private List<Integer> listValid;
+    private List<String> accountCodes;
+    private List<String> accountCodeOffsetS;
 
 }

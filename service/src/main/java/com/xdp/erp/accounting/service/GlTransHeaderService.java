@@ -122,6 +122,7 @@ public class GlTransHeaderService {
     private final WorkflowConfigRepo workflowConfigRepo;
     private final RunningImportRepo runningImportRepo;
     private SupportService supportService;
+    private static final String ALL = "#";
 
 
     private final FmServiceProperties properties;
@@ -2767,6 +2768,21 @@ public class GlTransHeaderService {
             valid = new ArrayList<>();
             valid.add(-1);
         }
+
+        List<String> accountCodes = req.getAccountCodes();
+        if (accountCodes == null || accountCodes.isEmpty()) {
+            accountCodes = new ArrayList<>();
+            accountCodes.add(ALL);
+        }
+
+        List<String> accountCodeOffsetS = req.getAccountCodeOffsetS();
+        if (accountCodeOffsetS == null || accountCodeOffsetS.isEmpty()) {
+            accountCodeOffsetS = new ArrayList<>();
+            accountCodeOffsetS.add(ALL);
+        }
+
+
+
         Date fromDate = req.getFromDate();
         Date toDate = req.getToDate();
         List<AccountDTO> listAccount = erpMdModuleService.getAllAccountByCid(cid, uid);
@@ -2922,6 +2938,22 @@ public class GlTransHeaderService {
                 }
             }
         }
+        final List<String> finalAccountCodes = accountCodes;
+        final List<String> finalAccountCodeOffsetS = accountCodeOffsetS;
+
+        listResult.removeIf(map -> {
+            String account = (String) map.get("account");
+            String offsetAccount = (String) map.get("offsetAccount");
+
+            boolean invalidAccount =
+                    !finalAccountCodes.contains("#") && !finalAccountCodes.contains(account);
+
+            boolean invalidOffset =
+                    !finalAccountCodeOffsetS.contains("#") && !finalAccountCodeOffsetS.contains(offsetAccount);
+
+            return invalidAccount || invalidOffset;
+        });
+
 
         Map<String, Object> mapTotal = new LinkedHashMap<>();
         mapTotal.put("documentType", ConstantsAccounting.getLocalisedText("total"));

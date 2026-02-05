@@ -1081,6 +1081,19 @@ public class PrePaymentService {
             prepaymentTypes = new ArrayList<>();
             prepaymentTypes.add(-1);
         }
+
+        List<Long> prepaymentAccS = request.getPrepaymentAccS();
+        if (prepaymentAccS == null || prepaymentAccS.isEmpty()) {
+            prepaymentAccS = new ArrayList<>();
+            prepaymentAccS.add(-1L);
+        }
+
+        List<Long> acctReceivedIdList = request.getAcctReceivedIds();
+        if (acctReceivedIdList == null || acctReceivedIdList.isEmpty()) {
+            acctReceivedIdList = new ArrayList<>();
+            acctReceivedIdList.add(-1L);
+        }
+
         PeriodDTO fromDatePeriodDTO = mdModuleService.getPeriodByDate(cid, uid, request.getFromDate());
         if (fromDatePeriodDTO.getId() == null) throw new BusinessException("from-date-period-id-not-found");
         PeriodDTO toDatePeriodDTO = mdModuleService.getPeriodByDate(cid, uid, request.getToDate());
@@ -1095,11 +1108,11 @@ public class PrePaymentService {
             mapIdDatePeriod.put(p.getId(), p.getStartDate());
         });
         List<String> listMonths = getMonthsBetweenDates(fromDatePeriodDTO.getStartDate(), toDatePeriodDTO.getStartDate());
-        List<PrePayment> prePayments = prePaymentRepo.getPreByStartDateAndEndDateAndSobId(cid, fromDatePeriodDTO.getStartDate(), toDatePeriodDTO.getEndDate(), request.getSobId(), prepaymentTypes);
+        List<PrePayment> prePayments = prePaymentRepo.getPreByStartDateAndEndDateAndSobId(cid, fromDatePeriodDTO.getStartDate(), toDatePeriodDTO.getEndDate(), request.getSobId(), prepaymentTypes, prepaymentAccS);
         if (prePayments.isEmpty()) return new ArrayList<>();
         List<Long> prePaymentIds = prePayments.stream().map(PrePayment::getId).collect(Collectors.toList());
         List<PrePaymentSetting> prePaymentSettingDTOList = prePaymentSettingRepo
-                .findAllByPrePaymentIdIn(prePaymentIds, cid);
+                .findAllByPrePaymentIdIn(prePaymentIds, cid, acctReceivedIdList);
 
         Map<Long, Map<Long, BigDecimal>> mapPaymentHis = prePaymentHisRepo.findByPrepaymentIdInAndStatus(prePaymentIds, Constants.ENTITY_ACTIVE).stream().collect(Collectors.groupingBy(PrePaymentHis::getPrepaymentId, Collectors.toMap(PrePaymentHis::getPeriodId, PrePaymentHis::getAllowcationAmt)));
         Map<Long, String> mapUnitName = mdModuleService.getListUnitDTOByIds(cid, uid, new ArrayList<>(prePayments.stream().filter(p -> p.getCurrencyId() != null).map(PrePayment::getCurrencyId).collect(Collectors.toSet())))

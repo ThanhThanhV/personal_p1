@@ -21,4 +21,6 @@ public class PrepaidExpenseAllocationReportRequest {
 
     private String exportType; // (pdf || excel)
     private List<Integer> prepaymentTypes; // Loại phân bổ
+    private List<Long> prepaymentAccS; // tai khoan phan bo
+    private List<Long> acctReceivedIds; // Tài khoản nhận phân bổ
 }
