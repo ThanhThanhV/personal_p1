@@ -59,8 +59,6 @@ import java.util.*;
 
 import static com.xdp.erp.accounting.utils.ConstantsAccounting.*;
 
-import static com.xdp.erp.accounting.utils.ConstantsAccounting.*;
-
 
 @Service
 @Transactional
@@ -109,6 +107,7 @@ public class AccountBalanceService {
             Long sobId,
             String search,
             List<Long> accountIds,
+            List<Long> accountIdOffsetS,
             Integer level,
             String voucherType,
             Long currencyId,
@@ -170,14 +169,8 @@ public class AccountBalanceService {
         if (listAccount.isEmpty()) {
             return result;
         }
-
         if (CollectionUtils.isEmpty(accountIds)) {
-
             accountIds = listAccount.stream()
-                    .filter(acc ->
-                            ACCOUNT_TYPE_MONEY.equals(acc.getAccountType())
-                                    && acc.getHouseBankId() != null
-                    )
                     .map(AccountDTO::getId)
                     .collect(Collectors.toList());
         }
@@ -300,6 +293,17 @@ public class AccountBalanceService {
                 row.setAccountCode(accountCode);
 
                 boolean isDebitCash = accountId.equals(d.getDebitAccountId());
+
+                Long contraAccountId = isDebitCash
+                        ? d.getCreditAccountId()
+                        : d.getDebitAccountId();
+
+                /* ===== FILTER BY CONTRA ACCOUNT ===== */
+                if (!accountIdOffsetS.contains(-1L)
+                        && (contraAccountId == null
+                        || !accountIdOffsetS.contains(contraAccountId))) {
+                    continue;
+                }
 
                 BigDecimal amount = d.getLocalAmount() == null
                         ? BigDecimal.ZERO

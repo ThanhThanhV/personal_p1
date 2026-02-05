@@ -21,6 +21,8 @@ public class ReportRequest {
 
     Long accountId;
 
+    Long accountIdOffset;
+
     Set<Long> accountIds;
 
     Set<Integer> transStageIds;

@@ -266,6 +266,7 @@ public class GLAccountBalanceService {
                 reportRequest.getFromDate(),
                 reportRequest.getToDate(),
                 reportRequest.getAccountId(),
+                reportRequest.getAccountIdOffset(),
                 reportRequest.getSearch()
         );
 

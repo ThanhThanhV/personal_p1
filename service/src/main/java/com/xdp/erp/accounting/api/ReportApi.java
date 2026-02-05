@@ -133,11 +133,12 @@ public class ReportApi {
                                                     @RequestParam(value = "fromDate") Date fromDate,
                                                     @RequestParam(value = "toDate") Date toDate,
                                                     @RequestParam(value = "accountId") Long accountId,
+                                                    @RequestParam(value = "accountIdOffset", required = false) Long accountIdOffset,
                                                     @RequestParam(value = "search", required = false) String search
     ) {
         try {
             return ResponseUtils.handlerSuccess(reportDetailAccountService.reportDetailAccount(cid, uid,
-                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate), accountId, search));
+                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate), accountId, accountIdOffset, search));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

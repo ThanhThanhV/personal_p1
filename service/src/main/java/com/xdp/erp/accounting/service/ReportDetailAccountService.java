@@ -48,11 +48,15 @@ public class ReportDetailAccountService {
         this.glTransHeaderRepo = glTransHeaderRepo;
     }
 
-    public ReportDetailAccountDTO reportDetailAccount(Long cid, String uid, Date fromDate, Date toDate, Long accountId, String search) {
+    public ReportDetailAccountDTO reportDetailAccount(Long cid, String uid, Date fromDate, Date toDate, Long accountId, Long accountIdOffset, String search) {
         ReportDetailAccountDTO reportDetailAccountDTO = new ReportDetailAccountDTO();
         PeriodDTO fromPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
         if (fromPeriodDTO == null) {
             throw new BusinessException("period-not-found");
+        }
+
+        if (accountIdOffset == null) {
+            accountIdOffset = -1L;
         }
         List<PeriodDTO> listBeforeFromPeriod = erpMdModuleService.getBeforePeriod(cid, uid, fromPeriodDTO.getId());
         //sort Date desc in array
@@ -89,7 +93,7 @@ public class ReportDetailAccountService {
         BigDecimal balance = reportDetailAccountDTO.getPtdOpenAmount();
         BigDecimal totalDebitAmount = BigDecimal.ZERO;
         BigDecimal totalCreditAmount = BigDecimal.ZERO;
-        List<DetailAccountDTO> detailAccountDTOS = offsettingDetailRepo.findForReportDetailAccount(cid, fromDate, toDate, accountId);
+        List<DetailAccountDTO> detailAccountDTOS = offsettingDetailRepo.findForReportDetailAccount(cid, fromDate, toDate, accountId, accountIdOffset);
         detailAccountDTOS = detailAccountDTOS
                 .stream()
                 .sorted(Comparator
