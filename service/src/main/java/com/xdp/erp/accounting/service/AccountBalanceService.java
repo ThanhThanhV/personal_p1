@@ -260,6 +260,7 @@ public class AccountBalanceService {
             /*6.1 SỐ DƯ ĐẦU KỲ*/
             CashBookDTO openingRow = new CashBookDTO();
             openingRow.setDescription("Số dư đầu kỳ");
+            openingRow.setIsSummary(true);
             openingRow.setAccountCode(accountCode);
             openingRow.setClosingBalance(openingBalance);
             result.add(openingRow);
