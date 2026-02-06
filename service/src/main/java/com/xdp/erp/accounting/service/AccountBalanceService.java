@@ -119,7 +119,8 @@ public class AccountBalanceService {
         }
 
         if (accountIdOffsetS == null || accountIdOffsetS.isEmpty()) {
-            accountIdOffsetS = Collections.singletonList(-1L);
+            accountIdOffsetS = Collections.singletonList(-1L) ;
+
         }
 
         /* 0. LOAD ACCOUNT LEVEL (CHỈ ĐỂ BIẾT ACCOUNT CHA)*/

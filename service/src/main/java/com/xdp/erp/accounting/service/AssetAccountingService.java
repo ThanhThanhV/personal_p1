@@ -184,9 +184,14 @@ public class AssetAccountingService {
                                         && (
                                         (toStartDeprDate != null
                                                 && o.getStartDepreciationDate() != null
-                                                && toStartDeprDate.after(o.getStartDepreciationDate())
-                                                && (o.getEndDepreciationDate() == null
-                                                || toStartDeprDate.before(o.getEndDepreciationDate())))
+                                                && (
+                                                toStartDeprDate.before(o.getStartDepreciationDate())
+                                                        || (
+                                                        o.getEndDepreciationDate() != null
+                                                                && toStartDeprDate.after(o.getEndDepreciationDate())
+                                                )
+                                        )
+                                        )
                                                 ||
                                                 (o.getStartDepreciationDate() == null
                                                         && depSituation != null
