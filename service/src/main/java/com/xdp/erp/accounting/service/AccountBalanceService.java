@@ -118,6 +118,11 @@ public class AccountBalanceService {
             currencyId = -1L;
         }
 
+        if (accountIdOffsetS == null || accountIdOffsetS.isEmpty()) {
+            accountIdOffsetS = Collections.singletonList(-1L) ;
+
+        }
+
         /* 0. LOAD ACCOUNT LEVEL (CHỈ ĐỂ BIẾT ACCOUNT CHA)*/
         List<AccountLevelDTO> listAccountLevel = new ArrayList<>();
         if (level != null) {
@@ -169,6 +174,7 @@ public class AccountBalanceService {
         if (listAccount.isEmpty()) {
             return result;
         }
+
         if (CollectionUtils.isEmpty(accountIds)) {
             accountIds = listAccount.stream()
                     .map(AccountDTO::getId)
