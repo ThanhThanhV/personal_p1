@@ -1,6 +1,6 @@
 package com.xdp.erp.accounting.dto;
 
-import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
+import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.model.ArTransDetails;
 import com.xdp.erp.accounting.model.CoElement;

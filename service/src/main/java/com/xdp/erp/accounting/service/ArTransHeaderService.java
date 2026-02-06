@@ -6,7 +6,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.config.FmServiceProperties;
 import com.xdp.erp.accounting.config.MoonStoneProperties;
 import com.xdp.erp.accounting.dto.*;
-import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAp;
 import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAr;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
@@ -82,6 +81,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 

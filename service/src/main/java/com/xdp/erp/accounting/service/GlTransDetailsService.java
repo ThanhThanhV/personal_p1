@@ -14,9 +14,10 @@ import com.xdp.erp.accounting.repo.CoElementRepo;
 import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
 import com.xdp.erp.accounting.request.CoCostdeprReq;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
-import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
+import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.md.share.dto.GlTransDetailsSegmentDTO;
 import com.xdp.erp.md.share.utils.Constants;
+
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import org.apache.poi.ss.usermodel.*;

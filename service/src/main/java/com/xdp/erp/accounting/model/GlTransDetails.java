@@ -1,10 +1,10 @@
 package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
-import com.xdp.erp.md.share.dto.CoElementDetailDTO;
-import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
+import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.md.share.dto.GlTransDetailsSegmentDTO;
 import lombok.AllArgsConstructor;
+
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -60,6 +60,9 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
     @Column
     private Boolean isTax;
 
+    @Column
+    private String orgCode;
+
     public static GlTransDetailsDTO toDTO(GlTransDetails request){
         return GlTransDetailsDTO.builder()
                 .id(request.getId())
@@ -78,6 +81,7 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
                 .taxId(request.getTaxId())
                 .isTax(request.getIsTax())
                 .companyId(request.getCompanyId())
+                .orgCode(request.getOrgCode())
                 .build();
     }
 
@@ -95,6 +99,7 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
                 .referenceItemId(request.getReferenceItemId())
                 .taxId(request.getTaxId())
                 .isTax(request.getIsTax())
+                .orgCode(request.getOrgCode())
                 .build();
 
         object.setStatus(request.getStatus());

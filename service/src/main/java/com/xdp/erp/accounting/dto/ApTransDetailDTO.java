@@ -1,6 +1,6 @@
 package com.xdp.erp.accounting.dto;
 
-import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
+import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.CoElement;
@@ -103,6 +103,8 @@ public class ApTransDetailDTO extends XDPBaseDTO {
 
     private Long controllingAreaId;
 
+    private String orgCode;
+
 
     public static ApTransDetailDTO setSegment(ApTransDetails apTransDetails, CoElement coElement, List<GlTransDetailsSegmentDTO> coElementDetailDTOS) {
         return ApTransDetailDTO.builder()
@@ -139,6 +141,7 @@ public class ApTransDetailDTO extends XDPBaseDTO {
                 .segments(coElementDetailDTOS)
                 .activityCenterId(coElement.getActivityCenterId())
                 .taxAmount(apTransDetails.getTaxAmount())
+                .orgCode(apTransDetails.getOrgCode())
                 .printFormatNumberHeader(apTransDetails.getPrintFormatNumberHeader())
                 .build();
     }
