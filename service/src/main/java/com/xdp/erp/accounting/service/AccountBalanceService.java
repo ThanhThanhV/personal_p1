@@ -204,9 +204,21 @@ public class AccountBalanceService {
                 );
 
         for (AccountHistory h : histories) {
+
+            BigDecimal debitOpening =
+                    Optional.ofNullable(h.getPtdDebitBalance())
+                            .orElse(BigDecimal.ZERO);
+
+            BigDecimal creditOpening =
+                    Optional.ofNullable(h.getPtdCreditBalance())
+                            .orElse(BigDecimal.ZERO);
+
+            BigDecimal openingBalance =
+                    debitOpening.add(creditOpening);
+
             openingBalanceMap.put(
                     h.getAccountId(),
-                    h.getEndBalance() != null ? h.getEndBalance() : BigDecimal.ZERO
+                    openingBalance
             );
         }
 
@@ -225,7 +237,20 @@ public class AccountBalanceService {
         Map<Long, List<DetailAccountDTO>> detailByAccount = new HashMap<>();
 
         for (DetailAccountDTO d : details) {
+            boolean sameCash =
+                    Objects.equals(d.getDebitAccountId(), d.getCreditAccountId());
 
+            // Case 111 ↔ 111: chỉ add 1 lần
+            if (sameCash) {
+                if (accountIds.contains(d.getDebitAccountId())) {
+                    detailByAccount
+                            .computeIfAbsent(d.getDebitAccountId(), k -> new ArrayList<>())
+                            .add(d);
+                }
+                continue;
+            }
+
+            // Case bình thường
             if (accountIds.contains(d.getDebitAccountId())) {
                 detailByAccount
                         .computeIfAbsent(d.getDebitAccountId(), k -> new ArrayList<>())
@@ -258,7 +283,7 @@ public class AccountBalanceService {
 
             boolean isParentAccount = parentAccountIds.contains(accountId);
 
-            /*6.1 SỐ DƯ ĐẦU KỲ*/
+            /* DÒNG SỐ DƯ ĐẦU KỲ */
             CashBookDTO openingRow = new CashBookDTO();
             openingRow.setDescription("Số dư đầu kỳ");
             openingRow.setIsSummary(true);
@@ -266,22 +291,11 @@ public class AccountBalanceService {
             openingRow.setClosingBalance(openingBalance);
             result.add(openingRow);
 
-            /*6.2 PHÁT SINH*/
             List<DetailAccountDTO> accountDetails =
                     detailByAccount.getOrDefault(accountId, Collections.emptyList());
 
-            boolean hasDirectPosting = !accountDetails.isEmpty();
-
-            //Account cha & KHÔNG có phát sinh → chỉ hiển thị số tiền
-            if (isParentAccount && !hasDirectPosting) {
-                CashBookDTO totalRow = new CashBookDTO();
-                totalRow.setDescription("Cộng");
-                totalRow.setAccountCode(accountCode);
-                totalRow.setTransactionDrAmount(totalDebit);
-                totalRow.setTransactionCrAmount(totalCredit);
-                totalRow.setClosingBalance(runningBalance);
-                totalRow.setIsSummary(true);
-                result.add(totalRow);
+            if (isParentAccount && accountDetails.isEmpty()) {
+                addTotalRow(result, accountCode, totalDebit, totalCredit, runningBalance);
                 continue;
             }
 
@@ -291,102 +305,143 @@ public class AccountBalanceService {
 
             for (DetailAccountDTO d : accountDetails) {
 
-                CashBookDTO row = new CashBookDTO();
-
-                row.setPostingDate(d.getPostingDate());
-                row.setDocDate(d.getDocDate());
-                row.setDescription(d.getDescription());
-                row.setAccountCode(accountCode);
-
-                boolean isDebitCash = accountId.equals(d.getDebitAccountId());
-
-                Long contraAccountId = isDebitCash
-                        ? d.getCreditAccountId()
-                        : d.getDebitAccountId();
-
-                /* ===== FILTER BY CONTRA ACCOUNT ===== */
-                if (!accountIdOffsetS.contains(-1L)
-                        && (contraAccountId == null
-                        || !accountIdOffsetS.contains(contraAccountId))) {
-                    continue;
-                }
+                boolean cashOnBothSide =
+                        accountId.equals(d.getDebitAccountId()) &&
+                                accountId.equals(d.getCreditAccountId());
 
                 BigDecimal amount = d.getLocalAmount() == null
                         ? BigDecimal.ZERO
                         : d.getLocalAmount().abs();
 
-                if (isDebitCash) {
+                /* ===== CASE 111 ↔ 111 ===== */
+                if (cashOnBothSide) {
 
-                    row.setReceiptNumber(d.getDocumentNumber());
-                    row.setTransactionDrAmount(amount);
-                    row.setTransactionCrAmount(BigDecimal.ZERO);
+                    // THU
+                    CashBookDTO r = createBaseRow(accountCode, d);
+                    r.setReceiptNumber(d.getDocumentNumber());
+                    r.setTransactionDrAmount(amount);
+                    r.setTransactionCrAmount(BigDecimal.ZERO);
 
                     runningBalance = runningBalance.add(amount);
                     totalDebit = totalDebit.add(amount);
+                    r.setClosingBalance(runningBalance);
 
-                    row.setContraAccount(
-                            accountCodeMapLocal.getOrDefault(d.getCreditAccountId(), "")
-                    );
+                    if (passFilter(r, search, voucherType, accountIdOffsetS, d.getCreditAccountId())) {
+                        result.add(r);
+                    }
 
+                    // CHI
+                    CashBookDTO p = createBaseRow(accountCode, d);
+                    p.setPaymentNumber(d.getDocumentNumber());
+                    p.setTransactionDrAmount(BigDecimal.ZERO);
+                    p.setTransactionCrAmount(amount);
+
+                    runningBalance = runningBalance.subtract(amount);
+                    totalCredit = totalCredit.add(amount);
+                    p.setClosingBalance(runningBalance);
+
+                    if (passFilter(p, search, voucherType, accountIdOffsetS, d.getDebitAccountId())) {
+                        result.add(p);
+                    }
+
+                    continue;
+                }
+
+                /* ===== CASE BÌNH THƯỜNG ===== */
+                boolean isDebitCash = accountId.equals(d.getDebitAccountId());
+
+                CashBookDTO row = createBaseRow(accountCode, d);
+
+                if (isDebitCash) {
+                    row.setReceiptNumber(d.getDocumentNumber());
+                    row.setTransactionDrAmount(amount);
+
+                    runningBalance = runningBalance.add(amount);
+                    totalDebit = totalDebit.add(amount);
                 } else {
-
                     row.setPaymentNumber(d.getDocumentNumber());
-                    row.setTransactionDrAmount(BigDecimal.ZERO);
                     row.setTransactionCrAmount(amount);
 
                     runningBalance = runningBalance.subtract(amount);
                     totalCredit = totalCredit.add(amount);
-
-                    row.setContraAccount(
-                            accountCodeMapLocal.getOrDefault(d.getDebitAccountId(), "")
-                    );
                 }
 
                 row.setClosingBalance(runningBalance);
 
-                /* ===== SEARCH ===== */
-                if (StringUtils.isNotBlank(search)) {
-                    String keyword = search.toLowerCase();
-                    boolean matched =
-                            (row.getDescription() != null && row.getDescription().toLowerCase().contains(keyword))
-                                    || (row.getReceiptNumber() != null && row.getReceiptNumber().toLowerCase().contains(keyword))
-                                    || (row.getPaymentNumber() != null && row.getPaymentNumber().toLowerCase().contains(keyword));
+                Long contraId = isDebitCash
+                        ? d.getCreditAccountId()
+                        : d.getDebitAccountId();
 
-                    if (!matched) {
-                        continue;
-                    }
+                if (passFilter(row, search, voucherType, accountIdOffsetS, contraId)) {
+                    result.add(row);
                 }
-
-                /* ===== FILTER BY VOUCHER TYPE ===== */
-                if (StringUtils.isNotBlank(voucherType)) {
-                    if ("RECEIPT".equalsIgnoreCase(voucherType)
-                            && row.getReceiptNumber() == null) {
-                        continue;
-                    }
-                    if ("PAYMENT".equalsIgnoreCase(voucherType)
-                            && row.getPaymentNumber() == null) {
-                        continue;
-                    }
-                }
-
-                result.add(row);
             }
 
-            /*6.3 DÒNG CỘNG*/
-            CashBookDTO totalRow = new CashBookDTO();
-            totalRow.setDescription("Cộng");
-            totalRow.setAccountCode(accountCode);
-            totalRow.setTransactionDrAmount(totalDebit);
-            totalRow.setTransactionCrAmount(totalCredit);
-            totalRow.setClosingBalance(runningBalance);
-            totalRow.setIsSummary(true);
-
-            result.add(totalRow);
+            addTotalRow(result, accountCode, totalDebit, totalCredit, runningBalance);
         }
 
         return result;
     }
 
+    private CashBookDTO createBaseRow(String accountCode, DetailAccountDTO d) {
+        CashBookDTO row = new CashBookDTO();
+        row.setPostingDate(d.getPostingDate());
+        row.setDocDate(d.getDocDate());
+        row.setDescription(d.getDescription());
+        row.setAccountCode(accountCode);
+        return row;
+    }
+
+    private boolean passFilter(
+            CashBookDTO row,
+            String search,
+            String voucherType,
+            List<Long> accountIdOffsetS,
+            Long contraId) {
+
+        if (!accountIdOffsetS.contains(-1L)
+                && (contraId == null || !accountIdOffsetS.contains(contraId))) {
+            return false;
+        }
+
+        if (StringUtils.isNotBlank(search)) {
+            String k = search.toLowerCase();
+            boolean matched =
+                    (row.getDescription() != null && row.getDescription().toLowerCase().contains(k))
+                            || (row.getReceiptNumber() != null && row.getReceiptNumber().toLowerCase().contains(k))
+                            || (row.getPaymentNumber() != null && row.getPaymentNumber().toLowerCase().contains(k));
+
+            if (!matched) return false;
+        }
+
+        if (StringUtils.isNotBlank(voucherType)) {
+            if ("RECEIPT".equalsIgnoreCase(voucherType) && row.getReceiptNumber() == null)
+                return false;
+
+            if ("PAYMENT".equalsIgnoreCase(voucherType) && row.getPaymentNumber() == null)
+                return false;
+        }
+
+        return true;
+    }
+
+    private void addTotalRow(
+            List<CashBookDTO> result,
+            String accountCode,
+            BigDecimal totalDebit,
+            BigDecimal totalCredit,
+            BigDecimal runningBalance) {
+
+        CashBookDTO totalRow = new CashBookDTO();
+        totalRow.setDescription("Cộng");
+        totalRow.setAccountCode(accountCode);
+        totalRow.setTransactionDrAmount(totalDebit);
+        totalRow.setTransactionCrAmount(totalCredit);
+        totalRow.setClosingBalance(runningBalance);
+        totalRow.setIsSummary(true);
+
+        result.add(totalRow);
+    }
 
     public List<AccountBalanceDTO> getDataAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, String search, Integer level) {
 
