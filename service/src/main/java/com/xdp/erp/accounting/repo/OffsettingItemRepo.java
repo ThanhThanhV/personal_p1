@@ -69,6 +69,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "inner join GlTransHeader th on oah.transHeaderId = th.id " +
             "where th.companyId = :cid " +
             "and th.postingType <> 2 " +
+            "and th.cancelStatus = 0 " +
             "and oah.offsetStatus = 1 " +
             "and th.postingDate >= :startDate and cast(th.postingDate as date) <= :endDate " +
             "and NOT EXISTS(select th2.id from GlTransHeader th2 " +
