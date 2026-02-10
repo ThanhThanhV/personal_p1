@@ -195,7 +195,7 @@ public class AccountBalanceService {
         PeriodDTO periodDTO =
                 erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
 
-        // 1. Lấy history kỳ hiện tại
+        // ===== 1. LẤY KỲ HIỆN TẠI =====
         List<AccountHistory> histories =
                 accountHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndStatus(
                         cid,
@@ -204,7 +204,6 @@ public class AccountBalanceService {
                         Constants.ENTITY_ACTIVE
                 );
 
-        // Gán theo kỳ hiện tại
         for (AccountHistory h : histories) {
 
             BigDecimal debitOpening =
@@ -221,42 +220,38 @@ public class AccountBalanceService {
             );
         }
 
-        // 2. Tìm các account CHƯA có opening
+        // ===== 2. XỬ LÝ CÁC ACCOUNT THIẾU =====
         List<Long> missingAccounts = accountIds.stream()
                 .filter(id -> !openingBalanceMap.containsKey(id))
-                .collect(Collectors.toList());
+                .toList();
 
-        if (!missingAccounts.isEmpty()) {
-            // Tìm kỳ liền trước
-            PeriodDTO prevPeriod =
-                    erpMdModuleService.getBeforePeriodByDate(cid, uid, fromDate).get(1);
+        for (Long accId : missingAccounts) {
 
-            if (prevPeriod != null) {
+            BigDecimal opening = BigDecimal.ZERO;
 
-                List<AccountHistory> prevHistories =
+            // Lấy danh sách các kỳ trước, sắp DESC
+            List<PeriodDTO> prevPeriods =
+                    erpMdModuleService.getBeforePeriodByDate(cid, uid, fromDate);
+
+            for (PeriodDTO p : prevPeriods) {
+
+                Optional<AccountHistory> h =
                         accountHistoryRepo
-                                .findByCompanyIdAndAccountIdInAndPeriodIdAndStatus(
+                                .findByCompanyIdAndAccountIdAndPeriodIdAndStatus(
                                         cid,
-                                        missingAccounts,
-                                        prevPeriod.getId(),
+                                        accId,
+                                        p.getId(),
                                         Constants.ENTITY_ACTIVE
                                 );
 
-                for (AccountHistory h : prevHistories) {
-
-                    openingBalanceMap.put(
-                            h.getAccountId(),
-
-                            Optional.ofNullable(h.getEndBalance())
-                                    .orElse(BigDecimal.ZERO)
-                    );
+                if (h.isPresent()) {
+                    opening = Optional.ofNullable(h.get().getEndBalance())
+                            .orElse(BigDecimal.ZERO);
+                    break;
                 }
             }
 
-            // 3. Các account vẫn không có → set = 0
-            for (Long accId : missingAccounts) {
-                openingBalanceMap.putIfAbsent(accId, BigDecimal.ZERO);
-            }
+            openingBalanceMap.put(accId, opening);
         }
 
         /*LẤY PHÁT SINH TRONG KỲ*/
