@@ -321,6 +321,7 @@ public class AccountBalanceService {
                     r.setReceiptNumber(d.getDocumentNumber());
                     r.setTransactionDrAmount(amount);
                     r.setTransactionCrAmount(BigDecimal.ZERO);
+                    r.setContraAccount(String.valueOf(d.getCreditAccountId()));
 
                     runningBalance = runningBalance.add(amount);
                     totalDebit = totalDebit.add(amount);
@@ -335,6 +336,7 @@ public class AccountBalanceService {
                     p.setPaymentNumber(d.getDocumentNumber());
                     p.setTransactionDrAmount(BigDecimal.ZERO);
                     p.setTransactionCrAmount(amount);
+                    r.setContraAccount(String.valueOf(d.getDebitAccountId()));
 
                     runningBalance = runningBalance.subtract(amount);
                     totalCredit = totalCredit.add(amount);
@@ -372,6 +374,7 @@ public class AccountBalanceService {
                         ? d.getCreditAccountId()
                         : d.getDebitAccountId();
 
+                row.setContraAccount(String.valueOf(contraId));
                 if (passFilter(row, search, voucherType, accountIdOffsetS, contraId)) {
                     result.add(row);
                 }
