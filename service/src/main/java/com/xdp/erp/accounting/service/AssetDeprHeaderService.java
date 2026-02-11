@@ -676,16 +676,16 @@ public class AssetDeprHeaderService {
 //        aah.setDocumentNumber(invoiceFormatLog.getNumberRange());
         String documentNumber = generateCode(cid, uid, obj.getPostingDate());
         aah.setDocumentNumber(documentNumber);
-
-
-        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, aah.getDocumentTypeId());
-        PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
-        printFormatLogDTO.setHeaderTransId(aah.getId());
-        printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
-        printFormatLogDTO.setPostingDate(aah.getPostingDate());
-        var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
-
-        aah.setPrintFormatNumber(printFormatLog.getFormat());
+//
+//
+//        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, aah.getDocumentTypeId());
+//        PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+//        printFormatLogDTO.setHeaderTransId(aah.getId());
+//        printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+//        printFormatLogDTO.setPostingDate(aah.getPostingDate());
+//        var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+//
+//        aah.setPrintFormatNumber(printFormatLog.getFormat());
 
         repo.save(aah);
 
@@ -745,7 +745,7 @@ public class AssetDeprHeaderService {
         if(faTransHeader != null){
             faTransHeaderService.cancel(cid, uid, faTransHeader.getId(),
                     postingType , Constants.TRANSACTION_HEADER_STATUS.waiting.v(), true,
-                    documentNumber, printFormatLog.getFormat());
+                    documentNumber, null);
         }
 
         return aah;
