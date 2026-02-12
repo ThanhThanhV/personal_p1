@@ -3,7 +3,7 @@ package com.xdp.erp.accounting.model;
 import com.xdp.erp.accounting.dto.ApTransDetailDTO;
 import com.xdp.erp.accounting.dto.ArTransDetailsDTO;
 import com.xdp.erp.accounting.dto.FaTransDetailsDTO;
-import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
+import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import com.xdp.erp.md.share.dto.CoElementDTO;
 import lombok.AllArgsConstructor;
@@ -12,6 +12,7 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.GenericGenerator;
+
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

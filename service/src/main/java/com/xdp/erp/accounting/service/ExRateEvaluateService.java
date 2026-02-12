@@ -5,8 +5,9 @@ import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.dto.EREItemDTO;
 import com.xdp.erp.accounting.dto.EREPostingDTO;
 import com.xdp.erp.accounting.dto.oldMd.ERERateDTO;
-import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
+import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.accounting.model.*;
+
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;

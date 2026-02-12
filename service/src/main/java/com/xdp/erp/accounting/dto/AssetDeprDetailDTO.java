@@ -70,6 +70,8 @@ public class AssetDeprDetailDTO extends XDPBaseDTO {
     private Long segment08 = 0L;
     private Long segment09 = 0L;
     private Long segment10 = 0L;
+    private Date startDepreciationDate;
+    private Date endDepreciationDate;
 
 
     public AssetDeprDetailDTO(Long assetId,BigDecimal deprAmount,String postingDateFormat,Date postingDateTrunc){

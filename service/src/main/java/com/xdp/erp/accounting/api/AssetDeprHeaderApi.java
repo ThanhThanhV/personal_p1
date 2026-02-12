@@ -158,7 +158,7 @@ public class AssetDeprHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestParam(value = "id") Long id
             , @RequestParam(value = "postingTypeId") Integer postingTypeId
-            , @RequestParam(value = "invoiceFormatId") Long invoiceFormatId) {
+            , @RequestParam(value = "invoiceFormatId", required = false) Long invoiceFormatId) {
         try {
             return ResponseUtils.handlerSuccess(service.cancel(cid, uid, id , postingTypeId , invoiceFormatId));
         } catch (Exception ex) {

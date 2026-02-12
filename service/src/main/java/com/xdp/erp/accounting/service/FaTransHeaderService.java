@@ -10,19 +10,14 @@ import com.xdp.erp.accounting.request.AssetTrackingReportRequest;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.accounting.request.FaTransHeaderBatch;
 import com.xdp.erp.accounting.request.importExel.FaTransImport;
-import com.xdp.erp.accounting.request.importExel.GlTransImport;
 import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
-import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
-import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
-import com.xdp.erp.accounting.utils.MapStateFM;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.fm.sdk.utils.AppConstants;
-import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.*;
@@ -52,6 +47,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
+import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -1224,7 +1220,7 @@ public class FaTransHeaderService {
             transHeaderDTO.setExchangeRate(result.getExchangeRate());
             transHeaderDTO.setFuncId(result.getId());
 
-            List<com.xdp.erp.md.share.dto.GlTransDetailsDTO> listGlDetails = new ArrayList<>();
+            List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
 
             for (var faToGlItem : listFaDetails) {
                 var itemGL = FaTransDetailsDTO.toGlTransDetailsDTO(faToGlItem, transHeaderDTO);
@@ -1347,7 +1343,7 @@ public class FaTransHeaderService {
         }
 
         var listFaDetails = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(cid, faTransHeader.getId(), Constants.ENTITY_ACTIVE);
-        List<com.xdp.erp.md.share.dto.GlTransDetailsDTO> listGlDetails = new ArrayList<>();
+        List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
 
         for (var faToGlItem : listFaDetails) {
             var itemGL = FaTransDetailsDTO.toGlTransDetailsDTO(faToGlItem, transHeaderDTO);
@@ -1559,7 +1555,7 @@ public class FaTransHeaderService {
                 }
 
                 var listFaDetails = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(cid, faTransHeader.getId(), Constants.ENTITY_ACTIVE);
-                List<com.xdp.erp.md.share.dto.GlTransDetailsDTO> listGlDetails = new ArrayList<>();
+                List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
 
                 for (var faToGlItem : listFaDetails) {
                     var itemGL = FaTransDetailsDTO.toGlTransDetailsDTO(faToGlItem, transHeaderDTO);
@@ -3013,7 +3009,7 @@ public class FaTransHeaderService {
             }
 
             var listFaDetails = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(cid, form.getId(), Constants.ENTITY_ACTIVE);
-            List<com.xdp.erp.md.share.dto.GlTransDetailsDTO> listGlDetails = new ArrayList<>();
+            List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
 
             for (var faToGlItem : listFaDetails) {
                 var itemGL = FaTransDetailsDTO.toGlTransDetailsDTO(faToGlItem, transHeaderDTO);

@@ -113,6 +113,9 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
     @Column
     private Long invoiceId;
 
+    @Column
+    private String orgCode;
+
     public static ApTransDetails of(Long cid, String uid, ApTransDetailDTO request) {
         return ApTransDetails.builder()
                 .assetId(request.getAssetId())
@@ -141,6 +144,7 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .taxAmount(request.getTaxAmount())
                 .printFormatNumberHeader(request.getPrintFormatNumberHeader())
                 .invoiceId(request.getInvoiceId())
+                .orgCode(request.getOrgCode())
                 .build();
 
     }
@@ -177,6 +181,7 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .purchaseOrderItemId(request.getPurchaseOrderItemId())
                 .taxAmount(request.taxAmount)
                 .printFormatNumberHeader(request.getPrintFormatNumberHeader())
+                .orgCode(request.getOrgCode())
                 .build();
 
     }
@@ -222,6 +227,7 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .purchaseOrderId(request.getPurchaseOrderId())
                 .purchaseOrderItemId(request.getPurchaseOrderItemId())
                 .taxAmount(request.taxAmount)
+                .orgCode(request.getOrgCode())
                 .build();
     }
 

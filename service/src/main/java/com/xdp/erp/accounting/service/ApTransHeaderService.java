@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.config.FmServiceProperties;
 import com.xdp.erp.accounting.dto.CurrencyDetailDTO;
@@ -2232,7 +2233,7 @@ public class ApTransHeaderService {
             transHeaderDTO.setExchangeRate(result.getExchangeRate());
             transHeaderDTO.setFuncId(result.getId());
 
-            List<com.xdp.erp.md.share.dto.GlTransDetailsDTO> listGlDetails = new ArrayList<>();
+            List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
 
             for (var faToGlItem : listFaDetails) {
                 var itemGL = FaTransDetailsDTO.toGlTransDetailsDTO(faToGlItem, transHeaderDTO);
@@ -2422,7 +2423,7 @@ public class ApTransHeaderService {
                 }
 
                 var listFaDetails = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(cid, faTransHeader.getId(), Constants.ENTITY_ACTIVE);
-                List<com.xdp.erp.md.share.dto.GlTransDetailsDTO> listGlDetails = new ArrayList<>();
+                List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
 
                 for (var faToGlItem : listFaDetails) {
                     var itemGL = FaTransDetailsDTO.toGlTransDetailsDTO(faToGlItem, transHeaderDTO);

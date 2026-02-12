@@ -39,11 +39,9 @@ import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
@@ -54,6 +52,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
+
+import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -2870,7 +2870,32 @@ public class GlTransHeaderService {
                     Map<String, Object> mapDetailDebit = new LinkedHashMap<>(mapDetail);
                     List<GlTransDetails> glTransDetails = mapReferGlTransDetails.get(detailAccountDTO.getReferenceDebitId());
                     if (!ObjectUtils.isEmpty(glTransDetails)) {
-                        glTransDetails.stream().filter(g -> g.getRecordType().equals(2)).findFirst().ifPresent(details -> mapDetailDebit.put("description", details.getDescription()));
+                        glTransDetails.stream()
+                                .filter(g -> g.getRecordType().equals(2))
+                                .findFirst()
+                                .ifPresent(details -> {
+                                    mapDetailDebit.put("description", details.getDescription());
+                                    List<ApTransHeader> apTransHeaders =
+                                            apTransHeaderRepo.findByCompanyIdAndDocumentNumber(
+                                                    glTransHeader.getCompanyId(),
+                                                    glTransHeader.getDocumentNumber()
+                                            );
+                                    if (apTransHeaders != null && !apTransHeaders.isEmpty()) {
+                                        mapDetailDebit.put("vendorId",
+                                                apTransHeaders.getFirst().getVendorId());
+                                    } else {
+                                        List<ArTransHeader> arTransHeaders =
+                                                arTransHeaderRepo.findByCompanyIdAndDocumentNumber(
+                                                        glTransHeader.getCompanyId(),
+                                                        glTransHeader.getDocumentNumber()
+                                                );
+                                        if (arTransHeaders != null && !arTransHeaders.isEmpty()) {
+                                            mapDetailDebit.put("customerId",
+                                                    arTransHeaders.getFirst().getCustomerId());
+                                        }
+                                    }
+                                    mapDetailDebit.put("orgCode", details.getOrgCode());
+                                });
                     }
                     mapDetailDebit.put("account", codeDebitAccount);
                     mapDetailDebit.put("offsetAccount", codeCreditAccount);
@@ -2907,7 +2932,32 @@ public class GlTransHeaderService {
                     Map<String, Object> mapDetailCredit = new LinkedHashMap<>(mapDetail);
                     glTransDetails = mapReferGlTransDetails.get(detailAccountDTO.getReferenceDebitId());
                     if (!ObjectUtils.isEmpty(glTransDetails)) {
-                        glTransDetails.stream().filter(g -> g.getRecordType().equals(1)).findFirst().ifPresent(details -> mapDetailDebit.put("description", details.getDescription()));
+                        glTransDetails.stream()
+                                .filter(g -> g.getRecordType().equals(1))
+                                .findFirst()
+                                .ifPresent(details -> {
+                                    mapDetailCredit.put("description", details.getDescription());
+                                    List<ApTransHeader> apTransHeaders =
+                                            apTransHeaderRepo.findByCompanyIdAndDocumentNumber(
+                                                    glTransHeader.getCompanyId(),
+                                                    glTransHeader.getDocumentNumber()
+                                            );
+                                    if (apTransHeaders != null && !apTransHeaders.isEmpty()) {
+                                        mapDetailCredit.put("vendorId",
+                                                apTransHeaders.getFirst().getVendorId());
+                                    } else {
+                                        List<ArTransHeader> arTransHeaders =
+                                                arTransHeaderRepo.findByCompanyIdAndDocumentNumber(
+                                                        glTransHeader.getCompanyId(),
+                                                        glTransHeader.getDocumentNumber()
+                                                );
+                                        if (arTransHeaders != null && !arTransHeaders.isEmpty()) {
+                                            mapDetailCredit.put("customerId",
+                                                    arTransHeaders.getFirst().getCustomerId());
+                                        }
+                                    }
+                                    mapDetailCredit.put("orgCode", details.getOrgCode());
+                                });
                     }
                     mapDetailCredit.put("account", codeCreditAccount);
                     mapDetailCredit.put("offsetAccount", codeDebitAccount);

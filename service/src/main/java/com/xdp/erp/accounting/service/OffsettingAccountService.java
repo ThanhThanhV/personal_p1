@@ -1,49 +1,32 @@
 package com.xdp.erp.accounting.service;
 
-import com.aspose.cells.PageOrientationType;
-import com.aspose.cells.SaveFormat;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.dto.DocumentOffsettingDTO;
 import com.xdp.erp.accounting.dto.OffsettingAccountItemDTO;
 import com.xdp.erp.accounting.dto.ResultAutoOffsetDTO;
-import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
+import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.model.GlTransDetails;
+
 import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.erp.accounting.model.OffsettingAccountHeader;
 import com.xdp.erp.accounting.model.OffsettingAccountItem;
-import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
-import com.xdp.erp.accounting.process.ExcelHeader;
-import com.xdp.erp.accounting.process.ExcelRow;
-import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
 import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
 import com.xdp.erp.accounting.repo.OffsettingHeaderRepo;
 import com.xdp.erp.accounting.repo.OffsettingItemRepo;
 import com.xdp.erp.accounting.request.OffsettingAccountItemRequest;
 import com.xdp.erp.accounting.request.OffsettingDocumentRequest;
-import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.ss.usermodel.*;
-import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
 import java.math.BigDecimal;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 

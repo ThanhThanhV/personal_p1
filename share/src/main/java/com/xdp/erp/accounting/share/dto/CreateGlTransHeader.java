@@ -1,7 +1,6 @@
 package com.xdp.erp.accounting.share.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

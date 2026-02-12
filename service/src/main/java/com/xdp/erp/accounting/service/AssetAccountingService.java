@@ -222,6 +222,8 @@ public class AssetAccountingService {
                 var assetDeprDetail = assetDeprDetails.stream().filter(o -> o.getAssetId().equals(asset.getId())).collect(Collectors.toList());
                 AssetDeprDetailDTO item =  MapperUtils.map(asset, AssetDeprDetailDTO.class);
                 item.setAssetId(asset.getId());
+                item.setStartDepreciationDate(asset.getStartDepreciationDate());
+                item.setEndDepreciationDate(asset.getEndDepreciationDate());
                 item.setId(null);
 //                item.setAssetCode(asset.getAssetCode());
 //                item.setAssetName(asset.getAssetName());

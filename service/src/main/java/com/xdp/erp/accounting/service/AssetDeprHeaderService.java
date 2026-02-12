@@ -676,16 +676,16 @@ public class AssetDeprHeaderService {
 //        aah.setDocumentNumber(invoiceFormatLog.getNumberRange());
         String documentNumber = generateCode(cid, uid, obj.getPostingDate());
         aah.setDocumentNumber(documentNumber);
-
-
-        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, aah.getDocumentTypeId());
-        PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
-        printFormatLogDTO.setHeaderTransId(aah.getId());
-        printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
-        printFormatLogDTO.setPostingDate(aah.getPostingDate());
-        var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
-
-        aah.setPrintFormatNumber(printFormatLog.getFormat());
+//
+//
+//        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, aah.getDocumentTypeId());
+//        PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+//        printFormatLogDTO.setHeaderTransId(aah.getId());
+//        printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+//        printFormatLogDTO.setPostingDate(aah.getPostingDate());
+//        var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+//
+//        aah.setPrintFormatNumber(printFormatLog.getFormat());
 
         repo.save(aah);
 
@@ -745,7 +745,7 @@ public class AssetDeprHeaderService {
         if(faTransHeader != null){
             faTransHeaderService.cancel(cid, uid, faTransHeader.getId(),
                     postingType , Constants.TRANSACTION_HEADER_STATUS.waiting.v(), true,
-                    documentNumber, printFormatLog.getFormat());
+                    documentNumber, null);
         }
 
         return aah;
@@ -818,9 +818,46 @@ public class AssetDeprHeaderService {
                 .collect(Collectors.toList());
 
         // Neu tai san ky hien tai truyen vao, ma chua co o ky truoc thi se bao loi
-        if (!currentAssetIds.containsAll(checkAssetIds)) {
+        Date prevPeriodStartDate = prevPeriod.getStartDate();
+
+        List<Long> invalidAssetIds = checkAssetIds.stream()
+                .filter(assetId -> {
+                    // neu ton tai o ky truoc -> khong loi
+                    if (currentAssetIds.contains(assetId)) {
+                        return false;
+                    }
+
+                    // Tim detail cua asset trong input
+                    AssetDeprDetailDTO inputDetail = dto.getItems().stream()
+                            .filter(i -> Objects.equals(i.getAssetId(), assetId))
+                            .findFirst()
+                            .orElse(null);
+
+                    if (inputDetail == null) {
+                        return true;
+                    }
+
+                    Date stopStart = inputDetail.getStartDepreciationDate();
+                    Date stopEnd = inputDetail.getEndDepreciationDate();
+
+                    // Neu khong co khoang ngung khau hao → loi
+                    if (stopStart == null || stopEnd == null) {
+                        return true;
+                    }
+
+                    // Neu ky truoc trong khoang ngung khau hap → khong loi
+                    boolean isInStopPeriod =
+                            !prevPeriodStartDate.before(stopStart) &&
+                                    !prevPeriodStartDate.after(stopEnd);
+
+                    return !isInStopPeriod;
+                })
+                .collect(Collectors.toList());
+
+        if (!invalidAssetIds.isEmpty()) {
             throw new BusinessException(errorMessage("asset_depr_header.validate_input.prev_period.not_check"));
         }
+
     }
 
     public List<AssetDeprHeaderDTO> getListByDocumentNumbersAndDeprType(Long cid, Integer deprType, List<String> documentNumbers) {
