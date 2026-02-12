@@ -818,9 +818,46 @@ public class AssetDeprHeaderService {
                 .collect(Collectors.toList());
 
         // Neu tai san ky hien tai truyen vao, ma chua co o ky truoc thi se bao loi
-        if (!currentAssetIds.containsAll(checkAssetIds)) {
+        Date prevPeriodStartDate = prevPeriod.getStartDate();
+
+        List<Long> invalidAssetIds = checkAssetIds.stream()
+                .filter(assetId -> {
+                    // neu ton tai o ky truoc -> khong loi
+                    if (currentAssetIds.contains(assetId)) {
+                        return false;
+                    }
+
+                    // Tim detail cua asset trong input
+                    AssetDeprDetailDTO inputDetail = dto.getItems().stream()
+                            .filter(i -> Objects.equals(i.getAssetId(), assetId))
+                            .findFirst()
+                            .orElse(null);
+
+                    if (inputDetail == null) {
+                        return true;
+                    }
+
+                    Date stopStart = inputDetail.getStartDepreciationDate();
+                    Date stopEnd = inputDetail.getEndDepreciationDate();
+
+                    // Neu khong co khoang ngung khau hao → loi
+                    if (stopStart == null || stopEnd == null) {
+                        return true;
+                    }
+
+                    // Neu ky truoc trong khoang ngung khau hap → khong loi
+                    boolean isInStopPeriod =
+                            !prevPeriodStartDate.before(stopStart) &&
+                                    !prevPeriodStartDate.after(stopEnd);
+
+                    return !isInStopPeriod;
+                })
+                .collect(Collectors.toList());
+
+        if (!invalidAssetIds.isEmpty()) {
             throw new BusinessException(errorMessage("asset_depr_header.validate_input.prev_period.not_check"));
         }
+
     }
 
     public List<AssetDeprHeaderDTO> getListByDocumentNumbersAndDeprType(Long cid, Integer deprType, List<String> documentNumbers) {
