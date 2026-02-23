@@ -92,7 +92,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
                     "     )) like lower(concat('%',:search,'%')) " +
                     "     or (coalesce(:search, '#') = '#') ) " +
                     "and ap.status = 1 " +
-                    "order by ap.postingDate desc"
+                    "order by ap.postingDate desc, ap.createDate desc"
     )
     List<ApTransHeader> listByCompanyIdAndVendorIds(
             @Param("companyId") Long cid,
