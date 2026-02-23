@@ -3669,7 +3669,8 @@ public class ApTransHeaderService {
                     }
                 } else if (invoice.getSrcApp().equals(Constants.MODULE_ID.AP.v()) && invoice.getTransHeaderId() != null && invoice.getTaxType().equals(Constants.TAX_TYPE.input.v())) {
                     ApTransHeader apTransHeader = apTransHeaderMap.get(invoice.getTransHeaderId());
-                    if (apTransHeader != null && apTransHeader.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v()) && !apTransHeader.getCancelStatus().equals(Constants.CANCEL_STATUS_CANCEL) && !apTransHeader.getCancelStatus().equals(Constants.CANCEL_STATUS_OPEN)) {
+                    if (apTransHeader != null && apTransHeader.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+//                        && !apTransHeader.getCancelStatus().equals(Constants.CANCEL_STATUS_CANCEL)) && !apTransHeader.getCancelStatus().equals(Constants.CANCEL_STATUS_OPEN)) {
                         var listDetails = apTransDetailsListMap.get(invoice.getTransHeaderId());
 
                         level++;
