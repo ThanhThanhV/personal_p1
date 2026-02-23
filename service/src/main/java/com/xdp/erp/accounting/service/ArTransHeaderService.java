@@ -6543,6 +6543,7 @@ public class ArTransHeaderService {
                     .orElse(new Invoice());
             BeanUtils.copyProperties(rootArTransHeader, clonedRequest);
 
+            clonedRequest.setDocumentNumber(null);
             clonedRequest.setInvoiceFormat(invoiceRoot.getInvoiceFormat());
             clonedRequest.setInvoiceSign(invoiceRoot.getInvoiceSign());
             clonedRequest.setInvoiceNo(invoiceRoot.getInvoiceNumber());

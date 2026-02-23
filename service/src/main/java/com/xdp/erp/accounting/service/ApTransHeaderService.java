@@ -1301,6 +1301,7 @@ public class ApTransHeaderService {
                     .orElse(new Invoice());
             BeanUtils.copyProperties(rootApTransHeader, clonedRequest);
 
+            clonedRequest.setDocumentNumber(null);
             clonedRequest.setInvoiceFormat(invoiceRoot.getInvoiceFormat());
             clonedRequest.setInvoiceSign(invoiceRoot.getInvoiceSign());
             clonedRequest.setInvoiceNo(invoiceRoot.getInvoiceNumber());
