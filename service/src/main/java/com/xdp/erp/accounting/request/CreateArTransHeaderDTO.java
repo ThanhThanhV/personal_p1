@@ -31,5 +31,7 @@ public class CreateArTransHeaderDTO extends ArTransHeaderDTO {
 
     private String url;
 
+    private Integer taxCategory;
+
 }
 
