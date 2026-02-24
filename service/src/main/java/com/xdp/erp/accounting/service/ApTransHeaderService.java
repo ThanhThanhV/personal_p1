@@ -3710,8 +3710,7 @@ public class ApTransHeaderService {
                                 if (localAmount.compareTo(BigDecimal.ZERO) > 0)
                                     localAmount = BigDecimal.ZERO.subtract(localAmount);
                             } else {
-                                if (localAmount.compareTo(BigDecimal.ZERO) < 0)
-                                    localAmount = BigDecimal.ZERO.subtract(localAmount);
+                                    localAmount = BigDecimal.ZERO.add(localAmount);
                             }
 
                             if (!isTax && itemDetail.getTaxId() != null) {
