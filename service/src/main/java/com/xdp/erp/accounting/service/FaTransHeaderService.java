@@ -165,7 +165,7 @@ public class FaTransHeaderService {
         return result;
     }
 
-    public Page<FaDocumentDTO> searchAllDocument(Long cid, String uid, String search, String transactionTypeIds, String transactionStages, Date fromDocDate, Date toDocDate, Date fromPostingDate, Date toPostingDate, String assetTypes, Pageable pageable) {
+    public Page<FaDocumentDTO> searchAllDocument(Long cid, String uid, String search, String transactionTypeIds, String transactionStages, Date fromDocDate, Date toDocDate, Date fromPostingDate, Date toPostingDate, String assetTypes, Long assetId, Pageable pageable) {
 
         var listFaDocument = new ArrayList<FaDocumentDTO>();
 
@@ -206,6 +206,11 @@ public class FaTransHeaderService {
         List<Long> listAssetIds =  erpMdModuleService.listAssetIdsByAssetTypeIds(uid, cid, assetTypeIdsToQuery);
         if (listAssetIds.isEmpty()) {
             listAssetIds.add(0L);
+        }
+
+        if (assetId != null) {
+            listAssetIds = new ArrayList<>();
+            listAssetIds.add(assetId);
         }
         var listFaTrans = repo.listByCompanyId(
         cid, search, transactionTypeIdsToQuery, transactionStagesToQuery, fromDocDate, toDocDate, fromPostingDate, toPostingDate, listAssetIds);
