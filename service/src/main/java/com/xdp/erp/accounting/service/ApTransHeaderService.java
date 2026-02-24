@@ -3958,7 +3958,7 @@ public class ApTransHeaderService {
                             if (end.compareTo(BigDecimal.ZERO) >= 0) {
                                 openDebit = openDebit.add(end);
                             } else {
-                                openCredit = openCredit.add(end);
+                                openCredit = openCredit.add(end.abs());
                             }
                         }
                     }
@@ -4017,7 +4017,7 @@ public class ApTransHeaderService {
             if (endBalance.compareTo(BigDecimal.ZERO) >= 0) {
                 endLine.setDebitAmount(endBalance);
             } else {
-                endLine.setCreditAmount(endBalance);
+                endLine.setCreditAmount(endBalance.abs());
             }
             result.add(endLine);
             for (var accountLine : listAccountIdsTemp) {
