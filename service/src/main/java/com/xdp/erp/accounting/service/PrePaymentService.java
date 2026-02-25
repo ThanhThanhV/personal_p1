@@ -865,9 +865,9 @@ public class PrePaymentService {
         }
     }
 
-    public void changeAllowStatus(Long cid, String uid, Long prepaymentId) {
+    public void changeAllowStatus(Long cid, String uid, Long prepaymentId, Integer status) {
         PrePayment prePayment = prePaymentRepo.findByIdAndStatus(cid, prepaymentId).orElseThrow(() -> new BusinessException("Prepayment not found"));
-        prePayment.setAllowStatus(0);
+        prePayment.setAllowStatus(status);
         prePaymentRepo.save(prePayment);
     }
 

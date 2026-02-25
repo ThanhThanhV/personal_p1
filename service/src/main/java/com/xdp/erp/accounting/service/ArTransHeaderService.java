@@ -4705,7 +4705,13 @@ public class ArTransHeaderService {
         List<GlTransDetails> glTransDetailsList = glTransDetailsRepo.findAllByCompanyIdAndStatusAndReferenceItemIdInOrIdIn(cid, Constants.ENTITY_ACTIVE, referenceItemIds, referenceItemIds);
 
         Map<Long, GlTransDetails> glTransDetailsMap = glTransDetailsList.stream().collect(Collectors.toMap(GlTransDetails::getId, Function.identity()));
-
+        Map<Long, GlTransDetails> glTransDetailsMapDescVer1 =
+                glTransDetailsList.stream()
+                        .collect(Collectors.toMap(
+                                GlTransDetails::getReferenceItemId,
+                                Function.identity(),
+                                (existing, replacement) -> existing
+                        ));
         Map<Long, List<OffSettingItemReportAr>> listReportGroupAccountId = listReport.stream().collect(Collectors.groupingBy(OffSettingItemReportAr::getAccountId));
 
         Map<String, AccountCustomerHistory> lineFromAccountCustomerMap = accountCustomerHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndCustomerIdInAndStatus(cid, listAccountIdsTemp.stream().collect(Collectors.toList()), fromPeriodDTO.getId(), listCustomerIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE).stream().collect(Collectors.toMap(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getCustomerId()), Function.identity()));
@@ -4802,10 +4808,13 @@ public class ArTransHeaderService {
                         Long debitAcct = offSettingItemReportAr.getDebitAcct();
                         Long creditAcct = offSettingItemReportAr.getCreditAcct();
                         BigDecimal localAmount = offSettingItemReportAr.getLocalAmount();
-
                         // Check desc
                         GlTransDetails glTransDetails = glTransDetailsMap.getOrDefault(debitAcct.equals(accountLine) ? offSettingItemReportAr.getReferenceCreditId() : offSettingItemReportAr.getReferenceDebitId(), new GlTransDetails());
                         resultLine.setDescription(glTransDetails.getDescription());
+                        if (glTransDetails.getDescription() == null || glTransDetails.getDescription().isEmpty()) {
+                            GlTransDetails glTransDetails2 = glTransDetailsMapDescVer1.getOrDefault(debitAcct.equals(accountLine) ? offSettingItemReportAr.getReferenceCreditId() : offSettingItemReportAr.getReferenceDebitId(), new GlTransDetails());
+                            resultLine.setDescription(glTransDetails2.getDescription());
+                        }
 
                         // Handle amounts and offset accounts
                         if (!debitAcct.equals(creditAcct)) {
