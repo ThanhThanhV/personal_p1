@@ -1307,6 +1307,7 @@ public class ApTransHeaderService {
             clonedRequest.setInvoiceNo(invoiceRoot.getInvoiceNumber());
             clonedRequest.setPartnerIssueId(invoiceRoot.getPartnerIssueId());
             clonedRequest.setTaxCategory(invoiceRoot.getTaxCategory());
+            clonedRequest.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
 
             clonedRequest.setCancelStatus(Constants.CANCEL_STATUS_OPEN);
             clonedRequest.setDocDate(request.getDocDate());
@@ -3710,8 +3711,7 @@ public class ApTransHeaderService {
                                 if (localAmount.compareTo(BigDecimal.ZERO) > 0)
                                     localAmount = BigDecimal.ZERO.subtract(localAmount);
                             } else {
-                                if (localAmount.compareTo(BigDecimal.ZERO) < 0)
-                                    localAmount = BigDecimal.ZERO.subtract(localAmount);
+                                    localAmount = BigDecimal.ZERO.add(localAmount);
                             }
 
                             if (!isTax && itemDetail.getTaxId() != null) {
@@ -3958,7 +3958,7 @@ public class ApTransHeaderService {
                             if (end.compareTo(BigDecimal.ZERO) >= 0) {
                                 openDebit = openDebit.add(end);
                             } else {
-                                openCredit = openCredit.add(end);
+                                openCredit = openCredit.add(end.abs());
                             }
                         }
                     }
@@ -4017,7 +4017,7 @@ public class ApTransHeaderService {
             if (endBalance.compareTo(BigDecimal.ZERO) >= 0) {
                 endLine.setDebitAmount(endBalance);
             } else {
-                endLine.setCreditAmount(endBalance);
+                endLine.setCreditAmount(endBalance.abs());
             }
             result.add(endLine);
             for (var accountLine : listAccountIdsTemp) {
