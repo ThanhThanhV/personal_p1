@@ -865,9 +865,9 @@ public class PrePaymentService {
         }
     }
 
-    public void changeAllowStatus(Long cid, String uid, Long prepaymentId) {
+    public void changeAllowStatus(Long cid, String uid, Long prepaymentId, Integer status) {
         PrePayment prePayment = prePaymentRepo.findByIdAndStatus(cid, prepaymentId).orElseThrow(() -> new BusinessException("Prepayment not found"));
-        prePayment.setAllowStatus(0);
+        prePayment.setAllowStatus(status);
         prePaymentRepo.save(prePayment);
     }
 
@@ -995,10 +995,12 @@ public class PrePaymentService {
                                         coElementDetail = coElementDetailList.stream()
                                                 .filter(c -> c.getId().equals(coElementDetailDTO.getId()))
                                                 .findFirst()
-                                                .orElseThrow(() -> new BusinessException("Co element detail not found"));
-                                        MapperUtils.copyWithoutAudit(coElementDetailDTO, coElementDetail);
-                                        coElementDetailDTO.setCompanyId(cid);
-                                        saved.add(coElementDetail);
+                                                .orElse(new CoElementDetail());
+                                        if (coElementDetail.getId() == null) {
+                                            MapperUtils.copyWithoutAudit(coElementDetailDTO, coElementDetail);
+                                            coElementDetailDTO.setCompanyId(cid);
+                                            saved.add(coElementDetail);
+                                        }
                                     }
                                 }
                             }

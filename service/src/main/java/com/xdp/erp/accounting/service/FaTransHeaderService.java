@@ -1014,7 +1014,7 @@ public class FaTransHeaderService {
             item.setFaTransHeaderId(obj.getId());
 
             FaTransDetails transDetail = FaTransDetails.of(cid, uid, item);
-            item.setIsAuto(false);
+            item.setIsAuto(true);
             item.setIndexItem(item.getIndexItem());
             if (obj.getAssetId() != null) {
                 transDetail.setAssetId(obj.getAssetId());
@@ -1045,6 +1045,7 @@ public class FaTransHeaderService {
             transDetail.setUpdateBy(uid);
             transDetail.setStatus(Constants.ENTITY_ACTIVE);
             transDetail.setId(SnowflakeId.getInstance().nextId());
+            transDetail.setIsAuto(true);
             listFaDetails.add(transDetail);
         }
 
