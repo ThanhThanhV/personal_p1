@@ -20,7 +20,7 @@ public class CreateFaTransHeaderDTO {
     private Date docDate; // Ngày chứng từ
     @NotNull
     private Date postingDate; // Ngày hạch toán
-    @NotNull
+
     private Long documentTypeId; // loại chứng từ
     @NotNull
     private Long transactionTypeId; // loại giao dịch

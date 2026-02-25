@@ -180,13 +180,13 @@ public class AssetAccountingService {
                 assets = assets.stream()
                         .filter(Objects::nonNull)
                         .filter(o ->
-                                (assetType == null || assetType == o.getAssetType())
+                                    (assetType == null || assetType == o.getAssetType())
                                         && (
                                         (toStartDeprDate != null
                                                 && o.getStartDepreciationDate() != null
                                                 && (
                                                 toStartDeprDate.before(o.getStartDepreciationDate())
-                                                        || (
+                                                        && (
                                                         o.getEndDepreciationDate() != null
                                                                 && toStartDeprDate.after(o.getEndDepreciationDate())
                                                 )
