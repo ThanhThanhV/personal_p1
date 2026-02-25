@@ -4043,12 +4043,15 @@ public class ApTransHeaderService {
                     } else {
                         line.setDescription(glDesc.getDescription());
                     }
-                    if (ap.getDebitAcct().equals(accountLine)) {
+                    BigDecimal amount = ap.getLocalAmount();
+                    if (Objects.equals(vendorLine, vendorDebit)) {
                         line.setOffsetAccountId(ap.getCreditAcct());
-                        line.setDebitAmount(ap.getLocalAmount());
-                    } else {
+                        line.setDebitAmount(amount);
+                    } else if (Objects.equals(vendorLine, vendorCredit)) {
                         line.setOffsetAccountId(ap.getDebitAcct());
-                        line.setCreditAmount(ap.getLocalAmount());
+                        line.setCreditAmount(amount);
+                    } else {
+                        continue;
                     }
                     result.add(line);
                 }
