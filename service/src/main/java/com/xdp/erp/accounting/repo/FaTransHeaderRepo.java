@@ -57,7 +57,7 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             "AND f.assetId = :assetId " +
             "AND (f.funcType IN (:funcTypes) or -1 in (:funcTypes) )" +
             "AND f.status = :status and f.transactionStage = 3 " +
-            "order by f.postingDate asc")
+            "order by f.postingDate asc, f.documentNumber asc")
     List<FaTransHeader> findByCompanyIdAndAssetIdAndInFuncTypesAndStatus(
             @Param("companyId") Long companyId,
             @Param("assetId") Long assetId,
