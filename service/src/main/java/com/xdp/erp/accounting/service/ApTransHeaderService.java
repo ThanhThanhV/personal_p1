@@ -521,6 +521,7 @@ public class ApTransHeaderService {
                 if (!amountPrepaid.equals(BigDecimal.ZERO) || !amountTotalPayment.equals(BigDecimal.ZERO)) {
                     apDocument.setPrepaidAmount(amountPrepaid);
                     apDocument.setTotalPaymentAmount(amountTotalPayment);
+                    apDocument.setRemainingAmount((amountTotalPayment.add(amountPrepaid)).multiply(BigDecimal.valueOf(-1)));
                 }
 
                 if (!invoice.isNew()) {
@@ -2642,7 +2643,18 @@ public class ApTransHeaderService {
 
                 apTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
 
+                Long vendorId = apTransHeader.getVendorId();
+                String vendorCode = "";
+                if (vendorId != null) {
+                    var vendor = erpMdModuleService.findVendorDTOById(cid, uid, vendorId);
+                    if (vendor != null) {
+                        vendorCode = Objects.toString(vendor.getVendorCode(), "")
+                                + " - " +
+                                Objects.toString(vendor.getVendorName(), "");
+                    }
+                }
                 var transHeaderDTO = ApTransHeaderDTO.toGlTransHeaderDTO(apTransHeader.toDTO());
+                transHeaderDTO.setObjectCode(vendorCode);
                 transHeaderDTO.setExchangeRate(apTransHeader.getExchangeRate());
                 transHeaderDTO.setFuncId(apTransHeader.getId());
                 transHeaderDTO.setCancelStatus(apTransHeader.getCancelStatus());
@@ -5529,8 +5541,18 @@ public class ApTransHeaderService {
 
     public void createGlForImport(Long cid, String uid, ApTransHeaderDTO apTransHeader, ExtendSalePersonDTO salePersonDTO,
                                   Set<Long> accountRevenueCost, Set<Long> accountExpense) {
-
+        String vendorCode = "";
+        Long vendorId = apTransHeader.getVendorId();
+        if (vendorId != null) {
+            var vendor = erpMdModuleService.findVendorDTOById(cid, uid, vendorId);
+            if (vendor != null) {
+                vendorCode = Objects.toString(vendor.getVendorCode(), "")
+                        + " - " +
+                        Objects.toString(vendor.getVendorName(), "");
+            }
+        }
         var transHeaderDTO = ApTransHeaderDTO.toGlTransHeaderDTO(apTransHeader);
+        transHeaderDTO.setObjectCode(vendorCode);
         transHeaderDTO.setExchangeRate(apTransHeader.getExchangeRate());
         transHeaderDTO.setFuncId(apTransHeader.getId());
 
@@ -5881,7 +5903,16 @@ public class ApTransHeaderService {
                 apTransHeader.setApproveDate(new Date());
 
                 apTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-
+                String vendorCode = "";
+                Long vendorId = apTransHeader.getVendorId();
+                if (vendorId != null) {
+                    var vendor = erpMdModuleService.findVendorDTOById(cid, uid, vendorId);
+                    if (vendor != null) {
+                        vendorCode = Objects.toString(vendor.getVendorCode(), "")
+                                + " - " +
+                                Objects.toString(vendor.getVendorName(), "");
+                    }
+                }
                 var transHeaderDTO = ApTransHeaderDTO.toGlTransHeaderDTO(apTransHeader.toDTO());
                 transHeaderDTO.setExchangeRate(apTransHeader.getExchangeRate());
                 transHeaderDTO.setFuncId(apTransHeader.getId());

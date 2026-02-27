@@ -1009,7 +1009,7 @@ public class ErpMdModuleService {
 
         } catch (Exception e) {
             log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
-            throw new RuntimeException(e.getMessage());
+            return null;
         }
     }
 
@@ -2686,7 +2686,7 @@ public class ErpMdModuleService {
             return resp.getData();
         } catch (Exception e) {
             log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
-            throw new RuntimeException(e.getMessage());
+            return null;
         }
     }
 

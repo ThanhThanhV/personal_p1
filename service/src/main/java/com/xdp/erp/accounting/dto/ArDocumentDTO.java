@@ -46,6 +46,8 @@ public class ArDocumentDTO extends XDPBaseDTO {
 
     private BigDecimal totalPaymentAmount;
 
+    private BigDecimal remainingAmount;
+
     private Long termId;
 
     private Date dueDate;

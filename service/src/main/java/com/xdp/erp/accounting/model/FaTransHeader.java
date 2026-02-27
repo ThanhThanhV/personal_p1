@@ -98,6 +98,7 @@ public class FaTransHeader extends XDPBasePersistModel<Long> implements Workflow
     private Long processInstanceId;
     private String state;
     private String type;
+    private String adjustType;
 
     public static FaTransHeader of(Long cid, String uid, CreateFaTransHeader request){
         return FaTransHeader.builder()
@@ -137,6 +138,7 @@ public class FaTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .processInstanceId(request.getProcessInstanceId())
                 .state(request.getState())
                 .type(request.getType())
+                .adjustType(request.getAdjustType())
                 .build();
 
     }
@@ -179,6 +181,7 @@ public class FaTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .processInstanceId(request.getProcessInstanceId())
                 .state(request.getState())
                 .type(request.getType())
+                .adjustType(request.getAdjustType())
                 .build();
 
     }
@@ -228,6 +231,7 @@ public class FaTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .processInstanceId(request.getProcessInstanceId())
                 .state(request.getState())
                 .type(request.getType())
+                .adjustType(request.getAdjustType())
                 .build();
     }
 
@@ -278,6 +282,7 @@ public class FaTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .processInstanceId(request.getProcessInstanceId())
                 .state(request.getState())
                 .type(request.getType())
+                .adjustType(request.getAdjustType())
                 .build();
     }
 

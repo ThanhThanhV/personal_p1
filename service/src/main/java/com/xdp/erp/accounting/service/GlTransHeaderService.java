@@ -1491,6 +1491,7 @@ public class GlTransHeaderService {
                 accountsExpense.add(accountDTO.getId());
             }
         }
+        List<GlTransDetails> listDetails = new ArrayList<>();
         for (GlTransDetailsDTO item : request.getItems()) {
             item.setGlTransHeaderId(glTransHeader.getId());
             GlTransDetails glTransDetails = createTransDetail(cid, uid, request.getPostingType(), item, glTransHeader);
@@ -1500,7 +1501,23 @@ public class GlTransHeaderService {
                 item.setId(glTransDetails.getId());
                 createCoElement(cid, uid, item, accountsRevenueCost, accountsExpense);
             }
+            listDetails.add(glTransDetails);
         }
+
+        //Auto doi ung
+        if (!listDetails.isEmpty() && glTransHeader.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v()) && glTransHeader.getId() != null) {
+            if (listDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).toList().size() == 1 || listDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).toList().size() == 1) {
+                offsettingAccountService.autoOffsettingDocument(cid, uid, Collections.singletonList(glTransHeader.getId()));
+            } else {
+                //check và tạo bút toán đối ứng
+                try {
+                    offsettingAccountService.checkAndCreateOffsettingDocument(cid, uid, List.of(glTransHeader.getId()));
+                } catch (Exception e) {
+                    log.error("Error auto offsetting document for glTransHeaderId: {} , error: {}", glTransHeader.getId(), e.getMessage());
+                }
+            }
+        }
+
         return glTransHeader.toDTO();
     }
 
