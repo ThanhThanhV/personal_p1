@@ -1739,7 +1739,18 @@ public class ArTransHeaderService {
     }
 
     public void createGlForImport(Long cid, String uid, ArTransHeaderDTO arTransHeader, ExtendSalePersonDTO salePersonDTO, Set<Long> accountRevenueCost, Set<Long> accountExpense) {
+        String customerCode = "";
+        Long customerId = arTransHeader.getCustomerId();
+        if (customerId != null) {
+            var customer = erpMdModuleService.getCustomerByIdFromCrm(cid, uid, customerId);
+            if (customer != null) {
+                customerCode = Objects.toString(customer.getAccountCode(), "")
+                        + " - " +
+                        Objects.toString(customer.getAccountName(), "");
+            }
+        }
         var transHeaderDTO = ArTransHeaderDTO.toGlTransHeaderDTO(arTransHeader);
+        transHeaderDTO.setObjectCode(customerCode);
         transHeaderDTO.setExchangeRate(arTransHeader.getExchangeRate());
         transHeaderDTO.setFuncId(arTransHeader.getId());
 
@@ -2128,8 +2139,18 @@ public class ArTransHeaderService {
                 arTransHeader.setApprovedDate(new Date());
 
                 arTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-
+                String customerCode = "";
+                Long customerId = arTransHeader.getCustomerId();
+                if (customerId != null) {
+                    var customer = erpMdModuleService.getCustomerByIdFromCrm(cid, uid, customerId);
+                    if (customer != null) {
+                        customerCode = Objects.toString(customer.getAccountCode(), "")
+                                + " - " +
+                                Objects.toString(customer.getAccountName(), "");
+                    }
+                }
                 var transHeaderDTO = ArTransHeaderDTO.toGlTransHeaderDTO(arTransHeader.toDTO());
+                transHeaderDTO.setObjectCode(customerCode);
                 transHeaderDTO.setExchangeRate(arTransHeader.getExchangeRate());
                 transHeaderDTO.setFuncId(arTransHeader.getId());
                 transHeaderDTO.setCancelStatus(arTransHeader.getCancelStatus());
@@ -2616,6 +2637,7 @@ public class ArTransHeaderService {
                 if (!amountPrepaid.equals(BigDecimal.ZERO) || !amountTotalPayment.equals(BigDecimal.ZERO)) {
                     arDocument.setPrepaidAmount(amountPrepaid);
                     arDocument.setTotalPaymentAmount(amountTotalPayment.add(amount));
+                    arDocument.setRemainingAmount((amountTotalPayment.add(amountPrepaid)).multiply(BigDecimal.valueOf(-1)));
                 }
 
                 if (!invoice.isNew()) {
@@ -6076,8 +6098,18 @@ public class ArTransHeaderService {
                 arTransHeader.setApprovedDate(new Date());
 
                 arTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-
+                String customerCode = "";
+                Long customerId = arTransHeader.getCustomerId();
+                if (customerId != null) {
+                    var customer = erpMdModuleService.getCustomerByIdFromCrm(cid, uid, customerId);
+                    if (customer != null) {
+                        customerCode = Objects.toString(customer.getAccountCode(), "")
+                                + " - " +
+                                Objects.toString(customer.getAccountName(), "");
+                    }
+                }
                 var transHeaderDTO = ArTransHeaderDTO.toGlTransHeaderDTO(arTransHeader.toDTO());
+                transHeaderDTO.setObjectCode(customerCode);
                 transHeaderDTO.setExchangeRate(arTransHeader.getExchangeRate());
                 transHeaderDTO.setFuncId(arTransHeader.getId());
                 transHeaderDTO.setCancelStatus(arTransHeader.getCancelStatus());

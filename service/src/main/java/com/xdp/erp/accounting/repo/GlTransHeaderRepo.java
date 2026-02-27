@@ -293,7 +293,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             "where g.companyId = :cid and g.transactionStage = 3 and g.status = 1 " +
             "and (g.cancelStatus in :listCancelStatus " +
             "or aph.cancelStatus in :listCancelStatus " +
-            "or arh.cancelStatus in :listCancelStatus or g.moduleId not in (1,2,5)) " +
+            "or arh.cancelStatus in :listCancelStatus ) " +  //ba Khanh y/c sua
             "and g.sobId = :sobId " +
             "and g.postingDate >= :fromDate " +
             "and g.postingDate <= :toDate " +
