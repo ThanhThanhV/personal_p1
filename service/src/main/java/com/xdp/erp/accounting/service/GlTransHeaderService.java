@@ -32,6 +32,7 @@ import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
 import com.xdp.fm.sdk.utils.AppConstants;
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.kafka.service.EventPublish;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.*;
@@ -201,7 +202,7 @@ public class GlTransHeaderService {
         return obj.toDTO();
     }
 
-    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String currencyIds, String transactionStages, String cancelStatuses, Date fromDate, Date toDate, Pageable pageable) {
+    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String currencyIds, String transactionStages, String cancelStatuses, Date fromDate, Date toDate, Integer statusWork, Pageable pageable) {
 
         var transactionTypeIdsToQuery = new ArrayList<Long>();
         var currencyIdsToQuery = new ArrayList<Long>();
@@ -224,7 +225,7 @@ public class GlTransHeaderService {
             cancelStatusToQuery.add(Integer.parseInt(x));
         }
 
-        var result = repo.search(cid, search, transactionTypeIdsToQuery, currencyIdsToQuery, transactionStagesToQuery, cancelStatusToQuery, fromDate, toDate, pageable);
+        var result = repo.search(cid, search, transactionTypeIdsToQuery, currencyIdsToQuery, transactionStagesToQuery, cancelStatusToQuery, fromDate, toDate, statusWork, uid, pageable);
 
         return result;
     }
@@ -3991,5 +3992,10 @@ public class GlTransHeaderService {
         Long accountId = detailsDTO.getAccountId();
         return repo.searchByTransDetail(cid, type, accountId, search);
     }
+
+    public TaskCountResponse countTask(RequestContext context) {
+        return repo.countTaskSummary(context.getCompanyId(), context.getRequester());
+    }
+
 }
 

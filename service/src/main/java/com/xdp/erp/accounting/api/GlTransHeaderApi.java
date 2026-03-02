@@ -12,6 +12,7 @@ import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
 
 import com.xdp.lib.annotation.ActionMapping;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
 import io.swagger.v3.oas.annotations.Operation;
@@ -61,11 +62,12 @@ public class GlTransHeaderApi {
             , @RequestParam(value = "cancelStatuses", defaultValue = "0,1,2,3") String cancelStatuses
             , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "statusWork", defaultValue = "-1") Integer statusWork
             , Pageable pageable) {
         try {
             Page<Map<String, Object>> results = service.search(
                     cid, uid, search, transactionTypeIds, currencyIds, transactionStages, cancelStatuses,
-                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate), pageable);
+                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate), statusWork, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -899,6 +901,18 @@ public class GlTransHeaderApi {
             return ResponseUtils.handlerSuccess(service.findByAccountPrepayment(cid,uid,data, search));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/count-task")
+    protected ResponseEntity<?> countTask(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.countTask(RequestContext.of(cid, uid)));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 

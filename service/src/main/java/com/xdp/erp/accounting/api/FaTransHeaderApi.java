@@ -11,6 +11,7 @@ import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
 import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.lib.annotation.ActionMapping;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
 import io.swagger.v3.oas.annotations.Operation;
@@ -60,9 +61,10 @@ public class FaTransHeaderApi {
             , @RequestParam(value = "toDocDate", required = false) Date toDocDate
             , @RequestParam(value = "fromPostingDate", required = false) Date fromPostingDate
             , @RequestParam(value = "toPostingDate", required = false) Date toPostingDate
+            , @RequestParam(value = "statusWork", defaultValue = "-1") Integer statusWork
             , Pageable pageable) {
         try {
-            Page<Map<String, Object>> results = service.search(cid, uid, processSearchString(search), transactionTypeIds, transactionStages, fromDocDate, toDocDate, fromPostingDate, toPostingDate, pageable);
+            Page<Map<String, Object>> results = service.search(cid, uid, processSearchString(search), transactionTypeIds, transactionStages, fromDocDate, toDocDate, fromPostingDate, toPostingDate, statusWork, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -637,6 +639,18 @@ public class FaTransHeaderApi {
         try {
             Map<String, Object> result = service.importHeaders(cid, uid, raws);
             return ResponseUtils.handlerSuccess(result);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @GetMapping("/count-task")
+    protected ResponseEntity<?> countTask(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.countTask(RequestContext.of(cid, uid)));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

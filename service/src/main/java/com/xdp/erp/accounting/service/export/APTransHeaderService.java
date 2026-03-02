@@ -834,7 +834,7 @@ public class APTransHeaderService {
 
         ApTransHeaderFilterReq request = convertJsonToRequest2(jsonData);
 
-        Page<ApDocumentDTO> documentDTOPage = apTransHeaderService.filterDocument(cid, uid, request, pageable);
+        Page<ApDocumentDTO> documentDTOPage = apTransHeaderService.filterDocument(cid, uid, request, -1, pageable);
 
         List<ApDocumentDTO> reportDTOs = documentDTOPage.getContent();
 

@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.dto.DocumentOffsettingDTO;
 import com.xdp.erp.accounting.dto.GlUpdateAccountHistoryDTO;
+import com.xdp.erp.accounting.dto.TaskCountResponse;
 import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
@@ -105,6 +106,25 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             " and ((COALESCE(:toDate, '#') = '#') or (th.postingDate < :toDate))" +
             " and (lower(concat(coalesce(th.documentNumber, ''), coalesce(th.printFormatNumber,''), coalesce(th.description, ''), coalesce(th.referenceDocument, '')))" +
             " like lower(concat('%',:search,'%')) or (coalesce(:search, '#') = '#') )" +
+            "              AND (\n" +
+            "                    :statusWork = -1\n" +
+            "                    OR (:statusWork = 0 AND th.createBy = :uid)\n" +
+            "                    OR (\n" +
+            "                        :statusWork IN (1, 2)\n" +
+            "                        AND EXISTS (\n" +
+            "                            SELECT 1\n" +
+            "                            FROM WorkflowActivity wa\n" +
+            "                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id\n" +
+            "                            WHERE wa.companyId = :companyId\n" +
+            "                                AND wa.workflowProcessInstanceId = th.processInstanceId\n" +
+            "                                AND wt.responsibleId = :uid\n" +
+            "                                AND (\n" +
+            "                                    (:statusWork = 1 AND wt.status = 0)\n" +
+            "                                    OR (:statusWork = 2 AND wt.status IN (1, 3))\n" +
+            "                                )\n" +
+            "                        )\n" +
+            "                    )\n" +
+            "                )" +
             " group by th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.description, th.exchangeRateId," +
             " th.transactionStage, th.createBy, th.createDate, th.updateBy, th.modifiedDate, th.salePersonId, th.editFromId," +
             " thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType, i.invoiceFormat, i.invoiceNumber, i.invoiceSign, i.partnerIssueId, i.taxCategory, i.transHeaderId , thc.documentNumber " +
@@ -119,6 +139,8 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             , @Param("cancelStatus") List<Integer> cancelStatusToQuery
             , @Param("fromDate") Date fromDate
             , @Param("toDate") Date toDate
+            , @Param("statusWork") Integer statusWork
+            , @Param("uid") String uid
             , Pageable pageable
     );
 
@@ -544,5 +566,42 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             String documentNumber,
             Long transactionTypeId,
             String referenceDocument
+    );
+
+    @Query("""
+                SELECT
+                    COUNT(prd.id) AS countAll,
+                    SUM(
+                        CASE WHEN EXISTS (
+                            SELECT 1
+                            FROM WorkflowActivity wa
+                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                            WHERE wa.companyId = :cid
+                                AND wa.workflowProcessInstanceId = prd.processInstanceId
+                                AND wt.responsibleId = :uid
+                                AND wt.status = 0
+                        ) THEN 1 ELSE 0 END
+                    ) AS countPending,
+                    SUM(
+                        CASE WHEN EXISTS (
+                            SELECT 1
+                            FROM WorkflowActivity wa
+                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                            WHERE wa.companyId = :cid
+                                AND wa.workflowProcessInstanceId = prd.processInstanceId
+                                AND wt.responsibleId = :uid
+                                AND wt.status IN (1, 3)
+                        ) THEN 1 ELSE 0 END
+                    ) AS countApproved,
+                    SUM(
+                        CASE WHEN prd.createBy = :uid THEN 1 ELSE 0 END
+                    ) AS countRequest
+
+                FROM GlTransHeader prd
+                WHERE prd.companyId = :cid
+            """)
+    TaskCountResponse countTaskSummary(
+            @Param("cid") Long cid,
+            @Param("uid") String uid
     );
 }

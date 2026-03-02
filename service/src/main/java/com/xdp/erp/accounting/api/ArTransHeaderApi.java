@@ -13,6 +13,7 @@ import com.xdp.erp.accounting.share.dto.ArTransHeaderShareDto;
 import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.lib.annotation.ActionMapping;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
 import io.swagger.v3.oas.annotations.Operation;
@@ -382,12 +383,12 @@ public class ArTransHeaderApi {
     protected ResponseEntity searchAllDocument(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-
+            , @RequestParam(value = "statusWork", defaultValue = "-1") Integer statusWork
             , @RequestBody ArTransHeaderFilterReq request
             , Pageable pageable) {
         try {
 
-            return ResponseUtils.handlerSuccess(service.filterDocument(cid, uid, request, pageable));
+            return ResponseUtils.handlerSuccess(service.filterDocument(cid, uid, request, statusWork, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -1210,5 +1211,16 @@ public class ArTransHeaderApi {
         }
     }
 
+    @GetMapping("/count-task")
+    protected ResponseEntity<?> countTask(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.countTask(RequestContext.of(cid, uid)));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
 
 }
