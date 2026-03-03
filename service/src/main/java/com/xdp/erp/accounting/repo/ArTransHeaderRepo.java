@@ -522,7 +522,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
                     ) AS countRequest
 
                 FROM ArTransHeader prd
-                WHERE prd.companyId = :cid
+                WHERE prd.companyId = :cid and prd.status = 1
             """)
     TaskCountResponse countTaskSummary(
             @Param("cid") Long cid,

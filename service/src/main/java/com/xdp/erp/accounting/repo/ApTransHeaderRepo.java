@@ -572,7 +572,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
                     ) AS countRequest
 
                 FROM ApTransHeader prd
-                WHERE prd.companyId = :cid
+                WHERE prd.companyId = :cid and prd.status = 1
             """)
     TaskCountResponse countTaskSummary(
             @Param("cid") Long cid,
