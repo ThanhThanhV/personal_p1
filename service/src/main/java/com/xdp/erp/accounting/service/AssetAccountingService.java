@@ -186,7 +186,7 @@ public class AssetAccountingService {
                                                 && o.getStartDepreciationDate() != null
                                                 && (
                                                 toStartDeprDate.before(o.getStartDepreciationDate())
-                                                        && (
+                                                        || (
                                                         o.getEndDepreciationDate() != null
                                                                 && toStartDeprDate.after(o.getEndDepreciationDate())
                                                 )

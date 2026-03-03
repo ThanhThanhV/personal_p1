@@ -18,6 +18,7 @@ import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.fm.sdk.utils.AppConstants;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.*;
@@ -133,7 +134,7 @@ public class FaTransHeaderService {
     }
 
 
-    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String transactionStages, Date fromDocDate, Date toDocDate, Date fromPostingDate, Date toPostingDate, Pageable pageable) {
+    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String transactionStages, Date fromDocDate, Date toDocDate, Date fromPostingDate, Date toPostingDate, Integer statusWork, Pageable pageable) {
 
         var transactionTypeIdsToQuery = new ArrayList<Long>();
         var transactionStagesToQuery = new ArrayList<Integer>();
@@ -160,7 +161,7 @@ public class FaTransHeaderService {
             toPostingDate = c.getTime();
         }
 
-        var result = repo.search(cid, StringUtils.lowerCase(search), transactionTypeIdsToQuery, transactionStagesToQuery, fromDocDate, toDocDate, fromPostingDate, toPostingDate, Constants.FUNC_TYPE.tool_allocation.v(), pageable);
+        var result = repo.search(cid, StringUtils.lowerCase(search), transactionTypeIdsToQuery, transactionStagesToQuery, fromDocDate, toDocDate, fromPostingDate, toPostingDate, Constants.FUNC_TYPE.tool_allocation.v(), statusWork, uid, pageable);
 
         return result;
     }
@@ -3222,5 +3223,9 @@ public class FaTransHeaderService {
         } catch (Exception ex) {
             throw new BusinessException("create-batch-failed");
         }
+    }
+
+    public TaskCountResponse countTask(RequestContext context) {
+        return repo.countTaskSummary(context.getCompanyId(), context.getRequester());
     }
 }

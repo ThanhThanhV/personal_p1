@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.dto.ArUpdateAccountHistoryDTO;
+import com.xdp.erp.accounting.dto.TaskCountResponse;
 import com.xdp.erp.accounting.model.ArTransHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
@@ -83,6 +84,25 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
                     "     )) like lower(concat('%',:search,'%')) " +
                     "     or (coalesce(:search, '#') = '#') ) " +
                     "and ath.status = 1 " +
+                    "              AND (\n" +
+                    "                    :statusWork = -1\n" +
+                    "                    OR (:statusWork = 0 AND ath.createBy = :uid)\n" +
+                    "                    OR (\n" +
+                    "                        :statusWork IN (1, 2)\n" +
+                    "                        AND EXISTS (\n" +
+                    "                            SELECT 1\n" +
+                    "                            FROM WorkflowActivity wa\n" +
+                    "                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id\n" +
+                    "                            WHERE wa.companyId = :companyId\n" +
+                    "                                AND wa.workflowProcessInstanceId = ath.processInstanceId\n" +
+                    "                                AND wt.responsibleId = :uid\n" +
+                    "                                AND (\n" +
+                    "                                    (:statusWork = 1 AND wt.status = 0)\n" +
+                    "                                    OR (:statusWork = 2 AND wt.status IN (1, 3))\n" +
+                    "                                )\n" +
+                    "                        )\n" +
+                    "                    )\n" +
+                    "                )" +
                     "order by ath.postingDate desc, ath.createDate desc"
     )
     List<ArTransHeader> listByCompanyIdAndCustomerIds(
@@ -94,7 +114,9 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             @Param("cancelStatus") List<Integer> cancelStatus,
             @Param("cancelStatusEmpty") boolean cancelStatusEmpty,
             @Param("search") String search,
-            @Param("arDocType") Integer arDocType
+            @Param("arDocType") Integer arDocType,
+            @Param("statusWork") Integer statusWork,
+            @Param("uid") String uid
 
     );
 
@@ -468,4 +490,42 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
 
     Optional<ArTransHeader> findByCompanyIdAndReferenceDocumentAndTransactionTypeIdAndCancelStatusAndCustomerIdAndPeriodId(
             Long cid, String referenceDocument, Long transactionTypeId, Integer cancelStatus, Long customerId, Long periodId);
+
+
+    @Query("""
+                SELECT
+                    COUNT(prd.id) AS countAll,
+                    SUM(
+                        CASE WHEN EXISTS (
+                            SELECT 1
+                            FROM WorkflowActivity wa
+                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                            WHERE wa.companyId = :cid
+                                AND wa.workflowProcessInstanceId = prd.processInstanceId
+                                AND wt.responsibleId = :uid
+                                AND wt.status = 0
+                        ) THEN 1 ELSE 0 END
+                    ) AS countPending,
+                    SUM(
+                        CASE WHEN EXISTS (
+                            SELECT 1
+                            FROM WorkflowActivity wa
+                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                            WHERE wa.companyId = :cid
+                                AND wa.workflowProcessInstanceId = prd.processInstanceId
+                                AND wt.responsibleId = :uid
+                                AND wt.status IN (1, 3)
+                        ) THEN 1 ELSE 0 END
+                    ) AS countApproved,
+                    SUM(
+                        CASE WHEN prd.createBy = :uid THEN 1 ELSE 0 END
+                    ) AS countRequest
+
+                FROM ArTransHeader prd
+                WHERE prd.companyId = :cid and prd.status = 1
+            """)
+    TaskCountResponse countTaskSummary(
+            @Param("cid") Long cid,
+            @Param("uid") String uid
+    );
 }

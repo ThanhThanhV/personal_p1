@@ -38,6 +38,7 @@ import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
 import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
 import com.xdp.fm.sdk.utils.AppConstants;
 import com.xdp.kafka.dto.EventRequest;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
@@ -2659,7 +2660,7 @@ public class ArTransHeaderService {
         return result;
     }
 
-    public Page<ArDocumentDTO> filterDocument(Long cid, String uid, ArTransHeaderFilterReq req, Pageable pageable) {
+    public Page<ArDocumentDTO> filterDocument(Long cid, String uid, ArTransHeaderFilterReq req, Integer statusWork, Pageable pageable) {
 
         var listArDocument = new ArrayList<ArDocumentDTO>();
 
@@ -2689,7 +2690,9 @@ public class ArTransHeaderService {
                 cancelStatuses,
                 cancelStatusEmpty,
                 search,
-                req.getArDocType()
+                req.getArDocType(),
+                statusWork,
+                uid
         );
 
         var listArTransIds = new ArrayList<Long>();
@@ -7142,6 +7145,10 @@ public class ArTransHeaderService {
         Map<String, Object> mapper = request.getPayload();
         CreateArTransHeaderDTO createArTransHeaderDTO = mapRequestSCMToCreateArTransHeaderDTO(request.getCompanyId(), mapper);
         return createGeneralWithoutValid(cid, uid, createArTransHeaderDTO);
+    }
+
+    public TaskCountResponse countTask(RequestContext context) {
+        return repo.countTaskSummary(context.getCompanyId(), context.getRequester());
     }
 }
 

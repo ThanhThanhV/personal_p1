@@ -838,7 +838,7 @@ public class ARTransHeaderService {
 
         ArTransHeaderFilterReq request = convertJsonToRequest2(jsonData);
 
-        Page<ArDocumentDTO> documentDTOPage = arTransHeaderService.filterDocument(cid, uid, request, pageable);
+        Page<ArDocumentDTO> documentDTOPage = arTransHeaderService.filterDocument(cid, uid, request, -1, pageable);
 
         List<ArDocumentDTO> reportDTOs = documentDTOPage.getContent();
 
