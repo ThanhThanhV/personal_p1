@@ -429,12 +429,12 @@ public class OffsettingAccountService {
             off.setUpdateBy(uid);
             off.setLocalAmount(
                     Optional.ofNullable(detail.getLocalAmount())
-//                            .map(BigDecimal::abs)
+                            .map(BigDecimal::abs)
                             .orElse(BigDecimal.ZERO)
             );
             off.setTransactionAmount(
                     Optional.ofNullable(detail.getTransactionAmount())
-//                            .map(BigDecimal::abs)
+                            .map(BigDecimal::abs)
                             .orElse(BigDecimal.ZERO)
             );
             off.setOffsetHeaderId(offsetHeaderId);
