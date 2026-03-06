@@ -3262,6 +3262,7 @@ public class ArTransHeaderService {
                                             .ifPresent(tax -> {
                                                 resultLine.setTaxCode(tax.getTaxCode());
                                                 resultLine.setTaxName(tax.getTaxName());
+                                                resultLine.setTaxRate(tax.getRate());
                                             });
                                 }
                             }
