@@ -20,6 +20,7 @@ public class DetailAccountDTO {
     private String documentNumber;
     private String description;
     private BigDecimal localAmount = BigDecimal.ZERO;
+    private BigDecimal exchangeRate = BigDecimal.ZERO;
     private Long creditAccountId;
     private Long debitAccountId;
 
@@ -49,6 +50,26 @@ public class DetailAccountDTO {
         this.documentNumber = documentNumber;
         this.description = description;
         this.localAmount = localAmount;
+        this.creditAccountId = creditAccountId;
+        this.debitAccountId = debitAccountId;
+        this.postingType = postingType;
+        this.referenceCreditId = referenceCreditId;
+        this.referenceDebitId = referenceDebitId;
+        this.funcId = funcId;
+    }
+
+    public DetailAccountDTO(Long transHeaderId, Date postingDate, Date docDate,
+                            Long docTypeId, String documentNumber, String description,
+                            BigDecimal localAmount, BigDecimal exchangeRate, Long creditAccountId, Long debitAccountId,
+                            Integer postingType, Long referenceCreditId, Long referenceDebitId, Long funcId) {
+        this.transHeaderId = transHeaderId;
+        this.postingDate = postingDate;
+        this.docDate = docDate;
+        this.docTypeId = docTypeId;
+        this.documentNumber = documentNumber;
+        this.description = description;
+        this.localAmount = localAmount;
+        this.exchangeRate = exchangeRate;
         this.creditAccountId = creditAccountId;
         this.debitAccountId = debitAccountId;
         this.postingType = postingType;

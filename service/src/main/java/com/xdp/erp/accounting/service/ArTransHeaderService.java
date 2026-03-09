@@ -1203,6 +1203,12 @@ public class ArTransHeaderService {
 
     @Transactional
     public ArTransHeaderDTO create(Long cid, String uid, CreateArTransHeaderDTO request) {
+        Integer cancelStatus = request.getCancelStatus();
+        if (cancelStatus != null && cancelStatus == 1) {
+            request.setProcessInstanceName(null);
+            request.setProcessInstanceId(null);
+            // request.setRootDocumentNumber(null);
+        }
         List<Long> accountIds = request.getItems().stream().map(ArTransDetailsDTO::getAccountId).collect(Collectors.toList());
         List<Long> longList = repo.checkCreateAPByAccountId(accountIds);
         if (longList == null || longList.isEmpty()) {
@@ -3256,6 +3262,7 @@ public class ArTransHeaderService {
                                             .ifPresent(tax -> {
                                                 resultLine.setTaxCode(tax.getTaxCode());
                                                 resultLine.setTaxName(tax.getTaxName());
+                                                resultLine.setTaxRate(tax.getRate());
                                             });
                                 }
                             }
@@ -3333,6 +3340,7 @@ public class ArTransHeaderService {
                                             .ifPresent(tax -> {
                                                 resultLine.setTaxCode(tax.getTaxCode());
                                                 resultLine.setTaxName(tax.getTaxName());
+                                                resultLine.setTaxRate(tax.getRate());
                                             });
                                 }
                             }

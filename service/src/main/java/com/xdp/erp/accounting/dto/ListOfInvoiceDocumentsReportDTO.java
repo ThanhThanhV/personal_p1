@@ -50,4 +50,6 @@ public class ListOfInvoiceDocumentsReportDTO {
 
     private String invoiceSign;
 
+    private BigDecimal taxRate;
+
 }
