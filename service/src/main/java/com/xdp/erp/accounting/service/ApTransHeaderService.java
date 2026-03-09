@@ -6182,7 +6182,54 @@ public class ApTransHeaderService {
             } catch (Exception e) {
                 log.error("Error while creating integrated transaction request: {}", e.getMessage(), e);
             }
-        } else {
+        } else if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+            var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, apTransHeader.getId(), Constants.ENTITY_ACTIVE);
+            for (var apDetails : listApDetails) {
+                if (apDetails.getReferenceItemId() != null && (apTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_NORMAL || apTransHeader.getCancelStatus() == null)) {
+                    var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
+                    var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
+
+                    if (arTransDetails.isPresent()) {
+                        arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
+                        arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                        arTransDetails.get().setUpdateBy(uid);
+                        arTransDetailsRepo.save(arTransDetails.get());
+                    }
+
+                    if (apTransDetails.isPresent()) {
+                        apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
+                        apTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                        apTransDetails.get().setUpdateBy(uid);
+                        apTransDetailsRepo.save(apTransDetails.get());
+                    }
+                }
+                /**
+                 * process clearing status when cancel transaction
+                 **/
+                if (apTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_OPEN) {
+                    var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
+                    if (arTransDetails.isPresent()) {
+                        arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                        arTransDetails.get().setUpdateBy(uid);
+                        arTransDetailsRepo.save(arTransDetails.get());
+                    }
+                    var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
+                    if (apTransDetails.isPresent()) {
+                        apTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                        apTransDetails.get().setUpdateBy(uid);
+                        apTransDetailsRepo.save(apTransDetails.get());
+                    }
+                }
+                /**
+                 * End process clearing status when cancel transaction
+                 **/
+                apDetails.setStatus(Constants.ENTITY_ACTIVE);
+                apDetails.setUpdateBy(uid);
+                apTransDetailsRepo.save(apDetails);
+            }
+            apTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
+        }
+        else {
             apTransHeader.setTransStage(state);
             apTransHeader.setApproveBy(uid);
             apTransHeader.setApproveDate(new Date());
