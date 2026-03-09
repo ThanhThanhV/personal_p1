@@ -4053,6 +4053,9 @@ public class ApTransHeaderService {
                     line.setPostingDate(ap.getPostingDate());
                     line.setDocumentNumber(ap.getDocumentNumber());
                     line.setInvoiceNumber(ap.getInvoiceNumber());
+                    Long debitAcct = ap.getDebitAcct();
+                    Long creditAcct = ap.getCreditAcct();
+                    BigDecimal localAmount = ap.getLocalAmount();
                     GlTransDetails glDesc = glTransDetailsMap.getOrDefault(ap.getDebitAcct().equals(accountLine) ? ap.getReferenceCreditId() : ap.getReferenceDebitId(), new GlTransDetails());
                     if (glDesc.getDescription() == null) {
                         line.setDescription(ap.getDescription());
@@ -4060,14 +4063,28 @@ public class ApTransHeaderService {
                         line.setDescription(glDesc.getDescription());
                     }
                     BigDecimal amount = ap.getLocalAmount();
-                    if (Objects.equals(vendorLine, vendorDebit)) {
-                        line.setOffsetAccountId(ap.getCreditAcct());
-                        line.setDebitAmount(amount);
-                    } else if (Objects.equals(vendorLine, vendorCredit)) {
-                        line.setOffsetAccountId(ap.getDebitAcct());
-                        line.setCreditAmount(amount);
+                    if (!debitAcct.equals(creditAcct)) {
+                        if (creditAcct.equals(accountLine)) {
+                            line.setOffsetAccountId(debitAcct);
+                            sumCreditAmount = sumCreditAmount.add(localAmount);
+                            line.setCreditAmount(localAmount);
+                        } else if (debitAcct.equals(accountLine)) {
+                            line.setOffsetAccountId(creditAcct);
+                            sumDebitAmount = sumDebitAmount.add(localAmount);
+                            line.setDebitAmount(localAmount);
+                        }
                     } else {
-                        continue;
+                        if (vendorCredit != null && ap.getCreditAcct().equals(accountLine) && vendorCredit.equals(ap.getVendorId())) {
+                            line.setOffsetAccountId(ap.getDebitAcct());
+
+                            sumCreditAmount = sumCreditAmount.add(ap.getLocalAmount());
+                            line.setCreditAmount(ap.getLocalAmount());
+                        } else if (vendorDebit != null && ap.getDebitAcct().equals(accountLine) && vendorDebit.equals(ap.getVendorId())) {
+                            line.setOffsetAccountId(ap.getCreditAcct());
+
+                            sumDebitAmount = sumDebitAmount.add(ap.getLocalAmount());
+                            line.setDebitAmount(ap.getLocalAmount());
+                        }
                     }
                     result.add(line);
                 }
