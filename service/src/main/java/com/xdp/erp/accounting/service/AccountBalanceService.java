@@ -264,6 +264,10 @@ public class AccountBalanceService {
                         currencyId
                 );
 
+        BigDecimal exchangeRate = BigDecimal.ONE;
+        if (details != null && !details.isEmpty() && details.getFirst().getExchangeRate() != null) {
+            exchangeRate = details.getFirst().getExchangeRate();
+        }
         /*GROUP PHÁT SINH THEO ACCOUNT TIỀN*/
         List<Long> finalAccountIds1 = accountIds;
         Map<Long, List<DetailAccountDTO>> detailByAccount = new HashMap<>();
@@ -322,13 +326,14 @@ public class AccountBalanceService {
             openingRow.setIsSummary(true);
             openingRow.setAccountCode(accountCode);
             openingRow.setClosingBalance(openingBalance);
+            openingRow.setExchangeRate(exchangeRate);
             result.add(openingRow);
 
             List<DetailAccountDTO> accountDetails =
                     detailByAccount.getOrDefault(accountId, Collections.emptyList());
 
             if (isParentAccount && accountDetails.isEmpty()) {
-                addTotalRow(result, accountCode, totalDebit, totalCredit, runningBalance);
+                addTotalRow(result, accountCode, totalDebit, totalCredit, runningBalance, exchangeRate);
                 continue;
             }
 
@@ -355,7 +360,7 @@ public class AccountBalanceService {
                     r.setTransactionDrAmount(amount);
                     r.setTransactionCrAmount(BigDecimal.ZERO);
                     r.setContraAccount(String.valueOf(d.getCreditAccountId()));
-
+                    r.setExchangeRate(d.getExchangeRate());
                     runningBalance = runningBalance.add(amount);
                     totalDebit = totalDebit.add(amount);
                     r.setClosingBalance(runningBalance);
@@ -370,6 +375,7 @@ public class AccountBalanceService {
                     p.setTransactionDrAmount(BigDecimal.ZERO);
                     p.setTransactionCrAmount(amount);
                     r.setContraAccount(String.valueOf(d.getDebitAccountId()));
+                    p.setExchangeRate(d.getExchangeRate());
 
                     runningBalance = runningBalance.subtract(amount);
                     totalCredit = totalCredit.add(amount);
@@ -406,14 +412,14 @@ public class AccountBalanceService {
                 Long contraId = isDebitCash
                         ? d.getCreditAccountId()
                         : d.getDebitAccountId();
-
+                row.setExchangeRate(d.getExchangeRate());
                 row.setContraAccount(String.valueOf(contraId));
                 if (passFilter(row, search, voucherType, accountIdOffsetS, contraId)) {
                     result.add(row);
                 }
             }
 
-            addTotalRow(result, accountCode, totalDebit, totalCredit, runningBalance);
+            addTotalRow(result, accountCode, totalDebit, totalCredit, runningBalance, exchangeRate);
         }
 
         return result;
@@ -466,7 +472,8 @@ public class AccountBalanceService {
             String accountCode,
             BigDecimal totalDebit,
             BigDecimal totalCredit,
-            BigDecimal runningBalance) {
+            BigDecimal runningBalance,
+            BigDecimal exchangeRate) {
 
         CashBookDTO totalRow = new CashBookDTO();
         totalRow.setDescription("Cộng");
@@ -474,6 +481,7 @@ public class AccountBalanceService {
         totalRow.setTransactionDrAmount(totalDebit);
         totalRow.setTransactionCrAmount(totalCredit);
         totalRow.setClosingBalance(runningBalance);
+        totalRow.setExchangeRate(exchangeRate);
         totalRow.setIsSummary(true);
 
         result.add(totalRow);

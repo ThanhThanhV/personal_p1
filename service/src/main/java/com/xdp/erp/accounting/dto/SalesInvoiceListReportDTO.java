@@ -48,4 +48,6 @@ public class SalesInvoiceListReportDTO {
 
     private String taxName;
 
+    private BigDecimal TaxRate;
+
 }

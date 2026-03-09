@@ -29,5 +29,6 @@ public class CashBookDTO {
 
     private BigDecimal closingBalance;     // số tồn lũy kế
     private Boolean isSummary; // dòng "Cộng"
+    private BigDecimal exchangeRate;
 
 }
