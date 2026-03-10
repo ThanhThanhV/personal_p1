@@ -598,7 +598,7 @@ public class ApTransHeaderApi {
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.trialBalanceReport(cid, uid, vendorIds, vendorId, accountIds,
-                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate)));
+                    normalizeFromDate(fromDate), toDate));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
