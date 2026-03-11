@@ -2129,6 +2129,12 @@ public class GlTransHeaderService {
                     errMessages.add(MessageContext.getMessage("edit_from_id_is_null", new Object[]{line}));
                 }
             }
+            //Description
+            if (Objects.nonNull(request.getDescription())) {
+                valid = false;
+                fieldErrs.add("description");
+                errMessages.add(MessageContext.getMessage("description_must_be_null", new Object[]{line}));
+            }
 
             Set<Long> listAccountIds = new HashSet<Long>();
             for (var item : request.getItems()) {
