@@ -2037,6 +2037,11 @@ public class GlTransHeaderService {
                 }
             }
         });
+        List<ManagementAccountingDTO> managementAccountingDTOS = erpMdModuleService.getAccountManagementDTOs(cid, uid);
+        List<Long> accountIdList = managementAccountingDTOS.stream()
+                .map(ManagementAccountingDTO::getAccountId)
+                .filter(Objects::nonNull)
+                .toList();
         List<AccountDTO> accountDTOList = erpMdModuleService.listAccountByIds(cid, uid, ListIds);
         for (CreateGlTransHeader request : requests) {
             boolean valid = true;
@@ -2130,7 +2135,7 @@ public class GlTransHeaderService {
                 }
             }
             //Description
-            if (Objects.nonNull(request.getDescription())) {
+            if (Objects.isNull(request.getDescription())) {
                 valid = false;
                 fieldErrs.add("description");
                 errMessages.add(MessageContext.getMessage("description_must_be_null", new Object[]{line}));
@@ -2183,6 +2188,15 @@ public class GlTransHeaderService {
                         credit = credit.add(glItem.getLocalAmount());
                     }
                 }
+                Long accountId = glItem.getAccountId();
+                if (accountIdList.contains(accountId)) {
+                    if (Objects.isNull(glItem.getSegments()) || glItem.getSegments().isEmpty()) {
+                        valid = false;
+                        fieldErrs.add("items");
+                        errMessages.add(MessageContext.getMessage("segment_is_null", new Object[]{line}));
+                    }
+                }
+
             }
 
             if (debit.abs().subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {

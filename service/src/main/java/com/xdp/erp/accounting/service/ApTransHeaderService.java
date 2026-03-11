@@ -6422,6 +6422,11 @@ public class ApTransHeaderService {
                 }
             }
         });
+        List<ManagementAccountingDTO> managementAccountingDTOS = erpMdModuleService.getAccountManagementDTOs(cid, uid);
+        List<Long> accountIdList = managementAccountingDTOS.stream()
+                .map(ManagementAccountingDTO::getAccountId)
+                .filter(Objects::nonNull)
+                .toList();
         List<AccountDTO> accountDTOList = erpMdModuleService.listAccountByIds(cid, uid, ListIds);
         for (CreateApTransHeader request : requests) {
             boolean valid = true;
@@ -6484,6 +6489,12 @@ public class ApTransHeaderService {
                 fieldErrs.add("postingType");
                 errMessages.add(MessageContext.getMessage("posting_type_is_null", new Object[]{line}));
             }
+            //Description
+            if (Objects.isNull(request.getDescription())) {
+                valid = false;
+                fieldErrs.add("description");
+                errMessages.add(MessageContext.getMessage("description_must_be_null", new Object[]{line}));
+            }
             Set<Long> listAccountIds = new HashSet<Long>();
             for (var item : request.getItems()) {
                 if (item.getAccountId() != null) {
@@ -6524,6 +6535,14 @@ public class ApTransHeaderService {
                 } else {
                     if (glItem.getLocalAmount() != null) {
                         credit = credit.add(glItem.getLocalAmount());
+                    }
+                }
+                Long accountId = glItem.getAccountId();
+                if (accountIdList.contains(accountId)) {
+                    if (Objects.isNull(glItem.getSegments()) || glItem.getSegments().isEmpty()) {
+                        valid = false;
+                        fieldErrs.add("items");
+                        errMessages.add(MessageContext.getMessage("segment_is_null", new Object[]{line}));
                     }
                 }
             }

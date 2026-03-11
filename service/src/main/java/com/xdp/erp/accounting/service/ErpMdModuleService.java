@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.dto.ExtendAccountDTO;
 import com.xdp.erp.accounting.dto.ExtendTransCoaDTO;
 import com.xdp.erp.accounting.dto.CurrencyDetailDTO;
+import com.xdp.erp.accounting.dto.ManagementAccountingDTO;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.request.CreateAccountForward;
 import com.xdp.erp.md.share.utils.Constants;
@@ -2424,6 +2425,33 @@ public class ErpMdModuleService {
                     }, params);
 
             BaseResponse<List<AccountChartDTO>> resp = response.getBody();
+            if (ObjectUtils.isEmpty(resp)) {
+                return new ArrayList<>();
+            }
+
+            return resp.getData();
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
+    public List<ManagementAccountingDTO> getAccountManagementDTOs(Long cid, String uid) {
+        String url = ErpMDServiceURL + "/erp/management-accounting/list";
+        try {
+            HttpMethod method = HttpMethod.GET;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+
+            Map<String, Object> params = new HashMap<>();
+            params.put("page", 0);
+            params.put("pageSize", 999);
+            var request = new HttpEntity<>(headers);
+            var response = restTemplate.exchange(url, method, request,
+                    new ParameterizedTypeReference<BaseResponse<List<ManagementAccountingDTO>>>() {
+                    }, params);
+
+            BaseResponse<List<ManagementAccountingDTO>> resp = response.getBody();
             if (ObjectUtils.isEmpty(resp)) {
                 return new ArrayList<>();
             }
