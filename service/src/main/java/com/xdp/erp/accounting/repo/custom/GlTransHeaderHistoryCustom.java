@@ -38,7 +38,7 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
 
         sql.append("INSERT INTO ")
                 .append(getDBSchema())
-                .append(".co_elements ( \n")
+                .append(".co_element ( \n")
                 .append("company_id, create_by, create_date, modified_date, status, update_by, version, \n")
                 .append("id, transaction_item_id, transaction_header_id, account_id, record_type, \n")
                 .append("original_amount, local_amount, description, \n")
@@ -57,7 +57,7 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
 
         sql.append("INSERT INTO ")
                 .append(getDBSchema())
-                .append(".co_element_details ( \n")
+                .append(".co_element_detail ( \n")
                 .append("company_id, create_by, create_date, modified_date, status, update_by, version, \n")
                 .append("id, transaction_item_id, transaction_header_id, co_element_id, \n")
                 .append("segment_id, segment_value_id, segment_value_name, type \n")
