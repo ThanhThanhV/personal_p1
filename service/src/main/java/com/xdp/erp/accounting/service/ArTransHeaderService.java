@@ -22,6 +22,7 @@ import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.share.dto.ArTransDetailShareDto;
 import com.xdp.erp.accounting.share.dto.ArTransHeaderShareDto;
+import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
 import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
@@ -6888,6 +6889,10 @@ public class ArTransHeaderService {
     }
 
     public List<CreateArTransHeader> importAr(Long cid, String uid, List<CreateArTransHeader> requests) {
+        ImportModelResponse<CreateArTransHeader> result = validateImport(cid, uid, requests);
+        if (result.getListInvalid() != null && !result.getListInvalid().isEmpty()) {
+            throw new BusinessException("data-invalid");
+        }
         List<ArTransHeaderDTO> results = new ArrayList<>();
         List<ArTransHeader> savedHeaders = new ArrayList<>();
         List<ArTransDetails> savedDetails = new ArrayList<>();

@@ -2224,6 +2224,10 @@ public class GlTransHeaderService {
     }
 
     public List<CreateGlTransHeader> importGl(Long cid, String uid, List<CreateGlTransHeader> requests) {
+        ImportModelResponse<CreateGlTransHeader> result = validateImport(cid, uid, requests);
+        if (result.getListInvalid() != null && !result.getListInvalid().isEmpty()) {
+            throw new BusinessException("data-invalid");
+        }
         List<GlTransHeaderDTO> results = new ArrayList<>();
         List<GlTransHeader> savedHeaders = new ArrayList<>();
         List<GlTransDetails> savedDetails = new ArrayList<>();

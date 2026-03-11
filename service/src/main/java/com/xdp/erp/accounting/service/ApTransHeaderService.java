@@ -6569,6 +6569,10 @@ public class ApTransHeaderService {
     }
 
     public List<CreateApTransHeader> importAp(Long cid, String uid, List<CreateApTransHeader> requests) {
+        ImportModelResponse<CreateApTransHeader> result = validateImport(cid, uid, requests);
+        if (result.getListInvalid() != null && !result.getListInvalid().isEmpty()) {
+            throw new BusinessException("data-invalid");
+        }
         List<ApTransHeaderDTO> results = new ArrayList<>();
         List<ApTransHeader> savedHeaders = new ArrayList<>();
         List<ApTransDetails> savedDetails = new ArrayList<>();
