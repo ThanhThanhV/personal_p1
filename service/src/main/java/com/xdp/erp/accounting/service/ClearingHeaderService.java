@@ -677,8 +677,8 @@ public class ClearingHeaderService {
                         clearingDocDTO.setBaseAmount(new BigDecimal(clearingTrans.get("baseAmount").toString()));
                     }
                     //localAmount
-                    if (clearingTrans.get("baseAmount") != null) {
-                        clearingDocDTO.setLocalAmount(new BigDecimal(clearingTrans.get("baseAmount").toString()));
+                    if (clearingTrans.get("localAmount") != null) {
+                        clearingDocDTO.setLocalAmount(new BigDecimal(clearingTrans.get("localAmount").toString()));
                     }
                     //description
                     if (clearingTrans.get("description") != null) {

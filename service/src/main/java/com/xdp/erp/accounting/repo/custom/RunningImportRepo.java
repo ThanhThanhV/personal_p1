@@ -9,6 +9,8 @@ import java.util.List;
 public interface RunningImportRepo {
     List<GlTransHeader> insertOrUpdateGlTrans(Long cid, String uid, List<GlTransHeader> dtos);
     List<GlTransDetails> insertOrUpdateGlTransDetails(Long cid, String uid, List<GlTransDetails> dtos);
+    List<CoElement> insertOrUpdateCoElement(Long cid, String uid, List<CoElement> dtos);
+    List<CoElementDetail> insertOrUpdateCoElementDetail(Long cid, String uid, List<CoElementDetail> dtos);
     List<FaTransHeader> insertOrUpdateFaTrans(Long cid, String uid, List<FaTransHeader> dtos);
     List<FaTransDetails> insertOrUpdateFaTransDetails(Long cid, String uid, List<FaTransDetails> dtos);
     List<ArTransHeader> insertArTransHeader(Long cid, String uid, List<ArTransHeader> dtos);

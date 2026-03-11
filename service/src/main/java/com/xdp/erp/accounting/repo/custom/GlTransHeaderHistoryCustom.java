@@ -33,6 +33,41 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
         return entityManager.unwrap(Session.class);
     }
 
+    public String insertCoElementSql() {
+        StringBuilder sql = new StringBuilder();
+
+        sql.append("INSERT INTO ")
+                .append(getDBSchema())
+                .append(".co_elements ( \n")
+                .append("company_id, create_by, create_date, modified_date, status, update_by, version, \n")
+                .append("id, transaction_item_id, transaction_header_id, account_id, record_type, \n")
+                .append("original_amount, local_amount, description, \n")
+                .append("segment01, segment02, segment03, segment04, segment05, \n")
+                .append("segment06, segment07, segment08, segment09, segment10, \n")
+                .append("activity_center_id, item_id, controlling_area_id \n")
+                .append(") VALUES ( \n")
+                .append(StringUtils.generateSymbolByQuantity(28, "?"))
+                .append(" )");
+
+        return sql.toString();
+    }
+
+    public String insertCoElementDetailSql() {
+        StringBuilder sql = new StringBuilder();
+
+        sql.append("INSERT INTO ")
+                .append(getDBSchema())
+                .append(".co_element_details ( \n")
+                .append("company_id, create_by, create_date, modified_date, status, update_by, version, \n")
+                .append("id, transaction_item_id, transaction_header_id, co_element_id, \n")
+                .append("segment_id, segment_value_id, segment_value_name, type \n")
+                .append(") VALUES ( \n")
+                .append(StringUtils.generateSymbolByQuantity(15, "?"))
+                .append(" )");
+
+        return sql.toString();
+    }
+
     public String insertGlTransHeaderSql() {
         StringBuilder sql = new StringBuilder();
         sql.append("INSERT INTO ")
@@ -347,6 +382,92 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(16, dto.getTaxId());
                 preparedStatement.setObject(17, dto.getOldId());
                 preparedStatement.setObject(18, dto.getIsTax());
+                preparedStatement.addBatch();
+                if (count % batchSize == count || (count + 1) == dtos.size()) {
+                    preparedStatement.executeBatch();
+                    preparedStatement.clearBatch();
+                }
+                count++;
+            }
+        });
+        return dtos;
+    }
+    @Override
+    public List<CoElement> insertOrUpdateCoElement(Long cid, String uid, List<CoElement> dtos) {
+        Session session = currentSession();
+        session.doWork(connection -> {
+            PreparedStatement preparedStatementInsert = connection.prepareStatement(insertCoElementSql());
+            int count = 0;
+            int batchSize = 3500;
+            for (CoElement dto : dtos) {
+                PreparedStatement preparedStatement = preparedStatementInsert;
+                Timestamp createdAt = new Timestamp(System.currentTimeMillis());
+                Timestamp updatedAt = new Timestamp(createdAt.getTime() + 1);
+                preparedStatement.setObject(1, cid);
+                preparedStatement.setObject(2, uid);
+                preparedStatement.setObject(3, createdAt);
+                preparedStatement.setObject(4, updatedAt);
+                preparedStatement.setObject(5, Optional.ofNullable(dto.getStatus()).orElse(Constants.ENTITY_ACTIVE));
+                preparedStatement.setObject(6, uid);
+                preparedStatement.setObject(7, 0);
+                preparedStatement.setObject(8, dto.getId());
+                preparedStatement.setObject(9, dto.getTransactionItemId());
+                preparedStatement.setObject(10, dto.getTransactionHeaderId());
+                preparedStatement.setObject(11, dto.getAccountId());
+                preparedStatement.setObject(12, dto.getRecordType());
+                preparedStatement.setObject(13, dto.getOriginalAmount());
+                preparedStatement.setObject(14, dto.getLocalAmount());
+                preparedStatement.setObject(15, dto.getDescription());
+                preparedStatement.setObject(16, dto.getSegment01());
+                preparedStatement.setObject(17, dto.getSegment02());
+                preparedStatement.setObject(18, dto.getSegment03());
+                preparedStatement.setObject(19, dto.getSegment04());
+                preparedStatement.setObject(20, dto.getSegment05());
+                preparedStatement.setObject(21, dto.getSegment06());
+                preparedStatement.setObject(22, dto.getSegment07());
+                preparedStatement.setObject(23, dto.getSegment08());
+                preparedStatement.setObject(24, dto.getSegment09());
+                preparedStatement.setObject(25, dto.getSegment10());
+                preparedStatement.setObject(26, dto.getActivityCenterId());
+                preparedStatement.setObject(27, dto.getItemId());
+                preparedStatement.setObject(28, dto.getControllingAreaId());
+                preparedStatement.addBatch();
+                if (count % batchSize == count || (count + 1) == dtos.size()) {
+                    preparedStatement.executeBatch();
+                    preparedStatement.clearBatch();
+                }
+                count++;
+            }
+        });
+        return dtos;
+    }
+
+    @Override
+    public List<CoElementDetail> insertOrUpdateCoElementDetail(Long cid, String uid, List<CoElementDetail> dtos) {
+        Session session = currentSession();
+        session.doWork(connection -> {
+            PreparedStatement preparedStatementInsert = connection.prepareStatement(insertCoElementDetailSql());
+            int count = 0;
+            int batchSize = 3500;
+            for (CoElementDetail dto : dtos) {
+                PreparedStatement preparedStatement = preparedStatementInsert;
+                Timestamp createdAt = new Timestamp(System.currentTimeMillis());
+                Timestamp updatedAt = new Timestamp(createdAt.getTime() + 1);
+                preparedStatement.setObject(1, cid);
+                preparedStatement.setObject(2, uid);
+                preparedStatement.setObject(3, createdAt);
+                preparedStatement.setObject(4, updatedAt);
+                preparedStatement.setObject(5, Optional.ofNullable(dto.getStatus()).orElse(Constants.ENTITY_ACTIVE));
+                preparedStatement.setObject(6, uid);
+                preparedStatement.setObject(7, 0);
+                preparedStatement.setObject(8, dto.getId());
+                preparedStatement.setObject(9, dto.getTransactionItemId());
+                preparedStatement.setObject(10, dto.getTransactionHeaderId());
+                preparedStatement.setObject(11, dto.getCoElementId());
+                preparedStatement.setObject(12, dto.getSegmentId());
+                preparedStatement.setObject(13, dto.getSegmentValueId());
+                preparedStatement.setObject(14, dto.getSegmentValueName());
+                preparedStatement.setObject(15, dto.getType());
                 preparedStatement.addBatch();
                 if (count % batchSize == count || (count + 1) == dtos.size()) {
                     preparedStatement.executeBatch();

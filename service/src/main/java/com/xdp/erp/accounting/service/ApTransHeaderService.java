@@ -6549,10 +6549,12 @@ public class ApTransHeaderService {
         return response;
     }
 
-    public List<ApTransHeaderDTO> importAp(Long cid, String uid, List<CreateApTransHeader> requests) {
+    public List<CreateApTransHeader> importAp(Long cid, String uid, List<CreateApTransHeader> requests) {
         List<ApTransHeaderDTO> results = new ArrayList<>();
         List<ApTransHeader> savedHeaders = new ArrayList<>();
         List<ApTransDetails> savedDetails = new ArrayList<>();
+        List<CoElement> savedCoElements = new ArrayList<>();
+        List<CoElementDetail> savedCoElementDetails = new ArrayList<>();
         Long salePersonId = null;
         //create transaction header
         if (!uid.equals("system")) {
@@ -6572,12 +6574,20 @@ public class ApTransHeaderService {
             if (glTransDetails != null && !glTransDetails.isEmpty()) {
                 savedDetails.addAll(glTransDetails);
             }
+            List<CoElement> coElements = apByImport.getSavedCoElements();
+            if (coElements != null && !coElements.isEmpty()) {
+                savedCoElements.addAll(coElements);
+            }
+            List<CoElementDetail> coElementDetails = apByImport.getSavedCoElementDetails();
+            if (coElementDetails != null && !coElementDetails.isEmpty()) {
+                savedCoElementDetails.addAll(coElementDetails);
+            }
         }
         List<ApTransHeader> apTransHeaders = runningImportRepo.insertApTransHeader(cid, uid, savedHeaders);
         List<ApTransDetails> apTransDetails = runningImportRepo.insertApTransDetails(cid, uid, savedDetails);
-        return apTransHeaders.stream().map(ApTransHeader ->{
-            return ApTransHeader.toDTO();
-        }).collect(Collectors.toList());
+        List<CoElement> coElements = runningImportRepo.insertOrUpdateCoElement(cid, uid, savedCoElements);
+        List<CoElementDetail> coElementDetails = runningImportRepo.insertOrUpdateCoElementDetail(cid, uid, savedCoElementDetails);
+        return requests;
     }
 
     @Transactional
@@ -6678,16 +6688,71 @@ public class ApTransHeaderService {
             invoiceDTO.setTaxCategory(request.getTaxCategory());
             resultInvoice = invoiceService.create(cid, uid, invoiceDTO);
         }
+        List<CoElement> savedCoElements = new ArrayList<>();
+        List<CoElementDetail> savedCoElementDetails = new ArrayList<>();
         //end invoice
         for (ApTransDetailDTO item : request.getItems()) {
+            CoElement coElement;
+            List<CoElementDetail> savedCoElementDetailList = new ArrayList<>();
             item.setApTransHeaderId(apTransHeader.getId());
             ApTransDetails arTransDetails = createTransDetailImport(cid, uid, request.getPostingType(), item, apTransHeader);
             item.setId(arTransDetails.getId());
             listDetails.add(arTransDetails);
+            if (hasSegment(item)) {
+                //create coElement
+                item.setId(arTransDetails.getId());
+                coElement = createCoElementImport(cid, uid, item, accountsRevenueCost, accountsExpense, savedCoElementDetailList);
+                savedCoElements.add(coElement);
+                savedCoElementDetails.addAll(savedCoElementDetailList);
+            }
         }
         mapResult.setApTransHeader(apTransHeader);
         mapResult.setApTransDetails(listDetails);
+        mapResult.setSavedCoElements(savedCoElements);
+        mapResult.setSavedCoElementDetails(savedCoElementDetails);
         return mapResult;
+    }
+
+
+    private CoElement createCoElementImport(Long cid, String uid, ApTransDetailDTO item, List<Long> accountsRevenueCost, List<Long> accountsExpense
+            , List<CoElementDetail> savedCoElementDetails) {
+        CoElementDTO coElementDTO = CoElement.toDTOFromApDetailsDTO(cid, uid, item);
+        CoElement coElement = CoElement.of(cid, uid, coElementDTO);
+
+        coElement.setCompanyId(cid);
+        coElement.setCreateBy(uid);
+        coElement.setUpdateBy(uid);
+        coElement.setStatus(Constants.ENTITY_ACTIVE);
+        coElement.setId(SnowflakeId.getInstance().nextId());
+        if (accountsRevenueCost.contains(item.getAccountId()) || accountsExpense.contains(item.getAccountId())) {
+            coElement.setTransactionItemId(item.getId());
+            List<GlTransDetailsSegmentDTO> segments = item.getSegments();
+            if (segments != null && !segments.isEmpty()) {
+                for (GlTransDetailsSegmentDTO segment : segments) {
+                    CoElementDetail coElementDetail;
+                    coElementDetail = createCoElementDetailImport(cid, uid, segment, coElement);
+                    savedCoElementDetails.add(coElementDetail);
+                }
+            }
+        }
+        return coElement;
+    }
+
+    public CoElementDetail createCoElementDetailImport(Long cid, String uid, GlTransDetailsSegmentDTO segment, CoElement coElement) {
+        CoElementDetailDTO coaSegmentDTO = CoElementDetail.toDTOFromGlTransDetailsSegment(cid, uid, segment);
+        CoElementDetail coElementDetail = CoElementDetail.of(cid, uid, coaSegmentDTO);
+
+        coElementDetail.setCompanyId(cid);
+        coElementDetail.setCreateBy(uid);
+        coElementDetail.setUpdateBy(uid);
+        coElementDetail.setStatus(Constants.ENTITY_ACTIVE);
+        coElementDetail.setCoElementId(coElement.getId());
+        coElementDetail.setTransactionItemId(coElement.getTransactionItemId());
+        coElementDetail.setTransactionHeaderId(coElement.getTransactionHeaderId());
+        coElementDetail.setType(ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v());
+        coElementDetail.setId(SnowflakeId.getInstance().nextId());
+        return coElementDetail;
+//        coElementDetailRepo.save(coElementDetail);
     }
 
     private ApTransDetails createTransDetailImport(Long cid, String uid, Integer postingType,
