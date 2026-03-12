@@ -1155,7 +1155,9 @@ public class GlTransHeaderService {
 //        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
 //        request.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
 //        request.setPrintFormatId(documentTypeDTO.getPrintFormatId());
-        request.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
+        if (request.getPostingType() == null) {
+            request.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
+        }
         request.setModuleId(Constants.MODULE_ID.GL.v());
         request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
         request.setDescription("Create GL from SCM");

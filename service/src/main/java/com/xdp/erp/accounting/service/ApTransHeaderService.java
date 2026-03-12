@@ -3675,6 +3675,9 @@ public class ApTransHeaderService {
                                         .ifPresent(tax -> {
                                             resultLine.setTaxCode(tax.getTaxCode());
                                             resultLine.setTaxName(tax.getTaxName());
+                                            if (tax.getNotTaxable() == null || !tax.getNotTaxable()) {
+                                                resultLine.setTaxRate(tax.getRate());
+                                            }
                                         });
                             }
                         }
@@ -3748,7 +3751,9 @@ public class ApTransHeaderService {
                                         .ifPresent(tax -> {
                                             resultLine.setTaxCode(tax.getTaxCode());
                                             resultLine.setTaxName(tax.getTaxName());
-                                            resultLine.setTaxRate(tax.getRate());
+                                            if (tax.getNotTaxable() == null || !tax.getNotTaxable()) {
+                                                resultLine.setTaxRate(tax.getRate());
+                                            }
                                         });
                             }
                         }
