@@ -6800,12 +6800,18 @@ public class ApTransHeaderService {
                 if (apTransDetails.getTransferAmount() != null && apTransDetails.getTransferAmount().compareTo(BigDecimal.ZERO) > 0) {
                     apTransDetails.setTransferAmount(apTransDetails.getTransferAmount().negate());
                 }
+                if (apTransDetails.getBaseAmount() != null && apTransDetails.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) {
+                    apTransDetails.setBaseAmount(apTransDetails.getBaseAmount().negate());
+                }
             } else if (apTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                 if (apTransDetails.getLocalAmount() != null && apTransDetails.getLocalAmount().compareTo(BigDecimal.ZERO) < 0) {
                     apTransDetails.setLocalAmount(apTransDetails.getLocalAmount().negate());
                 }
                 if (apTransDetails.getTransferAmount() != null && apTransDetails.getTransferAmount().compareTo(BigDecimal.ZERO) < 0) {
                     apTransDetails.setTransferAmount(apTransDetails.getTransferAmount().negate());
+                }
+                if (apTransDetails.getBaseAmount() != null && apTransDetails.getBaseAmount().compareTo(BigDecimal.ZERO) < 0) {
+                    apTransDetails.setBaseAmount(apTransDetails.getBaseAmount().negate());
                 }
             }
         } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.invert.v()) && apTransHeader.getModuleId().equals(Constants.MODULE_ID.AP.v())) { //ghi dao
@@ -6814,6 +6820,7 @@ public class ApTransHeaderService {
                 apTransDetails.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
                 apTransDetails.setLocalAmount(apTransDetails.getLocalAmount().negate());
                 apTransDetails.setTransferAmount(apTransDetails.getTransferAmount().negate());
+                apTransDetails.setBaseAmount(apTransDetails.getBaseAmount().negate());
             } else if (apTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
                 apTransDetails.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
             }
@@ -6824,6 +6831,8 @@ public class ApTransHeaderService {
                     apTransDetails.setLocalAmount(apTransDetails.getLocalAmount().negate());
                 if (apTransDetails.getTransferAmount().compareTo(BigDecimal.ZERO) > 0)
                     apTransDetails.setTransferAmount(apTransDetails.getTransferAmount().negate());
+                if (apTransDetails.getBaseAmount().compareTo(BigDecimal.ZERO) > 0)
+                    apTransDetails.setBaseAmount(apTransDetails.getBaseAmount().negate());
             }
         }
         apTransDetails.setId(SnowflakeId.getInstance().nextId());
