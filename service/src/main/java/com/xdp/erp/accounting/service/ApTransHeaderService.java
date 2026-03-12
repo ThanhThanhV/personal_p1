@@ -6792,7 +6792,7 @@ public class ApTransHeaderService {
     private ApTransDetails createTransDetailImport(Long cid, String uid, Integer postingType,
                                                    ApTransDetailDTO item, ApTransHeader apTransHeader) {
         ApTransDetails apTransDetails = ApTransDetails.of(cid, uid, item);
-        if ((postingType == null || postingType.equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) && apTransHeader.getModuleId().equals(Constants.MODULE_ID.GL.v())) {
+        if ((postingType == null || postingType.equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) && apTransHeader.getModuleId().equals(Constants.MODULE_ID.AP.v())) {
             if (apTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
                 if (apTransDetails.getLocalAmount() != null && apTransDetails.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) {
                     apTransDetails.setLocalAmount(apTransDetails.getLocalAmount().negate());
@@ -6808,7 +6808,7 @@ public class ApTransHeaderService {
                     apTransDetails.setTransferAmount(apTransDetails.getTransferAmount().negate());
                 }
             }
-        } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.invert.v()) && apTransHeader.getModuleId().equals(Constants.MODULE_ID.GL.v())) { //ghi dao
+        } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.invert.v()) && apTransHeader.getModuleId().equals(Constants.MODULE_ID.AP.v())) { //ghi dao
             //RecordType 1 -> 2 || RecordType 2 -> 1
             if (apTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                 apTransDetails.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
