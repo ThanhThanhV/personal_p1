@@ -22,6 +22,7 @@ import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.share.dto.ArTransDetailShareDto;
 import com.xdp.erp.accounting.share.dto.ArTransHeaderShareDto;
+import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
 import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
@@ -3262,7 +3263,9 @@ public class ArTransHeaderService {
                                             .ifPresent(tax -> {
                                                 resultLine.setTaxCode(tax.getTaxCode());
                                                 resultLine.setTaxName(tax.getTaxName());
-                                                resultLine.setTaxRate(tax.getRate());
+                                                if (tax.getNotTaxable() == null || !tax.getNotTaxable()) {
+                                                    resultLine.setTaxRate(tax.getRate());
+                                                }
                                             });
                                 }
                             }
@@ -3340,7 +3343,9 @@ public class ArTransHeaderService {
                                             .ifPresent(tax -> {
                                                 resultLine.setTaxCode(tax.getTaxCode());
                                                 resultLine.setTaxName(tax.getTaxName());
-                                                resultLine.setTaxRate(tax.getRate());
+                                                if (tax.getNotTaxable() == null || !tax.getNotTaxable()) {
+                                                    resultLine.setTaxRate(tax.getRate());
+                                                }
                                             });
                                 }
                             }
@@ -6735,6 +6740,11 @@ public class ArTransHeaderService {
                 }
             }
         });
+        List<ManagementAccountingDTO> managementAccountingDTOS = erpMdModuleService.getAccountManagementDTOs(cid, uid);
+        List<Long> accountIdList = managementAccountingDTOS.stream()
+                .map(ManagementAccountingDTO::getAccountId)
+                .filter(Objects::nonNull)
+                .toList();
         List<AccountDTO> accountDTOList = erpMdModuleService.listAccountByIds(cid, uid, ListIds);
         for (CreateArTransHeader request : requests) {
             boolean valid = true;
@@ -6799,8 +6809,19 @@ public class ArTransHeaderService {
                 fieldErrs.add("postingType");
                 errMessages.add(MessageContext.getMessage("posting_type_is_null", new Object[]{line}));
             }
+            //Description
+            if (Objects.isNull(request.getDescription())) {
+                valid = false;
+                fieldErrs.add("description");
+                errMessages.add(MessageContext.getMessage("description_must_be_null", new Object[]{line}));
+            }
             Set<Long> listAccountIds = new HashSet<Long>();
             for (var item : request.getItems()) {
+                if (Objects.isNull(item.getDescription())) {
+                    valid = false;
+                    fieldErrs.add("description");
+                    errMessages.add(MessageContext.getMessage("description_must_be_null", new Object[]{line}));
+                }
                 if (item.getAccountId() != null) {
                     listAccountIds.add(item.getAccountId());
                 } else {
@@ -6842,6 +6863,14 @@ public class ArTransHeaderService {
                         credit = credit.add(glItem.getLocalAmount());
                     }
                 }
+                Long accountId = glItem.getAccountId();
+                if (accountIdList.contains(accountId)) {
+                    if (Objects.isNull(glItem.getSegments()) || glItem.getSegments().isEmpty()) {
+                        valid = false;
+                        fieldErrs.add("items");
+                        errMessages.add(MessageContext.getMessage("segment_is_null", new Object[]{line}));
+                    }
+                }
             }
 
             if (debit.abs().subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {
@@ -6868,10 +6897,16 @@ public class ArTransHeaderService {
         return response;
     }
 
-    public List<ArTransHeaderDTO> importAr(Long cid, String uid, List<CreateArTransHeader> requests) {
+    public List<CreateArTransHeader> importAr(Long cid, String uid, List<CreateArTransHeader> requests) {
+        ImportModelResponse<CreateArTransHeader> result = validateImport(cid, uid, requests);
+        if (result.getListInvalid() != null && !result.getListInvalid().isEmpty()) {
+            throw new BusinessException("data-invalid");
+        }
         List<ArTransHeaderDTO> results = new ArrayList<>();
         List<ArTransHeader> savedHeaders = new ArrayList<>();
         List<ArTransDetails> savedDetails = new ArrayList<>();
+        List<CoElement> savedCoElements = new ArrayList<>();
+        List<CoElementDetail> savedCoElementDetails = new ArrayList<>();
         Long salePersonId = null;
         //create transaction header
         if (!uid.equals("system")) {
@@ -6891,12 +6926,20 @@ public class ArTransHeaderService {
             if (arTransDetails != null && !arTransDetails.isEmpty()) {
                 savedDetails.addAll(arTransDetails);
             }
+            List<CoElement> coElements = arByImport.getSavedCoElements();
+            if (coElements != null && !coElements.isEmpty()) {
+                savedCoElements.addAll(coElements);
+            }
+            List<CoElementDetail> coElementDetails = arByImport.getSavedCoElementDetails();
+            if (coElementDetails != null && !coElementDetails.isEmpty()) {
+                savedCoElementDetails.addAll(coElementDetails);
+            }
         }
         List<ArTransHeader> arTransHeaders = runningImportRepo.insertArTransHeader(cid, uid, savedHeaders);
         List<ArTransDetails> arTransDetails = runningImportRepo.insertArTransDetails(cid, uid, savedDetails);
-        return arTransHeaders.stream().map(ArTransHeader ->{
-            return ArTransHeader.toDTO();
-        }).collect(Collectors.toList());
+        List<CoElement> coElements = runningImportRepo.insertOrUpdateCoElement(cid, uid, savedCoElements);
+        List<CoElementDetail> coElementDetails = runningImportRepo.insertOrUpdateCoElementDetail(cid, uid, savedCoElementDetails);
+        return requests;
     }
 
     @Transactional
@@ -6984,8 +7027,12 @@ public class ArTransHeaderService {
             invoiceDTO.setSrcApp(Constants.MODULE_ID.AR.v());
             resultInvoice = invoiceService.create(cid, uid, invoiceDTO);
         }
+        List<CoElement> savedCoElements = new ArrayList<>();
+        List<CoElementDetail> savedCoElementDetails = new ArrayList<>();
         //end invoice
         for (ArTransDetailsDTO item : request.getItems()) {
+            CoElement coElement;
+            List<CoElementDetail> savedCoElementDetailList = new ArrayList<>();
             item.setArTransHeaderId(arTransHeader.getId());
             if(resultInvoice != null){
                 item.setInvoiceId(resultInvoice.getId());
@@ -6993,10 +7040,60 @@ public class ArTransHeaderService {
             ArTransDetails arTransDetails = createTransDetailImport(cid, uid, request.getPostingType(), item, arTransHeader);
             item.setId(arTransDetails.getId());
             listDetails.add(arTransDetails);
+            if (hasSegment(item)) {
+                //create coElement
+                item.setId(arTransDetails.getId());
+                coElement = createCoElementImport(cid, uid, item, accountsRevenueCost, accountsExpense, savedCoElementDetailList);
+                savedCoElements.add(coElement);
+                savedCoElementDetails.addAll(savedCoElementDetailList);
+            }
         }
         mapResult.setArTransHeader(arTransHeader);
         mapResult.setArTransDetails(listDetails);
+        mapResult.setSavedCoElements(savedCoElements);
+        mapResult.setSavedCoElementDetails(savedCoElementDetails);
         return mapResult;
+    }
+
+    private CoElement createCoElementImport(Long cid, String uid, ArTransDetailsDTO item, List<Long> accountsRevenueCost, List<Long> accountsExpense
+            , List<CoElementDetail> savedCoElementDetails) {
+        CoElementDTO coElementDTO = CoElement.toDTOFromArDetailsDTO(cid, uid, item);
+        CoElement coElement = CoElement.of(cid, uid, coElementDTO);
+
+        coElement.setCompanyId(cid);
+        coElement.setCreateBy(uid);
+        coElement.setUpdateBy(uid);
+        coElement.setStatus(Constants.ENTITY_ACTIVE);
+        coElement.setId(SnowflakeId.getInstance().nextId());
+        if (accountsRevenueCost.contains(item.getAccountId()) || accountsExpense.contains(item.getAccountId())) {
+            coElement.setTransactionItemId(item.getId());
+            List<GlTransDetailsSegmentDTO> segments = item.getSegments();
+            if (segments != null && !segments.isEmpty()) {
+                for (GlTransDetailsSegmentDTO segment : segments) {
+                    CoElementDetail coElementDetail;
+                    coElementDetail = createCoElementDetailImport(cid, uid, segment, coElement);
+                    savedCoElementDetails.add(coElementDetail);
+                }
+            }
+        }
+        return coElement;
+    }
+
+    public CoElementDetail createCoElementDetailImport(Long cid, String uid, GlTransDetailsSegmentDTO segment, CoElement coElement) {
+        CoElementDetailDTO coaSegmentDTO = CoElementDetail.toDTOFromGlTransDetailsSegment(cid, uid, segment);
+        CoElementDetail coElementDetail = CoElementDetail.of(cid, uid, coaSegmentDTO);
+
+        coElementDetail.setCompanyId(cid);
+        coElementDetail.setCreateBy(uid);
+        coElementDetail.setUpdateBy(uid);
+        coElementDetail.setStatus(Constants.ENTITY_ACTIVE);
+        coElementDetail.setCoElementId(coElement.getId());
+        coElementDetail.setTransactionItemId(coElement.getTransactionItemId());
+        coElementDetail.setTransactionHeaderId(coElement.getTransactionHeaderId());
+        coElementDetail.setType(ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v());
+        coElementDetail.setId(SnowflakeId.getInstance().nextId());
+        return coElementDetail;
+//        coElementDetailRepo.save(coElementDetail);
     }
 
     private ArTransDetails createTransDetailImport(Long cid, String uid, Integer postingType,

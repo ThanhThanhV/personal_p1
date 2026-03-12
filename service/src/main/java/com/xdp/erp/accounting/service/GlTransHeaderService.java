@@ -39,6 +39,7 @@ import com.xdp.lib.utils.*;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections.MapUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -1154,7 +1155,9 @@ public class GlTransHeaderService {
 //        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
 //        request.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
 //        request.setPrintFormatId(documentTypeDTO.getPrintFormatId());
-        request.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
+        if (request.getPostingType() == null) {
+            request.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
+        }
         request.setModuleId(Constants.MODULE_ID.GL.v());
         request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
         request.setDescription("Create GL from SCM");
@@ -1406,14 +1409,28 @@ public class GlTransHeaderService {
                 accountsExpense.add(accountDTO.getId());
             }
         }
+        List<CoElement> savedCoElements = new ArrayList<>();
+        List<CoElementDetail> savedCoElementDetails = new ArrayList<>();
+
         for (GlTransDetailsDTO item : request.getItems()) {
+            CoElement coElement;
+            List<CoElementDetail> savedCoElementDetailList = new ArrayList<>();
             item.setGlTransHeaderId(glTransHeader.getId());
             GlTransDetails glTransDetails = createTransDetailImport(cid, uid, request.getPostingType(), item, glTransHeader);
             item.setId(glTransDetails.getId());
             listDetails.add(glTransDetails);
+            if (hasSegment(item)) {
+                //create coElement
+                item.setId(glTransDetails.getId());
+                coElement = createCoElementImport(cid, uid, item, accountsRevenueCost, accountsExpense, savedCoElementDetailList);
+                savedCoElements.add(coElement);
+                savedCoElementDetails.addAll(savedCoElementDetailList);
+            }
         }
         mapResult.setGlTransHeader(glTransHeader);
         mapResult.setGlTransDetails(listDetails);
+        mapResult.setSavedCoElements(savedCoElements);
+        mapResult.setSavedCoElementDetails(savedCoElementDetails);
         return mapResult;
     }
 
@@ -1730,6 +1747,47 @@ public class GlTransHeaderService {
         }
     }
 
+    private CoElement createCoElementImport(Long cid, String uid, GlTransDetailsDTO item, List<Long> accountsRevenueCost, List<Long> accountsExpense
+            , List<CoElementDetail> savedCoElementDetails) {
+        CoElementDTO coElementDTO = CoElement.toDTOFromTransDetailsDTO(cid, uid, item);
+        CoElement coElement = CoElement.of(cid, uid, coElementDTO);
+
+        coElement.setCompanyId(cid);
+        coElement.setCreateBy(uid);
+        coElement.setUpdateBy(uid);
+        coElement.setStatus(Constants.ENTITY_ACTIVE);
+        coElement.setId(SnowflakeId.getInstance().nextId());
+        if (accountsRevenueCost.contains(item.getAccountId()) || accountsExpense.contains(item.getAccountId())) {
+            coElement.setTransactionItemId(item.getId());
+            List<GlTransDetailsSegmentDTO> segments = item.getSegments();
+            if (segments != null && !segments.isEmpty()) {
+                for (GlTransDetailsSegmentDTO segment : segments) {
+                    CoElementDetail coElementDetail;
+                    coElementDetail = createCoElementDetailImport(cid, uid, segment, coElement);
+                    savedCoElementDetails.add(coElementDetail);
+                }
+            }
+        }
+        return coElement;
+    }
+
+    public CoElementDetail createCoElementDetailImport(Long cid, String uid, GlTransDetailsSegmentDTO segment, CoElement coElement) {
+        CoElementDetailDTO coaSegmentDTO = CoElementDetail.toDTOFromGlTransDetailsSegment(cid, uid, segment);
+        CoElementDetail coElementDetail = CoElementDetail.of(cid, uid, coaSegmentDTO);
+
+        coElementDetail.setCompanyId(cid);
+        coElementDetail.setCreateBy(uid);
+        coElementDetail.setUpdateBy(uid);
+        coElementDetail.setStatus(Constants.ENTITY_ACTIVE);
+        coElementDetail.setCoElementId(coElement.getId());
+        coElementDetail.setTransactionItemId(coElement.getTransactionItemId());
+        coElementDetail.setTransactionHeaderId(coElement.getTransactionHeaderId());
+        coElementDetail.setType(ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v());
+        coElementDetail.setId(SnowflakeId.getInstance().nextId());
+        return coElementDetail;
+//        coElementDetailRepo.save(coElementDetail);
+    }
+
     public void createCoElementDetail(Long cid, String uid, GlTransDetailsSegmentDTO segment, CoElement coElement) {
         CoElementDetailDTO coaSegmentDTO = CoElementDetail.toDTOFromGlTransDetailsSegment(cid, uid, segment);
         CoElementDetail coElementDetail = CoElementDetail.of(cid, uid, coaSegmentDTO);
@@ -1981,6 +2039,11 @@ public class GlTransHeaderService {
                 }
             }
         });
+        List<ManagementAccountingDTO> managementAccountingDTOS = erpMdModuleService.getAccountManagementDTOs(cid, uid);
+        List<Long> accountIdList = managementAccountingDTOS.stream()
+                .map(ManagementAccountingDTO::getAccountId)
+                .filter(Objects::nonNull)
+                .toList();
         List<AccountDTO> accountDTOList = erpMdModuleService.listAccountByIds(cid, uid, ListIds);
         for (CreateGlTransHeader request : requests) {
             boolean valid = true;
@@ -2073,9 +2136,21 @@ public class GlTransHeaderService {
                     errMessages.add(MessageContext.getMessage("edit_from_id_is_null", new Object[]{line}));
                 }
             }
+            //Description
+            if (Objects.isNull(request.getDescription())) {
+                valid = false;
+                fieldErrs.add("description");
+                errMessages.add(MessageContext.getMessage("description_must_be_null", new Object[]{line}));
+            }
 
             Set<Long> listAccountIds = new HashSet<Long>();
             for (var item : request.getItems()) {
+                if (Objects.isNull(item.getDescription())) {
+                    valid = false;
+                    fieldErrs.add("description");
+                    errMessages.add(MessageContext.getMessage("description_must_be_null", new Object[]{line}));
+                }
+
                 if (item.getAccountId() != null) {
                     listAccountIds.add(item.getAccountId());
                 } else {
@@ -2121,6 +2196,15 @@ public class GlTransHeaderService {
                         credit = credit.add(glItem.getLocalAmount());
                     }
                 }
+                Long accountId = glItem.getAccountId();
+                if (accountIdList.contains(accountId)) {
+                    if (Objects.isNull(glItem.getSegments()) || glItem.getSegments().isEmpty()) {
+                        valid = false;
+                        fieldErrs.add("items");
+                        errMessages.add(MessageContext.getMessage("segment_is_null", new Object[]{line}));
+                    }
+                }
+
             }
 
             if (debit.abs().subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {
@@ -2148,9 +2232,15 @@ public class GlTransHeaderService {
     }
 
     public List<CreateGlTransHeader> importGl(Long cid, String uid, List<CreateGlTransHeader> requests) {
+        ImportModelResponse<CreateGlTransHeader> result = validateImport(cid, uid, requests);
+        if (result.getListInvalid() != null && !result.getListInvalid().isEmpty()) {
+            throw new BusinessException("data-invalid");
+        }
         List<GlTransHeaderDTO> results = new ArrayList<>();
         List<GlTransHeader> savedHeaders = new ArrayList<>();
         List<GlTransDetails> savedDetails = new ArrayList<>();
+        List<CoElement> savedCoElements = new ArrayList<>();
+        List<CoElementDetail> savedCoElementDetails = new ArrayList<>();
         Long salePersonId = null;
         //create transaction header
         if (!uid.equals("system")) {
@@ -2170,9 +2260,19 @@ public class GlTransHeaderService {
             if (glTransDetails != null && !glTransDetails.isEmpty()) {
                 savedDetails.addAll(glTransDetails);
             }
+            List<CoElement> coElements = glByImport.getSavedCoElements();
+            if (coElements != null && !coElements.isEmpty()) {
+                savedCoElements.addAll(coElements);
+            }
+            List<CoElementDetail> coElementDetails = glByImport.getSavedCoElementDetails();
+            if (coElementDetails != null && !coElementDetails.isEmpty()) {
+                savedCoElementDetails.addAll(coElementDetails);
+            }
         }
         List<GlTransHeader> glTransHeaders = runningImportRepo.insertOrUpdateGlTrans(cid, uid, savedHeaders);
         List<GlTransDetails> glTransDetails = runningImportRepo.insertOrUpdateGlTransDetails(cid, uid, savedDetails);
+        List<CoElement> coElements = runningImportRepo.insertOrUpdateCoElement(cid, uid, savedCoElements);
+        List<CoElementDetail> coElementDetails = runningImportRepo.insertOrUpdateCoElementDetail(cid, uid, savedCoElementDetails);
         return requests;
     }
 
@@ -3918,8 +4018,8 @@ public class GlTransHeaderService {
     @Transactional
     public void finishRequest(Long cid, String uid, Map<String, Object> payload, Integer state) {
         log.info("---> GL.finishRequest() ---> payload: {}", payload);
-        Long rootId = org.apache.commons.collections.MapUtils.getLong(payload, "rootId", 0L);
-        Long processInstanceId = org.apache.commons.collections.MapUtils.getLong(payload, "processInstanceId", 0L);
+        Long rootId = MapUtils.getLong(payload, "rootId", 0L);
+        Long processInstanceId = MapUtils.getLong(payload, "processInstanceId", 0L);
         if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
             throw new BusinessException("invalid-workflow");
         }
