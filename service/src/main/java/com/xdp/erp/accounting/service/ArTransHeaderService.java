@@ -6817,6 +6817,11 @@ public class ArTransHeaderService {
             }
             Set<Long> listAccountIds = new HashSet<Long>();
             for (var item : request.getItems()) {
+                if (Objects.isNull(item.getDescription())) {
+                    valid = false;
+                    fieldErrs.add("description");
+                    errMessages.add(MessageContext.getMessage("description_must_be_null", new Object[]{line}));
+                }
                 if (item.getAccountId() != null) {
                     listAccountIds.add(item.getAccountId());
                 } else {
