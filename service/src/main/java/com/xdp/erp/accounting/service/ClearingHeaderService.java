@@ -35,6 +35,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayInputStream;
@@ -569,24 +570,13 @@ public class ClearingHeaderService {
 
         List<Long> customerIds = ObjectUtils.isNotEmpty(request.getCustomerIds()) ? List.copyOf(request.getCustomerIds()) : Collections.emptyList();
         List<Long> accountIds = ObjectUtils.isNotEmpty(request.getAccountIds()) ? List.copyOf(request.getAccountIds()) : Collections.emptyList();
-        List<Long> currencyIds = ObjectUtils.isNotEmpty(request.getCurrencyIds()) ? List.copyOf(request.getCurrencyIds()) : Collections.emptyList();
-
+        List<Long> currencyIds = CollectionUtils.isEmpty(request.getCurrencyIds()) ? null : List.copyOf(request.getCurrencyIds());
         Integer clearingStatus = Optional.ofNullable(request.getClearingStatus()).orElse(-1);
         Integer recordType = Optional.ofNullable(request.getRecordType()).orElse(0);
         Integer debitStatus = request.getDebitStatus();
 
         Date fromDate = request.getFromDate();
         Date toDate = request.getToDate();
-
-        /*String search = MapUtils.getString(payload,"search","#");
-        List<Long> customerIds = (List<Long>) payload.get("customerIds");
-        List<Long> accountIds =  (List<Long>) payload.get("accountIds");
-        Integer clearingStatus=MapUtils.getInteger(payload,"clearingStatus",-1);
-        List<Long> currencyIds = (List<Long>)payload.get("currencyIds");
-        Date fromDate =MapUtils.getDate(payload,"fromDate");
-        Date toDate =MapUtils.getDate(payload,"toDate");
-        Integer recordType = MapUtils.getInteger(payload,"recordType",0);
-        Integer debitStatus =MapUtils.getInteger(payload,"debitStatus");*/
 
         var result = new ArrayList<ClearingDocDTO>();
 
@@ -618,7 +608,6 @@ public class ClearingHeaderService {
         if (fromDate == null) {
             fromDate = new SimpleDateFormat("yyyy-MM-dd").parse("1900-01-01");
         }
-
         var listClearingTrans = repo.searchByCustomerId(cid, search, customerIdsQuery, listAccountIds, clearingStatus, currencyIds, fromDate, toDate, recordType); //byType
         if (listClearingTrans.size() > 0) {
             for (var clearingTrans : listClearingTrans) {
