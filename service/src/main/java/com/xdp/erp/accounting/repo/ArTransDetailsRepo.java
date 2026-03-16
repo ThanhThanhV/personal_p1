@@ -101,7 +101,7 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
             "ap.arTransHeaderId = ah.id where " +
             "ap.companyId = :cid and " +
             "ah.status = 1 and " +
-            "ah.transStage = 3 and ah.docDate in :docDate and " +
+            "ah.transStage = 3 and function('date', ah.docDate) in :docDate and " +
             "ap.accountId in :accountIds")
     List<ArTransDetails> getByReport(
             @Param("cid") Long cid,

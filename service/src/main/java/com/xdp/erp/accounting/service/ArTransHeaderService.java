@@ -3980,11 +3980,21 @@ public class ArTransHeaderService {
                             : null;
 
                     if (!isReportTrialBalance(ar, accountLine, customerDebit, customerCredit)) continue;
+                    Long debitAcct = ar.getDebitAcct();
+                    Long creditAcct = ar.getCreditAcct();
 
-                    if (ar.getDebitAcct().equals(accountLine)) {
-                        sumDebitAmount = sumDebitAmount.add(ar.getLocalAmount());
-                    } else if (ar.getCreditAcct().equals(accountLine)) {
-                        sumCreditAmount = sumCreditAmount.add(ar.getLocalAmount());
+                    if (!debitAcct.equals(creditAcct)) {
+                        if (creditAcct.equals(accountLine)) {
+                            sumCreditAmount = sumCreditAmount.add(ar.getLocalAmount());
+                        } else if (debitAcct.equals(accountLine)) {
+                            sumDebitAmount = sumDebitAmount.add(ar.getLocalAmount());
+                        }
+                    } else {
+                        if (customerCredit != null && ar.getCreditAcct().equals(accountLine) && customerCredit.equals(ar.getCustomerId())) {
+                            sumCreditAmount = sumCreditAmount.add(ar.getLocalAmount());
+                        } else if (customerDebit != null && ar.getDebitAcct().equals(accountLine) && customerDebit.equals(ar.getCustomerId())) {
+                            sumDebitAmount = sumDebitAmount.add(ar.getLocalAmount());
+                        }
                     }
                 }
             }
@@ -4044,7 +4054,9 @@ public class ArTransHeaderService {
                     line.setPostingDate(ar.getPostingDate());
                     line.setDocumentNumber(ar.getDocumentNumber());
                     line.setInvoiceNumber(ar.getInvoiceNumber());
-
+                    Long debitAcct = ar.getDebitAcct();
+                    Long creditAcct = ar.getCreditAcct();
+                    BigDecimal localAmount = ar.getLocalAmount();
                     GlTransDetails glDesc = glTransDetailsMap.getOrDefault(
                             ar.getDebitAcct().equals(accountLine)
                                     ? ar.getReferenceCreditId()
@@ -4053,19 +4065,33 @@ public class ArTransHeaderService {
                     );
                     if (glDesc.getDescription() == null) {
                         line.setDescription(ar.getDescription());
-
                     } else {
                         line.setDescription(glDesc.getDescription());
                     }
 
-                    if (ar.getDebitAcct().equals(accountLine)) {
-                        line.setOffsetAccountId(ar.getCreditAcct());
-                        line.setDebitAmount(ar.getLocalAmount());
+                    if (!debitAcct.equals(creditAcct)) {
+                        if (creditAcct.equals(accountLine)) {
+                            line.setOffsetAccountId(debitAcct);
+                            sumCreditAmount = sumCreditAmount.add(localAmount);
+                            line.setCreditAmount(localAmount);
+                        } else if (debitAcct.equals(accountLine)) {
+                            line.setOffsetAccountId(creditAcct);
+                            sumDebitAmount = sumDebitAmount.add(localAmount);
+                            line.setDebitAmount(localAmount);
+                        }
                     } else {
-                        line.setOffsetAccountId(ar.getDebitAcct());
-                        line.setCreditAmount(ar.getLocalAmount());
-                    }
+                        if (customerCredit != null && ar.getCreditAcct().equals(accountLine) && customerCredit.equals(ar.getCustomerId())) {
+                            line.setOffsetAccountId(ar.getDebitAcct());
 
+                            sumCreditAmount = sumCreditAmount.add(ar.getLocalAmount());
+                            line.setCreditAmount(ar.getLocalAmount());
+                        } else if (customerDebit != null && ar.getDebitAcct().equals(accountLine) && customerDebit.equals(ar.getCustomerId())) {
+                            line.setOffsetAccountId(ar.getCreditAcct());
+
+                            sumDebitAmount = sumDebitAmount.add(ar.getLocalAmount());
+                            line.setDebitAmount(ar.getLocalAmount());
+                        }
+                    }
                     result.add(line);
                 }
             }

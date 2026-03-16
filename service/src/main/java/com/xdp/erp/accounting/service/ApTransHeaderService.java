@@ -4016,11 +4016,21 @@ public class ApTransHeaderService {
                             : null;
 
                     if (!isReportTrialBalance(ap, accountLine, vendorDebit, vendorCredit)) continue;
+                    Long debitAcct = ap.getDebitAcct();
+                    Long creditAcct = ap.getCreditAcct();
 
-                    if (ap.getDebitAcct().equals(accountLine)) {
-                        sumDebitAmount = sumDebitAmount.add(ap.getLocalAmount());
-                    } else if (ap.getCreditAcct().equals(accountLine)) {
-                        sumCreditAmount = sumCreditAmount.add(ap.getLocalAmount());
+                    if (!debitAcct.equals(creditAcct)) {
+                        if (creditAcct.equals(accountLine)) {
+                            sumCreditAmount = sumCreditAmount.add(ap.getLocalAmount());
+                        } else if (debitAcct.equals(accountLine)) {
+                            sumDebitAmount = sumDebitAmount.add(ap.getLocalAmount());
+                        }
+                    } else {
+                        if (vendorCredit != null && ap.getCreditAcct().equals(accountLine) && vendorCredit.equals(ap.getVendorId())) {
+                            sumCreditAmount = sumCreditAmount.add(ap.getLocalAmount());
+                        } else if (vendorDebit != null && ap.getDebitAcct().equals(accountLine) && vendorDebit.equals(ap.getVendorId())) {
+                            sumDebitAmount = sumDebitAmount.add(ap.getLocalAmount());
+                        }
                     }
                 }
             }
