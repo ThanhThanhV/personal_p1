@@ -106,7 +106,7 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
             "ap.apTransHeaderId = ah.id where " +
             "ap.companyId = :cid and " +
             "ah.status = 1 and " +
-            "ah.transStage = 3 and ah.docDate in :docDate and " +
+            "ah.transStage = 3 and function('date', ah.docDate) in :docDate and " +
             "ap.accountId in :accountIds")
     List<ApTransDetails> getByReport(
             @Param("cid") Long cid,
