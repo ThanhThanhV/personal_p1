@@ -135,7 +135,7 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             " where cld.companyId = :companyId " +
             " and (cld.accountId in :accountIds or 0 in :accountIds) " +
             " and (cld.clearingStatus in :clearingStatus or -1 = :clearingStatus) " +
-            " and (coalesce(:currencyIds, null) is null or clh.fromCurrencyId in :currencyIds) "+
+            " and (:currencyIds is null or clh.fromCurrencyId in :currencyIds) " +
             " and clh.status = 1" +
             " and clh.transStage = 3" +
             " and (cld.recordType = :recordType or 0 = :recordType)" +
