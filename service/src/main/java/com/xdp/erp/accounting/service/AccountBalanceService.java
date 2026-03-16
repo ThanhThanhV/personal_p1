@@ -319,7 +319,12 @@ public class AccountBalanceService {
             BigDecimal totalCredit = BigDecimal.ZERO;
 
             boolean isParentAccount = parentAccountIds.contains(accountId);
-
+            // Nếu không có giao dịch chi tiết và không phải parent account thì bỏ qua
+            List<DetailAccountDTO> accountDetails =
+                    detailByAccount.getOrDefault(accountId, Collections.emptyList());
+            if (accountDetails.isEmpty()) {
+                continue;
+            }
             /* DÒNG SỐ DƯ ĐẦU KỲ */
             CashBookDTO openingRow = new CashBookDTO();
             openingRow.setDescription("Số dư đầu kỳ");
@@ -329,8 +334,6 @@ public class AccountBalanceService {
             openingRow.setExchangeRate(exchangeRate);
             result.add(openingRow);
 
-            List<DetailAccountDTO> accountDetails =
-                    detailByAccount.getOrDefault(accountId, Collections.emptyList());
 
             if (isParentAccount && accountDetails.isEmpty()) {
                 addTotalRow(result, accountCode, totalDebit, totalCredit, runningBalance, exchangeRate);
