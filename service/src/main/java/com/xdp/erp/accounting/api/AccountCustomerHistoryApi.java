@@ -1,7 +1,7 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.request.TrialBalanceReport2Request;
 import com.xdp.erp.accounting.service.AccountCustomerHistoryService;
-import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.service.export.ARAccountCustomerHistoryService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -15,8 +15,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.util.Date;
 
 import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeFromDate;
 import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeToDateExclusive;
@@ -51,7 +49,7 @@ public class AccountCustomerHistoryApi {
         }
     }
 
-    @GetMapping("/list-trial-balance")
+    @PostMapping("/list-trial-balance")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "List by Trial Balance Report"
             , description = "List by Trial Balance Report"
@@ -62,15 +60,14 @@ public class AccountCustomerHistoryApi {
     protected ResponseEntity listTrialBalance(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @Parameter(description = "accountIds") @RequestParam String accountIds
-            , @RequestParam(value = "customerIds", required = false, defaultValue = "0") String customerIds
-            , @RequestParam(value = "fromDate", required = false) Date fromDate
-            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestBody TrialBalanceReport2Request request
     ) {
         try{
             return ResponseUtils.handlerSuccess(service.listTrialBalanceV2(
-                    cid, uid, customerIds, accountIds,
-                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate)));
+                    cid, uid, request.getCustomerIds(),
+                    request.getAccountIds(),
+                    normalizeFromDate(request.getFromDate()),
+                    normalizeToDateExclusive(request.getToDate())));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
