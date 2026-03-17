@@ -566,7 +566,6 @@ public class AssetAccountingService {
                 Map<String, AssetDeprDetailDTO> mapDeprDetailDTO = mapAssetDepr.get(a.getAssetId());
                 if (mapDeprDetailDTO == null) mapDeprDetailDTO = new HashMap<>();
                 BigDecimal beginingValue = mapDeprDetailDTO.values().stream().filter(p -> fromDateLocal.isAfter(p.getPostingDateTrunc())).map(AssetDeprDetailDTO::getDeprAmount).reduce(a.getAccumulatedDepr(), BigDecimal::add);
-                BigDecimal beginingValue2 = a.getCurrentValue().subtract(beginingValue);
                 if (!request.getFullyAllocated() && a.getCurrentValue().subtract(beginingValue).compareTo(BigDecimal.ZERO) <= 0)
                     continue;
                 Map<String, Object> map = new LinkedHashMap<>();
@@ -588,8 +587,8 @@ public class AssetAccountingService {
                 BigDecimal monthlyAllocationValue = a.getCurrentValue().divide(new BigDecimal(assetDTO.getUsefulLife()), 0, RoundingMode.HALF_UP);
                 map.put("monthlyAllocationValue", monthlyAllocationValue);
                 totalMonthlyAllocationValue = totalMonthlyAllocationValue.add(monthlyAllocationValue);
-                map.put("beginingValue", beginingValue2);
-                totalBeginingValue = totalBeginingValue.add(beginingValue2);
+                map.put("beginingValue", beginingValue);
+                totalBeginingValue = totalBeginingValue.add(beginingValue);
                 Map<String, AssetDeprDetailDTO> finalMapDeprDetailDTO = mapDeprDetailDTO;
                 AtomicReference<BigDecimal> valueInMonths = new AtomicReference<>(BigDecimal.ZERO);
                 List<Map<String, Object>> listMonthsDepr = listMonths.stream().map(month -> {
@@ -612,7 +611,7 @@ public class AssetAccountingService {
                 map.put("listMonthsDepr", listMonthsDepr);
                 map.put("totalValueInMonths", valueInMonths.get());
                 totalValueInMonths = totalValueInMonths.add(valueInMonths.get());
-                BigDecimal valueEndMonths = beginingValue2.add(valueInMonths.get());
+                BigDecimal valueEndMonths = beginingValue.add(valueInMonths.get());
                 totalEndingValue = totalEndingValue.add(valueEndMonths);
                 map.put("totalValueEndMonths", valueEndMonths);
                 BigDecimal residualValue = a.getCurrentValue().subtract(valueEndMonths);

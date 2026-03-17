@@ -1180,6 +1180,7 @@ public class GlTransHeaderService {
             Map<String, Object> data = new HashMap<>();
             data.put("invHeaderCode", glTransHeaderDTO.getReferenceDocument()); // Ma Kho
             data.put("erpGLCode", glTransHeaderDTO.getDocumentNumber()); //  Ma cua GL
+            data.put("erpGLId", glTransHeaderDTO.getId()); // id cua GL
 
             eventPublish.publish(
                     "scm-inv-service-sync-gl", // scm-inv-service-sync-gl
