@@ -280,9 +280,9 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 .append(getDBSchema())
                 .append(".pre_payment_allo ( \n")
                 .append("company_id, create_by, create_date, modified_date, status, update_by, version, \n")
-                .append("id, prepayment_setting_id, activity_center_object_id \n")
+                .append("id, prepayment_setting_id, activity_center_object_id, controlling_area_id \n")
                 .append(") VALUES ( \n")
-                .append(StringUtils.generateSymbolByQuantity(10, "?"))
+                .append(StringUtils.generateSymbolByQuantity(11, "?"))
                 .append(" )");
 
         return sql.toString();
@@ -895,6 +895,7 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(8, dto.getId());
                 preparedStatement.setObject(9, dto.getPrepaymentSettingId());
                 preparedStatement.setObject(10, dto.getActivityCenterObjectId());
+                preparedStatement.setObject(11, dto.getControllingAreaId());
                 preparedStatement.addBatch();
                 if (count % batchSize == count || (count + 1) == dtos.size()) {
                     preparedStatement.executeBatch();
