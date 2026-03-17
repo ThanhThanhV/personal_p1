@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.request;
 
+import com.xdp.erp.accounting.model.CoElementDetail;
 import com.xdp.erp.accounting.model.PrePayment;
 import com.xdp.erp.accounting.model.PrePaymentAllo;
 import com.xdp.erp.accounting.model.PrePaymentSetting;
@@ -18,4 +19,5 @@ public class PrePaymentImport {
     private PrePayment prePayment;
     private List<PrePaymentSetting> prePaymentSettings;
     private List<PrePaymentAllo> prePaymentAllos;
+    private List<CoElementDetail> coElementDetails;
 }
