@@ -253,6 +253,7 @@ public class PrePaymentService {
         List<PrePayment> savePrePayments = new ArrayList<>();
         List<PrePaymentSetting> savePrePaymentSettings = new ArrayList<>();
         List<PrePaymentAllo> savePrePaymentAllos = new ArrayList<>();
+        List<CoElementDetail> saveCoElementDetails = new ArrayList<>();
         Long salePersonId = null;
         for (PrePaymentRequest request : requests) {
             PrePaymentImport prePaymentImport = createPreByImport(cid, uid, request, false);
@@ -269,10 +270,15 @@ public class PrePaymentService {
                 savePrePaymentAllos.addAll(prePaymentAllos);
             }
 
+            List<CoElementDetail> coElementDetails = prePaymentImport.getCoElementDetails();
+            if (coElementDetails != null && !coElementDetails.isEmpty()) {
+                saveCoElementDetails.addAll(coElementDetails);
+            }
         }
         List<PrePayment> prePayments = runningImportRepo.insertOrUpdatePrePayment(cid, uid, savePrePayments);
         List<PrePaymentSetting> prePaymentSettings = runningImportRepo.insertOrUpdatePrePaymentSetting(cid, uid, savePrePaymentSettings);
         List<PrePaymentAllo> prePaymentAllos = runningImportRepo.insertOrUpdatePrePaymentAllo(cid, uid, savePrePaymentAllos);
+        List<CoElementDetail> coElementDetails = runningImportRepo.insertOrUpdateCoElementDetail(cid, uid, saveCoElementDetails);
         return requests;
     }
 
@@ -306,6 +312,19 @@ public class PrePaymentService {
         prePayment.setUpdateBy(uid);
         prePayment.setId(SnowflakeId.getInstance().nextId());
 
+        List<CoElementDetail> coElementDetails = new ArrayList<>();
+        List<CoElementDetailDTO> coElementDetailDTOS = request.getPrepaymentObject().getCoElementDetailDTOS();
+        if (coElementDetailDTOS != null) {
+            for (CoElementDetailDTO coElementDetailDTO : coElementDetailDTOS) {
+                CoElementDetail coElementDetail = mapper.convertValue(coElementDetailDTO, CoElementDetail.class);
+                coElementDetail.setCompanyId(cid);
+                coElementDetail.setCoElementId(prePayment.getId());
+                coElementDetail.setType(ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT.v());
+                coElementDetail.setId(SnowflakeId.getInstance().nextId());
+                coElementDetails.add(coElementDetail);
+            }
+        }
+
         //create prepayment setting
         for (PrePaymentSettingRequest settingRequest : request.getSettingsRequest()) {
             PrePaymentSetting prePaymentSetting = new PrePaymentSetting();
@@ -328,15 +347,26 @@ public class PrePaymentService {
                     prePaymentAllo.setCreateBy(uid);
                     prePaymentAllo.setUpdateBy(uid);
                     prePaymentAllo.setCompanyId(cid);
-                    prePaymentAlloRepo.save(prePaymentAllo);
                     prePaymentAllo.setId(SnowflakeId.getInstance().nextId());
                     prePaymentAllos.add(prePaymentAllo);
+                }
+                List<CoElementDetailDTO> coElementDetailDTOS1 = settingRequest.getAllocationRequest().getCoElementDetailDTOS();
+                if (coElementDetailDTOS1 != null) {
+                    for (CoElementDetailDTO coElementDetailDTO : coElementDetailDTOS1) {
+                        CoElementDetail coElementDetail = mapper.convertValue(coElementDetailDTO, CoElementDetail.class);
+                        coElementDetail.setCompanyId(cid);
+                        coElementDetail.setCoElementId(prePaymentSetting.getId());
+                        coElementDetail.setType(ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT_ALLO.v());
+                        coElementDetail.setId(SnowflakeId.getInstance().nextId());
+                        coElementDetails.add(coElementDetail);
+                    }
                 }
             }
         }
         prePaymentImport.setPrePayment(prePayment);
         prePaymentImport.setPrePaymentSettings(prePaymentSettings);
         prePaymentImport.setPrePaymentAllos(prePaymentAllos);
+        prePaymentImport.setCoElementDetails(coElementDetails);
         return prePaymentImport;
     }
 
