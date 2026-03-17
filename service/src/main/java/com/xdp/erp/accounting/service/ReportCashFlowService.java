@@ -383,6 +383,9 @@ public class ReportCashFlowService {
             //calculate totalThisYear
             BigDecimal totalThisYear = calculateTotalAmountForCriteria(cid, accountDTOS,
                     listBeforeFromPeriodThisYear, listBeforeToPeriodThisYear, accountCriteriaEachChild, offsettingAccountItemsThisYear);
+            if (cf.getPnlType() != null && cf.getPnlType() == 2) {
+                totalThisYear = totalThisYear.negate();
+            }
             cf.setTotalThisYear(totalThisYear);
 
             //calculate totalPrevYear
