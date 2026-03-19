@@ -1030,11 +1030,8 @@ public class ArTransHeaderService {
     @Transactional
     public ArTransHeaderDTO findByCompanyIdAndId(Long cid, String uid, Long id)
             throws ParseException {
-
-        ArTransHeader obj = repo.findByCompanyIdAndId(cid, id)
-                .orElseThrow(() -> new BusinessException("AR_TRANS_HEADER_NOT_FOUND"));
-
-        return handleWorkflowIfNeeded(cid, uid, obj);
+        ArTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElse(new ArTransHeader());
+        return obj.toDTO();
     }
 
     @Transactional
@@ -6155,6 +6152,7 @@ public class ArTransHeaderService {
                 transHeaderDTO.setExchangeRate(arTransHeader.getExchangeRate());
                 transHeaderDTO.setFuncId(arTransHeader.getId());
                 transHeaderDTO.setCancelStatus(arTransHeader.getCancelStatus());
+                transHeaderDTO.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
 
                 if (arTransHeader.getArDocType() != null) {
                     if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.incomingPayment.v())) {

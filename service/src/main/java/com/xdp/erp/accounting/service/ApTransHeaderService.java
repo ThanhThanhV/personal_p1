@@ -1047,10 +1047,8 @@ public class ApTransHeaderService {
     public ApTransHeaderDTO findByCompanyIdAndId(Long cid, String uid, Long id)
             throws ParseException {
 
-        ApTransHeader obj = repo.findByCompanyIdAndId(cid, id)
-                .orElseThrow(() -> new BusinessException("AP_TRANS_HEADER_NOT_FOUND"));
-
-        return handleWorkflowIfNeeded(cid, uid, obj);
+        ApTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElse(new ApTransHeader());
+        return obj.toDTO();
     }
 
     @Transactional
@@ -5953,6 +5951,7 @@ public class ApTransHeaderService {
                 transHeaderDTO.setExchangeRate(apTransHeader.getExchangeRate());
                 transHeaderDTO.setFuncId(apTransHeader.getId());
                 transHeaderDTO.setCancelStatus(apTransHeader.getCancelStatus());
+                transHeaderDTO.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
 
                 if (apTransHeader.getApDocType() != null) {
                     if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.vendorInvoice.v())) {
