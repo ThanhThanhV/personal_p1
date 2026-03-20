@@ -195,7 +195,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> implements Workflow
     private String locale;
 
     private Integer valid;
-
+    private String exchangeRateType;
     public static ApTransHeader of(Long cid, String uid, ApTransHeaderDTO request) {
         return ApTransHeader.builder()
                 .assetId(request.getAssetId())
@@ -252,6 +252,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .processInstanceName(request.getProcessInstanceName())
                 .locale(request.getLocale())
                 .valid(request.getValid())
+                .exchangeRateType(request.getExchangeRateType())
                 .build();
     }
 
@@ -322,6 +323,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .type(request.getType())
                 .locale(request.getLocale())
                 .valid(request.getValid())
+                .exchangeRateType(request.getExchangeRateType())
                 .build();
     }
 
@@ -393,6 +395,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .type(request.getType())
                 .locale(request.getLocale())
                 .valid(request.getValid())
+                .exchangeRateType(request.getExchangeRateType())
                 .build();
     }
 }

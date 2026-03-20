@@ -151,6 +151,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> implements Workflow
     private String type;
     private String locale;
     private Integer valid;
+    private String exchangeRateType;
 
 
     public static ArTransHeader of(Long cid, String uid, ArTransHeaderDTO request){
@@ -202,6 +203,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .processInstanceName(request.getProcessInstanceName())
                 .locale(request.getLocale())
                 .valid(request.getValid())
+                .exchangeRateType(request.getExchangeRateType())
                 .build();
 
     }
@@ -266,6 +268,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .processInstanceName(request.getProcessInstanceName())
                 .locale(request.getLocale())
                 .valid(request.getValid())
+                .exchangeRateType(request.getExchangeRateType())
                 .build();
     }
 
@@ -334,6 +337,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .processInstanceName(request.getProcessInstanceName())
                 .locale(request.getLocale())
                 .valid(request.getValid())
+                .exchangeRateType(request.getExchangeRateType())
                 .build();
     }
 

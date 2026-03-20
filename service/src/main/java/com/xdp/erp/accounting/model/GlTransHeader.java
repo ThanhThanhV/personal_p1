@@ -129,6 +129,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> implements Workflow
     private String type;
     private Integer valid;
     private String objectCode;
+    private String exchangeRateType;
 
     public static CreateGlTransHeader toCreate(GlTransHeader request){
         return CreateGlTransHeader.builder()
@@ -170,6 +171,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .cancelFromId(request.getCancelFromId())
                 .valid(request.getValid())
                 .companyId(request.getCompanyId())
+                .exchangeRateType(request.getExchangeRateType())
                 .build();
     }
 
@@ -213,6 +215,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .cancelStatus(request.getCancelStatus())
                 .cancelFromId(request.getCancelFromId())
                 .valid(request.getValid())
+                .exchangeRateType(request.getExchangeRateType())
                 .build();
     }
 
@@ -255,6 +258,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .valid(request.getValid())
                 .cancelStatus(request.getCancelStatus() == null ? Constants.CANCEL_STATUS_NORMAL : request.getCancelStatus())
                 .cancelFromId(request.getCancelFromId())
+                .exchangeRateType(request.getExchangeRateType())
                 .build();
     }
 
@@ -304,6 +308,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .state(request.getState())
                 .type(request.getType())
                 .valid(request.getValid())
+                .exchangeRateType(request.getExchangeRateType())
                 .build();
     }
 

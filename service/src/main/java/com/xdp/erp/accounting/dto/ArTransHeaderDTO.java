@@ -135,6 +135,7 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
     private String locale;
     private Integer valid;
     private String objectCode;
+    private String exchangeRateType;
 
     public static CreateGlTransHeader toGlTransHeaderDTO(ArTransHeaderDTO request){
 
@@ -166,6 +167,7 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
                 .locale(request.getLocale())
                 .valid(request.getValid())
                 .objectCode(request.getObjectCode())
+                .exchangeRateType(request.getExchangeRateType())
                 .build();
     }
 
