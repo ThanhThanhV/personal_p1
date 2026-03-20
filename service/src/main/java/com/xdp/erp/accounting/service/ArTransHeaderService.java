@@ -6682,6 +6682,7 @@ public class ArTransHeaderService {
             clonedRequest.setPostingType(Constants.TRANSACTION_POSTING_TYPE.invert.v());
             clonedRequest.setRootDocumentNumber(rootArTransHeader.getDocumentNumber());
             clonedRequest.setItems(ArTransDetails.toDTOsSyncSCM(arDetails));
+            clonedRequest.setValid(request.getValid());
             createAndChangeStage(cid, uid, clonedRequest);
         }
 
