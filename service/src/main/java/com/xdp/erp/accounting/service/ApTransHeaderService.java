@@ -1317,6 +1317,7 @@ public class ApTransHeaderService {
             clonedRequest.setPostingDate(request.getPostingDate());
             clonedRequest.setPostingType(Constants.TRANSACTION_POSTING_TYPE.invert.v());
             clonedRequest.setItems(ApTransDetails.toDTOsSyncSCM(apDetails));
+            clonedRequest.setValid(request.getValid());
             createAndChangeStage(cid, uid, clonedRequest);
         }
 
