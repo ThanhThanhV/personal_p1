@@ -147,7 +147,27 @@ public class StatementIncomeReportService {
 //        for (StatementIncomeDTO root : statementIncomeDTOS) {
 //            normalizeSignByPnlType(root);
 //        }
-        return statementIncomeDTOS;
+        List<StatementIncomeDTO> flatList = new ArrayList<>();
+
+        for (StatementIncomeDTO root : statementIncomeDTOS) {
+            flattenStatementIncome(flatList, root);
+        }
+        flatList.sort(Comparator.comparing(StatementIncomeDTO::getCriteriaCode, collator));
+        return flatList;
+//        return statementIncomeDTOS;
+    }
+
+    private void flattenStatementIncome(List<StatementIncomeDTO> result, StatementIncomeDTO node) {
+        result.add(node);
+
+        if (node.getChildStatementIncomeDTO() != null && !node.getChildStatementIncomeDTO().isEmpty()) {
+            for (StatementIncomeDTO child : node.getChildStatementIncomeDTO()) {
+                flattenStatementIncome(result, child);
+            }
+        }
+
+        // optional: xoá children để trả về đúng "phẳng"
+        node.setChildStatementIncomeDTO(null);
     }
 
     public void normalizeSignByPnlType(StatementIncomeDTO node) {
