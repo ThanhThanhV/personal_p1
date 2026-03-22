@@ -152,7 +152,27 @@ public class StatementIncomeReportService {
         for (StatementIncomeDTO root : statementIncomeDTOS) {
             flattenStatementIncome(flatList, root);
         }
-        flatList.sort(Comparator.comparing(StatementIncomeDTO::getCriteriaCode, collator));
+        flatList.sort((a, b) -> {
+            String[] aParts = a.getCriteriaCode().split("(?<=\\D)(?=\\d)|(?<=\\d)(?=\\D)");
+            String[] bParts = b.getCriteriaCode().split("(?<=\\D)(?=\\d)|(?<=\\d)(?=\\D)");
+
+            int len = Math.min(aParts.length, bParts.length);
+
+            for (int i = 0; i < len; i++) {
+                String p1 = aParts[i];
+                String p2 = bParts[i];
+
+                if (p1.matches("\\d+") && p2.matches("\\d+")) {
+                    int cmp = Integer.compare(Integer.parseInt(p1), Integer.parseInt(p2));
+                    if (cmp != 0) return cmp;
+                } else {
+                    int cmp = p1.compareTo(p2);
+                    if (cmp != 0) return cmp;
+                }
+            }
+
+            return Integer.compare(aParts.length, bParts.length);
+        });
         return flatList;
 //        return statementIncomeDTOS;
     }
