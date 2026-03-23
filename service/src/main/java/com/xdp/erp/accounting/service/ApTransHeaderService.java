@@ -497,7 +497,16 @@ public class ApTransHeaderService {
                 var amount = BigDecimal.ZERO;
                 var amountPrepaid = BigDecimal.ZERO;
                 var amountTotalPayment = BigDecimal.ZERO;
+                var amountTransfer = BigDecimal.ZERO;
 
+                var listAllDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderId(cid, apTransHeader.getId());
+                for (var item : listAllDetails) {
+                    if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v())) {
+                        BigDecimal transfer = Optional.ofNullable(item.getTransferAmount())
+                                .orElse(BigDecimal.ZERO);
+                        amountTransfer = amountTransfer.add(transfer);
+                    }
+                }
                 for (var paymentDetails : listDetails) {
                     if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v()) ||
                             (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())
@@ -519,10 +528,14 @@ public class ApTransHeaderService {
                 }
 
                 apDocument = ApDocumentDTO.toDTOFromApTrans(apTransHeader.toDTO());
+
                 if (!amountPrepaid.equals(BigDecimal.ZERO) || !amountTotalPayment.equals(BigDecimal.ZERO)) {
                     apDocument.setPrepaidAmount(amountPrepaid);
                     apDocument.setTotalPaymentAmount(amountTotalPayment);
                     apDocument.setRemainingAmount((amountTotalPayment.add(amountPrepaid)).multiply(BigDecimal.valueOf(-1)));
+                    if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v())){
+                        apDocument.setRemainingAmount(amountTransfer);
+                    }
                 }
 
                 if (!invoice.isNew()) {
