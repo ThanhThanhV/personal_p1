@@ -534,7 +534,12 @@ public class ApTransHeaderService {
                     apDocument.setTotalPaymentAmount(amountTotalPayment);
                     apDocument.setRemainingAmount((amountTotalPayment.add(amountPrepaid)).multiply(BigDecimal.valueOf(-1)));
                     if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v())){
-                        apDocument.setRemainingAmount(amountTransfer);
+                        BigDecimal total = Optional.ofNullable(amountTotalPayment)
+                                .orElse(BigDecimal.ZERO)
+                                .abs(); // ✅ lấy trị tuyệt đối
+                        BigDecimal transfer = Optional.ofNullable(amountTransfer)
+                                .orElse(BigDecimal.ZERO);
+                        apDocument.setRemainingAmount(total.subtract(transfer));
                     }
                 }
 
