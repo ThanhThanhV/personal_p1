@@ -86,14 +86,10 @@ public class APTransHeaderService {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
             throw new BusinessException("not-input");
         }
-
         APReportRequest reportRequest = convertJsonToRequest(jsonData);
-
         reportRequest.setVendorId(Optional.ofNullable(reportRequest.getVendorId()).orElse(0L));
-
         String vendorIds = CommonUtils.arrayToString(reportRequest.getVendorIds().toArray(), ",");
         String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
-
         List<ApTrialBalanceDetailReportDTO> reportDTOs = apTransHeaderService.trialBalanceReport(
                 cid, uid,
                 ObjectUtils.isEmpty(reportRequest.getVendorIds()) ? "" : vendorIds,
@@ -173,14 +169,9 @@ public class APTransHeaderService {
                 row.put("offsetAccountCode", "");
                 row.put("offsetAccountName", "");
                 row.put("debitAmount", dto.getDebitAmount());
-                row.put("creditAmount", dto.getCreditAmount());
-
-                ExcelUtils.putAmountToRowData(row, "debitAmount", dto.getDebitAmount());
-                ExcelUtils.putAmountToRowData(row, "creditAmount",
-                        ObjectUtils.isNotEmpty(dto.getCreditAmount())
-                                ? dto.getCreditAmount().abs()
-                                : BigDecimal.ZERO);
-
+                row.put("creditAmount", ObjectUtils.isNotEmpty(dto.getCreditAmount())
+                        ? dto.getCreditAmount().abs()
+                        : BigDecimal.ZERO);
                 listResult.add(row);
             }
 
@@ -200,8 +191,8 @@ public class APTransHeaderService {
                 row.put("offsetAccountCode", offsetAccount.getAccountCode());
                 row.put("offsetAccountName", offsetAccount.getAccountName());
 
-                ExcelUtils.putAmountToRowData(row, "debitAmount", dto.getDebitAmount());
-                ExcelUtils.putAmountToRowData(row, "creditAmount",
+                row.put("debitAmount", dto.getDebitAmount());
+                row.put("creditAmount",
                         ObjectUtils.isNotEmpty(dto.getCreditAmount())
                                 ? dto.getCreditAmount().abs()
                                 : BigDecimal.ZERO);
