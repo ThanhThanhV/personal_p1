@@ -533,7 +533,7 @@ public class ApTransHeaderService {
                     apDocument.setTotalPaymentAmount(amountTotalPayment);
                     apDocument.setRemainingAmount((amountTotalPayment.add(amountPrepaid)).multiply(BigDecimal.valueOf(-1)));
                     if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v())){
-                        apDocument.setRemainingAmount(amountTotalPayment.subtract(amountTransfer));
+                        apDocument.setRemainingAmount(amountTransfer);
                     }
                 }
 
