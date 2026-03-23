@@ -147,35 +147,30 @@ public class APAccountVendorHistoryService {
                         ? vendorDTO.getVendorName()
                         : StringUtils.EMPTY);
                 rowData.put("openDebitAmount", dto.getOpenDebitAmount());
-                rowData.put("openCreditAmount", dto.getOpenCreditAmount());
+                rowData.put("openCreditAmount", ObjectUtils.isNotEmpty(dto.getOpenCreditAmount())
+                        ? dto.getOpenCreditAmount().abs()
+                        : BigDecimal.ZERO);
                 rowData.put("debitAmount", dto.getDebitAmount());
-                rowData.put("creditAmount", dto.getCreditAmount());
+                rowData.put("creditAmount", ObjectUtils.isNotEmpty(dto.getCreditAmount())
+                        ? dto.getCreditAmount().abs()
+                        : BigDecimal.ZERO);
                 rowData.put("closeDebitAmount", dto.getCloseDebitAmount());
-                rowData.put("closeCreditAmount", dto.getCloseCreditAmount());
+                rowData.put("closeCreditAmount", ObjectUtils.isNotEmpty(dto.getCloseCreditAmount())
+                        ? dto.getCloseCreditAmount().abs()
+                        : BigDecimal.ZERO);
 
                 BigDecimal currentOpenDebitAmount = dto.getOpenDebitAmount();
-                ExcelUtils.putAmountToRowData(rowData, "openDebitAmount", currentOpenDebitAmount);
-
                 BigDecimal currentOpenCreditAmount = ObjectUtils.isNotEmpty(dto.getOpenCreditAmount())
                         ? dto.getOpenCreditAmount().abs()
                         : BigDecimal.ZERO;
-                ExcelUtils.putAmountToRowData(rowData, "openCreditAmount", currentOpenCreditAmount);
-
                 BigDecimal currentDebitAmount = dto.getDebitAmount();
-                ExcelUtils.putAmountToRowData(rowData, "debitAmount", currentDebitAmount);
-
                 BigDecimal currentCreditAmount = ObjectUtils.isNotEmpty(dto.getCreditAmount())
                         ? dto.getCreditAmount().abs()
                         : BigDecimal.ZERO;
-                ExcelUtils.putAmountToRowData(rowData, "creditAmount", currentCreditAmount);
-
                 BigDecimal currentCloseDebitAmount = dto.getCloseDebitAmount();
-                ExcelUtils.putAmountToRowData(rowData, "closeDebitAmount", currentCloseDebitAmount);
-
                 BigDecimal currentCloseCreditAmount = ObjectUtils.isNotEmpty(dto.getCloseCreditAmount())
                         ? dto.getCloseCreditAmount().abs()
                         : BigDecimal.ZERO;
-                ExcelUtils.putAmountToRowData(rowData, "closeCreditAmount", currentCloseCreditAmount);
 
                 excelRow = new ExcelRow();
                 excelRow.setStyle(styleAlignLeft);
