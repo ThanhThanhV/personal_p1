@@ -499,17 +499,18 @@ public class ApTransHeaderService {
                 var amountTotalPayment = BigDecimal.ZERO;
                 var amountTransfer = BigDecimal.ZERO;
 
+                var listAllDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderId(cid, apTransHeader.getId());
+                for (var item : listAllDetails) {
+                    if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v())) {
+                        BigDecimal transfer = Optional.ofNullable(item.getTransferAmount())
+                                .orElse(BigDecimal.ZERO);
+                        amountTransfer = amountTransfer.add(transfer);
+                    }
+                }
                 for (var paymentDetails : listDetails) {
                     if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v()) ||
                             (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())
                                     && apTransHeader.getIsClearing() != null && apTransHeader.getIsClearing())) {
-                        BigDecimal transfer = Optional.ofNullable(paymentDetails.getTransferAmount())
-                                .orElse(BigDecimal.ZERO);
-
-                        amountTransfer = Optional.ofNullable(amountTransfer)
-                                .orElse(BigDecimal.ZERO)
-                                .add(transfer);
-
                         var apTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), apTransHeader.getVendorId(), apTransHeader.getPeriodId());
                         if (apTransHeaderRef.isPresent() && !Objects.equals(apTransHeaderRef.get().get("apDocType"), null) &&
                                 apTransHeaderRef.get().get("apDocType") == Constants.AP_DOC_TYPE.downPayment.v()) {
