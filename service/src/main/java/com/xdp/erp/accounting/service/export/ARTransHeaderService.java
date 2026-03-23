@@ -162,10 +162,8 @@ public class ARTransHeaderService {
                 row.put("accountCode", "");
                 row.put("offsetAccountCode", "");
                 row.put("offsetAccountName", "");
-                ExcelUtils.putAmountToRowData(row, "debitAmount", dto.getDebitAmount());
-                ExcelUtils.putAmountToRowData(
-                        row,
-                        "creditAmount",
+                row.put("debitAmount", dto.getDebitAmount());
+                row.put("creditAmount",
                         ObjectUtils.isNotEmpty(dto.getCreditAmount())
                                 ? dto.getCreditAmount().abs()
                                 : BigDecimal.ZERO
@@ -188,10 +186,8 @@ public class ARTransHeaderService {
                 row.put("accountCode", account.getAccountCode());
                 row.put("offsetAccountCode", offsetAccount.getAccountCode());
                 row.put("offsetAccountName", offsetAccount.getAccountName());
-                ExcelUtils.putAmountToRowData(row, "debitAmount", dto.getDebitAmount());
-                ExcelUtils.putAmountToRowData(
-                        row,
-                        "creditAmount",
+                row.put( "debitAmount", dto.getDebitAmount());
+                row.put("creditAmount",
                         ObjectUtils.isNotEmpty(dto.getCreditAmount())
                                 ? dto.getCreditAmount().abs()
                                 : BigDecimal.ZERO
@@ -207,8 +203,8 @@ public class ARTransHeaderService {
         );
         totalRow.put("mergeColumn", 5);
 
-        ExcelUtils.putAmountToRowData(totalRow, "debitAmount", totalEndDebit);
-        ExcelUtils.putAmountToRowData(totalRow, "creditAmount", totalEndCredit);
+        totalRow.put( "debitAmount", totalEndDebit);
+        totalRow.put( "creditAmount", totalEndCredit);
 
         listResult.add(totalRow);
 
