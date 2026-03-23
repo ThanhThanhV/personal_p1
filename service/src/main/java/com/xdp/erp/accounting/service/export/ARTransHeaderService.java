@@ -351,22 +351,22 @@ public class ARTransHeaderService {
                 BigDecimal currentAccountDebitBalance = ObjectUtils.isNotEmpty(dto.getAccountDebitBalance())
                         ? dto.getAccountDebitBalance().abs()
                         : BigDecimal.ZERO;
-                ExcelUtils.putAmountToRowData(rowData, "accountDebitBalance", currentAccountDebitBalance);
+                rowData.put( "accountDebitBalance", currentAccountDebitBalance);
 
                 BigDecimal currentAccountCreditBalance = ObjectUtils.isNotEmpty(dto.getAccountCreditBalance())
                         ? dto.getAccountCreditBalance().abs()
                         : BigDecimal.ZERO;
-                ExcelUtils.putAmountToRowData(rowData, "accountCreditBalance", currentAccountCreditBalance);
+                rowData.put("accountCreditBalance", currentAccountCreditBalance);
 
                 BigDecimal currentLocalDebitAmount = ObjectUtils.isNotEmpty(dto.getLocalDebitAmount())
                         ? dto.getLocalDebitAmount().abs()
                         : BigDecimal.ZERO;
-                ExcelUtils.putAmountToRowData(rowData, "localDebitAmount", currentLocalDebitAmount);
+                rowData.put( "localDebitAmount", currentLocalDebitAmount);
 
                 BigDecimal currentLocalCreditAmount = ObjectUtils.isNotEmpty(dto.getLocalCreditAmount())
                         ? dto.getLocalCreditAmount().abs()
                         : BigDecimal.ZERO;
-                ExcelUtils.putAmountToRowData(rowData, "localCreditAmount", currentLocalCreditAmount);
+                rowData.put( "localCreditAmount", currentLocalCreditAmount);
 
                 listResult.add(rowData);
             }
@@ -460,8 +460,8 @@ public class ARTransHeaderService {
                 rowData.put("noted", dto.getNoted());
                 rowData.put("taxId", dto.getTaxId());
                 rowData.put("taxName", taxDTO.getTaxName());
-                ExcelUtils.putAmountToRowData(rowData, "revenueNonTax", dto.getRevenueNonTax());
-                ExcelUtils.putAmountToRowData(rowData, "gtgtHaveDeducted", dto.getGtgtHaveDeducted());
+                rowData.put("revenueNonTax", dto.getRevenueNonTax());
+                rowData.put("gtgtHaveDeducted", dto.getGtgtHaveDeducted());
                 listResult.add(rowData);
                 sumRevenueNonTax = sumRevenueNonTax.add(dto.getRevenueNonTax());
                 sumGtgtHaveDeducted = sumGtgtHaveDeducted.add(dto.getGtgtHaveDeducted());
@@ -612,16 +612,16 @@ public class ARTransHeaderService {
                     rowData.put("description", dto.getDescription());
                     rowData.put("inDueDate", ExcelUtils.getDateString(dto.getInDueDate()));
                     BigDecimal currentDueAmount = dto.getDueAmount();
-                    ExcelUtils.putAmountToRowData(rowData, "dueAmount", currentDueAmount);
+                    rowData.put( "dueAmount", currentDueAmount);
                 }
                 rowData.put("dueDay", dto.getDueDay());
-                ExcelUtils.putNumberToRowData(rowData, "dueDay", dto.getDueDay());
-                ExcelUtils.putAmountToRowData(rowData, "totalDebitAmount", currentTotalDebitAmount);
-                ExcelUtils.putAmountToRowData(rowData, "nonDueAmount", currentNonDueAmount);
-                ExcelUtils.putAmountToRowData(rowData, "overDue1To30Amount", currentOverDue1To30Amount);
-                ExcelUtils.putAmountToRowData(rowData, "overDue31To60Amount", currentOverDue31To60Amount);
-                ExcelUtils.putAmountToRowData(rowData, "overDueOver60Amount", currentOverDueOver60Amount);
-                ExcelUtils.putAmountToRowData(rowData, "totalDebitDueAmount", currentTotalDebitDueAmount);
+                rowData.put( "dueDay", dto.getDueDay());
+                rowData.put( "totalDebitAmount", currentTotalDebitAmount);
+                rowData.put( "nonDueAmount", currentNonDueAmount);
+                rowData.put( "overDue1To30Amount", currentOverDue1To30Amount);
+                rowData.put( "overDue31To60Amount", currentOverDue31To60Amount);
+                rowData.put( "overDueOver60Amount", currentOverDueOver60Amount);
+                rowData.put( "totalDebitDueAmount", currentTotalDebitDueAmount);
                 listResult.add(rowData);
             }
         }
@@ -629,12 +629,12 @@ public class ARTransHeaderService {
         sumRow.put("documentNumber", "Tổng cộng");
         sumRow.put("mergeColumn", 4);
 
-        ExcelUtils.putAmountToRowData(sumRow, "totalDebitAmount", sumTotalDebitAmount);
-        ExcelUtils.putAmountToRowData(sumRow, "nonDueAmount", sumNonDueAmount);
-        ExcelUtils.putAmountToRowData(sumRow, "overDue1To30Amount", sumOverDue1To30Amount);
-        ExcelUtils.putAmountToRowData(sumRow, "overDue31To60Amount", sumOverDue31To60Amount);
-        ExcelUtils.putAmountToRowData(sumRow, "overDueOver60Amount", sumOverDueOver60Amount);
-        ExcelUtils.putAmountToRowData(sumRow, "totalDebitDueAmount", sumTotalDebitDueAmount);
+        sumRow.put( "totalDebitAmount", sumTotalDebitAmount);
+        sumRow.put( "nonDueAmount", sumNonDueAmount);
+        sumRow.put( "overDue1To30Amount", sumOverDue1To30Amount);
+        sumRow.put( "overDue31To60Amount", sumOverDue31To60Amount);
+        sumRow.put( "overDueOver60Amount", sumOverDueOver60Amount);
+        sumRow.put( "totalDebitDueAmount", sumTotalDebitDueAmount);
         listResult.add(sumRow);
 
         Map<Long, AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid)
