@@ -497,11 +497,19 @@ public class ApTransHeaderService {
                 var amount = BigDecimal.ZERO;
                 var amountPrepaid = BigDecimal.ZERO;
                 var amountTotalPayment = BigDecimal.ZERO;
+                var amountTransfer = BigDecimal.ZERO;
 
                 for (var paymentDetails : listDetails) {
                     if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v()) ||
                             (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())
                                     && apTransHeader.getIsClearing() != null && apTransHeader.getIsClearing())) {
+                        BigDecimal transfer = Optional.ofNullable(paymentDetails.getTransferAmount())
+                                .orElse(BigDecimal.ZERO);
+
+                        amountTransfer = Optional.ofNullable(amountTransfer)
+                                .orElse(BigDecimal.ZERO)
+                                .add(transfer);
+
                         var apTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), apTransHeader.getVendorId(), apTransHeader.getPeriodId());
                         if (apTransHeaderRef.isPresent() && !Objects.equals(apTransHeaderRef.get().get("apDocType"), null) &&
                                 apTransHeaderRef.get().get("apDocType") == Constants.AP_DOC_TYPE.downPayment.v()) {
@@ -519,10 +527,14 @@ public class ApTransHeaderService {
                 }
 
                 apDocument = ApDocumentDTO.toDTOFromApTrans(apTransHeader.toDTO());
+
                 if (!amountPrepaid.equals(BigDecimal.ZERO) || !amountTotalPayment.equals(BigDecimal.ZERO)) {
                     apDocument.setPrepaidAmount(amountPrepaid);
                     apDocument.setTotalPaymentAmount(amountTotalPayment);
                     apDocument.setRemainingAmount((amountTotalPayment.add(amountPrepaid)).multiply(BigDecimal.valueOf(-1)));
+                    if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v())){
+                        apDocument.setRemainingAmount(amountTotalPayment.subtract(amountTransfer));
+                    }
                 }
 
                 if (!invoice.isNew()) {
