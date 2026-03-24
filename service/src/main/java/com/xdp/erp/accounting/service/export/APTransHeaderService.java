@@ -86,14 +86,10 @@ public class APTransHeaderService {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
             throw new BusinessException("not-input");
         }
-
         APReportRequest reportRequest = convertJsonToRequest(jsonData);
-
         reportRequest.setVendorId(Optional.ofNullable(reportRequest.getVendorId()).orElse(0L));
-
         String vendorIds = CommonUtils.arrayToString(reportRequest.getVendorIds().toArray(), ",");
         String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
-
         List<ApTrialBalanceDetailReportDTO> reportDTOs = apTransHeaderService.trialBalanceReport(
                 cid, uid,
                 ObjectUtils.isEmpty(reportRequest.getVendorIds()) ? "" : vendorIds,
@@ -173,14 +169,9 @@ public class APTransHeaderService {
                 row.put("offsetAccountCode", "");
                 row.put("offsetAccountName", "");
                 row.put("debitAmount", dto.getDebitAmount());
-                row.put("creditAmount", dto.getCreditAmount());
-
-                ExcelUtils.putAmountToRowData(row, "debitAmount", dto.getDebitAmount());
-                ExcelUtils.putAmountToRowData(row, "creditAmount",
-                        ObjectUtils.isNotEmpty(dto.getCreditAmount())
-                                ? dto.getCreditAmount().abs()
-                                : BigDecimal.ZERO);
-
+                row.put("creditAmount", ObjectUtils.isNotEmpty(dto.getCreditAmount())
+                        ? dto.getCreditAmount().abs()
+                        : BigDecimal.ZERO);
                 listResult.add(row);
             }
 
@@ -200,8 +191,8 @@ public class APTransHeaderService {
                 row.put("offsetAccountCode", offsetAccount.getAccountCode());
                 row.put("offsetAccountName", offsetAccount.getAccountName());
 
-                ExcelUtils.putAmountToRowData(row, "debitAmount", dto.getDebitAmount());
-                ExcelUtils.putAmountToRowData(row, "creditAmount",
+                row.put("debitAmount", dto.getDebitAmount());
+                row.put("creditAmount",
                         ObjectUtils.isNotEmpty(dto.getCreditAmount())
                                 ? dto.getCreditAmount().abs()
                                 : BigDecimal.ZERO);
@@ -483,9 +474,9 @@ public class APTransHeaderService {
                 rowData.put("taxCategoryId", dto.getTaxCategoryId());
                 rowData.put("taxCategoryName", taxCategoryName);
                 BigDecimal currentRevenueNonTax = dto.getRevenueNonTax();
-                ExcelUtils.putAmountToRowData(rowData, "revenueNonTax", currentRevenueNonTax);
+                //ExcelUtils.putAmountToRowData(rowData, "revenueNonTax", currentRevenueNonTax);
                 BigDecimal currentGTGTHaveDeducted = dto.getGtgtHaveDeducted();
-                ExcelUtils.putAmountToRowData(rowData, "gtgtHaveDeducted", currentGTGTHaveDeducted);
+                //ExcelUtils.putAmountToRowData(rowData, "gtgtHaveDeducted", currentGTGTHaveDeducted);
                 if (ObjectUtils.isNotEmpty(dto.getLevel()) && dto.getLevel() == 0) {
                     rowData.put("stt", "Tổng cộng");
                 }
@@ -612,16 +603,16 @@ public class APTransHeaderService {
                     rowData.put("inDueDate", ExcelUtils.getDateString(dto.getInDueDate()));
 
                     BigDecimal currentDueAmount = dto.getDueAmount();
-                    ExcelUtils.putAmountToRowData(rowData, "dueAmount", currentDueAmount);
+                    rowData.put( "dueAmount", currentDueAmount);
                 }
                 rowData.put("dueDay", dto.getDueDay());
-                ExcelUtils.putNumberToRowData(rowData, "dueDay", dto.getDueDay());
-                ExcelUtils.putAmountToRowData(rowData, "totalDebitAmount", currentTotalDebitAmount);
-                ExcelUtils.putAmountToRowData(rowData, "nonDueAmount", currentNonDueAmount);
-                ExcelUtils.putAmountToRowData(rowData, "beforeDue1To30Amount", currentBeforeDue1To30Amount);
-                ExcelUtils.putAmountToRowData(rowData, "beforeDue31To60Amount", currentBeforeDue31To60Amount);
-                ExcelUtils.putAmountToRowData(rowData, "beforeDueOver60Amount", currentBeforeDueOver60Amount);
-                ExcelUtils.putAmountToRowData(rowData, "totalDebitDueAmount", currentTotalDebitDueAmount);
+                rowData.put( "dueDay", dto.getDueDay());
+                rowData.put( "totalDebitAmount", currentTotalDebitAmount);
+                rowData.put( "nonDueAmount", currentNonDueAmount);
+                rowData.put( "beforeDue1To30Amount", currentBeforeDue1To30Amount);
+                rowData.put( "beforeDue31To60Amount", currentBeforeDue31To60Amount);
+                rowData.put( "beforeDueOver60Amount", currentBeforeDueOver60Amount);
+                rowData.put( "totalDebitDueAmount", currentTotalDebitDueAmount);
 
                 listResult.add(rowData);
             }
@@ -631,12 +622,12 @@ public class APTransHeaderService {
         sumRow.put("documentNumber", "Tổng cộng");
         sumRow.put("mergeColumn", 4);
 
-        ExcelUtils.putAmountToRowData(sumRow, "totalDebitAmount", sumTotalDebitAmount);
-        ExcelUtils.putAmountToRowData(sumRow, "nonDueAmount", sumNonDueAmount);
-        ExcelUtils.putAmountToRowData(sumRow, "beforeDue1To30Amount", sumBeforeDue1To30Amount);
-        ExcelUtils.putAmountToRowData(sumRow, "beforeDue31To60Amount", sumBeforeDue31To60Amount);
-        ExcelUtils.putAmountToRowData(sumRow, "beforeDueOver60Amount", sumBeforeDueOver60Amount);
-        ExcelUtils.putAmountToRowData(sumRow, "totalDebitDueAmount", sumTotalDebitDueAmount);
+        sumRow.put( "totalDebitAmount", sumTotalDebitAmount);
+        sumRow.put( "nonDueAmount", sumNonDueAmount);
+        sumRow.put( "beforeDue1To30Amount", sumBeforeDue1To30Amount);
+        sumRow.put( "beforeDue31To60Amount", sumBeforeDue31To60Amount);
+        sumRow.put( "beforeDueOver60Amount", sumBeforeDueOver60Amount);
+        sumRow.put( "totalDebitDueAmount", sumTotalDebitDueAmount);
         listResult.add(sumRow);
 
         List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);

@@ -151,28 +151,28 @@ public class ARAccountCustomerHistoryService {
                 rowData.put("closeCreditAmount", dto.getCloseCreditAmount());
 
                 BigDecimal currentOpenDebitAmount = dto.getOpenDebitAmount();
-                ExcelUtils.putAmountToRowData(rowData, "openDebitAmount", currentOpenDebitAmount);
+                rowData.put( "openDebitAmount", currentOpenDebitAmount);
 
                 BigDecimal currentOpenCreditAmount = ObjectUtils.isNotEmpty(dto.getOpenCreditAmount())
                         ? dto.getOpenCreditAmount().abs()
                         : BigDecimal.ZERO;
-                ExcelUtils.putAmountToRowData(rowData, "openCreditAmount", currentOpenCreditAmount);
+                rowData.put("openCreditAmount", currentOpenCreditAmount);
 
                 BigDecimal currentDebitAmount = dto.getDebitAmount();
-                ExcelUtils.putAmountToRowData(rowData, "debitAmount", currentDebitAmount);
+                rowData.put( "debitAmount", currentDebitAmount);
 
                 BigDecimal currentCreditAmount = ObjectUtils.isNotEmpty(dto.getCreditAmount())
                         ? dto.getCreditAmount().abs()
                         : BigDecimal.ZERO;
-                ExcelUtils.putAmountToRowData(rowData, "creditAmount", currentCreditAmount);
+                rowData.put( "creditAmount", currentCreditAmount);
 
                 BigDecimal currentCloseDebitAmount = dto.getCloseDebitAmount();
-                ExcelUtils.putAmountToRowData(rowData, "closeDebitAmount", currentCloseDebitAmount);
+                rowData.put( "closeDebitAmount", currentCloseDebitAmount);
 
                 BigDecimal currentCloseCreditAmount = ObjectUtils.isNotEmpty(dto.getCloseCreditAmount())
                         ? dto.getCloseCreditAmount().abs()
                         : BigDecimal.ZERO;
-                ExcelUtils.putAmountToRowData(rowData, "closeCreditAmount", currentCloseCreditAmount);
+                rowData.put( "closeCreditAmount", currentCloseCreditAmount);
 
                 excelRow = new ExcelRow();
                 excelRow.setStyle(styleAlignLeft);
@@ -205,12 +205,12 @@ public class ARAccountCustomerHistoryService {
         Map<String, Object> sumRow = new LinkedHashMap<>();
         sumRow.put("stt", "Tổng cộng");
 
-        ExcelUtils.putAmountToRowData(sumRow, "openDebitAmount", totalOpenDebitAmount);
-        ExcelUtils.putAmountToRowData(sumRow, "openCreditAmount", totalOpenCreditAmount);
-        ExcelUtils.putAmountToRowData(sumRow, "debitAmount", totalDebitAmount);
-        ExcelUtils.putAmountToRowData(sumRow, "creditAmount", totalCreditAmount);
-        ExcelUtils.putAmountToRowData(sumRow, "closeDebitAmount", totalCloseDebitAmount);
-        ExcelUtils.putAmountToRowData(sumRow, "closeCreditAmount", totalCloseCreditAmount);
+        sumRow.put( "openDebitAmount", totalOpenDebitAmount);
+        sumRow.put( "openCreditAmount", totalOpenCreditAmount);
+        sumRow.put( "debitAmount", totalDebitAmount);
+        sumRow.put( "creditAmount", totalCreditAmount);
+        sumRow.put( "closeDebitAmount", totalCloseDebitAmount);
+        sumRow.put( "closeCreditAmount", totalCloseCreditAmount);
 
         // Style Column Row Sum
         Map<String, Object> style = Map.of(
