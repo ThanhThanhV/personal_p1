@@ -1231,7 +1231,7 @@ public class FaTransHeaderService {
 
             for (var faToGlItem : listFaDetails) {
                 var itemGL = FaTransDetailsDTO.toGlTransDetailsDTO(faToGlItem, transHeaderDTO);
-                itemGL.setReferenceItemId(faToGlItem.getId());
+                itemGL.setReferenceItemId(faToGlItem.getAssetId() != null ? faToGlItem.getAssetId() : faToGlItem.getId());
                 itemGL.setTransactionAmount(itemGL.getTransactionAmount());
                 itemGL.setLocalAmount(itemGL.getLocalAmount());
                 listGlDetails.add(itemGL);
