@@ -158,6 +158,7 @@ public class ARTransHeaderService {
                 row.put("stt", "");
                 row.put("documentNumber", "");
                 row.put("postingDate", "");
+                row.put("invoiceNumber", dto.getInvoiceNumber() != null ? dto.getInvoiceNumber() : "");
                 mapDescription(row, dto.getDescription());
                 row.put("accountCode", "");
                 row.put("offsetAccountCode", "");
@@ -182,6 +183,7 @@ public class ARTransHeaderService {
                 row.put("stt", rowIndex++);
                 row.put("documentNumber", dto.getDocumentNumber());
                 row.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
+                row.put("invoiceNumber", dto.getInvoiceNumber() != null ? dto.getInvoiceNumber() : "");
                 row.put("explain", dto.getDescription());
                 row.put("accountCode", account.getAccountCode());
                 row.put("offsetAccountCode", offsetAccount.getAccountCode());
@@ -1369,6 +1371,7 @@ public class ARTransHeaderService {
                         styleAlignLeft
                 )
         );
+        renderHeaderExcel.put("invoiceNumber", new ExcelHeaderDTO("Hóa đơn", styleAlignLeft));
         renderHeaderExcel.put("explain", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
         renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("Tài khoản", styleAlignLeft));
         renderHeaderExcel.put("offsetAccountCode", new ExcelHeaderDTO("Tài khoản đối ứng", styleAlignLeft));
