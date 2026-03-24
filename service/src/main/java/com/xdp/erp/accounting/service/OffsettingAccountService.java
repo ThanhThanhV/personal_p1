@@ -191,7 +191,7 @@ public class OffsettingAccountService {
                 .filter(glTransDetails -> glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT))
                 .map(GlTransDetails::getLocalAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        totalDebit = negateValue(totalDebit, postingType);
+//        totalDebit = negateValue(totalDebit, postingType);
 
 
         BigDecimal totalDebitRequest = BigDecimal.ZERO;
@@ -206,7 +206,7 @@ public class OffsettingAccountService {
                 .filter(glTransDetails -> glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT))
                 .map(GlTransDetails::getTransactionAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        totalTransAmount = negateValue(totalTransAmount, postingType);
+//        totalTransAmount = negateValue(totalTransAmount, postingType);
 
         BigDecimal totalTransAmountRequest = BigDecimal.ZERO;
         for (OffsettingAccountItemRequest itemRequest : offsettingAccountItems) {

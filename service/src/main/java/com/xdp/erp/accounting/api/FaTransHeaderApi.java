@@ -366,10 +366,11 @@ public class FaTransHeaderApi {
             , @RequestParam(value = "toPostingDate", required = false) Date toPostingDate
             , @RequestParam(value = "assetTypes", required = false, defaultValue = "0") String assetTypes
             , @RequestParam(value = "assetId", required = false) Long assetId
+            , @RequestParam(value = "statusWork", defaultValue = "-1") Integer statusWork
             , Pageable pageable) {
         try {
 
-            return ResponseUtils.handlerSuccess(service.searchAllDocument(cid, uid, processSearchString(search), transactionTypeIds, transactionStages, fromDocDate, toDocDate, fromPostingDate, toPostingDate, assetTypes, assetId, pageable));
+            return ResponseUtils.handlerSuccess(service.searchAllDocument(cid, uid, processSearchString(search), transactionTypeIds, transactionStages, fromDocDate, toDocDate, fromPostingDate, toPostingDate, assetTypes, assetId, statusWork, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
