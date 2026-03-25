@@ -124,6 +124,9 @@ public class ArTransHeader extends XDPBasePersistModel<Long> implements Workflow
     private Long houseBankId;
 
     @Column
+    private Long accountBank;
+
+    @Column
     private Long fromCurrencyId;
 
     @Column
@@ -204,6 +207,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .locale(request.getLocale())
                 .valid(request.getValid())
                 .exchangeRateType(request.getExchangeRateType())
+                .accountBank(request.getAccountBank())
                 .build();
 
     }
@@ -269,6 +273,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .locale(request.getLocale())
                 .valid(request.getValid())
                 .exchangeRateType(request.getExchangeRateType())
+                .accountBank(request.getAccountBank())
                 .build();
     }
 
@@ -338,6 +343,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .locale(request.getLocale())
                 .valid(request.getValid())
                 .exchangeRateType(request.getExchangeRateType())
+                .accountBank(request.getAccountBank())
                 .build();
     }
 
