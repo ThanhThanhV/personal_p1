@@ -164,6 +164,7 @@ public class APTransHeaderService {
                 row.put("stt", "");
                 row.put("documentNumber", "");
                 row.put("postingDate", "");
+                row.put("invoiceNumber", dto.getInvoiceNumber() != null ? dto.getInvoiceNumber() : "");
                 mapDescription(row, dto.getDescription());
                 row.put("accountCode", "");
                 row.put("offsetAccountCode", "");
@@ -190,7 +191,7 @@ public class APTransHeaderService {
                 row.put("accountCode", account.getAccountCode());
                 row.put("offsetAccountCode", offsetAccount.getAccountCode());
                 row.put("offsetAccountName", offsetAccount.getAccountName());
-
+                row.put("invoiceNumber", dto.getInvoiceNumber() != null ? dto.getInvoiceNumber() : "");
                 row.put("debitAmount", dto.getDebitAmount());
                 row.put("creditAmount",
                         ObjectUtils.isNotEmpty(dto.getCreditAmount())
@@ -473,6 +474,11 @@ public class APTransHeaderService {
                 rowData.put("noted", dto.getNoted());
                 rowData.put("taxCategoryId", dto.getTaxCategoryId());
                 rowData.put("taxCategoryName", taxCategoryName);
+                BigDecimal taxRate = dto.getTaxRate();
+                String taxRateDisplay = (taxRate != null)
+                        ? taxRate.stripTrailingZeros().toPlainString() + "%"
+                        : "";
+                rowData.put("taxRate", taxRateDisplay);
                 BigDecimal currentRevenueNonTax = dto.getRevenueNonTax();
                 //ExcelUtils.putAmountToRowData(rowData, "revenueNonTax", currentRevenueNonTax);
                 BigDecimal currentGTGTHaveDeducted = dto.getGtgtHaveDeducted();
@@ -1341,6 +1347,7 @@ public class APTransHeaderService {
                 ),
                 styleAlignLeft
         ));
+        renderHeaderExcel.put("invoiceNumber", new ExcelHeaderDTO("Hóa đơn", styleAlignLeft));
         renderHeaderExcel.put("explain", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
         renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("Tài khoản", styleAlignLeft));
         renderHeaderExcel.put("offsetAccountCode", new ExcelHeaderDTO("Tài khoản đối ứng", styleAlignLeft));
@@ -1461,6 +1468,7 @@ public class APTransHeaderService {
         renderHeaderExcel.put("salesPersonTaxCode", new ExcelHeaderDTO("Mã số thuế người bán", styleAlignLeft));
         renderHeaderExcel.put("revenueNonTax", new ExcelHeaderDTO("Giá trị HHDV mua vào chưa có thuế", styleAlignRightNumber));
         renderHeaderExcel.put("gtgtHaveDeducted", new ExcelHeaderDTO("Thuế GTGT đủ điều kiện khấu trừ thuế", styleAlignRightNumber));
+        renderHeaderExcel.put("taxRate", new ExcelHeaderDTO("Thuế suất", styleAlignLeft));
         renderHeaderExcel.put("noted", new ExcelHeaderDTO("Ghi chú", styleAlignLeft));
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
