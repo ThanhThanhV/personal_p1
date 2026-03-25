@@ -4104,20 +4104,22 @@ public class ArTransHeaderService {
         return response;
     }
 
-    private Boolean isReportTrialBalance(OffSettingItemReportAr offSettingItemReportAr, Long accountLine, Long customerDebit, Long customerCredit) {
-        Long debitAcc = offSettingItemReportAr.getDebitAcct();
-        Long creditAcct = offSettingItemReportAr.getCreditAcct();
-
-        if ((!debitAcc.equals(creditAcct) && (debitAcc.equals(accountLine) || creditAcct.equals(accountLine))))
-            return true;
-
-        if (customerDebit != null && customerCredit != null && debitAcc.equals(accountLine) && creditAcct.equals(accountLine)) {
-            if (!customerDebit.equals(customerCredit)) return true;
-        } else if (customerDebit == null && customerCredit == null) {
+        private Boolean isReportTrialBalance(OffSettingItemReportAr item, Long accountLine, Long customerDebit, Long customerCredit) {
+            Long debitAcc = item.getDebitAcct();
+            Long creditAcc = item.getCreditAcct();
+            if (!debitAcc.equals(creditAcc)) {
+                return debitAcc.equals(accountLine) || creditAcc.equals(accountLine);
+            }
+            if (debitAcc.equals(accountLine)) {
+                if (customerDebit != null && customerCredit != null) {
+                    return !customerDebit.equals(customerCredit);
+                }
+                if (customerDebit != null || customerCredit != null) {
+                    return true;
+                }
+            }
             return false;
         }
-        return false;
-    }
 
 
     public List<ArAccountsReceivablePaymentsReportDTO> accountsReceivablePaymentsReport(Long cid, String uid, String customerIds, String accountIds, Date fromDate, Date toDate) {
