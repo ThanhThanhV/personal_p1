@@ -162,7 +162,8 @@ public class APTransHeaderService {
 
                 Map<String, Object> row = new LinkedHashMap<>();
                 row.put("stt", "");
-                row.put("vendor", vendor.getVendorCode() +" - " + vendor.getVendorName());
+                row.put("vendorCode", vendor.getVendorCode());
+                row.put("vendorName", vendor.getVendorName());
                 row.put("documentNumber", "");
                 row.put("postingDate", "");
                 row.put("invoiceNumber", dto.getInvoiceNumber() != null ? dto.getInvoiceNumber() : "");
@@ -186,7 +187,8 @@ public class APTransHeaderService {
 
                 Map<String, Object> row = new LinkedHashMap<>();
                 row.put("stt", rowIndex++);
-                row.put("vendor", vendor.getVendorCode() +" - " +vendor.getVendorName());
+                row.put("vendorCode", vendor.getVendorCode());
+                row.put("vendorName", vendor.getVendorName());
                 row.put("documentNumber", dto.getDocumentNumber());
                 row.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
                 row.put("explain", dto.getDescription());
@@ -1341,7 +1343,8 @@ public class APTransHeaderService {
         styleAlignRightNumber.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
         styleAlignRightNumber.put("isWrapText", false);
         styleAlignRightNumber.put("format", "#,##0");
-        renderHeaderExcel.put("vendor", new ExcelHeaderDTO("Nhà cung cấp", styleAlignLeft));
+        renderHeaderExcel.put("vendorCode", new ExcelHeaderDTO("Mã nhà cung cấp", styleAlignLeft));
+        renderHeaderExcel.put("vendorName", new ExcelHeaderDTO("Tên nhà cung cấp", styleAlignLeft));
         renderHeaderExcel.put("document", new ExcelHeaderDTO("Chứng từ",
                 List.of(
                         new ExcelHeaderChildDTO("documentNumber", "Số chứng từ", styleAlignLeft),
