@@ -4143,9 +4143,6 @@ public class ApTransHeaderService {
             if (vendorDebit != null && vendorCredit != null) {
                 return !vendorDebit.equals(vendorCredit);
             }
-            if (vendorDebit != null || vendorCredit != null) {
-                return true;
-            }
         }
         return false;
     }
