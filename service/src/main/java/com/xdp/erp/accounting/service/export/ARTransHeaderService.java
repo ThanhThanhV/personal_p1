@@ -132,15 +132,15 @@ public class ARTransHeaderService {
             String customerDisplay = customer != null
                     ? "(" + customer.getCustomerCode() + ") " + customer.getCustomerName().toUpperCase()
                     : "KHÁCH HÀNG KHÔNG XÁC ĐỊNH";
-
-            Map<String, Object> customerRow = new LinkedHashMap<>();
-            customerRow.put("documentNumber", customerDisplay);
-            customerRow.put("mergeColumn", 7);
-            customerRow.put("align", Map.of(
-                    Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY
-            ));
-            customerRow.put("fontStyle", "B");
-            listResult.add(customerRow);
+//
+//            Map<String, Object> customerRow = new LinkedHashMap<>();
+//            customerRow.put("documentNumber", customerDisplay);
+//            customerRow.put("mergeColumn", 7);
+//            customerRow.put("align", Map.of(
+//                    Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY
+//            ));
+//            customerRow.put("fontStyle", "B");
+//            listResult.add(customerRow);
 
             for (ArTrialBalanceDetailReportDTO dto : customerRows) {
                 if (!isSummaryLine(dto)) continue;
@@ -157,6 +157,7 @@ public class ARTransHeaderService {
                 Map<String, Object> row = new LinkedHashMap<>();
                 row.put("stt", "");
                 row.put("documentNumber", "");
+                row.put("customer", customerDisplay);
                 row.put("postingDate", "");
                 row.put("invoiceNumber", dto.getInvoiceNumber() != null ? dto.getInvoiceNumber() : "");
                 mapDescription(row, dto.getDescription());
@@ -181,6 +182,7 @@ public class ARTransHeaderService {
                 AccountDTO offsetAccount = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), new AccountDTO());
                 Map<String, Object> row = new LinkedHashMap<>();
                 row.put("stt", rowIndex++);
+                row.put("customer", customerDisplay);
                 row.put("documentNumber", dto.getDocumentNumber());
                 row.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
                 row.put("invoiceNumber", dto.getInvoiceNumber() != null ? dto.getInvoiceNumber() : "");
@@ -1360,7 +1362,7 @@ public class ARTransHeaderService {
         styleAlignRightNumber.put("isWrapText", false);
         styleAlignRightNumber.put("format", "#,##0");
         styleAlignRightNumber.put("width", Double.valueOf(20));
-
+        renderHeaderExcel.put("customer", new ExcelHeaderDTO("Khách hàng", styleAlignLeft));
         renderHeaderExcel.put("document",
                 new ExcelHeaderDTO(
                         "Chứng từ",
