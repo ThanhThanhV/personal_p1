@@ -131,16 +131,16 @@ public class APTransHeaderService {
 
             VendorDTO vendor = vendorDTOMap.get(vendorId);
 
-            String vendorDisplay = vendor != null
-                    ? "(" + vendor.getVendorCode() + ") " + vendor.getVendorName().toUpperCase()
-                    : "NHÀ CUNG CẤP KHÔNG XÁC ĐỊNH";
-
-            Map<String, Object> vendorRow = new LinkedHashMap<>();
-            vendorRow.put("documentNumber", vendorDisplay);
-            vendorRow.put("mergeColumn", 7);
-            vendorRow.put("align", Map.of(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY));
-            vendorRow.put("fontStyle", "B");
-            listResult.add(vendorRow);
+//            String vendorDisplay = vendor != null
+//                    ? "(" + vendor.getVendorCode() + ") " + vendor.getVendorName().toUpperCase()
+//                    : "NHÀ CUNG CẤP KHÔNG XÁC ĐỊNH";
+//
+//            Map<String, Object> vendorRow = new LinkedHashMap<>();
+//            vendorRow.put("documentNumber", vendorDisplay);
+//            vendorRow.put("mergeColumn", 7);
+//            vendorRow.put("align", Map.of(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY));
+//            vendorRow.put("fontStyle", "B");
+//            listResult.add(vendorRow);
 
             int rowIndex = 1;
 
@@ -162,8 +162,10 @@ public class APTransHeaderService {
 
                 Map<String, Object> row = new LinkedHashMap<>();
                 row.put("stt", "");
+                row.put("vendor", vendor.getVendorCode() +" - " + vendor.getVendorName());
                 row.put("documentNumber", "");
                 row.put("postingDate", "");
+                row.put("invoiceNumber", dto.getInvoiceNumber() != null ? dto.getInvoiceNumber() : "");
                 mapDescription(row, dto.getDescription());
                 row.put("accountCode", "");
                 row.put("offsetAccountCode", "");
@@ -184,13 +186,14 @@ public class APTransHeaderService {
 
                 Map<String, Object> row = new LinkedHashMap<>();
                 row.put("stt", rowIndex++);
+                row.put("vendor", vendor.getVendorCode() +" - " +vendor.getVendorName());
                 row.put("documentNumber", dto.getDocumentNumber());
                 row.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
                 row.put("explain", dto.getDescription());
                 row.put("accountCode", account.getAccountCode());
                 row.put("offsetAccountCode", offsetAccount.getAccountCode());
                 row.put("offsetAccountName", offsetAccount.getAccountName());
-
+                row.put("invoiceNumber", dto.getInvoiceNumber() != null ? dto.getInvoiceNumber() : "");
                 row.put("debitAmount", dto.getDebitAmount());
                 row.put("creditAmount",
                         ObjectUtils.isNotEmpty(dto.getCreditAmount())
@@ -473,6 +476,11 @@ public class APTransHeaderService {
                 rowData.put("noted", dto.getNoted());
                 rowData.put("taxCategoryId", dto.getTaxCategoryId());
                 rowData.put("taxCategoryName", taxCategoryName);
+                BigDecimal taxRate = dto.getTaxRate();
+                String taxRateDisplay = (taxRate != null)
+                        ? taxRate.stripTrailingZeros().toPlainString() + "%"
+                        : "";
+                rowData.put("taxRate", taxRateDisplay);
                 BigDecimal currentRevenueNonTax = dto.getRevenueNonTax();
                 //ExcelUtils.putAmountToRowData(rowData, "revenueNonTax", currentRevenueNonTax);
                 BigDecimal currentGTGTHaveDeducted = dto.getGtgtHaveDeducted();
@@ -1333,7 +1341,7 @@ public class APTransHeaderService {
         styleAlignRightNumber.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
         styleAlignRightNumber.put("isWrapText", false);
         styleAlignRightNumber.put("format", "#,##0");
-
+        renderHeaderExcel.put("vendor", new ExcelHeaderDTO("Nhà cung cấp", styleAlignLeft));
         renderHeaderExcel.put("document", new ExcelHeaderDTO("Chứng từ",
                 List.of(
                         new ExcelHeaderChildDTO("documentNumber", "Số chứng từ", styleAlignLeft),
@@ -1341,6 +1349,7 @@ public class APTransHeaderService {
                 ),
                 styleAlignLeft
         ));
+        renderHeaderExcel.put("invoiceNumber", new ExcelHeaderDTO("Hóa đơn", styleAlignLeft));
         renderHeaderExcel.put("explain", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
         renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("Tài khoản", styleAlignLeft));
         renderHeaderExcel.put("offsetAccountCode", new ExcelHeaderDTO("Tài khoản đối ứng", styleAlignLeft));
@@ -1461,6 +1470,7 @@ public class APTransHeaderService {
         renderHeaderExcel.put("salesPersonTaxCode", new ExcelHeaderDTO("Mã số thuế người bán", styleAlignLeft));
         renderHeaderExcel.put("revenueNonTax", new ExcelHeaderDTO("Giá trị HHDV mua vào chưa có thuế", styleAlignRightNumber));
         renderHeaderExcel.put("gtgtHaveDeducted", new ExcelHeaderDTO("Thuế GTGT đủ điều kiện khấu trừ thuế", styleAlignRightNumber));
+        renderHeaderExcel.put("taxRate", new ExcelHeaderDTO("Thuế suất", styleAlignLeft));
         renderHeaderExcel.put("noted", new ExcelHeaderDTO("Ghi chú", styleAlignLeft));
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }

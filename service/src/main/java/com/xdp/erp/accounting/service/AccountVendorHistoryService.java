@@ -859,17 +859,19 @@ public class AccountVendorHistoryService {
         return result;
     }
 
-    private Boolean isReportTrialBalance(OffSettingItemReportAp offSettingItemReportAp, Long accountLine, Long vendorDebit, Long vendorCredit) {
-        Long debitAcc = offSettingItemReportAp.getDebitAcct();
-        Long creditAcct = offSettingItemReportAp.getCreditAcct();
-
-        if ((!debitAcc.equals(creditAcct) && (debitAcc.equals(accountLine) || creditAcct.equals(accountLine))))
-            return true;
-
-        if (vendorDebit != null && vendorCredit != null && debitAcc.equals(accountLine) && creditAcct.equals(accountLine)) {
-            return !vendorDebit.equals(vendorCredit);
-        } else if (vendorDebit == null && vendorCredit == null) {
-            return false;
+    private Boolean isReportTrialBalance(OffSettingItemReportAp item, Long accountLine, Long vendorDebit, Long vendorCredit) {
+        Long debitAcc = item.getDebitAcct();
+        Long creditAcc = item.getCreditAcct();
+        if (!debitAcc.equals(creditAcc)) {
+            return debitAcc.equals(accountLine) || creditAcc.equals(accountLine);
+        }
+        if (debitAcc.equals(accountLine)) {
+            if (vendorDebit != null && vendorCredit != null) {
+                return !vendorDebit.equals(vendorCredit);
+            }
+            if (vendorCredit != null) {
+                return true;
+            }
         }
         return false;
     }

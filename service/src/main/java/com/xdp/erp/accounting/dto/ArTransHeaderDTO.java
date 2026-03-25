@@ -106,6 +106,8 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
 
     private Long houseBankId;
 
+    private Long accountBank;
+
     private Long invoiceFormatId;
 
     private Boolean isClearing;

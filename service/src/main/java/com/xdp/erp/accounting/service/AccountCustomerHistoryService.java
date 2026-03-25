@@ -1004,17 +1004,19 @@ public class AccountCustomerHistoryService {
         return result;
     }
 
-    private Boolean isReportTrialBalance(OffSettingItemReportAr offSettingItemReportAr, Long accountLine, Long customerDebit, Long customerCredit) {
-        Long debitAcc = offSettingItemReportAr.getDebitAcct();
-        Long creditAcct = offSettingItemReportAr.getCreditAcct();
-
-        if ((!debitAcc.equals(creditAcct) && (debitAcc.equals(accountLine) || creditAcct.equals(accountLine))))
-            return true;
-
-        if (customerDebit != null && customerCredit != null && debitAcc.equals(accountLine) && creditAcct.equals(accountLine)) {
-            if (!customerDebit.equals(customerCredit)) return true;
-        } else if (customerDebit == null && customerCredit == null) {
-            return false;
+    private Boolean isReportTrialBalance(OffSettingItemReportAr item, Long accountLine, Long customerDebit, Long customerCredit) {
+        Long debitAcc = item.getDebitAcct();
+        Long creditAcc = item.getCreditAcct();
+        if (!debitAcc.equals(creditAcc)) {
+            return debitAcc.equals(accountLine) || creditAcc.equals(accountLine);
+        }
+        if (debitAcc.equals(accountLine)) {
+            if (customerDebit != null && customerCredit != null) {
+                return !customerDebit.equals(customerCredit);
+            }
+            if (customerCredit != null) {
+                return true;
+            }
         }
         return false;
     }

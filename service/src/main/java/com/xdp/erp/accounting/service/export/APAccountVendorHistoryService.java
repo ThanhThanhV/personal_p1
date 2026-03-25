@@ -224,6 +224,9 @@ public class APAccountVendorHistoryService {
 
         // Style Width Header
         Map<String, Object> styleWidthRow = new LinkedHashMap<>();
+        styleWidthRow.put("stt", 8D);                // Thu nhỏ cột STT
+        styleWidthRow.put("vendorName", 40D);        // Tăng kích thước cột Tên nhà cung cấp
+        // Các cột còn lại giữ nguyên
         styleWidthRow.put("openDebitAmount", 22D);
         styleWidthRow.put("openCreditAmount", 22D);
         styleWidthRow.put("debitAmount", 22D);
@@ -237,7 +240,6 @@ public class APAccountVendorHistoryService {
                 .stream()
                 .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
 
-
         List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
         String companyName = "";
         String address = "";
@@ -248,7 +250,7 @@ public class APAccountVendorHistoryService {
             if (row.length >= 2) {
                 companyName = (String) row[0];
                 address = (String) row[1];
-            }else if (row.length == 1){
+            } else if (row.length == 1) {
                 companyName = (String) row[0];
             }
         }
@@ -275,9 +277,27 @@ public class APAccountVendorHistoryService {
         styleWidthAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
         styleWidthAlignRight.put("widthRow", styleWidthRow);
 
-        renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", styleAlignLeft));
-        renderHeaderExcel.put("vendorCode", new ExcelHeaderDTO("Mã nhà cung cấp", styleAlignLeft));
-        renderHeaderExcel.put("vendorName", new ExcelHeaderDTO("Tên nhà cung cấp", styleAlignLeft));
+        // Style cho cột STT (có width)
+        Map<String, Object> styleStt = new HashMap<>(styleAlignLeft);
+        if (styleWidthRow.containsKey("stt")) {
+            styleStt.put("widthRow", Map.of("stt", styleWidthRow.get("stt")));
+        }
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", styleStt));
+
+        // Style cho cột Mã nhà cung cấp (có width nếu có)
+        Map<String, Object> styleVendorCode = new HashMap<>(styleAlignLeft);
+        if (styleWidthRow.containsKey("vendorCode")) {
+            styleVendorCode.put("widthRow", Map.of("vendorCode", styleWidthRow.get("vendorCode")));
+        }
+        renderHeaderExcel.put("vendorCode", new ExcelHeaderDTO("Mã nhà cung cấp", styleVendorCode));
+
+        // Style cho cột Tên nhà cung cấp (có width nếu có)
+        Map<String, Object> styleVendorName = new HashMap<>(styleAlignLeft);
+        if (styleWidthRow.containsKey("vendorName")) {
+            styleVendorName.put("widthRow", Map.of("vendorName", styleWidthRow.get("vendorName")));
+        }
+        renderHeaderExcel.put("vendorName", new ExcelHeaderDTO("Tên nhà cung cấp", styleVendorName));
+
 
         renderHeaderExcel.put("openingBalance", new ExcelHeaderDTO("Số dư đầu kỳ",
                 List.of(

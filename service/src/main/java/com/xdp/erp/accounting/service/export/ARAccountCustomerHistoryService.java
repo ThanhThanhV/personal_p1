@@ -226,6 +226,8 @@ public class ARAccountCustomerHistoryService {
 
         // Style Width Header
         Map<String, Object> styleWidthRow = new LinkedHashMap<>();
+        styleWidthRow.put("stt", 8D);
+        styleWidthRow.put("customerName", 40D);
         styleWidthRow.put("openDebitAmount", 22D);
         styleWidthRow.put("openCreditAmount", 22D);
         styleWidthRow.put("debitAmount", 22D);
@@ -272,9 +274,27 @@ public class ARAccountCustomerHistoryService {
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
 
-        renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", styleAlignLeft));
-        renderHeaderExcel.put("customerCode", new ExcelHeaderDTO("Mã khách hàng", styleAlignLeft));
-        renderHeaderExcel.put("customerName", new ExcelHeaderDTO("Tên khách hàng", styleAlignLeft));
+        // Style cho cột STT (có width)
+        Map<String, Object> styleStt = new HashMap<>(styleAlignLeft);
+        if (styleWidthRow.containsKey("stt")) {
+            styleStt.put("widthRow", Map.of("stt", styleWidthRow.get("stt")));
+        }
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", styleStt));
+
+        // Style cho cột Mã nhà cung cấp (có width nếu có)
+        Map<String, Object> styleVendorCode = new HashMap<>(styleAlignLeft);
+        if (styleWidthRow.containsKey("customerCode")) {
+            styleVendorCode.put("widthRow", Map.of("customerCode", styleWidthRow.get("customerCode")));
+        }
+        renderHeaderExcel.put("customerCode", new ExcelHeaderDTO("Mã khách hàng", styleVendorCode));
+
+        // Style cho cột Tên nhà cung cấp (có width nếu có)
+        Map<String, Object> styleVendorName = new HashMap<>(styleAlignLeft);
+        if (styleWidthRow.containsKey("customerName")) {
+            styleVendorName.put("widthRow", Map.of("customerName", styleWidthRow.get("customerName")));
+        }
+        renderHeaderExcel.put("customerName", new ExcelHeaderDTO("Tên khách hàng", styleVendorName));
+
 
         renderHeaderExcel.put("openingBalance", new ExcelHeaderDTO("Số dư đầu kỳ",
                 List.of(

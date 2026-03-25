@@ -236,6 +236,22 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
                     )
                 ) like lower(concat('%', cast(:search as text), '%'))
               )
+               AND (:statusWork = -1
+                    OR (:statusWork = 0 AND ath.create_by = :uid)
+                       OR (+
+                          :statusWork IN (1, 2)
+                         AND EXISTS (SELECT 1
+                        FROM  workflow_service.workflow_activity wa
+                        JOIN workflow_service.workflow_task wt ON wt.workflow_activity_id = wa.id
+                        WHERE wa.company_id = :companyId
+                        AND wa.workflow_process_instance_id = ath.process_instance_id
+                        AND wt.responsible_id = :uid
+                        AND ((:statusWork = 1 AND wt.status = 0)
+                        OR (:statusWork = 2 AND wt.status IN (1, 3))
+                     )
+                    )
+                )
+            )
         order by ath.create_date desc
         """,
             nativeQuery = true
@@ -249,7 +265,9 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             @Param("toDocDate") Date toDocDate,
             @Param("fromPostingDate") Date fromPostingDate,
             @Param("toPostingDate") Date toPostingDate,
-            @Param("assetIds") List<Long> assetIds
+            @Param("assetIds") List<Long> assetIds,
+            @Param("statusWork") Integer statusWork,
+            @Param("uid") String uid
             );
 
     List<FaTransHeader> findAllByCompanyIdAndStatusAndIdIn(Long cid, Integer status, List<Long> ids);
