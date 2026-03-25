@@ -1014,6 +1014,9 @@ public class AccountCustomerHistoryService {
             if (customerDebit != null && customerCredit != null) {
                 return !customerDebit.equals(customerCredit);
             }
+            if (customerCredit != null) {
+                return true;
+            }
         }
         return false;
     }
