@@ -316,6 +316,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.printFormatNumber as printFormatNumber " +
             ", a.poType as poType " +
             ", a.printFormatId as printFormatId " +
+            ", a.valid as valid " +
 //            ", a.processInstanceId as processInstanceId" +
 //            ", a.processInstanceName as processInstanceName" +
             " from ApTransHeader a " +
