@@ -317,8 +317,6 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.poType as poType " +
             ", a.printFormatId as printFormatId " +
             ", a.valid as valid " +
-//            ", a.processInstanceId as processInstanceId" +
-//            ", a.processInstanceName as processInstanceName" +
             " from ApTransHeader a " +
             " left join Invoice i on i.transHeaderId = a.id and i.status = 1 " +
             " where a.status = 1 " +
