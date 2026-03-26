@@ -137,6 +137,7 @@ public class GLTransHeaderService {
 
         // Chuẩn bị các trường dữ liệu cho template
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        listDataFieldsTemplate.put("reportTitle", String.valueOf("Sổ nhật ký chung").toUpperCase());
         listDataFieldsTemplate.put("companyName", companyName);
         listDataFieldsTemplate.put("address", companyAddress);
         listDataFieldsTemplate.put("localCurrency", currencyName);
