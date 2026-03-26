@@ -289,6 +289,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.status as status " +
             ", ath.printFormatId as printFormatId " +
             ", ath.printFormatNumber as printFormatNumber " +
+            ", ath.valid as valid " +
             " from ArTransHeader ath " +
             " left join Invoice i on i.transHeaderId = ath.id and i.status = 1 " +
             " where ath.status = 1 " +
