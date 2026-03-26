@@ -4051,23 +4051,23 @@ public class ApTransHeaderService {
                     }
                 }
             }
-            ApTrialBalanceDetailReportDTO ariseLine = new ApTrialBalanceDetailReportDTO();
-            ariseLine.setVendorId(vendorLine);
-            ariseLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v());
-            ariseLine.setDebitAmount(sumDebitAmount);
-            ariseLine.setCreditAmount(sumCreditAmount);
-            result.add(ariseLine);
-            BigDecimal endBalance = openDebit.subtract(openCredit).add(sumDebitAmount).subtract(sumCreditAmount);
-            ApTrialBalanceDetailReportDTO endLine = new ApTrialBalanceDetailReportDTO();
-            endLine.setVendorId(vendorLine);
-            endLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
-
-            if (endBalance.compareTo(BigDecimal.ZERO) >= 0) {
-                endLine.setDebitAmount(endBalance);
-            } else {
-                endLine.setCreditAmount(endBalance.abs());
-            }
-            result.add(endLine);
+//            ApTrialBalanceDetailReportDTO ariseLine = new ApTrialBalanceDetailReportDTO();
+//            ariseLine.setVendorId(vendorLine);
+//            ariseLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v());
+//            ariseLine.setDebitAmount(sumDebitAmount);
+//            ariseLine.setCreditAmount(sumCreditAmount);
+//            result.add(ariseLine);
+//            BigDecimal endBalance = openDebit.subtract(openCredit).add(sumDebitAmount).subtract(sumCreditAmount);
+//            ApTrialBalanceDetailReportDTO endLine = new ApTrialBalanceDetailReportDTO();
+//            endLine.setVendorId(vendorLine);
+//            endLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
+//
+//            if (endBalance.compareTo(BigDecimal.ZERO) >= 0) {
+//                endLine.setDebitAmount(endBalance);
+//            } else {
+//                endLine.setCreditAmount(endBalance.abs());
+//            }
+//            result.add(endLine);
             for (var accountLine : listAccountIdsTemp) {
                 List<OffSettingItemReportAp> offSettingItemReportAps =
                         listReportGroupAccountId.get(accountLine);
@@ -4121,7 +4121,23 @@ public class ApTransHeaderService {
                     result.add(line);
                 }
             }
+            ApTrialBalanceDetailReportDTO ariseLine = new ApTrialBalanceDetailReportDTO();
+            ariseLine.setVendorId(vendorLine);
+            ariseLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v());
+            ariseLine.setDebitAmount(sumDebitAmount);
+            ariseLine.setCreditAmount(sumCreditAmount);
+            result.add(ariseLine);
+            BigDecimal endBalance = openDebit.subtract(openCredit).add(sumDebitAmount).subtract(sumCreditAmount);
+            ApTrialBalanceDetailReportDTO endLine = new ApTrialBalanceDetailReportDTO();
+            endLine.setVendorId(vendorLine);
+            endLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
 
+            if (endBalance.compareTo(BigDecimal.ZERO) >= 0) {
+                endLine.setDebitAmount(endBalance);
+            } else {
+                endLine.setCreditAmount(endBalance.abs());
+            }
+            result.add(endLine);
             result.forEach(r -> {
                 if (r.getDocumentNumber() == null) r.setDocumentNumber("");
                 if (r.getDescription() == null) r.setDescription("");

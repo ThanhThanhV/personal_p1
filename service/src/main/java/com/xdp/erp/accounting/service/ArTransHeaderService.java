@@ -3996,28 +3996,28 @@ public class ArTransHeaderService {
                 }
             }
 
-            ArTrialBalanceDetailReportDTO ariseLine = new ArTrialBalanceDetailReportDTO();
-            ariseLine.setCustomerId(customerLine);
-            ariseLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v());
-            ariseLine.setDebitAmount(sumDebitAmount);
-            ariseLine.setCreditAmount(sumCreditAmount);
-            result.add(ariseLine);
-
-            BigDecimal endBalance =
-                    openDebit.subtract(openCredit)
-                            .add(sumDebitAmount)
-                            .subtract(sumCreditAmount);
-
-            ArTrialBalanceDetailReportDTO endLine = new ArTrialBalanceDetailReportDTO();
-            endLine.setCustomerId(customerLine);
-            endLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
-
-            if (endBalance.compareTo(BigDecimal.ZERO) >= 0) {
-                endLine.setDebitAmount(endBalance);
-            } else {
-                endLine.setCreditAmount(endBalance.abs());
-            }
-            result.add(endLine);
+//            ArTrialBalanceDetailReportDTO ariseLine = new ArTrialBalanceDetailReportDTO();
+//            ariseLine.setCustomerId(customerLine);
+//            ariseLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v());
+//            ariseLine.setDebitAmount(sumDebitAmount);
+//            ariseLine.setCreditAmount(sumCreditAmount);
+//            result.add(ariseLine);
+//
+//            BigDecimal endBalance =
+//                    openDebit.subtract(openCredit)
+//                            .add(sumDebitAmount)
+//                            .subtract(sumCreditAmount);
+//
+//            ArTrialBalanceDetailReportDTO endLine = new ArTrialBalanceDetailReportDTO();
+//            endLine.setCustomerId(customerLine);
+//            endLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
+//
+//            if (endBalance.compareTo(BigDecimal.ZERO) >= 0) {
+//                endLine.setDebitAmount(endBalance);
+//            } else {
+//                endLine.setCreditAmount(endBalance.abs());
+//            }
+//            result.add(endLine);
 
             for (var accountLine : listAccountIdsTemp) {
 
@@ -4092,6 +4092,28 @@ public class ArTransHeaderService {
                     result.add(line);
                 }
             }
+            ArTrialBalanceDetailReportDTO ariseLine = new ArTrialBalanceDetailReportDTO();
+            ariseLine.setCustomerId(customerLine);
+            ariseLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v());
+            ariseLine.setDebitAmount(sumDebitAmount);
+            ariseLine.setCreditAmount(sumCreditAmount);
+            result.add(ariseLine);
+
+            BigDecimal endBalance =
+                    openDebit.subtract(openCredit)
+                            .add(sumDebitAmount)
+                            .subtract(sumCreditAmount);
+
+            ArTrialBalanceDetailReportDTO endLine = new ArTrialBalanceDetailReportDTO();
+            endLine.setCustomerId(customerLine);
+            endLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
+
+            if (endBalance.compareTo(BigDecimal.ZERO) >= 0) {
+                endLine.setDebitAmount(endBalance);
+            } else {
+                endLine.setCreditAmount(endBalance.abs());
+            }
+            result.add(endLine);
 
             result.forEach(r -> {
                 if (r.getDocumentNumber() == null) r.setDocumentNumber("");
