@@ -1,9 +1,12 @@
 package com.xdp.erp.accounting.service.export;
 
+import com.aspose.cells.*;
 import com.xdp.document.utils.Constants;
 import com.xdp.erp.accounting.dto.DocumentOffsettingDTO;
+import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
+import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
 import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
@@ -24,16 +27,30 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.http.ResponseEntity;
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
+
+import static com.xdp.erp.accounting.utils.excel_helper.ExcelUtils.createReportFooter;
+import static com.xdp.erp.accounting.utils.excel_helper.ExcelUtils.createReportHeaderAspose;
 
 @Service
 @RequiredArgsConstructor
@@ -44,6 +61,8 @@ public class GLTransHeaderService {
     GlTransHeaderRepo repo;
     GlTransHeaderService glTransHeaderService;
     ErpMdModuleService erpMdModuleService;
+    static Logger LOGGER = LoggerFactory.getLogger(GLAccountBalanceService.class);
+    static final String TYPE_REPORT_1 = "gl_report";
 
     /**
      * Sổ nhật ký chung
@@ -61,70 +80,74 @@ public class GLTransHeaderService {
             throw new BusinessException("common.export.not_found.data");
         }
 
-        // Custom style align trai
-        Map<String, Object> styleAlignLeft = new HashMap<>();
-        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
-
-        AtomicReference<Double> lengthAmountOwed = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
-        AtomicReference<Double> lengthAmountOwned = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
+        // Danh sách dữ liệu đầu ra
+        List<Map<String, Object>> listResult = new ArrayList<>();
 
         AtomicInteger rowIndex = new AtomicInteger(1);
-        List<ExcelRow> excelRows = reportDTOs
-                .stream()
-                .map(item -> {
-                    Map<String, Object> rowData = new LinkedHashMap<>(item);
-                    rowData.put("stt", rowIndex.getAndIncrement());
+        BigDecimal totalAmountOwed = BigDecimal.ZERO;
+        BigDecimal totalAmountOwned = BigDecimal.ZERO;
 
-                    BigDecimal amountOwed  = (BigDecimal) item.get("amountOwed");
-                    String valueAmountOwed = getAmountInRowData(rowData, "amountOwed", false);
-                    rowData.put("amountOwed", ObjectUtils.isNotEmpty(amountOwed) && !ExcelUtils.shouldDisplayBlank(amountOwed) ? amountOwed.abs() : null);
+        for (Map<String, Object> item : reportDTOs) {
+            // Giữ nguyên tất cả key từ item
+            Map<String, Object> rowData = new LinkedHashMap<>(item);
+            rowData.put("stt", rowIndex.getAndIncrement());
 
-                    BigDecimal amountOwned  = (BigDecimal) item.get("amountOwned");
-                    String valueAmountOwned = getAmountInRowData(rowData, "amountOwned", false);
-                    rowData.put("amountOwned", ObjectUtils.isNotEmpty(amountOwned) && !ExcelUtils.shouldDisplayBlank(amountOwned) ? amountOwned.abs() : null);
+            // Xử lý cột amountOwed
+            BigDecimal amountOwed = (BigDecimal) item.get("amountOwed");
+            if (ObjectUtils.isNotEmpty(amountOwed) && !ExcelUtils.shouldDisplayBlank(amountOwed)) {
+                amountOwed = amountOwed.abs();
+                rowData.put("amountOwed", amountOwed);
+                totalAmountOwed = totalAmountOwed.add(amountOwed);
+            } else {
+                rowData.put("amountOwed", null);
+            }
 
-                    lengthAmountOwed.updateAndGet(v -> Math.max(v, valueAmountOwed.length()));
-                    lengthAmountOwned.updateAndGet(v -> Math.max(v, valueAmountOwned.length()));
+            // Xử lý cột amountOwned
+            BigDecimal amountOwned = (BigDecimal) item.get("amountOwned");
+            if (ObjectUtils.isNotEmpty(amountOwned) && !ExcelUtils.shouldDisplayBlank(amountOwned)) {
+                amountOwned = amountOwned.abs();
+                rowData.put("amountOwned", amountOwned);
+                totalAmountOwned = totalAmountOwned.add(amountOwned);
+            } else {
+                rowData.put("amountOwned", null);
+            }
 
-                    ExcelRow excelRow = new ExcelRow();
-                    excelRow.setStyle(styleAlignLeft);
-                    excelRow.setData(rowData);
+            listResult.add(rowData);
+        }
 
-                    return excelRow;
-                })
-                .collect(Collectors.toList());
+        // Thêm dòng tổng cộng
+        Map<String, Object> totalRow = new LinkedHashMap<>();
+        totalRow.put("stt", "");
+        totalRow.put("generalDescription", "Tổng cộng");
+        totalRow.put("amountOwed", totalAmountOwed);
+        totalRow.put("amountOwned", totalAmountOwned);
+        // Các cột khác tự động là null -> xuất trống
+        listResult.add(totalRow);
 
-        // Style Width Header
-        Map<String, Object> styleWidthRow = new LinkedHashMap<>();
-        styleWidthRow.put("generalDescription", 40D);
-        styleWidthRow.put("amountOwed", lengthAmountOwed.get());
-        styleWidthRow.put("amountOwned", lengthAmountOwned.get());
-
-        List<ExcelHeader> excelHeaders = renderExcelHeaderReportGeneralLedger(styleWidthRow);
-
-        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
-
+        // Lấy thông tin công ty, địa chỉ, tiền tệ
         String companyName = "", companyAddress = "", currencyName = "";
 
         Map<String, Object> companyCodeDTO = erpMdModuleService.getCompanyById(cid, uid);
-
-        if(companyCodeDTO != null) {
-//            CurrencyDTO currencyDTO = erpMdModuleService.findCurrencyDTOById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));
-            UnitDTO unitDTO = erpMdModuleService.getUnitById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));            companyName = (companyCodeDTO.get("companyName") == null) ? "" : (String) companyCodeDTO.get("companyName");
+        if (companyCodeDTO != null) {
+            UnitDTO unitDTO = erpMdModuleService.getUnitById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));
+            companyName = (companyCodeDTO.get("companyName") == null) ? "" : (String) companyCodeDTO.get("companyName");
             companyAddress = (companyCodeDTO.get("address") == null) ? "" : (String) companyCodeDTO.get("address");
             currencyName = unitDTO.getName();
-
         }
 
+        // Chuẩn bị các trường dữ liệu cho template
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        listDataFieldsTemplate.put("reportTitle", String.valueOf("Sổ nhật ký chung").toUpperCase());
         listDataFieldsTemplate.put("companyName", companyName);
-        listDataFieldsTemplate.put("companyAddress", companyAddress);
+        listDataFieldsTemplate.put("address", companyAddress);
         listDataFieldsTemplate.put("localCurrency", currencyName);
         listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("public-diary"));
         listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
         listDataFieldsTemplate.put("fromDate", DateTimeUtils.convertDateToString(reportRequest.getFromDate(), DateTimeUtils.FORMAT_4));
         listDataFieldsTemplate.put("toDate", DateTimeUtils.convertDateToString(reportRequest.getToDate(), DateTimeUtils.FORMAT_4));
 
-        return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
+        // Gọi method export chung với type report phù hợp
+        return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_1);
     }
 
     /**
@@ -485,5 +508,172 @@ public class GLTransHeaderService {
 
         return reportRequest;
     }
+    private ResponseEntity<?> processExportDataV2(MultipartFile file,
+                                                  Map<String, Object> listDataFieldsTemplate,
+                                                  List<Map<String, Object>> result,
+                                                  String type, String typeReport) throws Exception {
+        InputStream inputStream = null;
+        if (file != null && !file.isEmpty()) {
+            try {
+                inputStream = file.getInputStream();
+            } catch (Exception e) {
+                LOGGER.error(e.getMessage());
+            }
+        }
 
+        if (inputStream != null) {
+            Workbook workbook = new XSSFWorkbook(inputStream);
+            Sheet sheet = workbook.getSheetAt(0);
+            for (Row row : sheet) {
+                for (Cell cell : row) {
+                    if (cell.getCellType() == CellType.STRING) {
+                        String cellValue = cell.getStringCellValue();
+                        for (Map.Entry<String, Object> entry : listDataFieldsTemplate.entrySet()) {
+                            String placeholder = "${" + entry.getKey() + "}";
+                            if (cellValue.contains(placeholder)) {
+                                cellValue = cellValue.replace(placeholder, entry.getValue().toString());
+                            }
+                        }
+                        cell.setCellValue(cellValue);
+                    }
+                }
+            }
+
+            // Ghi workbook đã cập nhật vào một ByteArrayOutputStream
+            ByteArrayOutputStream updatedInputStream = new ByteArrayOutputStream();
+            workbook.write(updatedInputStream);
+            workbook.close();
+            inputStream.close();
+
+            // Đổi inputStream thành updatedInputStream
+            inputStream = new ByteArrayInputStream(updatedInputStream.toByteArray());
+        }
+
+        // NẾU KHÔNG CÓ FILE TEMPLATE -> TẠO MỚI BẰNG ASPOSE
+        if (inputStream == null) {
+            com.aspose.cells.Workbook asposeWorkbook = new com.aspose.cells.Workbook();
+
+            // TẠO HEADER REPORT bằng Aspose
+            createReportHeaderAspose(asposeWorkbook, listDataFieldsTemplate);
+
+            // Ghi ra ByteArrayOutputStream
+            ByteArrayOutputStream tempOutputStream = new ByteArrayOutputStream();
+            asposeWorkbook.save(tempOutputStream, com.aspose.cells.SaveFormat.XLSX);
+            asposeWorkbook.dispose();
+
+            // Chuyển thành InputStream
+            inputStream = new ByteArrayInputStream(tempOutputStream.toByteArray());
+        }
+
+        List<Map<String, Object>> listResult = new ArrayList<>(result);
+
+        // Tao format List ExcelSheet
+        ExcelSheet excelSheet = new ExcelSheet();
+        // Ten trung voi ten Sheet trong template hoac de trong
+        excelSheet.setName("Sheet1");
+        excelSheet.setCode("Sheet1");
+        // Tao Style cho Sheet, cau hinh In
+        Map<String, Object> styleExcelSheet = new HashMap<>();
+        Map<String, Object> paperSetup = new HashMap<>();
+        paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
+        styleExcelSheet.put("paperSetup", paperSetup);
+        excelSheet.setStyle(styleExcelSheet);
+        // Custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+        // Tao cac cot
+        // Cai nay tu tao kieu gi ra List<ExcelColumn> tuong ung voi cac cot trong file excel
+        List<ExcelHeader> listHeader;
+        switch (typeReport) {
+            case TYPE_REPORT_1:
+                listHeader = renderExcelHeaderGeneralLedger();
+                excelSheet.setHeaders(listHeader);
+                ExcelUtils.setupExcelSheet(
+                        excelSheet, listHeader, listResult,
+                        styleAlignLeft, "stt"
+                );
+                break;
+            default:
+                throw new BusinessException("Not Found Report");
+        }
+        List<ExcelSheet> excelSheets = List.of(excelSheet);
+        // Goi ham xu ly export
+        ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
+        ByteArrayOutputStream tempDataOutputStream = new ByteArrayOutputStream();
+        // Export data vào Excel trước (luôn là XLSX)
+        processor.createTemplate(inputStream, excelSheets, tempDataOutputStream, SaveFormat.XLSX);
+        // ===== THÊM FOOTER VÀO WORKBOOK =====
+        com.aspose.cells.Workbook finalWorkbook = null;
+        try {
+            // Load workbook đã có data
+            finalWorkbook = new com.aspose.cells.Workbook(
+                    new ByteArrayInputStream(tempDataOutputStream.toByteArray())
+            );
+            // Tính startRow cho footer
+            com.aspose.cells.Worksheet sheet = finalWorkbook.getWorksheets().get(0);
+            int lastDataRow = sheet.getCells().getMaxDataRow();
+
+            // Thêm footer
+            createReportFooter(finalWorkbook, listDataFieldsTemplate, lastDataRow + 1);
+
+        } catch (Exception e) {
+            LOGGER.error("Error adding footer: " + e.getMessage());
+            throw e;
+        }
+
+        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+
+        switch (type) {
+            case "pdf":
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                pdfOptions.setAllColumnsInOnePagePerSheet(true);
+                for (int i = 0; i < finalWorkbook.getWorksheets().getCount(); i++) {
+                    Worksheet ws = finalWorkbook.getWorksheets().get(i);
+                    ws.autoFitRows(); // căn dòng theo text
+                    ws.getPageSetup().setFitToPagesWide(1);
+                    ws.getPageSetup().setFitToPagesTall(0);
+                }
+                finalWorkbook.save(byteArrayOutputStream, pdfOptions);
+                headers.setContentDispositionFormData("attachment", "example.pdf");
+                break;
+            case "excel":
+                finalWorkbook.save(byteArrayOutputStream, com.aspose.cells.SaveFormat.XLSX);
+                headers.setContentDispositionFormData("attachment", "example.xlsx");
+                break;
+            default:
+                throw new BusinessException("Type note found");
+        }
+        return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
+    }
+    private List<ExcelHeader> renderExcelHeaderGeneralLedger() {
+        Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+
+        Map<String, Object> styleAlignLeft = Map.of(
+                Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY
+        );
+
+        Map<String, Object> styleAlignRightNumber = Map.of(
+                Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY,
+                "isWrapText", false,
+                "format", "#,##0",
+                "width", 20d
+        );
+
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("STT", styleAlignLeft));
+        renderHeaderExcel.put("accountingDate", new ExcelHeaderDTO("Ngày hạch toán", styleAlignLeft));
+        renderHeaderExcel.put("documentDate", new ExcelHeaderDTO("Ngày chứng từ", styleAlignLeft));
+        renderHeaderExcel.put("documentType", new ExcelHeaderDTO("Loại chứng từ", styleAlignLeft));
+        renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số chứng từ", styleAlignLeft));
+        renderHeaderExcel.put("generalDescription", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
+        renderHeaderExcel.put("account", new ExcelHeaderDTO("Tài khoản", styleAlignLeft));
+        renderHeaderExcel.put("offsetAccount", new ExcelHeaderDTO("Tài khoản đối ứng", styleAlignLeft));
+        renderHeaderExcel.put("amountOwed", new ExcelHeaderDTO("Số tiền nợ", styleAlignRightNumber));
+        renderHeaderExcel.put("amountOwned", new ExcelHeaderDTO("Số tiền có", styleAlignRightNumber));
+        renderHeaderExcel.put("managementEntity", new ExcelHeaderDTO("Đối tượng quản trị", styleAlignLeft));
+        renderHeaderExcel.put("referenceDocument", new ExcelHeaderDTO("Tham chiếu", styleAlignLeft));
+
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
+    }
 }
