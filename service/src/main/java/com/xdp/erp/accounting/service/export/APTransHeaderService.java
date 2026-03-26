@@ -141,13 +141,8 @@ public class APTransHeaderService {
 //            vendorRow.put("align", Map.of(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY));
 //            vendorRow.put("fontStyle", "B");
 //            listResult.add(vendorRow);
-
             int rowIndex = 1;
-
             for (ApTrialBalanceDetailReportDTO dto : vendorRows) {
-
-                if (!isSummaryLine(dto)) continue;
-
                 if (ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v()
                         .equals(dto.getDescription())) {
 
@@ -159,29 +154,6 @@ public class APTransHeaderService {
                         totalEndCredit = totalEndCredit.add(dto.getCreditAmount().abs());
                     }
                 }
-
-                Map<String, Object> row = new LinkedHashMap<>();
-                row.put("stt", "");
-                row.put("vendorCode", vendor.getVendorCode());
-                row.put("vendorName", vendor.getVendorName());
-                row.put("documentNumber", "");
-                row.put("postingDate", "");
-                row.put("invoiceNumber", dto.getInvoiceNumber() != null ? dto.getInvoiceNumber() : "");
-                mapDescription(row, dto.getDescription());
-                row.put("accountCode", "");
-                row.put("offsetAccountCode", "");
-                row.put("offsetAccountName", "");
-                row.put("debitAmount", dto.getDebitAmount());
-                row.put("creditAmount", ObjectUtils.isNotEmpty(dto.getCreditAmount())
-                        ? dto.getCreditAmount().abs()
-                        : BigDecimal.ZERO);
-                listResult.add(row);
-            }
-
-            for (ApTrialBalanceDetailReportDTO dto : vendorRows) {
-
-                if (isSummaryLine(dto)) continue;
-
                 AccountDTO account = accountDTOByMap.getOrDefault(dto.getAccountId(), new AccountDTO());
                 AccountDTO offsetAccount = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), new AccountDTO());
 
@@ -201,7 +173,7 @@ public class APTransHeaderService {
                         ObjectUtils.isNotEmpty(dto.getCreditAmount())
                                 ? dto.getCreditAmount().abs()
                                 : BigDecimal.ZERO);
-
+                mapDescription(row, dto.getDescription());
                 listResult.add(row);
             }
         }
@@ -211,7 +183,7 @@ public class APTransHeaderService {
                 "documentNumber",
                 "Tổng cộng"
         );
-        totalRow.put("mergeColumn", 5);
+        totalRow.put("mergeColumn", 8);
 
         ExcelUtils.putAmountToRowDataV2(totalRow, "debitAmount", totalEndDebit);
         ExcelUtils.putAmountToRowDataV2(totalRow, "creditAmount", totalEndCredit);

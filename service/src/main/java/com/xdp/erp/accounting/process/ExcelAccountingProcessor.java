@@ -73,6 +73,7 @@ public class ExcelAccountingProcessor {
                 }
                 processTable(excelSheet, sheet, defaultCellStyle);
                 sheet.autoFitRows();
+                sheet.unprotect();
                 // sheet.autoFitColumns();
             }
             wb.calculateFormula();
@@ -505,10 +506,15 @@ public class ExcelAccountingProcessor {
         Integer mergeRow = MapUtils.getInteger(mapStyle, "mergeRow", 1);
         Integer mergeColumn = MapUtils.getInteger(mapStyle, "mergeColumn", 1);
         if (mergeRow != 1 || mergeColumn != 1) {
-            Range rangeMerge = cells.createRange(currentCell.getRow(), currentCell.getColumn(), mergeRow, mergeColumn);
+        int startColumn = currentCell.getColumn() - (mergeColumn - 1);
+        startColumn = Math.max(0, startColumn);
+        Range rangeMerge = cells.createRange(currentCell.getRow(), startColumn, mergeRow, mergeColumn);
             rangeMerge.merge();
             rangeMerge.setName("group_" + currentCell.getName());
-            styleCellFlag.setBorders(true);
+            Cell firstCell = cells.get(currentCell.getRow(), startColumn);
+            firstCell.putValue(dataCell);
+            styleCell.setHorizontalAlignment(TextAlignmentType.LEFT);
+            styleCell.setVerticalAlignment(TextAlignmentType.CENTER);
             rangeMerge.applyStyle(styleCell, styleCellFlag);
         }
         //mapData.put("mergeColumn", mergeColumn);

@@ -132,18 +132,8 @@ public class ARTransHeaderService {
             String customerDisplay = customer != null
                     ? "(" + customer.getCustomerCode() + ") " + customer.getCustomerName().toUpperCase()
                     : "KHÁCH HÀNG KHÔNG XÁC ĐỊNH";
-//
-//            Map<String, Object> customerRow = new LinkedHashMap<>();
-//            customerRow.put("documentNumber", customerDisplay);
-//            customerRow.put("mergeColumn", 7);
-//            customerRow.put("align", Map.of(
-//                    Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY
-//            ));
-//            customerRow.put("fontStyle", "B");
-//            listResult.add(customerRow);
-
+            int rowIndex = 1;
             for (ArTrialBalanceDetailReportDTO dto : customerRows) {
-                if (!isSummaryLine(dto)) continue;
                 if (ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v()
                         .equals(dto.getDescription())) {
 
@@ -154,32 +144,6 @@ public class ARTransHeaderService {
                         totalEndCredit = totalEndCredit.add(dto.getCreditAmount().abs());
                     }
                 }
-                Map<String, Object> row = new LinkedHashMap<>();
-                row.put("stt", "");
-                row.put("documentNumber", "");
-                assert customer != null;
-                row.put("customerCode", customer.getCustomerCode());
-                row.put("customerName", customer.getCustomerName());
-                row.put("postingDate", "");
-                row.put("invoiceNumber", dto.getInvoiceNumber() != null ? dto.getInvoiceNumber() : "");
-                mapDescription(row, dto.getDescription());
-                row.put("accountCode", "");
-                row.put("offsetAccountCode", "");
-                row.put("offsetAccountName", "");
-                row.put("debitAmount", dto.getDebitAmount());
-                row.put("creditAmount",
-                        ObjectUtils.isNotEmpty(dto.getCreditAmount())
-                                ? dto.getCreditAmount().abs()
-                                : BigDecimal.ZERO
-                );
-
-                listResult.add(row);
-            }
-
-            int rowIndex = 1;
-
-            for (ArTrialBalanceDetailReportDTO dto : customerRows) {
-                if (isSummaryLine(dto)) continue;
                 AccountDTO account = accountDTOByMap.getOrDefault(dto.getAccountId(), new AccountDTO());
                 AccountDTO offsetAccount = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), new AccountDTO());
                 Map<String, Object> row = new LinkedHashMap<>();
@@ -199,6 +163,7 @@ public class ARTransHeaderService {
                                 ? dto.getCreditAmount().abs()
                                 : BigDecimal.ZERO
                 );
+                mapDescription(row, dto.getDescription());
                 listResult.add(row);
             }
         }
@@ -208,7 +173,7 @@ public class ARTransHeaderService {
                 "documentNumber",
                 "Tổng cộng"
         );
-        totalRow.put("mergeColumn", 5);
+        totalRow.put("mergeColumn", 8);
 
         totalRow.put( "debitAmount", totalEndDebit);
         totalRow.put( "creditAmount", totalEndCredit);

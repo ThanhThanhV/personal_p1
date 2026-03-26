@@ -19,6 +19,7 @@ import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelRowDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelStyleDTO;
+import com.xdp.erp.accounting.utils.export_helper.FileServiceHelp;
 import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.DocumentTypeDTO;
 import com.xdp.fm.sdk.dto.other.UnitDTO;
@@ -56,6 +57,9 @@ public class GLAccountBalanceService {
     ReportDetailAccountService reportDetailAccountService;
 
     private final ErpMdModuleService erpMdModuleService;
+    final FileServiceHelp fileService;
+    static final String ACCOUNT_BALANCE = "file_print/1_baocaosodutaikhoan.xlsx";
+    static final String ACCOUNT_BALANCE_NAME = "Báo cáo số dư tài khoản";
 
 
     /**
@@ -246,8 +250,8 @@ public class GLAccountBalanceService {
         listDataFieldsTemplate.put("createDate", formattedDate);
         listDataFieldsTemplate.put("fromDate", DateTimeUtils.convertDateToString(reportRequest.getFromDate(), DateTimeUtils.FORMAT_4));
         listDataFieldsTemplate.put("toDate", DateTimeUtils.convertDateToString(reportRequest.getToDate(), DateTimeUtils.FORMAT_4));
-
-        return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
+        MultipartFile templateFile = fileService.getMultipartFile(null , ACCOUNT_BALANCE);
+        return ExcelUtils.processExportData(templateFile, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
 
