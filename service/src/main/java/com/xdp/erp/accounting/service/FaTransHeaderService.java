@@ -2083,7 +2083,8 @@ public class FaTransHeaderService {
             row.put("postingDate", trans.get("postingDate"));
             row.put("assetCode", asset.getAssetCode());
             row.put("assetName", asset.getAssetName());
-            row.put("transaction", trans.get("transaction"));
+            row.put("description", trans.get("description"));
+            row.put("organizationId", asset.getOrganizationId());
 
             // ===== Giá trị =====
             row.put("originalValue", originalValue);
