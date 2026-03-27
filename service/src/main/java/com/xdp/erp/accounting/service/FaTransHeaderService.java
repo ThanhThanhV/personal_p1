@@ -9,6 +9,7 @@ import com.xdp.erp.accounting.repo.custom.RunningImportRepo;
 import com.xdp.erp.accounting.request.AssetTrackingReportRequest;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.accounting.request.FaTransHeaderBatch;
+import com.xdp.erp.accounting.request.ToolAllocationReportRequest;
 import com.xdp.erp.accounting.request.importExel.FaTransImport;
 import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
@@ -44,6 +45,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.NumberFormat;
 import java.text.ParseException;
+import java.time.LocalDate;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -1983,7 +1985,190 @@ public class FaTransHeaderService {
         return false;
 
     }
+    public List<Map<String, Object>> fixedAssetsReport(Long cid, String uid, ToolAllocationReportRequest request) {
 
+        // ===== 1. Chuẩn hóa thời gian =====
+        Date fromDate = DateTimeUtils.convertStringToDate(request.getFromDate(), "yyyy/MM/dd");
+        Date toDate = DateTimeUtils.convertStringToDate(request.getToDate(), "yyyy/MM/dd");
+        fromDate = DateTimeUtils.truncMonth(fromDate);
+        toDate = DateTimeUtils.getLastDayOfMonth(toDate);
+
+        // ===== 2. Lấy danh sách tài sản =====
+        Map<String, Object> requestAsset = new HashMap<>();
+        requestAsset.put("sobId", request.getSobId());
+        requestAsset.put("assetType", request.getAssetType());
+        requestAsset.put("deprAccounts", request.getDeprAccount());
+        requestAsset.put("expenseAccounts", request.getExpenseAccount());
+        requestAsset.put("valueAccounts", request.getValueAccount());
+        requestAsset.put("asset", request.getAsset());
+        requestAsset.put("assetGroup", request.getAssetGroup());
+
+        List<AssetDTO> assetList = erpMdModuleService.listAssetForReport(cid, uid, requestAsset);
+        if (assetList.isEmpty()) return Collections.emptyList();
+
+        Map<Long, AssetDTO> mapAsset = assetList.stream()
+                .collect(Collectors.toMap(AssetDTO::getId, Function.identity()));
+
+        List<Long> assetIds = assetList.stream().map(AssetDTO::getId).toList();
+
+        // ===== 3. Asset group =====
+        Map<Long, AssetGroupDTO> mapGroup = erpMdModuleService.getAllAssetGroup(cid, uid)
+                .stream()
+                .collect(Collectors.toMap(AssetGroupDTO::getId, Function.identity()));
+
+        // ===== 4. Accounting =====
+        Map<Long, AssetAccounting> mapAccounting =
+                assetAccountingRepo.getAssetAccountingForReportAllocation(cid, fromDate, toDate, assetIds)
+                        .stream()
+                        .collect(Collectors.toMap(AssetAccounting::getAssetId, Function.identity()));
+
+        // ===== 5. Transaction =====
+        List<Map<String, Object>> transList =
+                faTransHeaderRepo.findByAssetIdsAndTransactionStage(
+                        cid, assetIds, List.of(14, 15, 16, 17), 3);
+
+        if (transList.isEmpty()) return Collections.emptyList();
+
+        // ===== 6. Hao mòn lũy kế =====
+        Map<Long, BigDecimal> mapAccumulated =
+                assetDeprHistoryRepo.getAssetDeprByListAssets(cid, assetIds)
+                        .stream()
+                        .collect(Collectors.toMap(
+                                o -> o.getAssetId(),
+                                o -> o.getDeprAmount(),
+                                BigDecimal::add
+                        ));
+
+        // ===== 7. Sort (ngày + tăng trước giảm) =====
+        transList.sort((a, b) -> {
+            Date d1 = (Date) a.get("postingDate");
+            Date d2 = (Date) b.get("postingDate");
+            int cmp = d1.compareTo(d2);
+            if (cmp != 0) return cmp;
+            Integer t1 = MapUtils.getInteger(a, "transactionType");
+            Integer t2 = MapUtils.getInteger(b, "transactionType");
+
+            Boolean positive1 = (Boolean) a.get("positive");
+            Boolean positive2 = (Boolean) b.get("positive");
+            return Boolean.compare(isDecrease(t1, positive1), isDecrease(t2, positive2));
+        });
+
+        // ===== 8. Tách nhóm =====
+        List<Map<String, Object>> increaseList = new ArrayList<>();
+        List<Map<String, Object>> decreaseList = new ArrayList<>();
+
+        BigDecimal totalIncrease = BigDecimal.ZERO;
+        BigDecimal totalDecrease = BigDecimal.ZERO;
+
+        // ===== 9. Build data =====
+        for (Map<String, Object> trans : transList) {
+
+            Long assetId = MapUtils.getLong(trans, "assetId");
+            AssetDTO asset = mapAsset.get(assetId);
+            AssetAccounting acc = mapAccounting.get(assetId);
+
+            if (asset == null || acc == null) continue;
+
+            Map<String, Object> row = new LinkedHashMap<>();
+
+            Integer type = MapUtils.getInteger(trans, "funcType");
+            Boolean positive = (Boolean) trans.get("positive");
+
+            BigDecimal originalValue = acc.getCurrentValue();
+            BigDecimal accumulated = mapAccumulated.getOrDefault(assetId, BigDecimal.ZERO);
+            BigDecimal remaining = originalValue.subtract(accumulated);
+
+            // ===== Thông tin =====
+            row.put("docNo", trans.get("printFormatNumber"));
+            row.put("postingDate", trans.get("postingDate"));
+            row.put("assetCode", asset.getAssetCode());
+            row.put("assetName", asset.getAssetName());
+            row.put("transaction", trans.get("transaction"));
+
+            // ===== Giá trị =====
+            row.put("originalValue", originalValue);
+            row.put("accumulatedDepreciation", accumulated);
+            row.put("remainingValue", remaining);
+
+            // ===== Tài khoản =====
+            AssetGroupDTO group = mapGroup.get(asset.getAssetGroupId());
+            if (group != null) {
+                row.put("valueAccount", group.getValueAccount());
+                row.put("deprAccount", group.getDeprAccount());
+                row.put("expenseAccount", group.getExpenseAccount());
+            }
+
+            // ===== Khấu hao =====
+            Date startDeprDate = acc.getStartDeprDate();
+            Date endDeprDate = null;
+
+            if (startDeprDate != null && asset.getUsefulLife() != null) {
+                endDeprDate = DateTimeUtils.addMonths(startDeprDate, asset.getUsefulLife() - 1);
+            }
+
+            row.put("startDeprDate", startDeprDate);
+            row.put("endDeprDate", endDeprDate);
+
+            // ===== Phân nhóm =====
+
+            if (isIncrease(type, positive)) {
+                increaseList.add(row);
+                totalIncrease = totalIncrease.add(originalValue);
+            } else if (isDecrease(type, positive)) {
+                decreaseList.add(row);
+                totalDecrease = totalDecrease.add(originalValue);
+            }
+        }
+
+        // ===== 10. Build kết quả =====
+        List<Map<String, Object>> result = new ArrayList<>();
+
+        // --- Tăng ---
+        if (!increaseList.isEmpty()) {
+            result.addAll(increaseList);
+
+            Map<String, Object> totalRow = new LinkedHashMap<>();
+            totalRow.put("assetName", "Tổng tăng");
+            totalRow.put("originalValue", totalIncrease);
+            totalRow.put("remainingValue", totalIncrease);
+            result.add(totalRow);
+        }
+
+        // --- Giảm ---
+        if (!decreaseList.isEmpty()) {
+            result.addAll(decreaseList);
+
+            Map<String, Object> totalRow = new LinkedHashMap<>();
+            totalRow.put("assetName", "Tổng giảm");
+            totalRow.put("originalValue", totalDecrease);
+            totalRow.put("remainingValue", totalDecrease);
+            result.add(totalRow);
+        }
+
+        return result;
+    }
+
+    private boolean isIncrease(Integer type, Boolean positive) {
+        if (type == 14) return true;  // acquisition
+
+        if (type == 16) {
+            // Đánh giá lại, nếu positive = true thì là tăng
+            return Boolean.TRUE.equals(positive);
+        }
+
+        return false;
+    }
+
+    private boolean isDecrease(Integer type, Boolean positive) {
+        if (type == 15 || type == 17) return true;  // retirement / disposal
+
+        if (type == 16) {
+            // Đánh giá lại, nếu positive = false thì là giảm
+            return Boolean.FALSE.equals(positive);
+        }
+
+        return false;
+    }
     public List<Map<String, Object>> assetTrackingReport(Long cid, String uid, AssetTrackingReportRequest request) {
         validAssetTrackingReport(request);
         Map<String, Object> requestAsset = new HashMap<>();
@@ -1995,8 +2180,31 @@ public class FaTransHeaderService {
         }
         List<Long> assetIds = new ArrayList<>();
         Map<Long, AssetDTO> mapAssetDto = erpMdModuleService.listAssetForReport(cid, uid, requestAsset).stream().peek(o -> assetIds.add(o.getId())).collect(Collectors.toMap(AssetDTO::getId, o -> o));
-        Map<Long, List<Map<String, Object>>> mapFaIncrease = faTransHeaderRepo.findByAssetIdsAndTransactionStage(cid, assetIds, funcType, 3).stream().collect(Collectors.groupingBy(o -> MapUtils.getLong(o, "assetId")));
-        Map<Long, List<Map<String, Object>>> mapFaReduce = faTransHeaderRepo.findByAssetIdsAndTransactionStage(cid, assetIds, List.of(15, 17), 3).stream().collect(Collectors.groupingBy(o -> MapUtils.getLong(o, "assetId")));
+        List<Map<String, Object>> transList =
+                faTransHeaderRepo.findByAssetIdsAndTransactionStage(
+                        cid, assetIds, List.of(14, 15, 16, 17), 3);
+        Map<Long, List<Map<String, Object>>> mapFaIncrease = new HashMap<>();
+        Map<Long, List<Map<String, Object>>> mapFaReduce = new HashMap<>();
+        for (Map<String, Object> trans : transList) {
+
+            Long assetId = MapUtils.getLong(trans, "assetId");
+            Integer type = MapUtils.getInteger(trans, "funcType");
+            Boolean positive = (Boolean) trans.get("positive");
+
+            boolean isIncrease =
+                    type == 14 ||
+                            (type == 16 && Boolean.TRUE.equals(positive));
+
+            boolean isDecrease =
+                    type == 15 || type == 17 ||
+                            (type == 16 && Boolean.FALSE.equals(positive));
+
+            if (isIncrease) {
+                mapFaIncrease.computeIfAbsent(assetId, k -> new ArrayList<>()).add(trans);
+            } else if (isDecrease) {
+                mapFaReduce.computeIfAbsent(assetId, k -> new ArrayList<>()).add(trans);
+            }
+        }
         List<Long> listAssetStatus3 = new ArrayList<>();
         Map<Long, AssetAccounting> mapAccounting = assetAccountingRepo.findByAssetIdInAndStatus(assetIds, Constants.ENTITY_ACTIVE).stream().peek(a -> {
             if (a.getAssetStatus().equals(3)) listAssetStatus3.add(a.getAssetId());

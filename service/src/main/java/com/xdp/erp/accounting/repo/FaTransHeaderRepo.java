@@ -273,7 +273,7 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
     List<FaTransHeader> findAllByCompanyIdAndStatusAndIdIn(Long cid, Integer status, List<Long> ids);
 
 
-    @Query(value = "select f.id as id,f.assetId as assetId, f.documentNumber as printFormatNumber, f.docDate as docDate, f.funcType as funcType,f.description as description " +
+    @Query(value = "select f.id as id,f.assetId as assetId, f.documentNumber as printFormatNumber, f.docDate as docDate, f.postingDate as postingDate, f.funcType as funcType, f.positive as positive, f.description as description " +
             "from FaTransHeader f " +
             "where f.companyId = :cid " +
             "and f.cancelStatus not in (1, 2) " +

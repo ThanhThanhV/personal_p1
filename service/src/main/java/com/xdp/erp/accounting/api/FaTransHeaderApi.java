@@ -451,6 +451,20 @@ public class FaTransHeaderApi {
     }
 
 
+    @PostMapping(value = "/report-fixed-assets")  // bao cao tang giam TSCD
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity fixedAssetsReport(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @RequestBody ToolAllocationReportRequest request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.fixedAssetsReport(cid, uid, request));
+        } catch (Exception exception) {
+            return ResponseUtils.handlerException(exception);
+        }
+    }
+
+
     @PostMapping("/asset-tracking-report")
     @ActionMapping(action = Permission.VIEW)
     protected ResponseEntity assetTrackingReport(
