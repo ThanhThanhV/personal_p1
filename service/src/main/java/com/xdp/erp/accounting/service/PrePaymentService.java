@@ -178,6 +178,11 @@ public class PrePaymentService {
         if (CollectionUtils.isEmpty(requests)) throw new BusinessException(AppConstants.ValidationCode.data_not_found);
         int line = 1;
         int duplicate = 0;
+        List<ManagementAccountingDTO> managementAccountingDTOS = mdModuleService.getAccountManagementDTOs(cid, uid);
+        List<Long> accountIdList = managementAccountingDTOS.stream()
+                .map(ManagementAccountingDTO::getAccountId)
+                .filter(Objects::nonNull)
+                .toList();
         List<PrePaymentRequest> listValid = new ArrayList<>();
         List<PrePaymentRequest> listInValid = new ArrayList<>();
         List<PrePaymentRequest> listDuplicate = new ArrayList<>();
@@ -231,8 +236,39 @@ public class PrePaymentService {
             }
             request.setFieldErrors(fieldErrs);
             request.setErrorMessage(errMessages);
+            PrepaymentAccountDTO prepaymentAccountDTO = request.getPrepaymentObject();
+            if (prepaymentAccountDTO == null) {
+                valid = false;
+                fieldErrs.add("prepaymentObject.prepaymentAcct");
+            }
+            if (prepaymentAccountDTO != null && prepaymentAccountDTO.getPrepaymentAcct() != null) {
+                if (accountIdList.contains(prepaymentAccountDTO.getPrepaymentAcct())) {
+                    if (Objects.isNull(prepaymentAccountDTO.getCoElementDetailDTOS()) || prepaymentAccountDTO.getCoElementDetailDTOS().isEmpty()) {
+                        valid = false;
+                        fieldErrs.add("items");
+                        errMessages.add(MessageContext.getMessage("segment_is_null", new Object[]{line}));
+                    }
+                }
+            }
+            List<PrePaymentSettingRequest> settingsRequest = request.getSettingsRequest();
+            if (settingsRequest == null || settingsRequest.isEmpty()) {
+                valid = false;
+                fieldErrs.add("settingsRequest");
+                errMessages.add(MessageContext.getMessage("prepayment-setting-is-required", new Object[]{line}));
+            }
+            if (settingsRequest != null && !settingsRequest.isEmpty()) {
+                for (PrePaymentSettingRequest settingRequest : settingsRequest) {
+                    if (settingRequest.getAcctReceived() != null) {
+                        PrePaymentAlloRequest alloRequest = settingRequest.getAllocationRequest();
+                        if (Objects.isNull(alloRequest.getCoElementDetailDTOS()) || alloRequest.getCoElementDetailDTOS().isEmpty()) {
+                            valid = false;
+                            fieldErrs.add("items");
+                            errMessages.add(MessageContext.getMessage("segment_is_null", new Object[]{line}));
+                        }
+                    }
+                }
+            }
             line++;
-
             if (valid) {
                 listValid.add(request);
             } else {

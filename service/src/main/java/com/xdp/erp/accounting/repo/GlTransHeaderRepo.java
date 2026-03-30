@@ -317,6 +317,9 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             "or aph.cancelStatus in :listCancelStatus " +
             "or arh.cancelStatus in :listCancelStatus ) " +  //ba Khanh y/c sua
             "and g.sobId = :sobId " +
+            "and (lower(concat(coalesce(g.documentNumber, ''), ' ', coalesce(g.description, ''), ' ')) " +
+            "like lower(concat('%', :search, '%')) " +
+            "or COALESCE(:search, '#') = '#') " +
             "and g.postingDate >= :fromDate " +
             "and g.postingDate <= :toDate " +
             "      and ( -1 in :valid or (0 in :valid and 1 in :valid) " +
@@ -332,7 +335,8 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
                                               @Param("sobId") Long sobId,
                                               @Param("fromDate") Date fromDate,
                                               @Param("toDate") Date toDate,
-                                              @Param("valid") List<Integer> valid);
+                                              @Param("valid") List<Integer> valid,
+                                              @Param("search") String search);
 
 //    @Query(value = "SELECT gth.id AS id, gth.description AS description, " +
 //            "gth.currency_id AS currency_id, " +

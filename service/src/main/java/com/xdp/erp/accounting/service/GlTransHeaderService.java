@@ -62,6 +62,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.text.ParseException;
@@ -1164,6 +1165,12 @@ public class GlTransHeaderService {
         if (request.getExchangeRate() == null) {
             request.setExchangeRate(BigDecimal.ONE);
         }
+        request.getItems().forEach(item -> {
+            if (item.getTransactionAmount() != null) {
+               item.setLocalAmount(item.getTransactionAmount().multiply(request.getExchangeRate()));
+            }
+        });
+
         GlTransHeaderDTO glTransHeaderDTO = createGeneralLedgerWithoutValid(cid, uid, request, false);
         ApproveTransactionRequest approveTransactionRequest = new ApproveTransactionRequest();
         if (glTransHeaderDTO.getId() != null) {
@@ -2913,8 +2920,9 @@ public class GlTransHeaderService {
             listCancelStatus.add(Constants.CANCEL_STATUS_OPEN);
             listCancelStatus.add(Constants.CANCEL_STATUS_CANCEL);
         }
+        String search = req.getSearch() == null ? "#" : req.getSearch().toLowerCase();
         List<GlTransHeader> listGlTransHeader = new ArrayList<>();
-        listGlTransHeader = repo.getForGLGeneralLedger(cid, listCancelStatus, req.getSobId(), fromDate, toDate, valid);
+        listGlTransHeader = repo.getForGLGeneralLedger(cid, listCancelStatus, req.getSobId(), fromDate, toDate, valid, search);
         List<Long> glTransHeaderIds = listGlTransHeader.stream().map(GlTransHeader::getId).collect(Collectors.toList());
         List<Long> listReferTransactionItemIdCoElement = new ArrayList<>();
         Map<Long, List<DetailAccountDTO>> mapOffSetting = offsettingAccountService.getListByListTransHeaderId(cid, glTransHeaderIds).stream().peek(o -> {
@@ -3030,25 +3038,9 @@ public class GlTransHeaderService {
                     if (coElementDebit != null) {
                         mapDetailDebit.put("managementEntity", getNameManagementEntity(coElementDebit, mapIdNameSegment));
                     }
-                    //Tìm kiếm theo từ khóa search
-                    if (req.getSearch() != null && !req.getSearch().isEmpty()) {
-                        String search = req.getSearch().toLowerCase();
-
-                        if ((mapDetailDebit.get("documentNumber") != null && mapDetailDebit.get("documentNumber").toString().toLowerCase().contains(search)) ||
-                                (mapDetailDebit.get("managementEntity") != null && mapDetailDebit.get("managementEntity").toString().toLowerCase().contains(search)) ||
-                                (mapDetailDebit.get("generalDescription") != null && mapDetailDebit.get("generalDescription").toString().toLowerCase().contains(search)) ||
-                                (mapDetailDebit.get("account") != null && mapDetailDebit.get("account").toString().toLowerCase().contains(search)) ||
-                                (mapDetailDebit.get("offsetAccount") != null && mapDetailDebit.get("offsetAccount").toString().toLowerCase().contains(search))) {
-                            mapDetailDebit.put("count", count++);
-                            totalDebit = totalDebit.add(amount);
-                            listResult.add(mapDetailDebit);
-                        }
-                    } else {
-                        mapDetailDebit.put("count", count++);
-                        totalDebit = totalDebit.add(amount);
-                        listResult.add(mapDetailDebit);
-                    }
-
+                    mapDetailDebit.put("count", count++);
+                    totalDebit = totalDebit.add(amount);
+                    listResult.add(mapDetailDebit);
                     //tao ban ghi credit
                     Map<String, Object> mapDetailCredit = new LinkedHashMap<>(mapDetail);
                     glTransDetails = mapReferGlTransDetails.get(detailAccountDTO.getReferenceDebitId());
@@ -3088,24 +3080,9 @@ public class GlTransHeaderService {
                     if (coElementCredit != null) {
                         mapDetailCredit.put("managementEntity", getNameManagementEntity(coElementCredit, mapIdNameSegment));
                     }
-                    //Tìm kiếm theo từ khóa search
-                    if (req.getSearch() != null && !req.getSearch().isEmpty()) {
-                        String search = req.getSearch().toLowerCase();
-
-                        if ((mapDetailCredit.get("documentNumber") != null && mapDetailCredit.get("documentNumber").toString().toLowerCase().contains(search)) ||
-                                (mapDetailCredit.get("managementEntity") != null && mapDetailCredit.get("managementEntity").toString().toLowerCase().contains(search)) ||
-                                (mapDetailCredit.get("generalDescription") != null && mapDetailCredit.get("generalDescription").toString().toLowerCase().contains(search)) ||
-                                (mapDetailCredit.get("account") != null && mapDetailCredit.get("account").toString().toLowerCase().contains(search)) ||
-                                (mapDetailCredit.get("offsetAccount") != null && mapDetailCredit.get("offsetAccount").toString().toLowerCase().contains(search))) {
-                            mapDetailCredit.put("count", count++);
-                            totalCredit = totalCredit.add(amount);
-                            listResult.add(mapDetailCredit);
-                        }
-                    } else {
-                        mapDetailCredit.put("count", count++);
-                        totalCredit = totalCredit.add(amount);
-                        listResult.add(mapDetailCredit);
-                    }
+                    mapDetailCredit.put("count", count++);
+                    totalCredit = totalCredit.add(amount);
+                    listResult.add(mapDetailCredit);
                 }
             }
         }

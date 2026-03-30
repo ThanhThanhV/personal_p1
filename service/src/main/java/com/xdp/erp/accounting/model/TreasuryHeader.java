@@ -1,0 +1,117 @@
+package com.xdp.erp.accounting.model;
+
+import com.xdp.erp.accounting.dto.TreasuryHeaderDTO;
+import com.xdp.erp.md.share.base.XDPBasePersistModel;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.GenericGenerator;
+
+import java.math.BigDecimal;
+import java.util.Date;
+
+@Entity
+@Data
+@SuperBuilder
+@AllArgsConstructor
+@NoArgsConstructor
+@Table(name = "treasury_header")
+@EqualsAndHashCode(callSuper = false)
+public class TreasuryHeader extends XDPBasePersistModel<Long> {
+    @Id
+    @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
+    @GeneratedValue(generator = "id")
+    private Long id;
+    private Long transactionTypeId;  // loai giao dich
+    private String documentNumber;  // so chung tu
+    private Long fiscalYearId;  // nam tai chinh
+    private Long periodId;  // ky
+    private String exchangeRateType;  // loai ty gia
+    private BigDecimal exchangeRate;  // ty gia
+    private Long currencyId;  // loai tien
+    private Long BankProductTypeId;  //ma loai dau tu tai chinh
+    private Long houseBankId;  // ngan hang
+    private Long accountBankId;  // tai khoan ngan hang
+    private Long customerId;  // khach hang
+    private Long vendorId;  // nha cung cap
+    private BigDecimal totalAmount;  // tong so tien
+    private BigDecimal transactionAmount;  // so tien giao dich
+    private String description;  // mo ta
+
+    public static TreasuryHeader of (Long cid, String uid, TreasuryHeaderDTO request) {
+        return TreasuryHeader.builder()
+                .id(request.getId())
+                .companyId(cid)
+                .createBy(uid)
+                .updateBy(uid)
+                .createDate(new Date())
+                .modifiedDate(new Date())
+                .transactionTypeId(request.getTransactionTypeId())
+                .documentNumber(request.getDocumentNumber())
+                .fiscalYearId(request.getFiscalYearId())
+                .periodId(request.getPeriodId())
+                .exchangeRateType(request.getExchangeRateType())
+                .exchangeRate(request.getExchangeRate())
+                .currencyId(request.getCurrencyId())
+                .BankProductTypeId(request.getBankProductTypeId())
+                .houseBankId(request.getHouseBankId())
+                .accountBankId(request.getAccountBankId())
+                .customerId(request.getCustomerId())
+                .vendorId(request.getVendorId())
+                .totalAmount(request.getTotalAmount())
+                .transactionAmount(request.getTransactionAmount())
+                .description(request.getDescription())
+                .build();
+    }
+
+    public static TreasuryHeader updateForm(Long cid, String uid, TreasuryHeaderDTO dto) {
+        return TreasuryHeader.builder()
+                .updateBy(uid)
+                .modifiedDate(new Date())
+                .status(dto.getStatus())
+
+                .transactionTypeId(dto.getTransactionTypeId())
+                .documentNumber(dto.getDocumentNumber())
+                .fiscalYearId(dto.getFiscalYearId())
+                .periodId(dto.getPeriodId())
+                .exchangeRateType(dto.getExchangeRateType())
+                .exchangeRate(dto.getExchangeRate())
+                .currencyId(dto.getCurrencyId())
+                .BankProductTypeId(dto.getBankProductTypeId())
+                .houseBankId(dto.getHouseBankId())
+                .accountBankId(dto.getAccountBankId())
+                .customerId(dto.getCustomerId())
+                .vendorId(dto.getVendorId())
+                .totalAmount(dto.getTotalAmount())
+                .transactionAmount(dto.getTransactionAmount())
+                .description(dto.getDescription())
+                .build();
+    }
+
+    public static TreasuryHeaderDTO toDTO (TreasuryHeader entity) {
+        return TreasuryHeaderDTO.builder()
+                .id(entity.getId())
+                .transactionTypeId(entity.getTransactionTypeId())
+                .documentNumber(entity.getDocumentNumber())
+                .fiscalYearId(entity.getFiscalYearId())
+                .periodId(entity.getPeriodId())
+                .exchangeRateType(entity.getExchangeRateType())
+                .exchangeRate(entity.getExchangeRate())
+                .currencyId(entity.getCurrencyId())
+                .BankProductTypeId(entity.getBankProductTypeId())
+                .houseBankId(entity.getHouseBankId())
+                .accountBankId(entity.getAccountBankId())
+                .customerId(entity.getCustomerId())
+                .vendorId(entity.getVendorId())
+                .totalAmount(entity.getTotalAmount())
+                .transactionAmount(entity.getTransactionAmount())
+                .description(entity.getDescription())
+                .build();
+    }
+}
