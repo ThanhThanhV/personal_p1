@@ -20,7 +20,9 @@ import com.xdp.erp.accounting.request.ReportAssetDeprReq;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
+import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.AssetDTO;
+import com.xdp.erp.md.share.dto.AssetGroupDTO;
 import com.xdp.erp.md.share.dto.FiscalYearDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
@@ -429,6 +431,13 @@ public class ReportAssetDeprService {
         ReportFaTransDTO result = new ReportFaTransDTO();
         List<Integer> funcTypes = new LinkedList<>();
         AssetDTO assetDTO = mdService.getAssetById(cid, uid, assetId);
+        List<AssetGroupDTO>  assetGroupDTO = mdService.getAllAssetGroup(cid, uid);
+        List<Long> accountValueIds = Optional.ofNullable(assetGroupDTO)
+                .orElse(Collections.emptyList())
+                .stream()
+                .map(AssetGroupDTO::getValueAccount)
+                .filter(Objects::nonNull)
+                .toList();
         if (assetDTO.getId() == null) throw new BusinessException("asset_id_is_null");
         if (req.get("funcTypes") != null) {
             try {
@@ -442,7 +451,7 @@ public class ReportAssetDeprService {
             faHeaderIds.add(f.getId());
             return f.toDTO();
         }).collect(Collectors.toList());
-        Map<Long, BigDecimal> mapFaDetails = faTransDetailsRepo.getDetailsForReportFaTrans(cid, faHeaderIds, assetDTO.getValueAccount()).stream().collect(Collectors.toMap(o -> o.getFaTransHeaderId(), o -> o.getLocalAmount()));
+        Map<Long, BigDecimal> mapFaDetails = faTransDetailsRepo.getDetailsForReportFaTrans(cid, faHeaderIds, accountValueIds).stream().collect(Collectors.toMap(o -> o.getFaTransHeaderId(), o -> o.getLocalAmount()));
 
         BigDecimal total = BigDecimal.ZERO;
         for (FaTransHeaderDTO item : listFaDTO) {

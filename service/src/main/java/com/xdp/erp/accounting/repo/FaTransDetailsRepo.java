@@ -54,8 +54,10 @@ public interface FaTransDetailsRepo extends BaseRepo<FaTransDetails, Long> {
             "inner join FaTransHeader fh on fh.id = f.faTransHeaderId " +
             "where f.companyId = :cid and fh.companyId = :cid " +
             "and f.status = 1 and fh.status = 1 " +
-            "and f.accountId = :accountId and fh.id in :headerIds " +
+            "and f.accountId in (:accountIds) and fh.id in :headerIds " +
             "group by f.faTransHeaderId")
-    List<FaTransDetailsDTO> getDetailsForReportFaTrans(@Param("cid") Long cid, @Param("headerIds") List<Long> headerIds, @Param("accountId") Long accountId);
+    List<FaTransDetailsDTO> getDetailsForReportFaTrans(@Param("cid") Long cid,
+                                                       @Param("headerIds") List<Long> headerIds,
+                                                       @Param("accountIds") List<Long> accountIds);
 
 }
