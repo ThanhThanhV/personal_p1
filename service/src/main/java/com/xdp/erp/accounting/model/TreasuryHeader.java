@@ -2,10 +2,8 @@ package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.accounting.dto.TreasuryHeaderDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import com.xdp.workflow.sdk.model.WorkflowProcess;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -23,7 +21,7 @@ import java.util.Date;
 @NoArgsConstructor
 @Table(name = "treasury_header")
 @EqualsAndHashCode(callSuper = false)
-public class TreasuryHeader extends XDPBasePersistModel<Long> {
+public class TreasuryHeader extends XDPBasePersistModel<Long> implements WorkflowProcess {
     @Id
     @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
     @GeneratedValue(generator = "id")
@@ -43,6 +41,10 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
     private BigDecimal totalAmount;  // tong so tien
     private BigDecimal transactionAmount;  // so tien giao dich
     private String description;  // mo ta
+    private Integer transactionStage;
+    private Long processInstanceId;
+    private String type;
+    private String state;
 
     public static TreasuryHeader of (Long cid, String uid, TreasuryHeaderDTO request) {
         return TreasuryHeader.builder()
@@ -67,6 +69,10 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
                 .totalAmount(request.getTotalAmount())
                 .transactionAmount(request.getTransactionAmount())
                 .description(request.getDescription())
+                .processInstanceId(request.getProcessInstanceId())
+                .state(request.getState())
+                .type(request.getType())
+                .transactionStage(request.getTransactionStage())
                 .build();
     }
 
@@ -91,6 +97,9 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
                 .totalAmount(dto.getTotalAmount())
                 .transactionAmount(dto.getTransactionAmount())
                 .description(dto.getDescription())
+                .state(dto.getState())
+                .processInstanceId(dto.getProcessInstanceId())
+                .transactionStage(dto.getTransactionStage())
                 .build();
     }
 
@@ -112,6 +121,9 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
                 .totalAmount(entity.getTotalAmount())
                 .transactionAmount(entity.getTransactionAmount())
                 .description(entity.getDescription())
+                .processInstanceId(entity.getProcessInstanceId())
+                .state(entity.getState())
+                .type(entity.getType())
                 .build();
     }
 }

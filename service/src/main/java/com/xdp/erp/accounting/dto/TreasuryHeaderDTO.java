@@ -31,4 +31,9 @@ public class TreasuryHeaderDTO extends XDPBaseDTO {
     private BigDecimal transactionAmount;  // so tien giao dich
     private String description;  // mo ta
     private List<TreasuryDetailsDTO> treasuryDetails;  // danh sách chi tiết giao dịch
+    private Integer transactionStage;
+    private Long processInstanceId;
+    private String type;
+    private String state;
+    private String locale;
 }

@@ -2,7 +2,10 @@ package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.TreasuryHeaderDTO;
 import com.xdp.erp.accounting.service.TreasuryHeaderService;
+import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
+import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.lib.annotation.ActionMapping;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
 import io.swagger.v3.oas.annotations.Operation;
@@ -17,6 +20,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
+import java.util.Set;
 
 import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
 
@@ -85,13 +89,70 @@ public class TreasuryHeaderApi {
             , @RequestParam(value = "search", defaultValue = "#") String search
             , @RequestParam(value = "transactionTypeIds", defaultValue = "0") String transactionTypeIds
             , @RequestParam(value = "currencyIds", defaultValue = "0") String currencyIds
+            , @RequestParam(value = "statusWork", defaultValue = "-1") Integer statusWork
             , Pageable pageable) {
         try {
             Page<Map<String, Object>> results = treasuryHeaderService.search(
-                    cid, uid, processSearchString(search.trim()), transactionTypeIds, currencyIds, pageable);
+                    cid, uid, processSearchString(search.trim()), transactionTypeIds, currencyIds, statusWork, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PutMapping("/send-request/{id}/{state}")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> sendRequest(@RequestHeader Long cid,
+                                         @RequestHeader String uid,
+                                         @RequestHeader(value = "Accept-Language",defaultValue = "") String locale,
+                                         @PathVariable("id") Long id,
+                                         @PathVariable("state") Integer state,
+                                         @RequestParam(value = "include",defaultValue = "") Set<String> include,
+                                         @RequestBody TreasuryHeaderDTO req) {
+        try {
+            req.setLocale(locale);
+            return ResponseUtils.handlerSuccess(this.treasuryHeaderService.sendRequest(cid, id, uid, state, req, include));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/finish-request")
+    @ActionMapping(action = Permission.UPDATE)
+    protected ResponseEntity<?> finishRequest(@RequestHeader Long cid
+            , @RequestHeader String uid
+            , @RequestParam(value = "state") int state
+            , @RequestBody Map<String, Object> data) {
+        try {
+            treasuryHeaderService.finishRequest(cid,uid,data,state);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/byProcessInstance/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    protected ResponseEntity<?> get(@RequestHeader Long cid
+            , @RequestHeader String uid
+            , @PathVariable(value = "id") Long id) {
+        try {
+            Long formId = treasuryHeaderService.getByProcessInstance(cid, uid, id);
+            return ResponseUtils.handlerSuccess(formId);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/count-task")
+    protected ResponseEntity<?> countTask(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(treasuryHeaderService.countTask(RequestContext.of(cid, uid)));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 }
