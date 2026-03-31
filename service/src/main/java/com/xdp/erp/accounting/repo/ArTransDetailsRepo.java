@@ -9,7 +9,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.*;
 
 public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
-
+    List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdAndStatus(Long cid, Long apTransHeaderId, Integer status);
     Optional<ArTransDetails> findByCompanyIdAndId(long cid, Long id);
     Optional<ArTransDetails> findByCompanyIdAndArTransHeaderIdAndIndexItemAndStatus(Long cid, Long id, Integer index, Integer status);
     List<ArTransDetails> findByCompanyIdAndIdIn(long cid, Set<Long> ids);

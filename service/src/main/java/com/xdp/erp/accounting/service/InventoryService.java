@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.model.InventoryDetails;
 import com.xdp.erp.accounting.repo.InventoryComitteeRepository;
 import com.xdp.erp.accounting.repo.InventoryDetailsRepository;
 import com.xdp.erp.accounting.repo.InventoryRepository;
+import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -175,7 +176,7 @@ public class InventoryService {
         String query = (request.getQuery() == null || "".equals(request.getQuery())) ? null : request.getQuery();
         Date inventoryPeriod = (request.getInventoryPeriod() == null || "".equals(request.getInventoryPeriod())) ? null : request.getInventoryPeriod();
 
-        return inventoryRepository.filter(cid,query, inventoryPeriod, pageable);
+        return inventoryRepository.filter(cid,query, inventoryPeriod, Constants.ENTITY_ACTIVE, pageable);
     }
 
 //    public Page<InventoryDetailDTO> filterInventoryDetails(Long cid, String uid, InventoryDetailsFilterDTO request, Pageable pageable) {

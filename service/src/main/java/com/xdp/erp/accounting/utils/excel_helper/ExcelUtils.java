@@ -885,6 +885,9 @@ public class ExcelUtils {
             return MessageContext.getMessage("report.text.document.normal");
         }
         switch (value) {
+            case 0:
+                name = MessageContext.getMessage("report.text.document.normal");
+                break;
             case 1:
                 name = MessageContext.getMessage("report.text.document.cancel");
                 break;

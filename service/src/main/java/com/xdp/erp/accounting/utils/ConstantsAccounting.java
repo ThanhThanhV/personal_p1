@@ -275,4 +275,33 @@ public  class ConstantsAccounting {
             return value;
         }
     }
+
+    @Getter
+    public enum ErrorCode {
+        SUCCESS("000", "success", "Thành công"),
+        MISSING_PARAMETER("001", "missing_parameter", "Thiếu tham số"),
+        IP_NOT_ALLOWED("002", "ip_not_allowed", "IP không được truy cập"),
+        INVALID_CREDENTIAL("003", "invalid_credential", "Thông tin đăng nhập không đúng"),
+        INVALID_CHECKSUM("004", "invalid_checksum", "Checksum không hợp lệ"),
+        INVALID_SIGNATURE("005", "invalid_signature", "Chữ ký không đúng"),
+        INVALID_SERVICE_ID("006", "invalid_service_id", "Service ID không đúng/ không tồn tại"),
+        INVALID_CUSTOMER_ID("011", "invalid_customer_id", "Mã khách hàng không đúng/ không tồn tại"),
+        CUSTOMER_NO_BILL("012", "customer_no_bill", "Khách hàng không có hóa đơn"),
+        BILL_NOT_FOUND("021", "bill_not_found", "Mã hóa đơn không tồn tại"),
+        AMOUNT_NOT_MATCH("022", "amount_not_match", "Số tiền gửi lên không đúng với số tiền trong hóa đơn"),
+        BILL_ALREADY_PAID("023", "bill_already_paid", "Hóa đơn đã gạch nợ rồi (mỗi hóa đơn chỉ gạch nợ 1 lần)"),
+        OLD_BILL_MUST_BE_PAID("024", "old_bill_must_be_paid", "Cần thanh toán hóa đơn cũ trước"),
+        INTERNAL_ERROR("031", "internal_error", "Có lỗi phát sinh từ hệ thống");
+
+        private final String code;
+        private final String title;
+        private final String message;
+
+        ErrorCode(String code, String title, String message) {
+            this.code = code;
+            this.title = title;
+            this.message = message;
+        }
+
+    }
 }

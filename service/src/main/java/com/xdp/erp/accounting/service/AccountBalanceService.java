@@ -496,10 +496,14 @@ public class AccountBalanceService {
 
         // lay danh sach tai khoan theo sob
         var listAccount = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
+        var listAccountIds = new ArrayList<Long>();
+        for (var account : listAccount) {
+            listAccountIds.add(account.getId());
+        }
         List<AccountLevelDTO> listAccountLevel = new ArrayList<>();
         Set<Long> parentIds = new HashSet<>();
         if (level != null) {
-            var _listAccountLevel = erpMdModuleService.listAccountLevel(cid, uid);
+            var _listAccountLevel = erpMdModuleService.listAccountLevelByAccountIds(cid, uid, listAccountIds);
             listAccountLevel = _listAccountLevel;
             parentIds = listAccountLevel.stream()
                     .map(AccountLevelDTO::getParentId)
@@ -513,10 +517,6 @@ public class AccountBalanceService {
 //            listAccount = listAccount.stream().filter(o -> leafNodes.stream().filter(x -> x.getAccountId().equals(o.getId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
         }
 
-        var listAccountIds = new ArrayList<Long>();
-        for (var account : listAccount) {
-            listAccountIds.add(account.getId());
-        }
         // lay ky ke toan theo ngay fromDate
         var periodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
 

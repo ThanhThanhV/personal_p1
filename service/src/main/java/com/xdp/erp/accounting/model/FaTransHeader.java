@@ -99,6 +99,7 @@ public class FaTransHeader extends XDPBasePersistModel<Long> implements Workflow
     private String state;
     private String type;
     private String adjustType;
+    private String exchangeRateType;
 
     public static FaTransHeader of(Long cid, String uid, CreateFaTransHeader request){
         return FaTransHeader.builder()
@@ -139,6 +140,7 @@ public class FaTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .state(request.getState())
                 .type(request.getType())
                 .adjustType(request.getAdjustType())
+                .exchangeRateType(request.getExchangeRateType())
                 .build();
 
     }
@@ -182,6 +184,7 @@ public class FaTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .state(request.getState())
                 .type(request.getType())
                 .adjustType(request.getAdjustType())
+                .exchangeRateType(request.getExchangeRateType())
                 .build();
 
     }
@@ -232,6 +235,7 @@ public class FaTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .state(request.getState())
                 .type(request.getType())
                 .adjustType(request.getAdjustType())
+                .exchangeRateType(request.getExchangeRateType())
                 .build();
     }
 
@@ -283,6 +287,7 @@ public class FaTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .state(request.getState())
                 .type(request.getType())
                 .adjustType(request.getAdjustType())
+                .exchangeRateType(request.getExchangeRateType())
                 .build();
     }
 

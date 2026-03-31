@@ -20,7 +20,7 @@ public interface InventoryRepository extends BaseRepo<Inventory, Long> {
 
     @Query(value = "select ac" +
             " from Inventory ac" +
-            " where ac.companyId = :companyId " +
+            " where ac.companyId = :companyId and ac.status = :status " +
             "  and (" +
             "  (lower(ac.name) like concat('%', lower(:search), '%') or COALESCE(:search, '#') = '#') " +
             "  ) " +
@@ -29,6 +29,7 @@ public interface InventoryRepository extends BaseRepo<Inventory, Long> {
             @Param("companyId") Long companyId,
             @Param("search") String search,
             @Param("inventoryPeriod") Date inventoryPeriod,
+            @Param("status") Integer status,
             Pageable pageable
     );
 

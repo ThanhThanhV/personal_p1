@@ -227,3 +227,7 @@ nspace:
     moonstone:
       cid: 139
       uid: system
+    vietqr:
+      secretcode: "code"
+      cid: 604623987825152
+

@@ -52,6 +52,14 @@ public class Invoice extends XDPBasePersistModel<Long> {
     private String url;
     @Column
     private String invoiceAdjustmentUrl;
+//    @Column
+//    private String paymentStatus; // UNPAID / PAID
+//    @Column
+//    private Long paidAmount;
+//    @Column
+//    private Date paidDate;
+//    @Column
+//    private String bankTransId; // trans_id từ BIDV
 
 
 

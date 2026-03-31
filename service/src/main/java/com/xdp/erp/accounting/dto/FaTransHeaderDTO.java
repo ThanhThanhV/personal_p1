@@ -57,6 +57,7 @@ public class FaTransHeaderDTO extends XDPBaseDTO {
     private String type;
     private String locale;
     private String adjustType;
+    private String exchangeRateType;
     public static CreateGlTransHeader toGlTransHeaderDTO(FaTransHeaderDTO request){
 
         return CreateGlTransHeader.builder()

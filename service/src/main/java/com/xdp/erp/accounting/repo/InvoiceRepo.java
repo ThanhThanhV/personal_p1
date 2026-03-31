@@ -51,4 +51,5 @@ public interface InvoiceRepo extends BaseRepo<Invoice, Long> {
     );
 
     List<Invoice> findByCompanyIdAndStatusAndIdIn(Long cid, Integer status, List<Long> ids);
+    Optional<Invoice> findByInvoiceNumber(String invoiceNumber);
 }
