@@ -78,10 +78,17 @@ public class TrialBalanceService {
         if (ObjectUtils.isEmpty(listAccount)) {
             return new TrialBalanceDTO();
         }
+        if(search != null && !search.isEmpty()) {
+            listAccount = listAccount.stream()
+                    .filter(acc -> acc.getAccountCode().toLowerCase().contains(search.toLowerCase())
+                            || acc.getAccountName().toLowerCase().contains(search.toLowerCase()))
+                    .toList();
+        }
+        List<Long> accountIds = listAccount.stream().map(AccountDTO::getId).collect(Collectors.toList());
         List<AccountLevelDTO> listAccountLevel = new ArrayList<>();
         Set<Long> parentIds = new HashSet<>();
         if (level != null) {
-            var _listAccountLevel = erpMdModuleService.listAccountLevel(cid, uid);
+            var _listAccountLevel = erpMdModuleService.listAccountLevelByAccountIds(cid, uid, accountIds);
             listAccountLevel = _listAccountLevel;
             parentIds = listAccountLevel.stream()
                     .map(AccountLevelDTO::getParentId)
@@ -95,15 +102,6 @@ public class TrialBalanceService {
 //            var _listAccountLevelChild = _listAccountLevel.stream().filter(o -> o.getLevel() == level + 1).collect(Collectors.toList());
 //            listAccount = listAccount.stream().filter(o -> leafNodes.stream().filter(x -> x.getAccountId().equals(o.getId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
         }
-
-        if(search != null && !search.isEmpty()) {
-            listAccount = listAccount.stream()
-                    .filter(acc -> acc.getAccountCode().toLowerCase().contains(search.toLowerCase())
-                    || acc.getAccountName().toLowerCase().contains(search.toLowerCase()))
-                    .toList();
-        }
-
-        List<Long> accountIds = listAccount.stream().map(AccountDTO::getId).collect(Collectors.toList());
         List<ExtendPeriodDTO> periodDTOS = new ArrayList<>();
         if (Objects.nonNull(fiscalYearId)) {
             periodDTOS = erpMdModuleService.getPeriodByFiscalYearId(cid, uid, fiscalYearId);
