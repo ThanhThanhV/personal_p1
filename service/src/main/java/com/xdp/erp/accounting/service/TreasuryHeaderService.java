@@ -127,15 +127,17 @@ public class TreasuryHeaderService {
         return dto;
     }
 
-    public Page<Object[]> search(Long cid, String uid, String search, String transactionTypeIds, String currencyIds, Integer statusWork, Pageable pageable) {
+    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String currencyIds, Integer statusWork, Pageable pageable) {
         var transactionTypeIdsToQuery = new ArrayList<Long>();
         var fromCurrencyIdsToQuery = new ArrayList<Long>();
-        var transactionStagesToQuery = new ArrayList<Integer>();
         for (String x : transactionTypeIds.split(",")) {
             transactionTypeIdsToQuery.add(Long.parseLong(x));
         }
+        for (String x : currencyIds.split(",")) {
+            fromCurrencyIdsToQuery.add(Long.parseLong(x));
+        }
 
-        var result = treasuryHeaderRepo.search(cid, search, transactionTypeIdsToQuery, fromCurrencyIdsToQuery, transactionStagesToQuery, statusWork, pageable);
+        Page<Map<String, Object>> result = treasuryHeaderRepo.search(cid, uid, search, transactionTypeIdsToQuery, fromCurrencyIdsToQuery, statusWork, pageable);
         return result;
     }
 

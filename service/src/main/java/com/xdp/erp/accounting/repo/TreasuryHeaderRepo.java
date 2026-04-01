@@ -11,38 +11,39 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Repository
 public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
 
     @Query(
-            "SELECT th.id, " +
-                    "th.transactionTypeId, " +
-                    "th.documentNumber, " +
-                    "th.fiscalYearId, " +
-                    "th.periodId, " +
-                    "th.exchangeRateType, " +
-                    "th.exchangeRate, " +
-                    "th.currencyId, " +
-                    "th.BankProductTypeId, " +
-                    "th.houseBankId, " +
-                    "th.accountBankId, " +
-                    "th.customerId, " +
-                    "th.vendorId, " +
-                    "th.totalAmount, " +
-                    "th.transactionAmount, " +
-                    "th.description, " +
-                    "th.status, " +
-                    "th.createDate, " +
-                    "th.modifiedDate " +
+            "SELECT th.id as id, " +
+                    "th.transactionTypeId as transactionTypeId, " +
+                    "th.documentNumber as documentNumber, " +
+                    "th.fiscalYearId as fiscalYearId, " +
+                    "th.periodId as periodId, " +
+                    "th.exchangeRateType as exchangeRateType, " +
+                    "th.exchangeRate as exchangeRate, " +
+                    "th.currencyId as currencyId, " +
+                    "th.bankProductTypeId as bankProductTypeId, " +
+                    "th.houseBankId as houseBankId, " +
+                    "th.accountBankId as accountBankId, " +
+                    "th.customerId as customerId, " +
+                    "th.vendorId as vendorId, " +
+                    "th.totalAmount as totalAmount, " +
+                    "th.transactionAmount as transactionAmount, " +
+                    "th.description as description, " +
+                    "th.status as status, " +
+                    "th.createDate as createDate, " +
+                    "th.modifiedDate as modifiedDate " +
                     "FROM TreasuryHeader th " +
-                    "WHERE th.companyId = :cid " +
-                    "AND (:search IS NULL OR :search = '' OR :search = '#' OR " +
+                    "WHERE th.companyId = :companyId " +
+                    "AND (CAST(:search AS string) IS NULL OR :search = '' OR :search = '#' OR " +
                     "LOWER(th.documentNumber) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-                    "LOWER(th.description) LIKE LOWER(CONCAT('%', :search, '%'))) " +
-                    "AND (:transactionTypeIds IS NULL OR th.transactionTypeId IN :transactionTypeIds) " +
-                    "AND (:currencyIds IS NULL OR th.currencyId IN :currencyIds) " +
+                    "LOWER(th.description) LIKE LOWER(CONCAT('%', :search, '%')))" +
+                    "AND (0L in :transactionTypeIds OR th.transactionTypeId IN :transactionTypeIds) " +
+                    "AND (0L in :currencyIds OR th.currencyId IN :currencyIds) " +
                     "              AND (\n" +
                     "                    :statusWork = -1\n" +
                     "                    OR (:statusWork = 0 AND th.createBy = :uid)\n" +
@@ -61,15 +62,14 @@ public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
                     "                                )\n" +
                     "                        )\n" +
                     "                    )\n" +
-                    "                )" +
-                    "AND (:transactionStages IS NULL OR th.status IN :transactionStages)"
+                    "                )"
     )
-    Page<Object[]> search(
-            @Param("cid") Long cid,
+    Page<Map<String, Object>> search(
+            @Param("companyId") Long companyId,
+            @Param("uid") String uid,
             @Param("search") String search,
             @Param("transactionTypeIds") List<Long> transactionTypeIds,
             @Param("currencyIds") List<Long> currencyIds,
-            @Param("transactionStages") List<Integer> transactionStages,
             @Param("statusWork") Integer statusWork,
             Pageable pageable
     );

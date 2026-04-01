@@ -22,7 +22,7 @@ public class TreasuryHeaderDTO extends XDPBaseDTO {
     private String exchangeRateType;  // loai ty gia
     private BigDecimal exchangeRate;  // ty gia
     private Long currencyId;  // loai tien
-    private Long BankProductTypeId;  //ma loai dau tu tai chinh
+    private Long bankProductTypeId;  //ma loai dau tu tai chinh
     private Long houseBankId;  // ngan hang
     private Long accountBankId;  // tai khoan ngan hang
     private Long customerId;  // khach hang

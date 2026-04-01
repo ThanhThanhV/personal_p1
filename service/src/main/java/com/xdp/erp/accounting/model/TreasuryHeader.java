@@ -33,7 +33,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
     private String exchangeRateType;  // loai ty gia
     private BigDecimal exchangeRate;  // ty gia
     private Long currencyId;  // loai tien
-    private Long BankProductTypeId;  //ma loai dau tu tai chinh
+    private Long bankProductTypeId;  //ma loai dau tu tai chinh
     private Long houseBankId;  // ngan hang
     private Long accountBankId;  // tai khoan ngan hang
     private Long customerId;  // khach hang
@@ -61,7 +61,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
                 .exchangeRateType(request.getExchangeRateType())
                 .exchangeRate(request.getExchangeRate())
                 .currencyId(request.getCurrencyId())
-                .BankProductTypeId(request.getBankProductTypeId())
+                .bankProductTypeId(request.getBankProductTypeId())
                 .houseBankId(request.getHouseBankId())
                 .accountBankId(request.getAccountBankId())
                 .customerId(request.getCustomerId())
@@ -89,7 +89,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
                 .exchangeRateType(dto.getExchangeRateType())
                 .exchangeRate(dto.getExchangeRate())
                 .currencyId(dto.getCurrencyId())
-                .BankProductTypeId(dto.getBankProductTypeId())
+                .bankProductTypeId(dto.getBankProductTypeId())
                 .houseBankId(dto.getHouseBankId())
                 .accountBankId(dto.getAccountBankId())
                 .customerId(dto.getCustomerId())
@@ -113,7 +113,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
                 .exchangeRateType(entity.getExchangeRateType())
                 .exchangeRate(entity.getExchangeRate())
                 .currencyId(entity.getCurrencyId())
-                .BankProductTypeId(entity.getBankProductTypeId())
+                .bankProductTypeId(entity.getBankProductTypeId())
                 .houseBankId(entity.getHouseBankId())
                 .accountBankId(entity.getAccountBankId())
                 .customerId(entity.getCustomerId())
