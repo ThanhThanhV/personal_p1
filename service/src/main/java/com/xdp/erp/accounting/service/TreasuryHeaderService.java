@@ -50,9 +50,11 @@ public class TreasuryHeaderService {
             return TreasuryHeader.toDTO(header);
         }
         List<TreasuryDetails> detailsListSave = new ArrayList<>();
+        TreasuryHeader finalHeader = header;
         detailsDTOs. forEach(detailsDTO -> {
             TreasuryDetails treasuryDetails = TreasuryDetails.of(cid, uid, detailsDTO);
             treasuryDetails.setTransactionAmount(detailsDTO.getTransactionAmount());
+            treasuryDetails.setTreasuryHeaderId(finalHeader.getId());
             detailsListSave.add(treasuryDetails);
         });
         treasuryDetailsRepo.saveAll(detailsListSave);
