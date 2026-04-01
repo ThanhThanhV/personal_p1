@@ -92,8 +92,7 @@ public class BillService {
             }
             TreasuryHeader invoice = invoiceOpt.get();
             Integer type = invoice.getBillType();
-            var amountTotalPayment = BigDecimal.ZERO;
-            Long amount = amountTotalPayment.longValue();
+            Long amount = invoice.getTotalAmount() != null ? invoice.getTotalAmount().longValue() : 0L;
             return GetBillResponse.builder()
                     .result_code(ConstantsAccounting.ErrorCode.SUCCESS.getCode())
                     .result_desc(ConstantsAccounting.ErrorCode.SUCCESS.getMessage())
