@@ -92,7 +92,7 @@ public class TreasuryHeaderApi {
             , @RequestParam(value = "statusWork", defaultValue = "-1") Integer statusWork
             , Pageable pageable) {
         try {
-            Page<Map<String, Object>> results = treasuryHeaderService.search(
+            Page<Object[]> results = treasuryHeaderService.search(
                     cid, uid, processSearchString(search.trim()), transactionTypeIds, currencyIds, statusWork, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
