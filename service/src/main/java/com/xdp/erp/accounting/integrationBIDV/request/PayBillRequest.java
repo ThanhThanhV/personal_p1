@@ -1,4 +1,4 @@
-package com.xdp.erp.accounting.integrationBIDV;
+package com.xdp.erp.accounting.integrationBIDV.request;
 
 import lombok.Data;
 

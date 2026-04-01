@@ -1,5 +1,10 @@
-package com.xdp.erp.accounting.integrationBIDV;
+package com.xdp.erp.accounting.integrationBIDV.api;
 
+import com.xdp.erp.accounting.integrationBIDV.request.GetBillRequest;
+import com.xdp.erp.accounting.integrationBIDV.request.PayBillRequest;
+import com.xdp.erp.accounting.integrationBIDV.response.GetBillResponse;
+import com.xdp.erp.accounting.integrationBIDV.response.PayBillResponse;
+import com.xdp.erp.accounting.integrationBIDV.service.BillService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;

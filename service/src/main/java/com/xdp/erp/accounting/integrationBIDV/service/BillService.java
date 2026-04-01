@@ -1,9 +1,19 @@
-package com.xdp.erp.accounting.integrationBIDV;
+package com.xdp.erp.accounting.integrationBIDV.service;
 
+import com.xdp.erp.accounting.integrationBIDV.model.LogBankTrans;
+import com.xdp.erp.accounting.integrationBIDV.repo.LogBankTransRepo;
+import com.xdp.erp.accounting.integrationBIDV.request.GetBillRequest;
+import com.xdp.erp.accounting.integrationBIDV.response.GetBillResponse;
+import com.xdp.erp.accounting.integrationBIDV.request.PayBillRequest;
+import com.xdp.erp.accounting.integrationBIDV.response.PayBillResponse;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
+import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.md.share.dto.CustomerDTO;
 import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.tenant.TenantManager;
 import jakarta.transaction.Transactional;
 import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.codec.digest.HmacUtils;
@@ -11,7 +21,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.util.List;
+import java.util.Date;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -26,21 +36,26 @@ public class BillService {
 
     @Value("${nspace.sync-handle:${applicationName}}")
     private String service;
-    private final InvoiceRepo invoiceRepository;
-    private final ArTransHeaderRepo arTransHeaderRepo;
-    private final ApTransHeaderRepo apTransHeaderRepo;
-    private final ApTransDetailsRepo apTransDetailsRepo;
-    private final ArTransDetailsRepo arTransDetailsRepo;
+    final TenantManager tm;
+    private final ErpMdModuleService erpMdModuleService;
+    private final LogBankTransRepo logBankTransRepo;
+    private final TreasuryHeaderRepo treasuryHeaderRepo;
 
-    public BillService(InvoiceRepo invoiceRepository, ArTransHeaderRepo arTransHeaderRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ArTransDetailsRepo arTransDetailsRepo) {
-        this.invoiceRepository = invoiceRepository;
-        this.arTransHeaderRepo = arTransHeaderRepo;
-        this.apTransHeaderRepo = apTransHeaderRepo;
-        this.apTransDetailsRepo = apTransDetailsRepo;
-        this.arTransDetailsRepo = arTransDetailsRepo;
+    public BillService(TenantManager tm, ErpMdModuleService erpMdModuleService, LogBankTransRepo logBankTransRepo, TreasuryHeaderRepo treasuryHeaderRepo) {
+        this.tm = tm;
+        this.erpMdModuleService = erpMdModuleService;
+        this.logBankTransRepo = logBankTransRepo;
+        this.treasuryHeaderRepo = treasuryHeaderRepo;
     }
 
-    public GetBillResponse getBill( GetBillRequest request) {
+
+    public GetBillResponse getBill(GetBillRequest request) {
+        Long cid = this.companyId;
+        try {
+            tm.setCurrentTenant(String.valueOf(companyId));
+        } catch (Exception e) {
+            throw new BusinessException("not found tenant");
+        }
         try {
             if (request.getBill_id() == null || request.getService_id() == null || request.getChecksum() == null) {
                 return GetBillResponse.builder()
@@ -60,40 +75,24 @@ public class BillService {
                         .build();
             }
 
-            Optional<Invoice> invoiceOpt = invoiceRepository.findByInvoiceNumber(request.getBill_id());
+            Optional<TreasuryHeader> invoiceOpt = treasuryHeaderRepo.findByBillAndCompanyId(request.getBill_id(), cid);
             if (invoiceOpt.isEmpty()) {
                 return GetBillResponse.builder()
                         .result_code(ConstantsAccounting.ErrorCode.BILL_NOT_FOUND.getCode())
                         .result_desc(ConstantsAccounting.ErrorCode.BILL_NOT_FOUND.getMessage())
                         .build();
             }
-            Invoice invoice = invoiceOpt.get();
-            String customerId = invoice.getPartnerIssueId() != null ? invoice.getPartnerIssueId().toString() : "";
             String customerName = ""; // Lấy từ bảng liên quan nếu có
             String customerAddr = ""; // Lấy từ bảng liên quan nếu có
-            String type = invoice.getType();
+            String customerId = invoiceOpt.get().getCustomerId().toString();
+            CustomerDTO customerDTO = erpMdModuleService.getCustomerById(companyId, "system", invoiceOpt.get().getCustomerId());
+            if (customerDTO != null) {
+                customerName = customerDTO.getCustomerName();
+                customerAddr = customerDTO.getAddress1();
+            }
+            TreasuryHeader invoice = invoiceOpt.get();
+            Integer type = invoice.getBillType();
             var amountTotalPayment = BigDecimal.ZERO;
-            if (Objects.equals(invoice.getSrcApp(), Constants.MODULE_ID.AP.v())) {
-                ApTransHeader apTransHeader = apTransHeaderRepo.findByCompanyIdAndId(companyId, invoice.getTransHeaderId()).orElse(null);
-                if (apTransHeader != null) {
-                    List<ApTransDetails> details = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(companyId, apTransHeader.getId(), Constants.ENTITY_ACTIVE);
-                    for (var paymentDetails : details) {
-                        amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
-
-                    }
-                }
-            }
-
-            if (Objects.equals(invoice.getSrcApp(), Constants.MODULE_ID.AR.v())) {
-                ArTransHeader arTransHeader = arTransHeaderRepo.findByCompanyIdAndId(companyId, invoice.getTransHeaderId()).orElse(null);
-                if (arTransHeader != null) {
-                    List<ArTransDetails> details = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(companyId, arTransHeader.getId(), Constants.ENTITY_ACTIVE);
-                    for (var paymentDetails : details) {
-                        amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
-
-                    }
-                }
-            }
             Long amount = amountTotalPayment.longValue();
             return GetBillResponse.builder()
                     .result_code(ConstantsAccounting.ErrorCode.SUCCESS.getCode())
@@ -103,9 +102,9 @@ public class BillService {
                     .customer_name(customerName)
                     .customer_addr(customerAddr)
                     .type(type)
-                    .bill_id(invoice.getInvoiceNumber())
+                    .bill_id(invoice.getBill())
                     .amount(amount)
-                    .remark(customerId + " - Mô tả hóa đơn - " + invoice.getInvoiceNumber())
+                    .remark(customerId + " - Mô tả hóa đơn - " + invoice.getBill())
                     .build();
 
         } catch (Exception e) {
@@ -117,6 +116,13 @@ public class BillService {
     }
 
     public PayBillResponse payBill(PayBillRequest request) {
+        Long cid = this.companyId;
+        try {
+            tm.setCurrentTenant(String.valueOf(companyId));
+        } catch (Exception e) {
+            throw new BusinessException("not found tenant");
+        }
+
         try {
             if (request.getTrans_id() == null || request.getTrans_date() == null ||
                     request.getService_id() == null || request.getCustomer_id() == null ||
@@ -138,48 +144,48 @@ public class BillService {
                         .build();
             }
 
-            Optional<Invoice> invoiceOpt = invoiceRepository.findByInvoiceNumber(request.getBill_id());
+            Optional<TreasuryHeader> invoiceOpt = treasuryHeaderRepo.findByBillAndCompanyId(request.getBill_id(), cid);
             if (invoiceOpt.isEmpty()) {
                 return PayBillResponse.builder()
                         .result_code(ConstantsAccounting.ErrorCode.BILL_NOT_FOUND.getCode())
                         .result_desc(ConstantsAccounting.ErrorCode.BILL_NOT_FOUND.getMessage())
                         .build();
             }
-            Invoice invoice = invoiceOpt.get();
-            var amountTotalPayment = BigDecimal.ZERO;
-            if (Objects.equals(invoice.getSrcApp(), Constants.MODULE_ID.AP.v())) {
-                ApTransHeader apTransHeader = apTransHeaderRepo.findByCompanyIdAndId(companyId, invoice.getTransHeaderId()).orElse(null);
-                if (apTransHeader != null) {
-                    List<ApTransDetails> details = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(companyId, apTransHeader.getId(), Constants.ENTITY_ACTIVE);
-                    for (var paymentDetails : details) {
-                        amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
-
-                    }
-                }
-            }
-
-            if (Objects.equals(invoice.getSrcApp(), Constants.MODULE_ID.AR.v())) {
-                ArTransHeader arTransHeader = arTransHeaderRepo.findByCompanyIdAndId(companyId, invoice.getTransHeaderId()).orElse(null);
-                if (arTransHeader != null) {
-                    List<ArTransDetails> details = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(companyId, arTransHeader.getId(), Constants.ENTITY_ACTIVE);
-                    for (var paymentDetails : details) {
-                        amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
-
-                    }
-                }
-            }
+            TreasuryHeader invoice = invoiceOpt.get();
+            var amountTotalPayment = invoice.getTotalAmount();
             Long billAmount = amountTotalPayment.longValue();
             // Kiểm tra số tiền (nếu có trường paidAmount hoặc amount)
             Long reqAmount = request.getAmount();
+
+            LogBankTrans logBankTrans = LogBankTrans.builder()
+                    .companyId(cid)
+                    .transId(request.getTrans_id())
+                    .transDate(request.getTrans_date())
+                    .serviceId(request.getService_id())
+                    .customerId(request.getCustomer_id())
+                    .billId(request.getBill_id())
+                    .amount(request.getAmount())
+                    .createBy("system")
+                    .createDate(new Date())
+                    .modifiedDate(new Date())
+                    .updateBy("system")
+                    .build();
+            logBankTransRepo.save(logBankTrans);
+
             if (!billAmount.equals(reqAmount)) {
                 return PayBillResponse.builder()
                         .result_code(ConstantsAccounting.ErrorCode.AMOUNT_NOT_MATCH.getCode())
                         .result_desc(ConstantsAccounting.ErrorCode.AMOUNT_NOT_MATCH.getMessage())
                         .build();
             }
-
-            invoiceRepository.save(invoice);
-
+            if (invoice.getBillType() != null && !Objects.equals(invoice.getBillType(), Constants.ENTITY_ACTIVE)) {
+                return PayBillResponse.builder()
+                        .result_code(ConstantsAccounting.ErrorCode.BILL_ALREADY_PAID.getCode())
+                        .result_desc(ConstantsAccounting.ErrorCode.BILL_ALREADY_PAID.getMessage())
+                        .build();
+            }
+            invoice.setBillType(Constants.ENTITY_ACTIVE);
+            treasuryHeaderRepo.save(invoice);
             return PayBillResponse.builder()
                     .result_code(ConstantsAccounting.ErrorCode.SUCCESS.getCode())
                     .result_desc(ConstantsAccounting.ErrorCode.SUCCESS.getMessage())

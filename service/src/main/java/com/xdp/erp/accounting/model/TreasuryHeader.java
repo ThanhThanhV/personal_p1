@@ -45,6 +45,8 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
     private Long processInstanceId;
     private String type;
     private String state;
+    private String bill;
+    private Integer billType;
 
     public static TreasuryHeader of (Long cid, String uid, TreasuryHeaderDTO request) {
         return TreasuryHeader.builder()
@@ -73,6 +75,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
                 .state(request.getState())
                 .type(request.getType())
                 .transactionStage(request.getTransactionStage())
+                .bill(request.getBill())
                 .build();
     }
 
@@ -100,6 +103,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
                 .state(dto.getState())
                 .processInstanceId(dto.getProcessInstanceId())
                 .transactionStage(dto.getTransactionStage())
+                .bill(dto.getBill())
                 .build();
     }
 
@@ -124,6 +128,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
                 .processInstanceId(entity.getProcessInstanceId())
                 .state(entity.getState())
                 .type(entity.getType())
+                .bill(entity.getBill())
                 .build();
     }
 }

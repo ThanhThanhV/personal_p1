@@ -1,4 +1,4 @@
-package com.xdp.erp.accounting.integrationBIDV;
+package com.xdp.erp.accounting.integrationBIDV.response;
 
 
 import lombok.Builder;
@@ -13,7 +13,7 @@ public class GetBillResponse {
     private String customer_id;
     private String customer_name;
     private String customer_addr;
-    private String type;
+    private Integer type;
     private String bill_id;
     private Long amount;
     private String remark;

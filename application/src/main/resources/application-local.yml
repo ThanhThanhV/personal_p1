@@ -223,6 +223,6 @@ nspace:
       key: ${API_KEY}
       url: ${ROUTE_CONTEXT}/hcm/asset
     vietqr:
-      secretcode: "code"
-      cid: 604623987825152
+      secretcode: "oHbjY2N9z7OniM+bymZuZswZLhILLbjJ1ahsT8loydc="
+      cid: 137
 
