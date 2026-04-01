@@ -3036,7 +3036,8 @@ public class GlTransHeaderService {
                     mapDetailDebit.put("amountOwned", null);
 
                     if (coElementDebit != null) {
-                        mapDetailDebit.put("managementEntity", getNameManagementEntity(coElementDebit, mapIdNameSegment));
+                        List<CoElementDetail> coElementDetailList = mapCoElementDetails.get(coElementDebit.getId());
+                        mapDetailDebit.put("managementEntity", getNameManagementEntity(coElementDebit, mapIdNameSegment, coElementDetailList));
                     }
                     mapDetailDebit.put("count", count++);
                     totalDebit = totalDebit.add(amount);
@@ -3078,7 +3079,8 @@ public class GlTransHeaderService {
                     mapDetailCredit.put("amountOwned", amount);
 
                     if (coElementCredit != null) {
-                        mapDetailCredit.put("managementEntity", getNameManagementEntity(coElementCredit, mapIdNameSegment));
+                        List<CoElementDetail> coElementDetailList = mapCoElementDetails.get(coElementCredit.getId());
+                        mapDetailCredit.put("managementEntity", getNameManagementEntity(coElementCredit, mapIdNameSegment, coElementDetailList));
                     }
                     mapDetailCredit.put("count", count++);
                     totalCredit = totalCredit.add(amount);
@@ -3113,18 +3115,21 @@ public class GlTransHeaderService {
         return listResult;
     }
 
-    private String getNameManagementEntity(CoElement coElement, Map<Long, String> mapIdName) {
-        if (coElement == null) return "";
+    private String getNameManagementEntity(CoElement coElement, Map<Long, String> mapIdName, List<CoElementDetail> coElementDetailList) {
+        if (coElement == null || coElementDetailList == null || coElementDetailList.isEmpty()) return "";
         StringBuilder name = new StringBuilder();
+        for (CoElementDetail detail : coElementDetailList) {
+            appendCoNameIfPresent(detail.getSegmentValueId(), mapIdName, name);
+        }
         if (name.length() > 0) {
             return name.substring(2);
         }
         return "";
     }
 
-    private void appendCoNameIfPresent(Long segment, Map<Long, String> mapIdName, StringBuilder name) {
-        if (segment != null && !segment.equals(0L)) {
-            String coName = mapIdName.get(segment);
+    private void appendCoNameIfPresent(Long segmentValueId, Map<Long, String> mapIdName, StringBuilder name) {
+        if (segmentValueId != null && !segmentValueId.equals(0L)) {
+            String coName = mapIdName.get(segmentValueId);
             if (coName != null) {
                 name.append(", ").append(coName);
             }

@@ -11,7 +11,6 @@ import com.xdp.erp.accounting.model.WorkflowConfig;
 import com.xdp.erp.accounting.repo.TreasuryDetailsRepo;
 import com.xdp.erp.accounting.repo.TreasuryHeaderRepo;
 import com.xdp.erp.accounting.repo.WorkflowConfigRepo;
-import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
@@ -128,7 +127,7 @@ public class TreasuryHeaderService {
         return dto;
     }
 
-    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String currencyIds, Integer statusWork, Pageable pageable) {
+    public Page<Object[]> search(Long cid, String uid, String search, String transactionTypeIds, String currencyIds, Integer statusWork, Pageable pageable) {
         var transactionTypeIdsToQuery = new ArrayList<Long>();
         var fromCurrencyIdsToQuery = new ArrayList<Long>();
         var transactionStagesToQuery = new ArrayList<Integer>();
@@ -137,7 +136,7 @@ public class TreasuryHeaderService {
         }
 
         var result = treasuryHeaderRepo.search(cid, search, transactionTypeIdsToQuery, fromCurrencyIdsToQuery, transactionStagesToQuery, statusWork, pageable);
-        return null;
+        return result;
     }
 
     @Transactional
