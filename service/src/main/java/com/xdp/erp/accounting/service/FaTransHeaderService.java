@@ -2045,8 +2045,8 @@ public class FaTransHeaderService {
             Date d2 = (Date) b.get("postingDate");
             int cmp = d1.compareTo(d2);
             if (cmp != 0) return cmp;
-            Integer t1 = MapUtils.getInteger(a, "transactionType");
-            Integer t2 = MapUtils.getInteger(b, "transactionType");
+            Integer t1 = MapUtils.getInteger(a, "funcType");
+            Integer t2 = MapUtils.getInteger(b, "funcType");
 
             Boolean positive1 = (Boolean) a.get("positive");
             Boolean positive2 = (Boolean) b.get("positive");
