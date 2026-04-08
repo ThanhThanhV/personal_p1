@@ -82,9 +82,7 @@ public class TrialBalanceService {
         this.assetAccountingService = assetAccountingService;
     }
 
-    public Map<String, Object> reconcileToolAllocationWithLedger(Long cid, String uid, ToolAllocationReportRequest request) {
-
-        Map<String, Object> result = new HashMap<>();
+    public List<Map<String, Object>> reconcileToolAllocationWithLedger(Long cid, String uid, ToolAllocationReportRequest request) {
 
         Date fromDate = DateTimeUtils.convertStringToDate(request.getFromDate(), "yyyy/MM/dd");
         Date toDate = DateTimeUtils.convertStringToDate(request.getToDate(), "yyyy/MM/dd");
@@ -97,7 +95,7 @@ public class TrialBalanceService {
                 .toList();
 
         if (ObjectUtils.isEmpty(listAccount)) {
-            return result;
+            return new ArrayList<>();
         }
 
         Map<Long, String> mapAccountIdToCode = listAccount.stream()
@@ -242,10 +240,7 @@ public class TrialBalanceService {
         total.put("diffEnd", totalAllocEnd.subtract(totalGlEnd));
 
         rows.add(total);
-
-        result.put("data", rows);
-
-        return result;
+        return rows;
     }
 
     public TrialBalanceDTO reportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId, Long reportId, String search, Integer level) {
