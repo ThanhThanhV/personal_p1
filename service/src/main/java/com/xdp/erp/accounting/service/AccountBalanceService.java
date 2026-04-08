@@ -490,6 +490,129 @@ public class AccountBalanceService {
         result.add(totalRow);
     }
 
+    public List<AccountBalanceDTO> getDataAccountBalanceByAccounts(
+            Long cid,
+            String uid,
+            Date fromDate,
+            Date toDate,
+            Long sobId,
+            List<Long> accountIds
+    ) {
+
+        if (CollectionUtils.isEmpty(accountIds)) {
+            return Collections.emptyList();
+        }
+
+        List<AccountBalanceDTO> result = new ArrayList<>();
+
+        // 1. Lấy account theo IDs
+        List<AccountDTO> listAccount = erpMdModuleService
+                .listAccountBySobId(cid, uid, sobId)
+                .stream()
+                .filter(a -> accountIds.contains(a.getId()))
+                .toList();
+
+        // 2. Lấy period
+        PeriodDTO periodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
+
+        List<PeriodDTO> listBeforePeriod = erpMdModuleService
+                .getBeforePeriod(cid, uid, periodDTO.getId());
+
+        List<Long> beforePeriodIds = listBeforePeriod.stream()
+                .map(PeriodDTO::getId)
+                .toList();
+
+        // 3. Opening balance
+        Map<Long, BigDecimal> mapOpening = new HashMap<>();
+
+        List<AccountHistory> currentPeriod = accountHistoryRepo
+                .findByCompanyIdAndAccountIdInAndPeriodIdAndStatus(
+                        cid, accountIds, periodDTO.getId(), Constants.ENTITY_ACTIVE
+                );
+
+        for (AccountHistory ah : currentPeriod) {
+            mapOpening.put(
+                    ah.getAccountId(),
+                    ah.getPtdCreditBalance().add(ah.getPtdDebitBalance())
+            );
+        }
+
+        // fallback nếu không có current period
+        List<AccountHistory> beforePeriod = accountHistoryRepo
+                .findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(
+                        cid, accountIds, beforePeriodIds, Constants.ENTITY_ACTIVE
+                );
+
+        Map<Long, List<AccountHistory>> mapBefore = beforePeriod.stream()
+                .collect(Collectors.groupingBy(AccountHistory::getAccountId));
+
+        for (Long accId : accountIds) {
+            if (!mapOpening.containsKey(accId)) {
+                List<AccountHistory> histories = mapBefore.get(accId);
+                if (histories != null && !histories.isEmpty()) {
+                    histories.sort(Comparator.comparing(AccountHistory::getPeriodId));
+                    AccountHistory last = histories.get(histories.size() - 1);
+                    mapOpening.put(accId, last.getEndBalance());
+                }
+            }
+        }
+
+        // 4. Transaction trong kỳ
+        List<DetailAccountDTO> details = offsettingItemRepo
+                .findForReportDetailInAccount(cid, fromDate, toDate, accountIds);
+
+        Map<Long, BigDecimal> mapDr = new HashMap<>();
+        Map<Long, BigDecimal> mapCr = new HashMap<>();
+
+        for (DetailAccountDTO d : details) {
+
+            BigDecimal amount = d.getLocalAmount() != null
+                    ? d.getLocalAmount().abs()
+                    : BigDecimal.ZERO;
+
+            if (accountIds.contains(d.getDebitAccountId())) {
+                mapDr.merge(d.getDebitAccountId(), amount, BigDecimal::add);
+            }
+
+            if (accountIds.contains(d.getCreditAccountId())) {
+                mapCr.merge(d.getCreditAccountId(), amount, BigDecimal::add);
+            }
+        }
+
+        // 5. Build result
+        for (AccountDTO acc : listAccount) {
+
+            Long accId = acc.getId();
+
+            BigDecimal opening = mapOpening.getOrDefault(accId, BigDecimal.ZERO);
+            BigDecimal dr = mapDr.getOrDefault(accId, BigDecimal.ZERO);
+            BigDecimal cr = mapCr.getOrDefault(accId, BigDecimal.ZERO);
+
+            BigDecimal closing = opening.add(dr).subtract(cr);
+
+            int obType = opening.compareTo(BigDecimal.ZERO) > 0 ? 1 :
+                    opening.compareTo(BigDecimal.ZERO) < 0 ? 2 : 0;
+
+            int cbType = closing.compareTo(BigDecimal.ZERO) > 0 ? 1 :
+                    closing.compareTo(BigDecimal.ZERO) < 0 ? 2 : 0;
+
+            AccountBalanceDTO dto = new AccountBalanceDTO();
+            dto.setAccountId(accId);
+            dto.setAccountCode(acc.getAccountCode());
+            dto.setAccountName(acc.getAccountName());
+            dto.setOpeningBalance(opening);
+            dto.setTransactionDrAmount(dr);
+            dto.setTransactionCrAmount(cr);
+            dto.setClosingBalance(closing);
+            dto.setObType(obType);
+            dto.setCbType(cbType);
+
+            result.add(dto);
+        }
+
+        return result;
+    }
+
     public List<AccountBalanceDTO> getDataAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, String search, Integer level) {
 
         var result = new ArrayList<AccountBalanceDTO>();

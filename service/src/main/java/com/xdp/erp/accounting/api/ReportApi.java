@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.api;
 import com.xdp.erp.accounting.dto.ReportProfitAnalysisReqDTO;
 import com.xdp.erp.accounting.request.ReportAssetDeprReq;
 
+import com.xdp.erp.accounting.request.ToolAllocationReportRequest;
 import com.xdp.erp.accounting.request.export.ReportRequest;
 import com.xdp.erp.accounting.service.*;
 import com.xdp.erp.accounting.service.ReportDetailAccountService;
@@ -66,6 +67,25 @@ public class ReportApi {
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.reportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId, reportId, search, level));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/reconcile-tool-allocation-with-ledger")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View trial balance "
+            , description = "View report trial-balance "
+            , tags = {"TransactionItem"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity reconcileToolAllocationWithLedger(@Parameter(description = "Id of Company") @RequestHeader Long cid,
+                                             @Parameter(description = "Id of User") @RequestHeader String uid,
+                                             @RequestBody ToolAllocationReportRequest request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.reconcileToolAllocationWithLedger(cid, uid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.service;
 
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
+import com.xdp.erp.accounting.dto.AccountBalanceDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.dto.trialBalance.AccountTrialBalanceDTO;
 import com.xdp.erp.accounting.dto.trialBalance.TrialBalanceDTO;
@@ -11,7 +12,9 @@ import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
+import com.xdp.erp.accounting.request.ToolAllocationReportRequest;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.AccountLevelDTO;
 import com.xdp.erp.md.share.dto.ExtendPeriodDTO;
@@ -61,7 +64,11 @@ public class TrialBalanceService {
 
     private final GlTransHeaderRepo glTransHeaderRepo;
 
-    public TrialBalanceService(AccountHistoryRepo accountHistoryRepo, ErpMdModuleService erpMdModuleService, OffsettingItemRepo offsettingDetailRepo, ArTransDetailsRepo arTransDetailsRepo, ApTransDetailsRepo apTransDetailsRepo, GlTransDetailsRepo glTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, ApTransHeaderRepo apTransHeaderRepo, GlTransHeaderRepo glTransHeaderRepo) {
+    private final AccountBalanceService accountBalanceService;
+
+    private final AssetAccountingService assetAccountingService;
+
+    public TrialBalanceService(AccountHistoryRepo accountHistoryRepo, ErpMdModuleService erpMdModuleService, OffsettingItemRepo offsettingDetailRepo, ArTransDetailsRepo arTransDetailsRepo, ApTransDetailsRepo apTransDetailsRepo, GlTransDetailsRepo glTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, ApTransHeaderRepo apTransHeaderRepo, GlTransHeaderRepo glTransHeaderRepo, AccountBalanceService accountBalanceService, AssetAccountingService assetAccountingService) {
         this.accountHistoryRepo = accountHistoryRepo;
         this.erpMdModuleService = erpMdModuleService;
         this.offsettingDetailRepo = offsettingDetailRepo;
@@ -71,6 +78,174 @@ public class TrialBalanceService {
         this.arTransHeaderRepo = arTransHeaderRepo;
         this.apTransHeaderRepo = apTransHeaderRepo;
         this.glTransHeaderRepo = glTransHeaderRepo;
+        this.accountBalanceService = accountBalanceService;
+        this.assetAccountingService = assetAccountingService;
+    }
+
+    public Map<String, Object> reconcileToolAllocationWithLedger(Long cid, String uid, ToolAllocationReportRequest request) {
+
+        Map<String, Object> result = new HashMap<>();
+
+        Date fromDate = DateTimeUtils.convertStringToDate(request.getFromDate(), "yyyy/MM/dd");
+        Date toDate = DateTimeUtils.convertStringToDate(request.getToDate(), "yyyy/MM/dd");
+
+        // 1. Lấy tài khoản 242
+        List<AccountDTO> listAccount = erpMdModuleService
+                .listAccountBySobId(cid, uid, request.getSobId())
+                .stream()
+                .filter(o -> o.getAccountCode() != null && o.getAccountCode().startsWith("242"))
+                .toList();
+
+        if (ObjectUtils.isEmpty(listAccount)) {
+            return result;
+        }
+
+        Map<Long, String> mapAccountIdToCode = listAccount.stream()
+                .collect(Collectors.toMap(AccountDTO::getId, AccountDTO::getAccountCode));
+
+        // 2. Lấy dữ liệu bảng phân bổ
+        List<Map<String, Object>> allocationData = assetAccountingService.toolAllocationReport(cid, uid, request);
+
+        // GROUP allocation theo account
+        Map<String, Map<String, BigDecimal>> mapAllocation = new HashMap<>();
+
+        for (Map<String, Object> row : allocationData) {
+
+            if (row.get("code") == null) continue; // bỏ dòng total
+
+            Long accountId = row.get("valueAccount") != null
+                    ? Long.valueOf(row.get("valueAccount").toString())
+                    : null;
+
+            if (accountId == null) continue;
+
+            String accountCode = mapAccountIdToCode.get(accountId);
+            if (accountCode == null || !accountCode.startsWith("242")) continue;
+            BigDecimal begin = (BigDecimal) row.getOrDefault("beginingValue", BigDecimal.ZERO);
+            BigDecimal inMonths = (BigDecimal) row.getOrDefault("totalValueInMonths", BigDecimal.ZERO);
+            BigDecimal residual = (BigDecimal) row.getOrDefault("residualValue", BigDecimal.ZERO);
+
+            Map<String, BigDecimal> acc = mapAllocation.computeIfAbsent(accountCode, k -> {
+                Map<String, BigDecimal> m = new HashMap<>();
+                m.put("begin", BigDecimal.ZERO);
+                m.put("credit", BigDecimal.ZERO);
+                m.put("end", BigDecimal.ZERO);
+                return m;
+            });
+
+            acc.put("begin", acc.get("begin").add(begin));
+            acc.put("credit", acc.get("credit").add(inMonths));
+            acc.put("end", acc.get("end").add(residual));
+        }
+
+        // 3. Lấy sổ sách từ getDataAccountBalance
+        List<AccountBalanceDTO> glData = accountBalanceService.getDataAccountBalanceByAccounts(
+                cid,
+                uid,
+                fromDate,
+                toDate,
+                request.getSobId(),
+                listAccount.stream().map(AccountDTO::getId).toList()
+        );
+
+        Map<String, AccountBalanceDTO> mapGL = glData.stream()
+                .filter(o -> o.getAccountCode() != null && o.getAccountCode().startsWith("242"))
+                .collect(Collectors.toMap(AccountBalanceDTO::getAccountCode, Function.identity(), (o1, o2) -> o1));
+
+        // 4. Build report
+        List<Map<String, Object>> rows = new ArrayList<>();
+
+        for (AccountDTO acc : listAccount) {
+
+            String accountCode = acc.getAccountCode();
+            String accountName = acc.getAccountName();
+
+            Map<String, BigDecimal> allocation = mapAllocation.getOrDefault(accountCode, new HashMap<>());
+
+            BigDecimal allocBegin = allocation.getOrDefault("begin", BigDecimal.ZERO);
+            BigDecimal allocCredit = allocation.getOrDefault("credit", BigDecimal.ZERO);
+            BigDecimal allocEnd = allocation.getOrDefault("end", BigDecimal.ZERO);
+
+            AccountBalanceDTO gl = mapGL.get(accountCode);
+
+            BigDecimal glBegin = gl != null ? gl.getOpeningBalance() : BigDecimal.ZERO;
+            BigDecimal glDebit = gl != null ? gl.getTransactionDrAmount() : BigDecimal.ZERO;
+            BigDecimal glCredit = gl != null ? gl.getTransactionCrAmount() : BigDecimal.ZERO;
+            BigDecimal glEnd = gl != null ? gl.getClosingBalance() : BigDecimal.ZERO;
+
+            Map<String, Object> row = new LinkedHashMap<>();
+
+            row.put("accountCode", accountCode);
+            row.put("accountName", accountName);
+
+            // ===== ĐẦU KỲ =====
+            row.put("allocationBegin", allocBegin);
+            row.put("glBegin", glBegin);
+            row.put("diffBegin", allocBegin.subtract(glBegin));
+
+            // ===== PHÁT SINH NỢ ===== (allocation = 0)
+            row.put("allocationDebit", BigDecimal.ZERO);
+            row.put("glDebit", glDebit);
+            row.put("diffDebit", BigDecimal.ZERO.subtract(glDebit));
+
+            // ===== PHÁT SINH CÓ =====
+            row.put("allocationCredit", allocCredit);
+            row.put("glCredit", glCredit);
+            row.put("diffCredit", allocCredit.subtract(glCredit));
+
+            // ===== CUỐI KỲ =====
+            row.put("allocationEnd", allocEnd);
+            row.put("glEnd", glEnd);
+            row.put("diffEnd", allocEnd.subtract(glEnd));
+
+            rows.add(row);
+        }
+
+        // 5. TOTAL
+        Map<String, Object> total = new LinkedHashMap<>();
+        total.put("accountCode", "Tổng");
+
+        BigDecimal totalAllocBegin = BigDecimal.ZERO;
+        BigDecimal totalAllocCredit = BigDecimal.ZERO;
+        BigDecimal totalAllocEnd = BigDecimal.ZERO;
+
+        BigDecimal totalGlBegin = BigDecimal.ZERO;
+        BigDecimal totalGlDebit = BigDecimal.ZERO;
+        BigDecimal totalGlCredit = BigDecimal.ZERO;
+        BigDecimal totalGlEnd = BigDecimal.ZERO;
+
+        for (Map<String, Object> r : rows) {
+            totalAllocBegin = totalAllocBegin.add((BigDecimal) r.get("allocationBegin"));
+            totalAllocCredit = totalAllocCredit.add((BigDecimal) r.get("allocationCredit"));
+            totalAllocEnd = totalAllocEnd.add((BigDecimal) r.get("allocationEnd"));
+
+            totalGlBegin = totalGlBegin.add((BigDecimal) r.get("glBegin"));
+            totalGlDebit = totalGlDebit.add((BigDecimal) r.get("glDebit"));
+            totalGlCredit = totalGlCredit.add((BigDecimal) r.get("glCredit"));
+            totalGlEnd = totalGlEnd.add((BigDecimal) r.get("glEnd"));
+        }
+
+        total.put("allocationBegin", totalAllocBegin);
+        total.put("glBegin", totalGlBegin);
+        total.put("diffBegin", totalAllocBegin.subtract(totalGlBegin));
+
+        total.put("allocationDebit", BigDecimal.ZERO);
+        total.put("glDebit", totalGlDebit);
+        total.put("diffDebit", BigDecimal.ZERO.subtract(totalGlDebit));
+
+        total.put("allocationCredit", totalAllocCredit);
+        total.put("glCredit", totalGlCredit);
+        total.put("diffCredit", totalAllocCredit.subtract(totalGlCredit));
+
+        total.put("allocationEnd", totalAllocEnd);
+        total.put("glEnd", totalGlEnd);
+        total.put("diffEnd", totalAllocEnd.subtract(totalGlEnd));
+
+        rows.add(total);
+
+        result.put("data", rows);
+
+        return result;
     }
 
     public TrialBalanceDTO reportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId, Long reportId, String search, Integer level) {
