@@ -14,19 +14,18 @@ import com.xdp.erp.md.share.dto.CustomerDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.tenant.TenantManager;
-import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.codec.digest.HmacUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
 import java.util.Objects;
 import java.util.Optional;
 
 @Service
-@Transactional
 @Slf4j
 public class BillService {
     @Value("${nspace.service.vietqr.secretcode}")
@@ -50,6 +49,7 @@ public class BillService {
     }
 
 
+    @Transactional
     public GetBillResponse getBill(GetBillRequest request) {
         Long cid = this.companyId;
         try {
@@ -115,6 +115,7 @@ public class BillService {
         }
     }
 
+    @Transactional
     public PayBillResponse payBill(PayBillRequest request) {
         Long cid = this.companyId;
         try {
