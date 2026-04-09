@@ -15,6 +15,7 @@ import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.tenant.TenantManager;
 import jakarta.transaction.Transactional;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.codec.digest.HmacUtils;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,6 +27,7 @@ import java.util.Optional;
 
 @Service
 @Transactional
+@Slf4j
 public class BillService {
     @Value("${nspace.service.vietqr.secretcode}")
     private String secretCode;
@@ -73,7 +75,7 @@ public class BillService {
                         .result_desc(ConstantsAccounting.ErrorCode.INVALID_CHECKSUM.getMessage())
                         .build();
             }
-
+            log.info("Get bill request: bill_id={}, service_id={}, cid={}", request.getBill_id(), request.getService_id(), cid);
             Optional<TreasuryHeader> invoiceOpt = treasuryHeaderRepo.findByBillAndCompanyId(request.getBill_id(), cid);
             if (invoiceOpt.isEmpty()) {
                 return GetBillResponse.builder()
