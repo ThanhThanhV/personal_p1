@@ -1,13 +1,13 @@
-package com.xdp.erp.accounting.integrationBIDV.service;
+package com.xdp.bidv.service;
 
-import com.xdp.erp.accounting.integrationBIDV.model.LogBankTrans;
-import com.xdp.erp.accounting.integrationBIDV.repo.LogBankTransRepo;
-import com.xdp.erp.accounting.integrationBIDV.request.GetBillRequest;
-import com.xdp.erp.accounting.integrationBIDV.response.GetBillResponse;
-import com.xdp.erp.accounting.integrationBIDV.request.PayBillRequest;
-import com.xdp.erp.accounting.integrationBIDV.response.PayBillResponse;
-import com.xdp.erp.accounting.model.*;
-import com.xdp.erp.accounting.repo.*;
+import com.xdp.bidv.model.LogBankTrans;
+import com.xdp.bidv.repo.LogBankTransRepo;
+import com.xdp.bidv.request.GetBillRequest;
+import com.xdp.bidv.request.PayBillRequest;
+import com.xdp.bidv.response.GetBillResponse;
+import com.xdp.bidv.response.PayBillResponse;
+import com.xdp.erp.accounting.model.TreasuryHeader;
+import com.xdp.erp.accounting.repo.TreasuryHeaderRepo;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.dto.CustomerDTO;
@@ -20,7 +20,6 @@ import org.apache.commons.codec.digest.HmacUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
 import java.util.Date;
 import java.util.Objects;
 import java.util.Optional;

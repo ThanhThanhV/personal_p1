@@ -1,4 +1,4 @@
-package com.xdp.erp.accounting.integrationBIDV.request;
+package com.xdp.bidv.request;
 
 import lombok.Data;
 
@@ -12,3 +12,4 @@ public class PayBillRequest {
     private Long amount;
     private String checksum;
 }
+

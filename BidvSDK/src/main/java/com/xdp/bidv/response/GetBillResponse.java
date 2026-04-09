@@ -1,4 +1,4 @@
-package com.xdp.erp.accounting.integrationBIDV.response;
+package com.xdp.bidv.response;
 
 
 import lombok.Builder;

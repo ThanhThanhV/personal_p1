@@ -1,4 +1,4 @@
-package com.xdp.erp.accounting.integrationBIDV.model;
+package com.xdp.bidv.model;
 
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import jakarta.persistence.Entity;
