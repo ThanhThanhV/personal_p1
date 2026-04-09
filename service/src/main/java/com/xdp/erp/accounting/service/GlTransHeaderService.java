@@ -925,6 +925,7 @@ public class GlTransHeaderService {
             invoice.setInvoiceSign(request.getInvoiceSign());
             invoice.setPartnerIssueId(request.getPartnerIssueId());
             invoice.setTaxCategory(request.getTaxCategory());
+            invoice.setInvoiceDate(request.getInvoiceDate());
             invoice.setUpdateBy(uid);
             invoiceRepo.save(invoice);
         } else {
@@ -935,6 +936,7 @@ public class GlTransHeaderService {
             invoice.setPartnerIssueId(request.getPartnerIssueId());
             invoice.setTaxCategory(request.getTaxCategory());
             invoice.setCompanyId(cid);
+            invoice.setInvoiceDate(request.getInvoiceDate());
             invoice.setCreateBy(uid);
             invoice.setUpdateBy(uid);
             invoice.setStatus(Constants.ENTITY_ACTIVE);
@@ -1257,26 +1259,19 @@ public class GlTransHeaderService {
         glTransHeader = repo.save(glTransHeader);
         request.setDocumentNumber(glTransHeader.getDocumentNumber());
         // invoice
-        if (glTransHeader.getTaxId() != null) {
-            List<TaxDTO> taxDTOs = erpMdModuleService.listTax(cid, uid);
-
-            Map<Long, TaxDTO> taxDTOMap = taxDTOs.stream()
-                    .collect(Collectors.toMap(TaxDTO::getId, Function.identity()));
-
-            TaxDTO taxDTO = taxDTOMap.get(glTransHeader.getTaxId());
-
-            var invoiceDTO = new InvoiceDTO();
-            invoiceDTO.setTransHeaderId(glTransHeader.getId());
-            invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
-            invoiceDTO.setInvoiceNumber(request.getInvoiceNumber());
-            invoiceDTO.setInvoiceSign(request.getInvoiceSign());
-            invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
-            invoiceDTO.setTaxCategory(request.getTaxCategory());
-            invoiceDTO.setTaxType(taxDTO.getTaxType());
-            invoiceDTO.setPostingDate(request.getPostingDate());
-            invoiceDTO.setSrcApp(Constants.MODULE_ID.GL.v());
-            invoiceService.create(cid, uid, invoiceDTO);
-        }
+        var invoiceDTO = new InvoiceDTO();
+        invoiceDTO.setTransHeaderId(glTransHeader.getId());
+        invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
+        invoiceDTO.setInvoiceNumber(request.getInvoiceNumber());
+        invoiceDTO.setInvoiceSign(request.getInvoiceSign());
+        invoiceDTO.setUrl(request.getUrl());
+        invoiceDTO.setInvoiceDate(request.getInvoiceDate());
+        invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
+        invoiceDTO.setTaxCategory(request.getTaxCategory());
+        invoiceDTO.setTaxType(Constants.TAX_TYPE.input.v());
+        invoiceDTO.setPostingDate(request.getPostingDate());
+        invoiceDTO.setSrcApp(Constants.MODULE_ID.GL.v());
+        var invoice = invoiceService.create(cid, uid, invoiceDTO);
 
         //funcID
         if (glTransHeader.getFuncType().equals(Constants.FUNC_TYPE.gl.v())) {

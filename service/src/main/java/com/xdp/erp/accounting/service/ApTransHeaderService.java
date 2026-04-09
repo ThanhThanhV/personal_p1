@@ -966,6 +966,7 @@ public class ApTransHeaderService {
             invoice.setInvoiceNumber(request.getInvoiceNo());
             invoice.setInvoiceSign(request.getInvoiceSign());
             invoice.setUrl(request.getUrl());
+            invoice.setInvoiceDate(request.getInvoiceDate());
             invoice.setPartnerIssueId(request.getPartnerIssueId());
             invoice.setTaxCategory(request.getTaxCategory());
             invoice.setUpdateBy(uid);
@@ -975,6 +976,7 @@ public class ApTransHeaderService {
             invoice.setInvoiceNumber(request.getInvoiceNo());
             invoice.setInvoiceSign(request.getInvoiceSign());
             invoice.setUrl(request.getUrl());
+            invoice.setInvoiceDate(request.getInvoiceDate());
             invoice.setTransHeaderId(request.getId());
             invoice.setPartnerIssueId(request.getPartnerIssueId());
             invoice.setTaxCategory(request.getTaxCategory());
@@ -1327,6 +1329,8 @@ public class ApTransHeaderService {
             clonedRequest.setInvoiceNo(invoiceRoot.getInvoiceNumber());
             clonedRequest.setPartnerIssueId(invoiceRoot.getPartnerIssueId());
             clonedRequest.setTaxCategory(invoiceRoot.getTaxCategory());
+            clonedRequest.setUrl(invoiceRoot.getInvoiceAdjustmentUrl());
+            clonedRequest.setInvoiceDate(invoiceRoot.getInvoiceDate());
             clonedRequest.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
 
             clonedRequest.setCancelStatus(Constants.CANCEL_STATUS_OPEN);
@@ -1395,6 +1399,7 @@ public class ApTransHeaderService {
         invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
         invoiceDTO.setInvoiceSign(request.getInvoiceSign());
         invoiceDTO.setUrl(request.getUrl());
+        invoiceDTO.setInvoiceDate(request.getInvoiceDate());
         invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
         invoiceDTO.setTaxCategory(request.getTaxCategory());
         invoiceDTO.setTaxType(Constants.TAX_TYPE.input.v());
@@ -2674,6 +2679,19 @@ public class ApTransHeaderService {
                     }
                 }
                 var transHeaderDTO = ApTransHeaderDTO.toGlTransHeaderDTO(apTransHeader.toDTO());
+                var invoiceRoot = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, apTransHeader.getId(), Constants.ENTITY_ACTIVE)
+                        .orElse(new Invoice());
+
+                //add invoice info to gl header
+                transHeaderDTO.setInvoiceFormat(invoiceRoot.getInvoiceFormat());
+                transHeaderDTO.setInvoiceSign(invoiceRoot.getInvoiceSign());
+                transHeaderDTO.setInvoiceNumber(invoiceRoot.getInvoiceNumber());
+                transHeaderDTO.setPartnerIssueId(invoiceRoot.getPartnerIssueId());
+                transHeaderDTO.setTaxCategory(invoiceRoot.getTaxCategory());
+                transHeaderDTO.setUrl(invoiceRoot.getUrl());
+                transHeaderDTO.setInvoiceDate(invoiceRoot.getInvoiceDate());
+
+
                 transHeaderDTO.setObjectCode(vendorCode);
                 transHeaderDTO.setExchangeRate(apTransHeader.getExchangeRate());
                 transHeaderDTO.setFuncId(apTransHeader.getId());
@@ -5449,6 +5467,7 @@ public class ApTransHeaderService {
         invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
         invoiceDTO.setInvoiceSign(request.getInvoiceSign());
         invoiceDTO.setUrl(request.getUrl());
+        invoiceDTO.setInvoiceDate(request.getInvoiceDate());
         invoiceDTO.setTaxType(Constants.TAX_TYPE.input.v());
         invoiceDTO.setPostingDate(request.getPostingDate());
         invoiceDTO.setSrcApp(Constants.MODULE_ID.AP.v());
@@ -5985,6 +6004,18 @@ public class ApTransHeaderService {
                     }
                 }
                 var transHeaderDTO = ApTransHeaderDTO.toGlTransHeaderDTO(apTransHeader.toDTO());
+                var invoiceRoot = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, apTransHeader.getId(), Constants.ENTITY_ACTIVE)
+                        .orElse(new Invoice());
+
+                //add invoice info to gl header
+                transHeaderDTO.setInvoiceFormat(invoiceRoot.getInvoiceFormat());
+                transHeaderDTO.setInvoiceSign(invoiceRoot.getInvoiceSign());
+                transHeaderDTO.setInvoiceNumber(invoiceRoot.getInvoiceNumber());
+                transHeaderDTO.setPartnerIssueId(invoiceRoot.getPartnerIssueId());
+                transHeaderDTO.setTaxCategory(invoiceRoot.getTaxCategory());
+                transHeaderDTO.setUrl(invoiceRoot.getUrl());
+                transHeaderDTO.setInvoiceDate(invoiceRoot.getInvoiceDate());
+
                 transHeaderDTO.setExchangeRate(apTransHeader.getExchangeRate());
                 transHeaderDTO.setFuncId(apTransHeader.getId());
                 transHeaderDTO.setCancelStatus(apTransHeader.getCancelStatus());
@@ -6762,6 +6793,7 @@ public class ApTransHeaderService {
             invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
             invoiceDTO.setInvoiceSign(request.getInvoiceSign());
             invoiceDTO.setUrl(request.getUrl());
+            invoiceDTO.setInvoiceDate(request.getInvoiceDate());
             invoiceDTO.setTaxType(Constants.TAX_TYPE.input.v());
             invoiceDTO.setPostingDate(request.getPostingDate());
             invoiceDTO.setSrcApp(Constants.MODULE_ID.AP.v());

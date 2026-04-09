@@ -945,6 +945,7 @@ public class ArTransHeaderService {
             invoice.setInvoiceNumber(request.getInvoiceNo());
             invoice.setPartnerIssueId(request.getPartnerIssueId());
             invoice.setInvoiceSign(request.getInvoiceSign());
+            invoice.setInvoiceDate(request.getInvoiceDate());
             invoice.setUrl((request.getUrl()));
             invoice.setUpdateBy(uid);
             invoiceRepo.save(invoice);
@@ -1134,6 +1135,7 @@ public class ArTransHeaderService {
             invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
             invoiceDTO.setInvoiceSign(request.getInvoiceSign());
             invoiceDTO.setUrl(request.getUrl());
+            invoiceDTO.setInvoiceDate(request.getInvoiceDate());
             invoiceDTO.setTaxType(Constants.TAX_TYPE.output.v());
             invoiceDTO.setPostingDate(request.getPostingDate());
             invoiceDTO.setSrcApp(Constants.MODULE_ID.AR.v());
@@ -1223,6 +1225,7 @@ public class ArTransHeaderService {
         invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
         invoiceDTO.setInvoiceSign(request.getInvoiceSign());
         invoiceDTO.setUrl(request.getUrl());
+        invoiceDTO.setInvoiceDate(request.getInvoiceDate());
         invoiceDTO.setTaxType(Constants.TAX_TYPE.output.v());
         invoiceDTO.setPostingDate(request.getPostingDate());
         invoiceDTO.setSrcApp(Constants.MODULE_ID.AR.v());
@@ -1598,6 +1601,7 @@ public class ArTransHeaderService {
         invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
         invoiceDTO.setInvoiceSign(request.getInvoiceSign());
         invoiceDTO.setUrl(request.getUrl());
+        invoiceDTO.setInvoiceDate(request.getInvoiceDate());
         invoiceDTO.setTaxType(Constants.TAX_TYPE.output.v());
         invoiceDTO.setPostingDate(request.getPostingDate());
         invoiceDTO.setSrcApp(Constants.MODULE_ID.AR.v());
@@ -2155,6 +2159,19 @@ public class ArTransHeaderService {
                     }
                 }
                 var transHeaderDTO = ArTransHeaderDTO.toGlTransHeaderDTO(arTransHeader.toDTO());
+                var invoiceRoot = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE)
+                        .orElse(new Invoice());
+
+                //add invoice info to gl header
+                transHeaderDTO.setInvoiceFormat(invoiceRoot.getInvoiceFormat());
+                transHeaderDTO.setInvoiceSign(invoiceRoot.getInvoiceSign());
+                transHeaderDTO.setInvoiceNumber(invoiceRoot.getInvoiceNumber());
+                transHeaderDTO.setPartnerIssueId(invoiceRoot.getPartnerIssueId());
+                transHeaderDTO.setTaxCategory(invoiceRoot.getTaxCategory());
+                transHeaderDTO.setUrl(invoiceRoot.getUrl());
+                transHeaderDTO.setInvoiceDate(invoiceRoot.getInvoiceDate());
+
+
                 transHeaderDTO.setObjectCode(customerCode);
                 transHeaderDTO.setExchangeRate(arTransHeader.getExchangeRate());
                 transHeaderDTO.setFuncId(arTransHeader.getId());
@@ -6172,6 +6189,18 @@ public class ArTransHeaderService {
                     }
                 }
                 var transHeaderDTO = ArTransHeaderDTO.toGlTransHeaderDTO(arTransHeader.toDTO());
+                var invoiceRoot = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE)
+                        .orElse(new Invoice());
+
+                //add invoice info to gl header
+                transHeaderDTO.setInvoiceFormat(invoiceRoot.getInvoiceFormat());
+                transHeaderDTO.setInvoiceSign(invoiceRoot.getInvoiceSign());
+                transHeaderDTO.setInvoiceNumber(invoiceRoot.getInvoiceNumber());
+                transHeaderDTO.setPartnerIssueId(invoiceRoot.getPartnerIssueId());
+                transHeaderDTO.setTaxCategory(invoiceRoot.getTaxCategory());
+                transHeaderDTO.setUrl(invoiceRoot.getUrl());
+                transHeaderDTO.setInvoiceDate(invoiceRoot.getInvoiceDate());
+
                 transHeaderDTO.setObjectCode(customerCode);
                 transHeaderDTO.setExchangeRate(arTransHeader.getExchangeRate());
                 transHeaderDTO.setFuncId(arTransHeader.getId());
@@ -6699,6 +6728,8 @@ public class ArTransHeaderService {
             clonedRequest.setPartnerIssueId(invoiceRoot.getPartnerIssueId());
             clonedRequest.setTaxCategory(invoiceRoot.getTaxCategory());
             clonedRequest.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+            clonedRequest.setUrl(invoiceRoot.getUrl());
+            clonedRequest.setInvoiceDate(invoiceRoot.getInvoiceDate());
 
             clonedRequest.setCancelStatus(Constants.CANCEL_STATUS_OPEN);
             clonedRequest.setDocDate(request.getDocDate());
@@ -7071,6 +7102,7 @@ public class ArTransHeaderService {
             invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
             invoiceDTO.setInvoiceSign(request.getInvoiceSign());
             invoiceDTO.setUrl(request.getUrl());
+            invoiceDTO.setInvoiceDate(request.getInvoiceDate());
             invoiceDTO.setTaxType(Constants.TAX_TYPE.output.v());
             invoiceDTO.setPostingDate(request.getPostingDate());
             invoiceDTO.setSrcApp(Constants.MODULE_ID.AR.v());

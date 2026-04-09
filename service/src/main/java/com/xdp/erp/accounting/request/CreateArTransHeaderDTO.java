@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
+import java.util.Date;
 import java.util.List;
 
 @Data
@@ -30,6 +31,7 @@ public class CreateArTransHeaderDTO extends ArTransHeaderDTO {
     private Long rootDocumentId;
 
     private String url;
+    private Date invoiceDate;
 
     private Integer taxCategory;
 

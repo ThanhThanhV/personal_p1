@@ -6,6 +6,8 @@ import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import java.util.Date;
 import java.util.List;
 
 @Data
@@ -26,6 +28,8 @@ public class CreateArTransHeader extends ArTransHeaderDTO {
     private String invoiceFormat;
 
     private String url;
+
+    private Date invoiceDate;
 
     private Long partnerIssueId;
 }

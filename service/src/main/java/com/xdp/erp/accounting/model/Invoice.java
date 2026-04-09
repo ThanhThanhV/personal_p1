@@ -51,6 +51,8 @@ public class Invoice extends XDPBasePersistModel<Long> {
     @Column
     private String url;
     @Column
+    private Date invoiceDate;
+    @Column
     private String invoiceAdjustmentUrl;
 //    @Column
 //    private String paymentStatus; // UNPAID / PAID
@@ -77,6 +79,7 @@ public class Invoice extends XDPBasePersistModel<Long> {
                 .postingDate(request.getPostingDate())
                 .srcApp(request.getSrcApp())
                 .url(request.getUrl())
+                .invoiceDate(request.getInvoiceDate())
                 .invoiceAdjustmentUrl(request.getInvoiceAdjustmentUrl())
 
                 .build();
@@ -101,6 +104,7 @@ public class Invoice extends XDPBasePersistModel<Long> {
                 .taxCategory(request.getTaxCategory())
                 .type(request.getType())
                 .url(request.getUrl())
+                .invoiceDate(request.getInvoiceDate())
                 .invoiceAdjustmentUrl(request.getInvoiceAdjustmentUrl())
 
                 .build();

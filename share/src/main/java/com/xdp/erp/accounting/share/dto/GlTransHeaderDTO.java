@@ -83,6 +83,10 @@ public class GlTransHeaderDTO extends XDPBaseDTO {
 
     private String invoiceNumber;
 
+    private String url;
+
+    private Date invoiceDate;
+
     private Long partnerIssueId;
 
     private Integer taxCategory;
