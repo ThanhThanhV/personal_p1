@@ -32,15 +32,9 @@ public class BillService {
     @Value("${nspace.service.vietqr.secretcode}")
     private String secretCode;
 
-    @Value("${nspace.service.vietqr.cid}")
-    private Long companyId;
-
     @Value("${nspace.sync-handle:${applicationName}}")
     private
     String service;
-
-    @Autowired
-    private TenantManager tm;
     private final ErpMdModuleService erpMdModuleService;
     private final LogBankTransRepo logBankTransRepo;
     private final TreasuryHeaderRepo treasuryHeaderRepo;
@@ -53,8 +47,7 @@ public class BillService {
 
 
     @Transactional
-    public GetBillResponse getBill(GetBillRequest request) {
-        Long cid = this.companyId;
+    public GetBillResponse getBill(Long companyId, GetBillRequest request) {
         try {
             if (request.getBill_id() == null || request.getService_id() == null || request.getChecksum() == null) {
                 return GetBillResponse.builder()
@@ -72,9 +65,8 @@ public class BillService {
                         .result_desc(ConstantsAccounting.ErrorCode.INVALID_CHECKSUM.getMessage())
                         .build();
             }
-            tm.setCurrentTenant(String.valueOf(companyId));
-            log.info("Get bill request: bill_id={}, service_id={}, cid={}", request.getBill_id(), request.getService_id(), cid);
-            Optional<TreasuryHeader> invoiceOpt = treasuryHeaderRepo.findByBillAndCompanyId(request.getBill_id(), cid);
+            log.info("Get bill request: bill_id={}, service_id={}, cid={}", request.getBill_id(), request.getService_id(), checksumCalc);
+            Optional<TreasuryHeader> invoiceOpt = treasuryHeaderRepo.findByBillAndCompanyId(request.getBill_id(), companyId);
             if (invoiceOpt.isEmpty()) {
                 return GetBillResponse.builder()
                         .result_code(ConstantsAccounting.ErrorCode.BILL_NOT_FOUND.getCode())
@@ -114,8 +106,7 @@ public class BillService {
     }
 
     @Transactional
-    public PayBillResponse payBill(PayBillRequest request) {
-        Long cid = this.companyId;
+    public PayBillResponse payBill(Long companyId, PayBillRequest request) {
         try {
             if (request.getTrans_id() == null || request.getTrans_date() == null ||
                     request.getService_id() == null || request.getCustomer_id() == null ||
@@ -136,8 +127,7 @@ public class BillService {
                         .result_desc(ConstantsAccounting.ErrorCode.INVALID_CHECKSUM.getMessage())
                         .build();
             }
-            tm.setCurrentTenant(String.valueOf(companyId));
-            Optional<TreasuryHeader> invoiceOpt = treasuryHeaderRepo.findByBillAndCompanyId(request.getBill_id(), cid);
+            Optional<TreasuryHeader> invoiceOpt = treasuryHeaderRepo.findByBillAndCompanyId(request.getBill_id(), companyId);
             if (invoiceOpt.isEmpty()) {
                 return PayBillResponse.builder()
                         .result_code(ConstantsAccounting.ErrorCode.BILL_NOT_FOUND.getCode())
@@ -151,7 +141,7 @@ public class BillService {
             Long reqAmount = request.getAmount();
 
             LogBankTrans logBankTrans = LogBankTrans.builder()
-                    .companyId(cid)
+                    .companyId(companyId)
                     .transId(request.getTrans_id())
                     .transDate(request.getTrans_date())
                     .serviceId(request.getService_id())
