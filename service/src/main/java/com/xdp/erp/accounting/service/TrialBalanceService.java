@@ -22,6 +22,7 @@ import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -88,11 +89,20 @@ public class TrialBalanceService {
         Date toDate = DateTimeUtils.convertStringToDate(request.getToDate(), "yyyy/MM/dd");
 
         // 1. Lấy tài khoản 242
-        List<AccountDTO> listAccount = erpMdModuleService
-                .listAccountBySobId(cid, uid, request.getSobId())
-                .stream()
-                .filter(o -> o.getAccountCode() != null && o.getAccountCode().startsWith("242"))
-                .toList();
+        List<AccountDTO> listAccount = new ArrayList<>();
+        if (request.getAssetType() == 2) {
+            listAccount = erpMdModuleService
+                    .listAccountBySobId(cid, uid, request.getSobId())
+                    .stream()
+                    .filter(o -> o.getAccountCode() != null && o.getAccountCode().startsWith("242"))
+                    .toList();
+        } else {
+            listAccount = erpMdModuleService
+                    .listAccountBySobId(cid, uid, request.getSobId())
+                    .stream()
+                    .filter(o -> o.getAccountCode() != null && o.getAccountCode().startsWith("211"))
+                    .toList();
+        }
 
         if (ObjectUtils.isEmpty(listAccount)) {
             return new ArrayList<>();
@@ -118,7 +128,7 @@ public class TrialBalanceService {
             if (accountId == null) continue;
 
             String accountCode = mapAccountIdToCode.get(accountId);
-            if (accountCode == null || !accountCode.startsWith("242")) continue;
+            if (accountCode == null || (!accountCode.startsWith("242") && request.getAssetType() == 2) || (!accountCode.startsWith("211") && request.getAssetType() == 1)) continue;
             BigDecimal begin = (BigDecimal) row.getOrDefault("beginingValue", BigDecimal.ZERO);
             BigDecimal inMonths = (BigDecimal) row.getOrDefault("totalValueInMonths", BigDecimal.ZERO);
             BigDecimal residual = (BigDecimal) row.getOrDefault("residualValue", BigDecimal.ZERO);
@@ -137,7 +147,7 @@ public class TrialBalanceService {
         }
 
         // 3. Lấy sổ sách từ getDataAccountBalance
-        List<AccountBalanceDTO> glData = accountBalanceService.getDataAccountBalanceByAccounts(
+        List<AccountTrialBalanceDTO> glData = reportTrialBalanceByDate(
                 cid,
                 uid,
                 fromDate,
@@ -146,10 +156,12 @@ public class TrialBalanceService {
                 listAccount.stream().map(AccountDTO::getId).toList()
         );
 
-        Map<String, AccountBalanceDTO> mapGL = glData.stream()
-                .filter(o -> o.getAccountCode() != null && o.getAccountCode().startsWith("242"))
-                .collect(Collectors.toMap(AccountBalanceDTO::getAccountCode, Function.identity(), (o1, o2) -> o1));
-
+        Map<String, AccountTrialBalanceDTO> mapGL = glData.stream()
+                .collect(Collectors.toMap(
+                        AccountTrialBalanceDTO::getAccountCode,
+                        Function.identity(),
+                        (a, b) -> a
+                ));
         // 4. Build report
         List<Map<String, Object>> rows = new ArrayList<>();
 
@@ -158,18 +170,26 @@ public class TrialBalanceService {
             String accountCode = acc.getAccountCode();
             String accountName = acc.getAccountName();
 
-            Map<String, BigDecimal> allocation = mapAllocation.getOrDefault(accountCode, new HashMap<>());
+            Map<String, BigDecimal> allocation =
+                    mapAllocation.getOrDefault(accountCode, new HashMap<>());
 
             BigDecimal allocBegin = allocation.getOrDefault("begin", BigDecimal.ZERO);
             BigDecimal allocCredit = allocation.getOrDefault("credit", BigDecimal.ZERO);
             BigDecimal allocEnd = allocation.getOrDefault("end", BigDecimal.ZERO);
 
-            AccountBalanceDTO gl = mapGL.get(accountCode);
+            AccountTrialBalanceDTO gl = mapGL.get(accountCode);
 
-            BigDecimal glBegin = gl != null ? gl.getOpeningBalance() : BigDecimal.ZERO;
-            BigDecimal glDebit = gl != null ? gl.getTransactionDrAmount() : BigDecimal.ZERO;
-            BigDecimal glCredit = gl != null ? gl.getTransactionCrAmount() : BigDecimal.ZERO;
-            BigDecimal glEnd = gl != null ? gl.getClosingBalance() : BigDecimal.ZERO;
+            BigDecimal glBegin = BigDecimal.ZERO;
+            BigDecimal glDebit = BigDecimal.ZERO;
+            BigDecimal glCredit = BigDecimal.ZERO;
+            BigDecimal glEnd = BigDecimal.ZERO;
+
+            if (gl != null) {
+                glBegin = gl.getPtdDebitAmount().subtract(gl.getPtdCreditAmount());
+                glDebit = gl.getDebitAmount();
+                glCredit = gl.getCreditAmount();
+                glEnd = gl.getEndDebitAmount().subtract(gl.getEndCreditAmount());
+            }
 
             Map<String, Object> row = new LinkedHashMap<>();
 
@@ -181,7 +201,7 @@ public class TrialBalanceService {
             row.put("glBegin", glBegin);
             row.put("diffBegin", allocBegin.subtract(glBegin));
 
-            // ===== PHÁT SINH NỢ ===== (allocation = 0)
+            // ===== PHÁT SINH NỢ =====
             row.put("allocationDebit", BigDecimal.ZERO);
             row.put("glDebit", glDebit);
             row.put("diffDebit", BigDecimal.ZERO.subtract(glDebit));
@@ -198,7 +218,6 @@ public class TrialBalanceService {
 
             rows.add(row);
         }
-
         // 5. TOTAL
         Map<String, Object> total = new LinkedHashMap<>();
         total.put("accountCode", "Tổng");
@@ -241,6 +260,175 @@ public class TrialBalanceService {
 
         rows.add(total);
         return rows;
+    }
+
+    public List<AccountTrialBalanceDTO> reportTrialBalanceByDate(
+            Long cid,
+            String uid,
+            Date fromDate,
+            Date toDate,
+            Long sobId,
+            List<Long> accountIds
+    ) {
+
+        if (CollectionUtils.isEmpty(accountIds)) {
+            return Collections.emptyList();
+        }
+
+        // 1. Account
+        List<AccountDTO> listAccount = erpMdModuleService
+                .listAccountBySobId(cid, uid, sobId)
+                .stream()
+                .filter(a -> accountIds.contains(a.getId()))
+                .toList();
+
+        if (CollectionUtils.isEmpty(listAccount)) {
+            return Collections.emptyList();
+        }
+
+        // 2. Period
+        PeriodDTO fromPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
+        PeriodDTO toPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, toDate);
+
+        if (fromPeriodDTO == null || toPeriodDTO == null) {
+            throw new BusinessException("Not-found-period");
+        }
+
+        // 3. Period trước
+        List<PeriodDTO> listBeforeFromPeriod =
+                erpMdModuleService.getBeforePeriod(cid, uid, fromPeriodDTO.getId());
+
+        Map<Long, PeriodDTO> periodMap = erpMdModuleService.getAllPeriodDTO(cid, uid)
+                .stream()
+                .collect(Collectors.toMap(PeriodDTO::getId, Function.identity()));
+
+        // 4. Opening
+        List<AccountHistory> currentHistory =
+                accountHistoryRepo.getAccountHistoryInRangeIdsAndPeriodIds(
+                        cid,
+                        accountIds,
+                        List.of(fromPeriodDTO.getId())
+                );
+
+        Map<Long, AccountHistory> currentMap =
+                currentHistory.stream()
+                        .collect(Collectors.toMap(AccountHistory::getAccountId, Function.identity()));
+
+        List<AccountHistory> beforeHistory =
+                accountHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(
+                        cid,
+                        accountIds,
+                        listBeforeFromPeriod.stream().map(PeriodDTO::getId).toList(),
+                        Constants.ENTITY_ACTIVE
+                );
+
+        Map<Long, List<AccountHistory>> beforeMap =
+                beforeHistory.stream()
+                        .collect(Collectors.groupingBy(AccountHistory::getAccountId));
+
+        // 5. Detail
+        List<DetailAccountDTO> details =
+                offsettingDetailRepo.findForReportDetailInAccount(
+                        cid,
+                        fromDate,
+                        toDate,
+                        accountIds
+                );
+
+        // filter GL header
+        Set<Long> validHeaderIds = glTransHeaderRepo
+                .findByIdInAndCancelStatusInAndStatus(
+                        details.stream().map(DetailAccountDTO::getTransHeaderId).toList(),
+                        List.of(Constants.CANCEL_STATUS_NORMAL, Constants.CANCEL_STATUS_ADJUSTED),
+                        Constants.STATUS_ACTIVE
+                )
+                .stream().map(GlTransHeader::getId).collect(Collectors.toSet());
+
+        details = details.stream()
+                .filter(d -> validHeaderIds.contains(d.getTransHeaderId()))
+                .toList();
+
+        // ===== RESULT =====
+        List<AccountTrialBalanceDTO> result = new ArrayList<>();
+
+        for (AccountDTO acc : listAccount) {
+
+            BigDecimal ptdDebit = BigDecimal.ZERO;
+            BigDecimal ptdCredit = BigDecimal.ZERO;
+            BigDecimal debit = BigDecimal.ZERO;
+            BigDecimal credit = BigDecimal.ZERO;
+            BigDecimal endDebit = BigDecimal.ZERO;
+            BigDecimal endCredit = BigDecimal.ZERO;
+
+            // ===== Opening =====
+            BigDecimal opening = BigDecimal.ZERO;
+
+            AccountHistory ah = currentMap.get(acc.getId());
+
+            if (ah != null) {
+                opening = ah.getPtdDebitBalance().add(ah.getPtdCreditBalance());
+            } else if (beforeMap.containsKey(acc.getId())) {
+
+                List<AccountHistory> histories = beforeMap.get(acc.getId());
+
+                histories.sort(Comparator.comparing(
+                        h -> periodMap.get(h.getPeriodId()).getStartDate()
+                ));
+
+                opening = histories.get(histories.size() - 1).getEndBalance();
+            }
+
+            if (opening.compareTo(BigDecimal.ZERO) >= 0) {
+                ptdDebit = opening;
+            } else {
+                ptdCredit = opening;
+            }
+
+            // ===== Transaction =====
+            for (DetailAccountDTO d : details) {
+
+                if (!d.getDebitAccountId().equals(acc.getId()) &&
+                        !d.getCreditAccountId().equals(acc.getId())) {
+                    continue;
+                }
+
+                BigDecimal amount = d.getLocalAmount() != null
+                        ? d.getLocalAmount().abs()
+                        : BigDecimal.ZERO;
+
+                if (d.getDebitAccountId().equals(acc.getId())) {
+                    debit = debit.add(amount);
+                }
+
+                if (d.getCreditAccountId().equals(acc.getId())) {
+                    credit = credit.add(amount);
+                }
+            }
+
+            // ===== Ending =====
+            BigDecimal end = ptdDebit.add(ptdCredit).add(debit).subtract(credit);
+
+            if (end.compareTo(BigDecimal.ZERO) >= 0) {
+                endDebit = end;
+            } else {
+                endCredit = end;
+            }
+
+            AccountTrialBalanceDTO dto = new AccountTrialBalanceDTO();
+            dto.setAccountId(acc.getId());
+            dto.setAccountCode(acc.getAccountCode());
+            dto.setAccountName(acc.getAccountName());
+            dto.setPtdDebitAmount(ptdDebit);
+            dto.setPtdCreditAmount(ptdCredit);
+            dto.setDebitAmount(debit);
+            dto.setCreditAmount(credit);
+            dto.setEndDebitAmount(endDebit);
+            dto.setEndCreditAmount(endCredit);
+
+            result.add(dto);
+        }
+
+        return result;
     }
 
     public TrialBalanceDTO reportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId, Long reportId, String search, Integer level) {

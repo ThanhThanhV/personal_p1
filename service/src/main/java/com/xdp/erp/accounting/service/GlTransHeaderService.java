@@ -1125,6 +1125,8 @@ public class GlTransHeaderService {
             result.setInvoiceNumber(invoice.getInvoiceNumber());
             result.setTaxCategory(invoice.getTaxCategory());
             result.setPartnerIssueId(invoice.getPartnerIssueId());
+            result.setUrl(invoice.getUrl());
+            result.setInvoiceDate(invoice.getInvoiceDate());
         }
 
 

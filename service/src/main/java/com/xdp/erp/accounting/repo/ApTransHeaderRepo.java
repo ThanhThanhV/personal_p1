@@ -298,6 +298,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", i.invoiceNumber as invoiceNo " +
             ", i.invoiceFormat as invoiceFormat " +
             ", i.invoiceSign as invoiceSign " +
+            ", i.invoiceDate as invoiceDate " +
+            ", i.url as url " +
             ", a.taxCal as taxCal " +
             ", a.salePersonId as salePersonId " +
             ", a.internalTransaction as internalTransaction " +
