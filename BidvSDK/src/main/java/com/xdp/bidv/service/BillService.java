@@ -17,6 +17,7 @@ import com.xdp.lib.tenant.TenantManager;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.codec.digest.HmacUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,14 +36,16 @@ public class BillService {
     private Long companyId;
 
     @Value("${nspace.sync-handle:${applicationName}}")
-    private String service;
-    final TenantManager tm;
+    private
+    String service;
+
+    @Autowired
+    private TenantManager tm;
     private final ErpMdModuleService erpMdModuleService;
     private final LogBankTransRepo logBankTransRepo;
     private final TreasuryHeaderRepo treasuryHeaderRepo;
 
-    public BillService(TenantManager tm, ErpMdModuleService erpMdModuleService, LogBankTransRepo logBankTransRepo, TreasuryHeaderRepo treasuryHeaderRepo) {
-        this.tm = tm;
+    public BillService(ErpMdModuleService erpMdModuleService, LogBankTransRepo logBankTransRepo, TreasuryHeaderRepo treasuryHeaderRepo) {
         this.erpMdModuleService = erpMdModuleService;
         this.logBankTransRepo = logBankTransRepo;
         this.treasuryHeaderRepo = treasuryHeaderRepo;
@@ -53,18 +56,12 @@ public class BillService {
     public GetBillResponse getBill(GetBillRequest request) {
         Long cid = this.companyId;
         try {
-            tm.setCurrentTenant(String.valueOf(companyId));
-        } catch (Exception e) {
-            throw new BusinessException("not found tenant");
-        }
-        try {
             if (request.getBill_id() == null || request.getService_id() == null || request.getChecksum() == null) {
                 return GetBillResponse.builder()
                         .result_code(ConstantsAccounting.ErrorCode.MISSING_PARAMETER.getCode())
                         .result_desc(ConstantsAccounting.ErrorCode.MISSING_PARAMETER.getMessage())
                         .build();
             }
-
             String payload = secretCode + request.getBill_id() + request.getService_id();
             byte[] hmac = HmacUtils.hmacSha256(secretCode, payload);
             String checksumCalc = Base64.encodeBase64String(hmac);
@@ -75,6 +72,7 @@ public class BillService {
                         .result_desc(ConstantsAccounting.ErrorCode.INVALID_CHECKSUM.getMessage())
                         .build();
             }
+            tm.setCurrentTenant(String.valueOf(companyId));
             log.info("Get bill request: bill_id={}, service_id={}, cid={}", request.getBill_id(), request.getService_id(), cid);
             Optional<TreasuryHeader> invoiceOpt = treasuryHeaderRepo.findByBillAndCompanyId(request.getBill_id(), cid);
             if (invoiceOpt.isEmpty()) {
@@ -119,12 +117,6 @@ public class BillService {
     public PayBillResponse payBill(PayBillRequest request) {
         Long cid = this.companyId;
         try {
-            tm.setCurrentTenant(String.valueOf(companyId));
-        } catch (Exception e) {
-            throw new BusinessException("not found tenant");
-        }
-
-        try {
             if (request.getTrans_id() == null || request.getTrans_date() == null ||
                     request.getService_id() == null || request.getCustomer_id() == null ||
                     request.getBill_id() == null || request.getAmount() == null || request.getChecksum() == null) {
@@ -144,7 +136,7 @@ public class BillService {
                         .result_desc(ConstantsAccounting.ErrorCode.INVALID_CHECKSUM.getMessage())
                         .build();
             }
-
+            tm.setCurrentTenant(String.valueOf(companyId));
             Optional<TreasuryHeader> invoiceOpt = treasuryHeaderRepo.findByBillAndCompanyId(request.getBill_id(), cid);
             if (invoiceOpt.isEmpty()) {
                 return PayBillResponse.builder()
