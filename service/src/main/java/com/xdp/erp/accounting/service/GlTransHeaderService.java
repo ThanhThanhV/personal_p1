@@ -2019,7 +2019,7 @@ public class GlTransHeaderService {
 
         for (CreateGlTransHeader request : requestDTOs) {
 
-            var transactionHeader = create(cid, uid, request);
+            var transactionHeader = create(cid, uid != null ? uid : request.getCreateBy(), request);
 
             result.add(transactionHeader);
         }

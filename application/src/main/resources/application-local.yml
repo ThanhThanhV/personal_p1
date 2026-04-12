@@ -24,7 +24,7 @@ TZ: Asia/Ho_Chi_Minh
 #ROUTE_CONTEXT: http://qas-api.xdp.vn/xdp
 
 server:
-  port: 8093
+  port: 8094
   compression:
     enabled: true
     mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json
