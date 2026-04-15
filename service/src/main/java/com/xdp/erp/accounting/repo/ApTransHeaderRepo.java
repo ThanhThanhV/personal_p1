@@ -357,14 +357,12 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             " where ath.documentNumber in :documentNumbers " +
             " and ath.companyId = :companyId " +
             " and ath.vendorId in :vendorIds " +
-            " and ath.periodId in :periodIds " +
             " and ath.status = 1"
     )
     List<Map<String, Object>> listDoctypeFromItem(
             @Param("companyId") Long cid
             , @Param("documentNumbers") List<String> documentNumbers
             , @Param("vendorIds") List<Long> vendorIds
-            , @Param("periodIds") List<Long> periodIds
     );
 
     @Query(value = "select ath " +

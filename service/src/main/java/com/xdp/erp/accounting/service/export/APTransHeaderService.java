@@ -399,7 +399,9 @@ public class APTransHeaderService {
         List<ListOfInvoiceDocumentsReportDTO> reportDTOs = apTransHeaderService.listOfInvoiceDocumentsReport(
                 cid, uid,
                 reportRequest.getFromDate(),
-                reportRequest.getToDate()
+                reportRequest.getToDate(),
+                reportRequest.getFromDateInvoice(),
+                reportRequest.getToDateInvoice()
         );
 
         if (ObjectUtils.isEmpty(reportDTOs)) {

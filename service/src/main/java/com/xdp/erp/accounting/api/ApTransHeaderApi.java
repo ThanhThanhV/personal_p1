@@ -569,11 +569,13 @@ public class ApTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "fromDateInvoice", required = false) Date fromDateInvoice
+            , @RequestParam(value = "toDateInvoice", required = false) Date toDateInvoice
     ) {
         try {
             ;
             return ResponseUtils.handlerSuccess(service.listOfInvoiceDocumentsReport(cid, uid,
-                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate)));
+                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate), normalizeFromDate(fromDateInvoice), normalizeToDateExclusive(toDateInvoice)));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

@@ -1056,16 +1056,13 @@ public class TrialBalanceService {
 
     public List<ProfitLossReportDTO> generateReport(Long cid, String uid, ProfitLossRequest req) {
 
-        // ===== 1. Load all account =====
         List<AccountDTO> allAccounts = erpMdModuleService.listAccountBySobId(cid, uid, req.getSobId());
 
         if (allAccounts.isEmpty()) return List.of();
 
-        // ===== 2. Filter accountIds nếu có =====
         List<AccountDTO> accounts;
 
         if (req.getAccountIds() == null || req.getAccountIds().isEmpty()) {
-            // 👉 KHÔNG truyền → lấy ALL
             accounts = allAccounts;
         } else {
             Set<Long> filterIds = new HashSet<>(req.getAccountIds());
@@ -1076,8 +1073,6 @@ public class TrialBalanceService {
         }
 
         if (accounts.isEmpty()) return List.of();
-
-        // ===== 3. Map account =====
         Map<Long, AccountDTO> accountMap = accounts.stream()
                 .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
 

@@ -383,7 +383,9 @@ public class ARTransHeaderService {
         List<SalesInvoiceListReportDTO> reportDTOs = arTransHeaderService.listInvoiceReport(
                 cid, uid,
                 reportRequest.getFromDate(),
-                reportRequest.getToDate()
+                reportRequest.getToDate(),
+                reportRequest.getFromDateInvoice(),
+                reportRequest.getToDateInvoice()
         );
         if (ObjectUtils.isEmpty(reportDTOs)) {
             throw new BusinessException("common.export.not_found.data");

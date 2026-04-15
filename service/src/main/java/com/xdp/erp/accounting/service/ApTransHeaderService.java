@@ -612,9 +612,8 @@ public class ApTransHeaderService {
                 mapDetails = listDetails.stream().collect(Collectors.groupingBy(ApTransDetails::getApTransHeaderId));
             }
             List<Map<String, Object>> arTransHeaderRefs = repo.listDoctypeFromItem(cid,
-                    listApTrans.stream().map(ApTransHeader::getDocumentNumber).collect(Collectors.toList()),
-                    listApTrans.stream().map(ApTransHeader::getVendorId).collect(Collectors.toList()),
-                    listApTrans.stream().map(ApTransHeader::getPeriodId).collect(Collectors.toList()));
+                    listDetails.stream().map(ApTransDetails::getDocumentNumberHeader).collect(Collectors.toList()),
+                    listApTrans.stream().map(ApTransHeader::getVendorId).collect(Collectors.toList()));
 
             for (ApTransHeader apTransHeader : listApTrans) {
 
@@ -635,7 +634,6 @@ public class ApTransHeaderService {
                                         && apTransHeader.getIsClearing() != null && apTransHeader.getIsClearing() == true)) {
                             var arTransHeaderRef = arTransHeaderRefs.stream().filter(x ->
                                     x.get("documentNumber").equals(paymentDetails.getDocumentNumberHeader())
-                                            && x.get("periodId").equals(apTransHeader.getPeriodId())
                                             && x.get("vendorId").equals(apTransHeader.getVendorId())
                             ).findFirst().orElse(null);
                             if (arTransHeaderRef != null && arTransHeaderRef.get("apDocType") == Constants.AP_DOC_TYPE.downPayment.v()) {
@@ -3583,7 +3581,7 @@ public class ApTransHeaderService {
         return diffDays;
     }
 
-    public List<ListOfInvoiceDocumentsReportDTO> listOfInvoiceDocumentsReport(Long cid, String uid, Date fromDate, Date toDate) {
+    public List<ListOfInvoiceDocumentsReportDTO> listOfInvoiceDocumentsReport(Long cid, String uid, Date fromDate, Date toDate, Date fromDateInvoice, Date toDateInvoice) {
 
         var company = erpMdModuleService.listCompanyInfo(cid, uid);
 
@@ -3669,6 +3667,7 @@ public class ApTransHeaderService {
                         resultLine.setDocumentNumber(glTransHeader.getDocumentNumber());
                         resultLine.setInvoiceNumber(invoice.getInvoiceNumber());
                         resultLine.setInvoiceDate(glTransHeader.getDocDate());
+                        resultLine.setNoted(glTransHeader.getDescription());
 
                         if (invoice.getPartnerIssueId() != null) {
                             var vendor = listVendor.stream().filter(x -> x.getId().equals(invoice.getPartnerIssueId())).findFirst();
@@ -3739,6 +3738,7 @@ public class ApTransHeaderService {
                         resultLine.setDocumentNumber(apTransHeader.getDocumentNumber());
                         resultLine.setInvoiceNumber(invoice.getInvoiceNumber());
                         resultLine.setInvoiceDate(apTransHeader.getDocDate());
+                        resultLine.setNoted(apTransHeader.getDescription());
 
                         if (invoice.getPartnerIssueId() != null) {
                             var vendor = listVendor.stream().filter(x -> x.getId().equals(invoice.getPartnerIssueId())).findFirst();

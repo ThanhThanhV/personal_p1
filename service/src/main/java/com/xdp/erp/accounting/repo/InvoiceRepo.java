@@ -42,11 +42,16 @@ public interface InvoiceRepo extends BaseRepo<Invoice, Long> {
             " where i.companyId = :companyId " +
             " and (i.srcApp in :srcApp or 0 in :srcApp) " +
             " and ((COALESCE(:fromDate, '#') = '#') or (i.postingDate >= :fromDate))" +
-            " and ((COALESCE(:toDate, '#') = '#') or (i.postingDate < :toDate))")
+            " and ((COALESCE(:toDate, '#') = '#') or (i.postingDate < :toDate))" +
+            " and ((COALESCE(:fromDateInvoice, '#') = '#') or (i.invoiceDate >= :fromDateInvoice))" +
+            " and ((COALESCE(:toDateInvoice, '#') = '#') or (i.invoiceDate < :toDateInvoice))"
+    )
     List<Invoice> listByArListOfDocumentReport(
             @Param("companyId") Long cid
             , @Param("fromDate") Date fromDate
             , @Param("toDate") Date toDate
+            , @Param("fromDateInvoice") Date fromDateInvoice
+            , @Param("toDateInvoice") Date toDateInvoice
             , @Param("srcApp") List<Long> srcApp
     );
 

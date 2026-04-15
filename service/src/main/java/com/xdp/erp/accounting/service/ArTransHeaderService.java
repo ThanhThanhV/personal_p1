@@ -3164,7 +3164,7 @@ public class ArTransHeaderService {
         return diffDays;
     }
 
-    public List<SalesInvoiceListReportDTO> listInvoiceReport(Long cid, String uid, Date fromDate, Date toDate) {
+    public List<SalesInvoiceListReportDTO> listInvoiceReport(Long cid, String uid, Date fromDate, Date toDate, Date fromDateInvoice, Date toDateInvoice) {
         var company = erpMdModuleService.listCompanyInfo(cid, uid);
 
         var result = new ArrayList<SalesInvoiceListReportDTO>();
@@ -3199,7 +3199,7 @@ public class ArTransHeaderService {
         }
 
         List<Long> srcApp = List.of(Constants.MODULE_ID.GL.v(), Constants.MODULE_ID.AR.v());
-        var listDocumentInvoice = invoiceRepo.listByArListOfDocumentReport(cid, fromDate, toDate, srcApp);
+        var listDocumentInvoice = invoiceRepo.listByArListOfDocumentReport(cid, fromDate, toDate, fromDateInvoice, toDateInvoice, srcApp);
 
         if (listDocumentInvoice.size() == 0) {
             throw new BusinessException(errorMessage("no_data_in_period"));
@@ -3240,6 +3240,7 @@ public class ArTransHeaderService {
                             resultLine.setDocumentNumber(glTransHeader.getDocumentNumber());
                             resultLine.setInvoiceNumber(invoice.getInvoiceNumber());
                             resultLine.setInvoiceDate(glTransHeader.getDocDate());
+                            resultLine.setNoted(glTransHeader.getDescription());
 
                             if (invoice.getPartnerIssueId() != null) {
                                 var customer = listCustomer.stream().filter(x -> x.getId().equals(invoice.getPartnerIssueId())).findFirst();
@@ -3287,7 +3288,12 @@ public class ArTransHeaderService {
                             resultLine.setGtgtHaveDeducted(gtgtHaveDeduct);
 
                             List<SalesInvoiceListReportDTO> listContain = resultByTax.containsKey(keyTaxId) ? resultByTax.get(keyTaxId) : new ArrayList<>();
-                            listContain.add(resultLine);
+                            boolean exists = listContain.stream()
+                                    .anyMatch(x -> x.getInvoiceNumber().equals(resultLine.getInvoiceNumber()));
+
+                            if (!exists) {
+                                listContain.add(resultLine);
+                            }
                             resultByTax.put(keyTaxId, listContain);
                         });
                     }
@@ -3308,6 +3314,7 @@ public class ArTransHeaderService {
                             resultLine.setInvoiceDate(arTransHeader.getDocDate());
                             resultLine.setInvoiceSign(invoice.getInvoiceSign());
                             resultLine.setInvoiceFormat(invoice.getInvoiceFormat());
+                            resultLine.setNoted(arTransHeader.getDescription());
 
                             Long customerId = invoice.getPartnerIssueId() != null
                                     ? invoice.getPartnerIssueId()
@@ -3335,10 +3342,10 @@ public class ArTransHeaderService {
                                 Boolean isTax = isTax(listTaxCoasMap, itemDetail.getTaxId(), itemDetail.getAccountId());
                                 BigDecimal localAmount = itemDetail.getLocalAmount();
 
-                                if (itemDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                                    if (localAmount.compareTo(BigDecimal.ZERO) > 0) localAmount = localAmount.negate();
+                                if (itemDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                                    if (localAmount.compareTo(BigDecimal.ZERO) > 0) localAmount = BigDecimal.ZERO.subtract(localAmount);
                                 } else {
-                                    if (localAmount.compareTo(BigDecimal.ZERO) < 0) localAmount = localAmount.negate();
+                                    if (localAmount.compareTo(BigDecimal.ZERO) < 0) localAmount = BigDecimal.ZERO.subtract(localAmount);
                                 }
 
                                 if (!isTax && itemDetail.getTaxId() != null) {
@@ -3369,7 +3376,12 @@ public class ArTransHeaderService {
                             resultLine.setGtgtHaveDeducted(gtgtHaveDeduct);
 
                             List<SalesInvoiceListReportDTO> listContain = resultByTax.containsKey(keyTaxId) ? resultByTax.get(keyTaxId) : new ArrayList<>();
-                            listContain.add(resultLine);
+                            boolean exists = listContain.stream()
+                                    .anyMatch(x -> x.getInvoiceNumber().equals(resultLine.getInvoiceNumber()));
+
+                            if (!exists) {
+                                listContain.add(resultLine);
+                            }
                             resultByTax.put(keyTaxId, listContain);
                         });
 
@@ -5464,8 +5476,8 @@ public class ArTransHeaderService {
     }
 
 
-    public Object exportListInvoiceReport(Long cid, String uid, Date fromDate, Date toDate, MultipartFile file, String type) throws Exception {
-        var result = listInvoiceReport(cid, uid, fromDate, toDate);
+    public Object exportListInvoiceReport(Long cid, String uid, Date fromDateInvoice, Date toDateInvoice, Date fromDate, Date toDate, MultipartFile file, String type) throws Exception {
+        var result = listInvoiceReport(cid, uid, fromDate, toDate, fromDateInvoice, toDateInvoice);
 
         var listTax = repo.findAllTaxByCompanyId(cid);
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
