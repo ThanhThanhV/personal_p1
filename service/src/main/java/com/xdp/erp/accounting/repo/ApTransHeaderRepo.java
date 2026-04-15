@@ -461,6 +461,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
     List<ApTransHeader> findAllByCompanyIdAndDocumentNumberAndStatus(Long cid, String documentNumber, Integer status);
 
     List<ApTransHeader> findAllByCompanyIdAndStatusAndIdIn(Long cid, Integer status, List<Long> ids);
+    List<ApTransHeader> findAllByCompanyIdAndStatusAndIdInAndCancelStatus(Long cid, Integer status, List<Long> ids, Integer cancelStatus);
 
     List<ApTransHeader> findByCompanyIdAndDocumentNumberInAndStatus(long cid, List<String> documentNumbers, Integer status);
 

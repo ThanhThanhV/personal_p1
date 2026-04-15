@@ -7,7 +7,9 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public class ENumberUtils {
     public static BigDecimal roundUp(int scale, final BigDecimal numb) {
@@ -25,5 +27,25 @@ public class ENumberUtils {
         DecimalFormat decimalFormat = new DecimalFormat(pattern, symbols);
 
         return decimalFormat.format(amount);
+    }
+
+    public static BigDecimal sum(List<Long> ids, Map<Long, BigDecimal> map) {
+        return ids.stream()
+                .map(id -> map.getOrDefault(id, BigDecimal.ZERO))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public static Double percent(BigDecimal part, BigDecimal total) {
+        if (total == null || total.compareTo(BigDecimal.ZERO) == 0) return 0.0;
+        return part.multiply(BigDecimal.valueOf(100))
+                .divide(total, 2, RoundingMode.HALF_UP).doubleValue();
+    }
+
+    public static Double diffRate(BigDecimal diff, BigDecimal pre) {
+        if (pre == null || pre.compareTo(BigDecimal.ZERO) == 0)
+            return diff.compareTo(BigDecimal.ZERO) > 0 ? 100.0 : 0.0;
+
+        return diff.multiply(BigDecimal.valueOf(100))
+                .divide(pre, 2, RoundingMode.HALF_UP).doubleValue();
     }
 }

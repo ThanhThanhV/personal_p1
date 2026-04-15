@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.ReportProfitAnalysisReqDTO;
+import com.xdp.erp.accounting.request.ProfitLossRequest;
 import com.xdp.erp.accounting.request.ReportAssetDeprReq;
 
 import com.xdp.erp.accounting.request.ToolAllocationReportRequest;
@@ -653,6 +654,24 @@ public class ReportApi {
             , @RequestBody ReportProfitAnalysisReqDTO payload) {
         try {
             return ResponseUtils.handlerSuccess(glCashFlowService.reportProfitAnalysis(cid, uid, payload));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/report-profit-loss")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Report"
+            , description = "Report"
+            , tags = {"Report"})
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    public ResponseEntity<?> reportProfitLoss(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody ProfitLossRequest payload) {
+        try {
+            return ResponseUtils.handlerSuccess(service.generateReport(cid, uid, payload));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

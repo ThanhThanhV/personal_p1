@@ -246,4 +246,29 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
                                                                @Param("funcId") Long funcId,
                                                                @Param("status") int status);
 
+        @Query("""
+        SELECT 
+            oai.debitAcct,
+            oai.creditAcct,
+            SUM(oai.localAmount)
+        FROM OffsettingAccountItem oai
+        INNER JOIN OffsettingAccountHeader oah ON oai.offsetHeaderId = oah.id
+        INNER JOIN GlTransHeader th ON oah.transHeaderId = th.id
+        WHERE th.companyId = :cid
+          AND th.transactionStage = 3 
+          AND th.cancelStatus = 0 
+          AND oah.offsetStatus = 1
+          AND th.postingDate BETWEEN :fromDate AND :toDate
+          AND (
+                oai.debitAcct IN :accountIds 
+                OR oai.creditAcct IN :accountIds
+              )
+        GROUP BY oai.debitAcct, oai.creditAcct
+    """)
+        List<Object[]> getRawDataWithIds(
+                @Param("cid") Long cid,
+                @Param("fromDate") Date fromDate,
+                @Param("toDate") Date toDate,
+                @Param("accountIds") List<Long> accountIds
+        );
 }

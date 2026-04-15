@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.service;
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.dto.AccountBalanceDTO;
+import com.xdp.erp.accounting.dto.ProfitLossReportDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.dto.trialBalance.AccountTrialBalanceDTO;
 import com.xdp.erp.accounting.dto.trialBalance.TrialBalanceDTO;
@@ -12,9 +13,11 @@ import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
+import com.xdp.erp.accounting.request.ProfitLossRequest;
 import com.xdp.erp.accounting.request.ToolAllocationReportRequest;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
+import com.xdp.erp.accounting.utils.ENumberUtils;
 import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.AccountLevelDTO;
 import com.xdp.erp.md.share.dto.ExtendPeriodDTO;
@@ -37,11 +40,14 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 @Slf4j
@@ -1047,4 +1053,217 @@ public class TrialBalanceService {
         String result = decimalFormat.format(amount);
         return result;
     }
+
+    public List<ProfitLossReportDTO> generateReport(Long cid, String uid, ProfitLossRequest req) {
+
+        // ===== 1. Load all account =====
+        List<AccountDTO> allAccounts = erpMdModuleService.listAccountBySobId(cid, uid, req.getSobId());
+
+        if (allAccounts.isEmpty()) return List.of();
+
+        // ===== 2. Filter accountIds nếu có =====
+        List<AccountDTO> accounts;
+
+        if (req.getAccountIds() == null || req.getAccountIds().isEmpty()) {
+            // 👉 KHÔNG truyền → lấy ALL
+            accounts = allAccounts;
+        } else {
+            Set<Long> filterIds = new HashSet<>(req.getAccountIds());
+
+            accounts = allAccounts.stream()
+                    .filter(a -> filterIds.contains(a.getId()))
+                    .toList();
+        }
+
+        if (accounts.isEmpty()) return List.of();
+
+        // ===== 3. Map account =====
+        Map<Long, AccountDTO> accountMap = accounts.stream()
+                .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+
+        Map<String, List<Long>> groupMap = groupByPrefix(accounts);
+
+        List<Long> ids511 = groupMap.getOrDefault("511", List.of());
+        List<Long> ids632 = groupMap.getOrDefault("632", List.of());
+        List<Long> ids641 = groupMap.getOrDefault("641", List.of());
+        List<Long> ids642 = groupMap.getOrDefault("642", List.of());
+        List<Long> ids635 = groupMap.getOrDefault("635", List.of());
+        List<Long> ids811 = groupMap.getOrDefault("811", List.of());
+        List<Long> ids911 = groupMap.getOrDefault("911", List.of());
+        List<Long> ids521 = groupMap.getOrDefault("521", List.of());
+
+        List<Long> allTargetIds = Stream.of(
+                ids511, ids632, ids641, ids642, ids635, ids811, ids911, ids521
+        ).flatMap(List::stream).distinct().toList();
+
+        if (allTargetIds.isEmpty()) return List.of();
+
+        Map<Long, BigDecimal> cur = processLogic(
+                offsettingDetailRepo.getRawDataWithIds(cid, req.getCurrentFromDate(), req.getCurrentToDate(), allTargetIds),
+                ids511, ids632, ids641, ids642, ids635, ids811, ids911, ids521
+        );
+
+        Map<Long, BigDecimal> pre = processLogic(
+                offsettingDetailRepo.getRawDataWithIds(cid, req.getPreviousFromDate(), req.getPreviousToDate(), allTargetIds),
+                ids511, ids632, ids641, ids642, ids635, ids811, ids911, ids521
+        );
+
+        return buildReport(cur, pre, accountMap,
+                ids511, ids632, ids641, ids642, ids635, ids811);
+    }
+
+    private List<ProfitLossReportDTO> buildReport(
+            Map<Long, BigDecimal> cur,
+            Map<Long, BigDecimal> pre,
+            Map<Long, AccountDTO> accountMap,
+            List<Long> ids511, List<Long> ids632, List<Long> ids641,
+            List<Long> ids642, List<Long> ids635, List<Long> ids811) {
+
+        List<ProfitLossReportDTO> rs = new ArrayList<>();
+        AtomicInteger idx = new AtomicInteger(1);
+
+        BigDecimal revCur = ENumberUtils.sum(ids511, cur);
+        BigDecimal revPre = ENumberUtils.sum(ids511, pre);
+
+        String i1 = idx.getAndIncrement()+"";
+        rs.add(row(i1, "Tổng doanh thu", null, revCur, revPre, revCur, revPre, true, 0));
+        addDetail(rs, i1, ids511, cur, pre, accountMap, revCur, revPre);
+
+        String i2 = idx.getAndIncrement()+"";
+        BigDecimal v632Cur = ENumberUtils.sum(ids632, cur);
+        BigDecimal v632Pre = ENumberUtils.sum(ids632, pre);
+
+        rs.add(row(i2, "Giá vốn", null, v632Cur, v632Pre, revCur, revPre, true, 0));
+        addDetail(rs, i2, ids632, cur, pre, accountMap, revCur, revPre);
+
+        addGroup(rs, idx, "Chi phí bán hàng", ids641, cur, pre, accountMap, revCur, revPre);
+        addGroup(rs, idx, "Chi phí quản lý", ids642, cur, pre, accountMap, revCur, revPre);
+        addGroup(rs, idx, "Chi phí tài chính", ids635, cur, pre, accountMap, revCur, revPre);
+        addGroup(rs, idx, "Chi phí khác", ids811, cur, pre, accountMap, revCur, revPre);
+
+        BigDecimal totalCostCur = v632Cur
+                .add(ENumberUtils.sum(ids641, cur))
+                .add(ENumberUtils.sum(ids642, cur))
+                .add(ENumberUtils.sum(ids635, cur))
+                .add(ENumberUtils.sum(ids811, cur));
+
+        BigDecimal totalCostPre = v632Pre
+                .add(ENumberUtils.sum(ids641, pre))
+                .add(ENumberUtils.sum(ids642, pre))
+                .add(ENumberUtils.sum(ids635, pre))
+                .add(ENumberUtils.sum(ids811, pre));
+
+        String iLast = idx.getAndIncrement()+"";
+        rs.add(row(iLast, "Tổng chi phí", null, totalCostCur, totalCostPre, revCur, revPre, true, 0));
+
+        return rs;
+    }
+
+    private Map<Long, BigDecimal> processLogic(List<Object[]> rows,
+                                               List<Long> ids511, List<Long> ids632, List<Long> ids641,
+                                               List<Long> ids642, List<Long> ids635, List<Long> ids811,
+                                               List<Long> ids911, List<Long> ids521) {
+
+        Map<Long, BigDecimal> rs = new HashMap<>();
+
+        for (Object[] r : rows) {
+
+            Long dr = ((Number) r[0]).longValue();
+            Long cr = ((Number) r[1]).longValue();
+            BigDecimal amt = (BigDecimal) r[2];
+
+            // DOANH THU
+            if (ids511.contains(dr) && ids911.contains(cr)) {
+                rs.merge(dr, amt, BigDecimal::add);
+            } else if (ids511.contains(dr) && ids521.contains(cr)) {
+                rs.merge(dr, amt, BigDecimal::add);
+            }
+
+            // CHI PHÍ
+            else if (ids911.contains(dr)) {
+                if (ids632.contains(cr) || ids641.contains(cr) ||
+                        ids642.contains(cr) || ids635.contains(cr) || ids811.contains(cr)) {
+                    rs.merge(cr, amt, BigDecimal::add);
+                }
+            }
+        }
+        return rs;
+    }
+
+    private Map<String, List<Long>> groupByPrefix(List<AccountDTO> accounts) {
+        List<String> prefixes = List.of("511","632","641","642","635","811","911","521");
+
+        return prefixes.stream().collect(Collectors.toMap(
+                p -> p,
+                p -> accounts.stream()
+                        .filter(a -> a.getAccountCode() != null && a.getAccountCode().startsWith(p))
+                        .map(AccountDTO::getId)
+                        .toList()
+        ));
+    }
+
+    private void addGroup(List<ProfitLossReportDTO> rs, AtomicInteger idx, String label,
+                          List<Long> ids, Map<Long, BigDecimal> cur, Map<Long, BigDecimal> pre,
+                          Map<Long, AccountDTO> accountMap,
+                          BigDecimal totalCur, BigDecimal totalPre) {
+
+        if (ids.isEmpty()) return;
+
+        String i = idx.getAndIncrement()+"";
+        rs.add(row(i, label, null, ENumberUtils.sum(ids, cur), ENumberUtils.sum(ids, pre), totalCur, totalPre, true, 0));
+        addDetail(rs, i, ids, cur, pre, accountMap, totalCur, totalPre);
+    }
+
+    private void addDetail(List<ProfitLossReportDTO> rs, String parent,
+                           List<Long> ids, Map<Long, BigDecimal> cur, Map<Long, BigDecimal> pre,
+                           Map<Long, AccountDTO> accountMap,
+                           BigDecimal totalCur, BigDecimal totalPre) {
+
+        AtomicInteger c = new AtomicInteger(1);
+
+        ids.stream()
+                .sorted(Comparator.comparing(id -> accountMap.get(id).getAccountCode()))
+                .forEach(id -> {
+
+                    BigDecimal v1 = cur.getOrDefault(id, BigDecimal.ZERO);
+                    BigDecimal v2 = pre.getOrDefault(id, BigDecimal.ZERO);
+
+                    AccountDTO a = accountMap.get(id);
+
+                    rs.add(row(parent+"."+c.getAndIncrement(),
+                            a.getAccountCode()+" - "+a.getAccountName(),
+                            a.getAccountCode(),
+                            v1, v2,
+                            totalCur, totalPre,
+                            false, 1));
+                });
+    }
+
+    private ProfitLossReportDTO row(String index, String label, String code,
+                                    BigDecimal cur, BigDecimal pre,
+                                    BigDecimal totalCur, BigDecimal totalPre,
+                                    boolean header, int level) {
+
+        ProfitLossReportDTO d = new ProfitLossReportDTO();
+
+        d.setIndex(index);
+        d.setLabel(label);
+        d.setAccountCode(code);
+
+        d.setValCur(cur);
+        d.setValPre(pre);
+
+        d.setPercentCur(ENumberUtils.percent(cur, totalCur));
+        d.setPercentPre(ENumberUtils.percent(pre, totalPre));
+
+        BigDecimal diff = cur.subtract(pre);
+        d.setDiffAmount(diff);
+        d.setDiffRate(ENumberUtils.diffRate(diff, pre));
+
+        d.setIsHeader(header);
+        d.setLevel(level);
+
+        return d;
+    }
+
 }

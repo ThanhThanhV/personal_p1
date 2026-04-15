@@ -299,6 +299,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
     List<GlTransHeader> findAllByCompanyIdAndDocumentNumberAndStatus(Long cid, String documentNumber, Integer status);
 
     List<GlTransHeader> findAllByCompanyIdAndStatusAndIdIn(Long cid, Integer status, List<Long> ids);
+    List<GlTransHeader> findAllByCompanyIdAndStatusAndIdInAndCancelStatus(Long cid, Integer status, List<Long> ids, Integer cancelStatus);
 
     @Query(value = "select case when count(th) > 0 then true else false end from GlTransHeader th " +
             "where th.companyId = :cid and th.sobId = :sobId and th.status = :status")

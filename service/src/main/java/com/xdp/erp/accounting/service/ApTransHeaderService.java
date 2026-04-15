@@ -3625,7 +3625,7 @@ public class ApTransHeaderService {
                 .stream().filter(l -> l.getSrcApp().equals(Constants.MODULE_ID.AP.v()))
                 .map(Invoice::getTransHeaderId)
                 .collect(Collectors.toList());
-        List<ApTransHeader> apTransHeaders = repo.findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, tranHeaderIdOfAP);
+        List<ApTransHeader> apTransHeaders = repo.findAllByCompanyIdAndStatusAndIdInAndCancelStatus(cid, Constants.ENTITY_ACTIVE, tranHeaderIdOfAP, Constants.ENTITY_INACTIVE);
         Map<Long, ApTransHeader> apTransHeaderMap = apTransHeaders.stream().collect(Collectors.toMap(ApTransHeader::getId, Function.identity()));
 
         List<ApTransDetails> apTransDetailsList = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdInAndStatus(cid, tranHeaderIdOfAP, Constants.ENTITY_ACTIVE);
@@ -3636,7 +3636,7 @@ public class ApTransHeaderService {
                 .stream().filter(l -> l.getSrcApp().equals(Constants.MODULE_ID.GL.v()))
                 .map(Invoice::getTransHeaderId)
                 .collect(Collectors.toList());
-        List<GlTransHeader> glTransHeaders = glTransHeaderRepo.findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, tranHeaderIdOfGL);
+        List<GlTransHeader> glTransHeaders = glTransHeaderRepo.findAllByCompanyIdAndStatusAndIdInAndCancelStatus(cid, Constants.ENTITY_ACTIVE, tranHeaderIdOfGL, Constants.ENTITY_INACTIVE);
         Map<Long, GlTransHeader> glTransHeaderMap = glTransHeaders.stream().collect(Collectors.toMap(GlTransHeader::getId, Function.identity()));
 
         List<GlTransDetails> glTransDetailsList = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdInAndStatus(cid, tranHeaderIdOfGL, Constants.ENTITY_ACTIVE);
@@ -3649,7 +3649,7 @@ public class ApTransHeaderService {
             var level = 0;
             var sumRevenueAmount = BigDecimal.ZERO;
             var sumGTGTAmount = BigDecimal.ZERO;
-
+            Set<String> existedInvoiceNumbers = new HashSet<>();
             for (Invoice invoice : listDocumentInvoice) {
 
                 if (!invoice.getTaxCategory().equals(taxCategory)) {
@@ -3719,8 +3719,12 @@ public class ApTransHeaderService {
 
                         resultLine.setRevenueNonTax(revenueNonTax);
                         resultLine.setGtgtHaveDeducted(gtgtHaveDeduct);
+                        boolean exists = listInvoice.stream()
+                                .anyMatch(x -> x.getInvoiceNumber().equals(resultLine.getInvoiceNumber()));
 
-                        listInvoice.add(resultLine);
+                        if (!exists) {
+                            listInvoice.add(resultLine);
+                        }
                     }
                 } else if (invoice.getSrcApp().equals(Constants.MODULE_ID.AP.v()) && invoice.getTransHeaderId() != null && invoice.getTaxType().equals(Constants.TAX_TYPE.input.v())) {
                     ApTransHeader apTransHeader = apTransHeaderMap.get(invoice.getTransHeaderId());
@@ -3794,8 +3798,12 @@ public class ApTransHeaderService {
                         }
                         resultLine.setRevenueNonTax(revenueNonTax);
                         resultLine.setGtgtHaveDeducted(gtgtHaveDeduct);
+                        boolean exists = listInvoice.stream()
+                                .anyMatch(x -> x.getInvoiceNumber().equals(resultLine.getInvoiceNumber()));
 
-                        listInvoice.add(resultLine);
+                        if (!exists) {
+                            listInvoice.add(resultLine);
+                        }
                     }
                 }
             }
