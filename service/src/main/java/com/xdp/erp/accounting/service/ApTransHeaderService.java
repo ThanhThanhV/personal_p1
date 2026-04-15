@@ -3719,7 +3719,7 @@ public class ApTransHeaderService {
                         resultLine.setRevenueNonTax(revenueNonTax);
                         resultLine.setGtgtHaveDeducted(gtgtHaveDeduct);
                         boolean exists = listInvoice.stream()
-                                .anyMatch(x -> x.getInvoiceNumber().equals(resultLine.getInvoiceNumber()));
+                                .anyMatch(x -> Objects.equals(x.getInvoiceNumber(), resultLine.getInvoiceNumber()));
 
                         if (!exists) {
                             listInvoice.add(resultLine);
@@ -3799,7 +3799,7 @@ public class ApTransHeaderService {
                         resultLine.setRevenueNonTax(revenueNonTax);
                         resultLine.setGtgtHaveDeducted(gtgtHaveDeduct);
                         boolean exists = listInvoice.stream()
-                                .anyMatch(x -> x.getInvoiceNumber().equals(resultLine.getInvoiceNumber()));
+                                .anyMatch(x -> Objects.equals(x.getInvoiceNumber(), resultLine.getInvoiceNumber()));
 
                         if (!exists) {
                             listInvoice.add(resultLine);

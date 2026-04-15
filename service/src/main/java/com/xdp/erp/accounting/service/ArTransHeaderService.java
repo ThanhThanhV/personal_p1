@@ -3289,7 +3289,7 @@ public class ArTransHeaderService {
 
                             List<SalesInvoiceListReportDTO> listContain = resultByTax.containsKey(keyTaxId) ? resultByTax.get(keyTaxId) : new ArrayList<>();
                             boolean exists = listContain.stream()
-                                    .anyMatch(x -> x.getInvoiceNumber().equals(resultLine.getInvoiceNumber()));
+                                    .anyMatch(x -> Objects.equals(x.getInvoiceNumber(), resultLine.getInvoiceNumber()));
 
                             if (!exists) {
                                 listContain.add(resultLine);
@@ -3377,7 +3377,7 @@ public class ArTransHeaderService {
 
                             List<SalesInvoiceListReportDTO> listContain = resultByTax.containsKey(keyTaxId) ? resultByTax.get(keyTaxId) : new ArrayList<>();
                             boolean exists = listContain.stream()
-                                    .anyMatch(x -> x.getInvoiceNumber().equals(resultLine.getInvoiceNumber()));
+                                    .anyMatch(x -> Objects.equals(x.getInvoiceNumber(), resultLine.getInvoiceNumber()));
 
                             if (!exists) {
                                 listContain.add(resultLine);

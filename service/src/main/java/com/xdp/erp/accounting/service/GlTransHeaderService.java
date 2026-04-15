@@ -1261,19 +1261,21 @@ public class GlTransHeaderService {
         glTransHeader = repo.save(glTransHeader);
         request.setDocumentNumber(glTransHeader.getDocumentNumber());
         // invoice
-        var invoiceDTO = new InvoiceDTO();
-        invoiceDTO.setTransHeaderId(glTransHeader.getId());
-        invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
-        invoiceDTO.setInvoiceNumber(request.getInvoiceNumber());
-        invoiceDTO.setInvoiceSign(request.getInvoiceSign());
-        invoiceDTO.setUrl(request.getUrl());
-        invoiceDTO.setInvoiceDate(request.getInvoiceDate());
-        invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
-        invoiceDTO.setTaxCategory(request.getTaxCategory());
-        invoiceDTO.setTaxType(Constants.TAX_TYPE.input.v());
-        invoiceDTO.setPostingDate(request.getPostingDate());
-        invoiceDTO.setSrcApp(Constants.MODULE_ID.GL.v());
-        var invoice = invoiceService.create(cid, uid, invoiceDTO);
+        if (request.getInvoiceNumber() != null && !request.getInvoiceNumber().isEmpty()) {
+            var invoiceDTO = new InvoiceDTO();
+            invoiceDTO.setTransHeaderId(glTransHeader.getId());
+            invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
+            invoiceDTO.setInvoiceNumber(request.getInvoiceNumber());
+            invoiceDTO.setInvoiceSign(request.getInvoiceSign());
+            invoiceDTO.setUrl(request.getUrl());
+            invoiceDTO.setInvoiceDate(request.getInvoiceDate());
+            invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
+            invoiceDTO.setTaxCategory(request.getTaxCategory());
+            invoiceDTO.setTaxType(Constants.TAX_TYPE.input.v());
+            invoiceDTO.setPostingDate(request.getPostingDate());
+            invoiceDTO.setSrcApp(Constants.MODULE_ID.GL.v());
+            var invoice = invoiceService.create(cid, uid, invoiceDTO);
+        }
 
         //funcID
         if (glTransHeader.getFuncType().equals(Constants.FUNC_TYPE.gl.v())) {
