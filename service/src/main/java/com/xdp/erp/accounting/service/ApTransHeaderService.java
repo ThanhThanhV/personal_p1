@@ -4871,6 +4871,9 @@ public class ApTransHeaderService {
         for (String customer : vendorIds.split(",")) {
             listVendorIds.add(Long.parseLong(customer));
         }
+        if (accountIds == null || accountIds.isEmpty()) {
+            throw new BusinessException("account_id_is_null");
+        }
         for (String account : accountIds.split(",")) {
             listAccountIds.add(Long.parseLong(account));
         }
