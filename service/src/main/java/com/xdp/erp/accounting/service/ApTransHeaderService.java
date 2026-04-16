@@ -1780,6 +1780,7 @@ public class ApTransHeaderService {
         return !accountPurchases.isEmpty() && accountPurchases.contains(accountId);
     }
 
+    @Transactional
     public List<ApTransHeaderDTO> createMulti(Long cid, String uid, List<CreateApTransHeaderDTO> requestDTOs) {
         var result = new ArrayList<ApTransHeaderDTO>();
         for (CreateApTransHeaderDTO request : requestDTOs) {
