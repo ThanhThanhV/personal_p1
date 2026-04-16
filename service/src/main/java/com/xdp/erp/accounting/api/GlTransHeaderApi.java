@@ -632,6 +632,21 @@ public class GlTransHeaderApi {
         }
     }
 
+    @PostMapping("/test-scm-inv")
+    @ActionMapping(action = Permission.VIEW)
+    protected ResponseEntity TestScmInv(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody CreateGlTransHeader req
+    ) {
+        try {
+            service.createGlTransSCM(cid, uid, req);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 
     @PostMapping("gl-general-ledger/export")
     @ActionMapping(action = Permission.VIEW)

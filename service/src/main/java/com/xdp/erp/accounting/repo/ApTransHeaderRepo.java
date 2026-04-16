@@ -578,4 +578,6 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             @Param("cid") Long cid,
             @Param("uid") String uid
     );
+
+    List<ApTransHeader> findByCompanyIdAndDocumentNumberIn(Long companyId, Collection<String> documentNumbers);
 }

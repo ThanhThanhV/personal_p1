@@ -2886,232 +2886,692 @@ public class GlTransHeaderService {
     }
 
 
+//    public List<Map<String, Object>> GLGeneralLedger(Long cid, String uid, GLGeneralLedgerReq req) {
+//        if (req.getFromDate() == null) throw new BusinessException("from-date-is-empty");
+//        if (req.getToDate() == null) throw new BusinessException("to-date-is-empty");
+//        if (req.getSobId() == null) throw new BusinessException("sob-id-is-empty");
+//        List<Integer> valid = req.getListValid();
+//        if (valid == null || valid.isEmpty()) {
+//            valid = new ArrayList<>();
+//            valid.add(-1);
+//        }
+//
+//        List<String> accountCodes = req.getAccountCodes();
+//        if (accountCodes == null || accountCodes.isEmpty()) {
+//            accountCodes = new ArrayList<>();
+//            accountCodes.add(ALL);
+//        }
+//
+//        List<String> accountCodeOffsetS = req.getAccountCodeOffsetS();
+//        if (accountCodeOffsetS == null || accountCodeOffsetS.isEmpty()) {
+//            accountCodeOffsetS = new ArrayList<>();
+//            accountCodeOffsetS.add(ALL);
+//        }
+//
+//
+//
+//        Date fromDate = req.getFromDate();
+//        Date toDate = req.getToDate();
+//        List<AccountDTO> listAccount = erpMdModuleService.getAllAccountByCid(cid, uid);
+//        Map<Long, AccountDTO> mapAccount = listAccount.stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+//        List<Integer> listCancelStatus = new ArrayList<>(List.of(Constants.CANCEL_STATUS_NORMAL, Constants.CANCEL_STATUS_ADJUSTED));
+//        if (req.getCancelDoc() != null && req.getCancelDoc()) {
+//            listCancelStatus.add(Constants.CANCEL_STATUS_OPEN);
+//            listCancelStatus.add(Constants.CANCEL_STATUS_CANCEL);
+//        }
+//        String search = req.getSearch() == null ? "#" : req.getSearch().toLowerCase();
+//        List<GlTransHeader> listGlTransHeader = new ArrayList<>();
+//        listGlTransHeader = repo.getForGLGeneralLedger(cid, listCancelStatus, req.getSobId(), fromDate, toDate, valid, search);
+//        List<Long> glTransHeaderIds = listGlTransHeader.stream().map(GlTransHeader::getId).collect(Collectors.toList());
+//        List<Long> listReferTransactionItemIdCoElement = new ArrayList<>();
+//        Map<Long, List<DetailAccountDTO>> mapOffSetting = offsettingAccountService.getListByListTransHeaderId(cid, glTransHeaderIds).stream().peek(o -> {
+//            listReferTransactionItemIdCoElement.add(o.getReferenceCreditId());
+//            listReferTransactionItemIdCoElement.add(o.getReferenceDebitId());
+//        }).collect(Collectors.groupingBy(DetailAccountDTO::getTransHeaderId));
+//        Map<Long, List<GlTransDetails>> mapReferGlTransDetails = glTransDetailsRepo.findByCompanyIdAndGlTransHeaderIdInAndStatus(cid, glTransHeaderIds, Constants.STATUS_ACTIVE).stream().collect(Collectors.groupingBy(GlTransDetails::getReferenceItemId));
+//
+//        Map<Long, String> mapDocTypeName = erpMdModuleService.getAllDocumentType(cid, uid).stream().collect(Collectors.toMap(DocumentTypeDTO::getId, DocumentTypeDTO::getTypeName));
+//        List<CoElement> listCoElement = coElementRepo.findByCompanyIdAndTransactionItemIdInAndStatus(cid, listReferTransactionItemIdCoElement, Constants.ENTITY_ACTIVE);
+//        Map<Long, CoElement> mapCoElement = listCoElement.stream().collect(Collectors.toMap(CoElement::getTransactionItemId, o -> o));
+//        List<Long> coElementIds = listCoElement.stream().map(CoElement::getId).toList();
+//
+//        List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdInAndStatusAndType(cid, coElementIds, Constants.ENTITY_ACTIVE, ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()).orElse(new ArrayList<>());
+//        Map<Long, List<CoElementDetail>> mapCoElementDetails = coElementDetails.stream().collect(Collectors.groupingBy(CoElementDetail::getCoElementId));
+//        Map<Long, String> mapIdNameSegment = erpMdModuleService.getAllSegmentValue(cid, uid).stream().collect(Collectors.toMap(SegmentValueDTO::getId, SegmentValueDTO::getSegmentValueName));
+//        List<Map<String, Object>> listResult = new ArrayList<>();
+//        BigDecimal totalDebit = BigDecimal.ZERO;
+//        BigDecimal totalCredit = BigDecimal.ZERO;
+//        Integer count = 1;
+//        for (GlTransHeader glTransHeader : listGlTransHeader) {
+//            List<DetailAccountDTO> listDetailAccountDTO = mapOffSetting.get(glTransHeader.getId());
+//            if (listDetailAccountDTO != null) {
+//                for (DetailAccountDTO detailAccountDTO : listDetailAccountDTO) {
+//                    CoElement coElementDebit = mapCoElement.get(detailAccountDTO.getReferenceDebitId());
+//                    CoElement coElementCredit = mapCoElement.get(detailAccountDTO.getReferenceCreditId());
+//                    List<CoElementDetail> coElementDetailDebits = null;
+//                    if (coElementDebit != null) {
+//                        coElementDetailDebits =  mapCoElementDetails.get(coElementDebit.getId());
+//                    }
+//                    List<CoElementDetail> coElementDetailCredits = null;
+//                    if (coElementCredit != null) {
+//                        coElementDetailCredits = mapCoElementDetails.get(coElementCredit.getId());
+//                    }
+//                    if (req.getSegmentValues() != null && !req.getSegmentValues().isEmpty()) {
+//                        if (coElementCredit == null && coElementDebit == null) {
+//                            continue;
+//                        }
+//                        //code ngu nào
+//                        if (
+//                                isSegmentValueInvalid(coElementDetailCredits, coElementCredit, req.getSegmentValues()) && isSegmentValueInvalid(coElementDetailDebits, coElementDebit, req.getSegmentValues())
+//                        ) {
+//                            continue;
+//                        }
+//
+//                    }
+//
+//                    Long creditAccountId = detailAccountDTO.getCreditAccountId();
+//                    Long debitAccountId = detailAccountDTO.getDebitAccountId();
+//                    if (creditAccountId != null && creditAccountId.equals(debitAccountId)) {
+//                        AccountDTO accountDTO = mapAccount.get(creditAccountId);
+//                        if (accountDTO == null) throw new BusinessException("account-is-empty");
+//                        if (accountDTO.getReconAccountType() != null && accountDTO.getReconAccountType().equals(2)) {
+//                            if (detailAccountDTO.getArTransCustomerEqual()) continue;
+//                        } else if (accountDTO.getReconAccountType() != null && accountDTO.getReconAccountType().equals(3)) {
+//                            if (detailAccountDTO.getApTransVendorEqual()) continue;
+//                        }
+//                    }
+//                    Map<String, Object> mapDetail = new LinkedHashMap<>();
+//                    mapDetail.put("valid",glTransHeader.getValid());
+//                    mapDetail.put("transHeaderId", glTransHeader.getId());
+//                    mapDetail.put("referenceDocument", glTransHeader.getReferenceDocument());
+//                    mapDetail.put("ledgerRecorded", "x");
+//                    mapDetail.put("accountingDate", detailAccountDTO.getPostingDate());
+//                    mapDetail.put("documentDate", detailAccountDTO.getDocDate());
+//                    if (detailAccountDTO.getDocTypeId() != null){
+//                        mapDetail.put("documentType", mapDocTypeName.get(detailAccountDTO.getDocTypeId()));
+//                    }
+//                    mapDetail.put("documentNumber", glTransHeader.getDocumentNumber());
+//                    mapDetail.put("generalDescription", detailAccountDTO.getDescription());
+//                    String codeDebitAccount = mapAccount.get(detailAccountDTO.getDebitAccountId()) != null ?  mapAccount.get(detailAccountDTO.getDebitAccountId()).getAccountCode() : "";
+//                    String codeCreditAccount = mapAccount.get(detailAccountDTO.getCreditAccountId()) != null ? mapAccount.get(detailAccountDTO.getCreditAccountId()).getAccountCode() : "";
+//                    //tao ban ghi debit
+//                    Map<String, Object> mapDetailDebit = new LinkedHashMap<>(mapDetail);
+//                    List<GlTransDetails> glTransDetails = mapReferGlTransDetails.get(detailAccountDTO.getReferenceDebitId());
+//                    if (!ObjectUtils.isEmpty(glTransDetails)) {
+//                        glTransDetails.stream()
+//                                .filter(g -> g.getRecordType().equals(2))
+//                                .findFirst()
+//                                .ifPresent(details -> {
+//                                    mapDetailDebit.put("description", details.getDescription());
+//                                    List<ApTransHeader> apTransHeaders =
+//                                            apTransHeaderRepo.findByCompanyIdAndDocumentNumber(
+//                                                    glTransHeader.getCompanyId(),
+//                                                    glTransHeader.getDocumentNumber()
+//                                            );
+//                                    if (apTransHeaders != null && !apTransHeaders.isEmpty()) {
+//                                        mapDetailDebit.put("vendorId",
+//                                                apTransHeaders.getFirst().getVendorId());
+//                                    } else {
+//                                        List<ArTransHeader> arTransHeaders =
+//                                                arTransHeaderRepo.findByCompanyIdAndDocumentNumber(
+//                                                        glTransHeader.getCompanyId(),
+//                                                        glTransHeader.getDocumentNumber()
+//                                                );
+//                                        if (arTransHeaders != null && !arTransHeaders.isEmpty()) {
+//                                            mapDetailDebit.put("customerId",
+//                                                    arTransHeaders.getFirst().getCustomerId());
+//                                        }
+//                                    }
+//                                    mapDetailDebit.put("orgCode", details.getOrgCode());
+//                                });
+//                    }
+//                    mapDetailDebit.put("account", codeDebitAccount);
+//                    mapDetailDebit.put("offsetAccount", codeCreditAccount);
+//                    BigDecimal amount;
+//                    if (detailAccountDTO.getPostingType().equals(3))
+//                        amount = detailAccountDTO.getLocalAmount().multiply(new BigDecimal(-1));
+//                    else amount = detailAccountDTO.getLocalAmount();
+//                    mapDetailDebit.put("amountOwed", amount);
+//                    mapDetailDebit.put("amountOwned", null);
+//
+//                    if (coElementDebit != null) {
+//                        List<CoElementDetail> coElementDetailList = mapCoElementDetails.get(coElementDebit.getId());
+//                        mapDetailDebit.put("managementEntity", getNameManagementEntity(coElementDebit, mapIdNameSegment, coElementDetailList));
+//                    }
+//                    mapDetailDebit.put("count", count++);
+//                    totalDebit = totalDebit.add(amount);
+//                    listResult.add(mapDetailDebit);
+//                    //tao ban ghi credit
+//                    Map<String, Object> mapDetailCredit = new LinkedHashMap<>(mapDetail);
+//                    glTransDetails = mapReferGlTransDetails.get(detailAccountDTO.getReferenceDebitId());
+//                    if (!ObjectUtils.isEmpty(glTransDetails)) {
+//                        glTransDetails.stream()
+//                                .filter(g -> g.getRecordType().equals(1))
+//                                .findFirst()
+//                                .ifPresent(details -> {
+//                                    mapDetailCredit.put("description", details.getDescription());
+//                                    List<ApTransHeader> apTransHeaders =
+//                                            apTransHeaderRepo.findByCompanyIdAndDocumentNumber(
+//                                                    glTransHeader.getCompanyId(),
+//                                                    glTransHeader.getDocumentNumber()
+//                                            );
+//                                    if (apTransHeaders != null && !apTransHeaders.isEmpty()) {
+//                                        mapDetailCredit.put("vendorId",
+//                                                apTransHeaders.getFirst().getVendorId());
+//                                    } else {
+//                                        List<ArTransHeader> arTransHeaders =
+//                                                arTransHeaderRepo.findByCompanyIdAndDocumentNumber(
+//                                                        glTransHeader.getCompanyId(),
+//                                                        glTransHeader.getDocumentNumber()
+//                                                );
+//                                        if (arTransHeaders != null && !arTransHeaders.isEmpty()) {
+//                                            mapDetailCredit.put("customerId",
+//                                                    arTransHeaders.getFirst().getCustomerId());
+//                                        }
+//                                    }
+//                                    mapDetailCredit.put("orgCode", details.getOrgCode());
+//                                });
+//                    }
+//                    mapDetailCredit.put("account", codeCreditAccount);
+//                    mapDetailCredit.put("offsetAccount", codeDebitAccount);
+//                    mapDetailCredit.put("amountOwed", null);
+//                    mapDetailCredit.put("amountOwned", amount);
+//
+//                    if (coElementCredit != null) {
+//                        List<CoElementDetail> coElementDetailList = mapCoElementDetails.get(coElementCredit.getId());
+//                        mapDetailCredit.put("managementEntity", getNameManagementEntity(coElementCredit, mapIdNameSegment, coElementDetailList));
+//                    }
+//                    mapDetailCredit.put("count", count++);
+//                    totalCredit = totalCredit.add(amount);
+//                    listResult.add(mapDetailCredit);
+//                }
+//            }
+//        }
+//        final List<String> finalAccountCodes = accountCodes;
+//        final List<String> finalAccountCodeOffsetS = accountCodeOffsetS;
+//
+//        listResult.removeIf(map -> {
+//            String account = (String) map.get("account");
+//            String offsetAccount = (String) map.get("offsetAccount");
+//
+//            boolean invalidAccount =
+//                    !finalAccountCodes.contains("#") && !finalAccountCodes.contains(account);
+//
+//            boolean invalidOffset =
+//                    !finalAccountCodeOffsetS.contains("#") && !finalAccountCodeOffsetS.contains(offsetAccount);
+//
+//            return invalidAccount || invalidOffset;
+//        });
+//
+//
+//        Map<String, Object> mapTotal = new LinkedHashMap<>();
+//        mapTotal.put("documentType", ConstantsAccounting.getLocalisedText("total"));
+//        mapTotal.put("amountOwed", totalDebit);
+//        mapTotal.put("amountOwned", totalCredit);
+//        mapTotal.put("description", ConstantsAccounting.getLocalisedText("total"));
+//        listResult.add(mapTotal);
+//
+//        return listResult;
+//    }
+
+
     public List<Map<String, Object>> GLGeneralLedger(Long cid, String uid, GLGeneralLedgerReq req) {
-        if (req.getFromDate() == null) throw new BusinessException("from-date-is-empty");
-        if (req.getToDate() == null) throw new BusinessException("to-date-is-empty");
-        if (req.getSobId() == null) throw new BusinessException("sob-id-is-empty");
-        List<Integer> valid = req.getListValid();
-        if (valid == null || valid.isEmpty()) {
-            valid = new ArrayList<>();
-            valid.add(-1);
-        }
+        validateGLGeneralLedgerReq(req);
 
-        List<String> accountCodes = req.getAccountCodes();
-        if (accountCodes == null || accountCodes.isEmpty()) {
-            accountCodes = new ArrayList<>();
-            accountCodes.add(ALL);
-        }
-
-        List<String> accountCodeOffsetS = req.getAccountCodeOffsetS();
-        if (accountCodeOffsetS == null || accountCodeOffsetS.isEmpty()) {
-            accountCodeOffsetS = new ArrayList<>();
-            accountCodeOffsetS.add(ALL);
-        }
-
-
+        Set<Integer> validSet = buildValidSet(req.getListValid());
+        Set<String> accountCodeSet = buildStringFilterSet(req.getAccountCodes(), ALL);
+        Set<String> offsetAccountCodeSet = buildStringFilterSet(req.getAccountCodeOffsetS(), ALL);
 
         Date fromDate = req.getFromDate();
         Date toDate = req.getToDate();
-        List<AccountDTO> listAccount = erpMdModuleService.getAllAccountByCid(cid, uid);
-        Map<Long, AccountDTO> mapAccount = listAccount.stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
-        List<Integer> listCancelStatus = new ArrayList<>(List.of(Constants.CANCEL_STATUS_NORMAL, Constants.CANCEL_STATUS_ADJUSTED));
-        if (req.getCancelDoc() != null && req.getCancelDoc()) {
-            listCancelStatus.add(Constants.CANCEL_STATUS_OPEN);
-            listCancelStatus.add(Constants.CANCEL_STATUS_CANCEL);
-        }
         String search = req.getSearch() == null ? "#" : req.getSearch().toLowerCase();
-        List<GlTransHeader> listGlTransHeader = new ArrayList<>();
-        listGlTransHeader = repo.getForGLGeneralLedger(cid, listCancelStatus, req.getSobId(), fromDate, toDate, valid, search);
-        List<Long> glTransHeaderIds = listGlTransHeader.stream().map(GlTransHeader::getId).collect(Collectors.toList());
-        List<Long> listReferTransactionItemIdCoElement = new ArrayList<>();
-        Map<Long, List<DetailAccountDTO>> mapOffSetting = offsettingAccountService.getListByListTransHeaderId(cid, glTransHeaderIds).stream().peek(o -> {
-            listReferTransactionItemIdCoElement.add(o.getReferenceCreditId());
-            listReferTransactionItemIdCoElement.add(o.getReferenceDebitId());
-        }).collect(Collectors.groupingBy(DetailAccountDTO::getTransHeaderId));
-        Map<Long, List<GlTransDetails>> mapReferGlTransDetails = glTransDetailsRepo.findByCompanyIdAndGlTransHeaderIdInAndStatus(cid, glTransHeaderIds, Constants.STATUS_ACTIVE).stream().collect(Collectors.groupingBy(GlTransDetails::getReferenceItemId));
 
-        Map<Long, String> mapDocTypeName = erpMdModuleService.getAllDocumentType(cid, uid).stream().collect(Collectors.toMap(DocumentTypeDTO::getId, DocumentTypeDTO::getTypeName));
-        List<CoElement> listCoElement = coElementRepo.findByCompanyIdAndTransactionItemIdInAndStatus(cid, listReferTransactionItemIdCoElement, Constants.ENTITY_ACTIVE);
-        Map<Long, CoElement> mapCoElement = listCoElement.stream().collect(Collectors.toMap(CoElement::getTransactionItemId, o -> o));
-        List<Long> coElementIds = listCoElement.stream().map(CoElement::getId).toList();
+        List<AccountDTO> listAccount = erpMdModuleService.getAllAccountByCid(cid, uid);
+        Map<Long, AccountDTO> mapAccount = listAccount.stream()
+                .collect(Collectors.toMap(AccountDTO::getId, Function.identity(), (a, b) -> a));
 
-        List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdInAndStatusAndType(cid, coElementIds, Constants.ENTITY_ACTIVE, ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()).orElse(new ArrayList<>());
-        Map<Long, List<CoElementDetail>> mapCoElementDetails = coElementDetails.stream().collect(Collectors.groupingBy(CoElementDetail::getCoElementId));
-        Map<Long, String> mapIdNameSegment = erpMdModuleService.getAllSegmentValue(cid, uid).stream().collect(Collectors.toMap(SegmentValueDTO::getId, SegmentValueDTO::getSegmentValueName));
+        List<Integer> cancelStatuses = buildCancelStatuses(req.getCancelDoc());
+
+        List<GlTransHeader> listGlTransHeader = repo.getForGLGeneralLedger(
+                cid,
+                cancelStatuses,
+                req.getSobId(),
+                fromDate,
+                toDate,
+                new ArrayList<>(validSet),
+                search
+        );
+
+        if (listGlTransHeader == null || listGlTransHeader.isEmpty()) {
+            return buildResultWithTotal(BigDecimal.ZERO, BigDecimal.ZERO, new ArrayList<>());
+        }
+
+        List<Long> glTransHeaderIds = listGlTransHeader.stream()
+                .map(GlTransHeader::getId)
+                .filter(Objects::nonNull)
+                .toList();
+
+        Set<String> documentNumbers = listGlTransHeader.stream()
+                .map(GlTransHeader::getDocumentNumber)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        List<DetailAccountDTO> offsettingDetails = offsettingAccountService.getListByListTransHeaderId(cid, glTransHeaderIds);
+        if (offsettingDetails == null) {
+            offsettingDetails = new ArrayList<>();
+        }
+
+        Map<Long, List<DetailAccountDTO>> mapOffSetting = offsettingDetails.stream()
+                .collect(Collectors.groupingBy(DetailAccountDTO::getTransHeaderId));
+
+        Set<Long> referenceItemIds = new HashSet<>();
+        for (DetailAccountDTO dto : offsettingDetails) {
+            if (dto.getReferenceDebitId() != null) {
+                referenceItemIds.add(dto.getReferenceDebitId());
+            }
+            if (dto.getReferenceCreditId() != null) {
+                referenceItemIds.add(dto.getReferenceCreditId());
+            }
+        }
+
+        List<GlTransDetails> glTransDetailsList = glTransDetailsRepo.findByCompanyIdAndGlTransHeaderIdInAndStatus(
+                cid,
+                glTransHeaderIds,
+                Constants.STATUS_ACTIVE
+        );
+
+        Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType = new HashMap<>();
+        if (glTransDetailsList != null) {
+            for (GlTransDetails detail : glTransDetailsList) {
+                if (detail.getReferenceItemId() == null || detail.getRecordType() == null) {
+                    continue;
+                }
+                mapRefItemIdAndRecordType
+                        .computeIfAbsent(detail.getReferenceItemId(), k -> new HashMap<>())
+                        .putIfAbsent(detail.getRecordType(), detail);
+            }
+        }
+
+        Map<Long, String> mapDocTypeName = erpMdModuleService.getAllDocumentType(cid, uid).stream()
+                .collect(Collectors.toMap(DocumentTypeDTO::getId, DocumentTypeDTO::getTypeName, (a, b) -> a));
+
+        Map<String, Long> mapVendorIdByDocNo = new HashMap<>();
+        Map<String, Long> mapCustomerIdByDocNo = new HashMap<>();
+
+        if (!documentNumbers.isEmpty()) {
+            List<ApTransHeader> apTransHeaders = apTransHeaderRepo.findByCompanyIdAndDocumentNumberIn(cid, documentNumbers);
+            if (apTransHeaders != null) {
+                mapVendorIdByDocNo = apTransHeaders.stream()
+                        .filter(x -> x.getDocumentNumber() != null)
+                        .collect(Collectors.toMap(
+                                ApTransHeader::getDocumentNumber,
+                                ApTransHeader::getVendorId,
+                                (a, b) -> a
+                        ));
+            }
+
+            List<ArTransHeader> arTransHeaders = arTransHeaderRepo.findByCompanyIdAndDocumentNumberIn(cid, documentNumbers);
+            if (arTransHeaders != null) {
+                mapCustomerIdByDocNo = arTransHeaders.stream()
+                        .filter(x -> x.getDocumentNumber() != null)
+                        .collect(Collectors.toMap(
+                                ArTransHeader::getDocumentNumber,
+                                ArTransHeader::getCustomerId,
+                                (a, b) -> a
+                        ));
+            }
+        }
+
+        List<CoElement> listCoElement = referenceItemIds.isEmpty()
+                ? new ArrayList<>()
+                : coElementRepo.findByCompanyIdAndTransactionItemIdInAndStatus(
+                cid,
+                new ArrayList<>(referenceItemIds),
+                Constants.ENTITY_ACTIVE
+        );
+
+        Map<Long, CoElement> mapCoElementByTransactionItemId = listCoElement.stream()
+                .collect(Collectors.toMap(CoElement::getTransactionItemId, Function.identity(), (a, b) -> a));
+
+        List<Long> coElementIds = listCoElement.stream()
+                .map(CoElement::getId)
+                .filter(Objects::nonNull)
+                .toList();
+
+        List<CoElementDetail> coElementDetails = coElementIds.isEmpty()
+                ? new ArrayList<>()
+                : coElementDetailRepo.findByCompanyIdAndCoElementIdInAndStatusAndType(
+                cid,
+                coElementIds,
+                Constants.ENTITY_ACTIVE,
+                ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()
+        ).orElse(new ArrayList<>());
+
+        Map<Long, List<CoElementDetail>> mapCoElementDetails = coElementDetails.stream()
+                .collect(Collectors.groupingBy(CoElementDetail::getCoElementId));
+
+        Map<Long, String> mapIdNameSegment = erpMdModuleService.getAllSegmentValue(cid, uid).stream()
+                .collect(Collectors.toMap(SegmentValueDTO::getId, SegmentValueDTO::getSegmentValueName, (a, b) -> a));
+
+        Map<Long, String> managementEntityNameCache = new HashMap<>();
+
         List<Map<String, Object>> listResult = new ArrayList<>();
         BigDecimal totalDebit = BigDecimal.ZERO;
         BigDecimal totalCredit = BigDecimal.ZERO;
-        Integer count = 1;
+        int count = 1;
+
         for (GlTransHeader glTransHeader : listGlTransHeader) {
             List<DetailAccountDTO> listDetailAccountDTO = mapOffSetting.get(glTransHeader.getId());
-            if (listDetailAccountDTO != null) {
-                for (DetailAccountDTO detailAccountDTO : listDetailAccountDTO) {
-                    CoElement coElementDebit = mapCoElement.get(detailAccountDTO.getReferenceDebitId());
-                    CoElement coElementCredit = mapCoElement.get(detailAccountDTO.getReferenceCreditId());
-                    List<CoElementDetail> coElementDetailDebits = null;
-                    if (coElementDebit != null) {
-                        coElementDetailDebits =  mapCoElementDetails.get(coElementDebit.getId());
-                    }
-                    List<CoElementDetail> coElementDetailCredits = null;
-                    if (coElementCredit != null) {
-                        coElementDetailCredits = mapCoElementDetails.get(coElementCredit.getId());
-                    }
-                    if (req.getSegmentValues() != null && !req.getSegmentValues().isEmpty()) {
-                        if (coElementCredit == null && coElementDebit == null) {
-                            continue;
-                        }
-                        //code ngu nào
-                        if (
-                                isSegmentValueInvalid(coElementDetailCredits, coElementCredit, req.getSegmentValues()) && isSegmentValueInvalid(coElementDetailDebits, coElementDebit, req.getSegmentValues())
-                        ) {
-                            continue;
-                        }
+            if (listDetailAccountDTO == null || listDetailAccountDTO.isEmpty()) {
+                continue;
+            }
 
-                    }
+            for (DetailAccountDTO detailAccountDTO : listDetailAccountDTO) {
+                CoElement coElementDebit = mapCoElementByTransactionItemId.get(detailAccountDTO.getReferenceDebitId());
+                CoElement coElementCredit = mapCoElementByTransactionItemId.get(detailAccountDTO.getReferenceCreditId());
 
-                    Long creditAccountId = detailAccountDTO.getCreditAccountId();
-                    Long debitAccountId = detailAccountDTO.getDebitAccountId();
-                    if (creditAccountId != null && creditAccountId.equals(debitAccountId)) {
-                        AccountDTO accountDTO = mapAccount.get(creditAccountId);
-                        if (accountDTO == null) throw new BusinessException("account-is-empty");
-                        if (accountDTO.getReconAccountType() != null && accountDTO.getReconAccountType().equals(2)) {
-                            if (detailAccountDTO.getArTransCustomerEqual()) continue;
-                        } else if (accountDTO.getReconAccountType() != null && accountDTO.getReconAccountType().equals(3)) {
-                            if (detailAccountDTO.getApTransVendorEqual()) continue;
-                        }
+                List<CoElementDetail> coElementDetailDebits = coElementDebit == null
+                        ? null
+                        : mapCoElementDetails.get(coElementDebit.getId());
+
+                List<CoElementDetail> coElementDetailCredits = coElementCredit == null
+                        ? null
+                        : mapCoElementDetails.get(coElementCredit.getId());
+
+                // Filter segment values
+                if (req.getSegmentValues() != null && !req.getSegmentValues().isEmpty()) {
+                    if (coElementCredit == null && coElementDebit == null) {
+                        continue;
                     }
-                    Map<String, Object> mapDetail = new LinkedHashMap<>();
-                    mapDetail.put("valid",glTransHeader.getValid());
-                    mapDetail.put("transHeaderId", glTransHeader.getId());
-                    mapDetail.put("referenceDocument", glTransHeader.getReferenceDocument());
-                    mapDetail.put("ledgerRecorded", "x");
-                    mapDetail.put("accountingDate", detailAccountDTO.getPostingDate());
-                    mapDetail.put("documentDate", detailAccountDTO.getDocDate());
-                    if (detailAccountDTO.getDocTypeId() != null){
-                        mapDetail.put("documentType", mapDocTypeName.get(detailAccountDTO.getDocTypeId()));
+                    if (isSegmentValueInvalid(coElementDetailCredits, coElementCredit, req.getSegmentValues())
+                            && isSegmentValueInvalid(coElementDetailDebits, coElementDebit, req.getSegmentValues())) {
+                        continue;
                     }
-                    mapDetail.put("documentNumber", glTransHeader.getDocumentNumber());
-                    mapDetail.put("generalDescription", detailAccountDTO.getDescription());
-                    String codeDebitAccount = mapAccount.get(detailAccountDTO.getDebitAccountId()) != null ?  mapAccount.get(detailAccountDTO.getDebitAccountId()).getAccountCode() : "";
-                    String codeCreditAccount = mapAccount.get(detailAccountDTO.getCreditAccountId()) != null ? mapAccount.get(detailAccountDTO.getCreditAccountId()).getAccountCode() : "";
-                    //tao ban ghi debit
-                    Map<String, Object> mapDetailDebit = new LinkedHashMap<>(mapDetail);
-                    List<GlTransDetails> glTransDetails = mapReferGlTransDetails.get(detailAccountDTO.getReferenceDebitId());
-                    if (!ObjectUtils.isEmpty(glTransDetails)) {
-                        glTransDetails.stream()
-                                .filter(g -> g.getRecordType().equals(2))
-                                .findFirst()
-                                .ifPresent(details -> {
-                                    mapDetailDebit.put("description", details.getDescription());
-                                    List<ApTransHeader> apTransHeaders =
-                                            apTransHeaderRepo.findByCompanyIdAndDocumentNumber(
-                                                    glTransHeader.getCompanyId(),
-                                                    glTransHeader.getDocumentNumber()
-                                            );
-                                    if (apTransHeaders != null && !apTransHeaders.isEmpty()) {
-                                        mapDetailDebit.put("vendorId",
-                                                apTransHeaders.getFirst().getVendorId());
-                                    } else {
-                                        List<ArTransHeader> arTransHeaders =
-                                                arTransHeaderRepo.findByCompanyIdAndDocumentNumber(
-                                                        glTransHeader.getCompanyId(),
-                                                        glTransHeader.getDocumentNumber()
-                                                );
-                                        if (arTransHeaders != null && !arTransHeaders.isEmpty()) {
-                                            mapDetailDebit.put("customerId",
-                                                    arTransHeaders.getFirst().getCustomerId());
-                                        }
-                                    }
-                                    mapDetailDebit.put("orgCode", details.getOrgCode());
-                                });
-                    }
-                    mapDetailDebit.put("account", codeDebitAccount);
-                    mapDetailDebit.put("offsetAccount", codeCreditAccount);
-                    BigDecimal amount;
-                    if (detailAccountDTO.getPostingType().equals(3))
-                        amount = detailAccountDTO.getLocalAmount().multiply(new BigDecimal(-1));
-                    else amount = detailAccountDTO.getLocalAmount();
-                    mapDetailDebit.put("amountOwed", amount);
-                    mapDetailDebit.put("amountOwned", null);
+                }
+
+                // Skip trường hợp account debit = credit và condition reconcile
+                if (shouldSkipSameAccount(detailAccountDTO, mapAccount)) {
+                    continue;
+                }
+
+                AccountDTO debitAccount = mapAccount.get(detailAccountDTO.getDebitAccountId());
+                AccountDTO creditAccount = mapAccount.get(detailAccountDTO.getCreditAccountId());
+
+                String codeDebitAccount = debitAccount != null ? defaultString(debitAccount.getAccountCode()) : "";
+                String codeCreditAccount = creditAccount != null ? defaultString(creditAccount.getAccountCode()) : "";
+
+                BigDecimal amount = calculateAmount(detailAccountDTO);
+
+                Map<String, Object> baseMap = buildBaseMap(glTransHeader, detailAccountDTO, mapDocTypeName);
+
+                // ===== Debit record =====
+                boolean validDebitRecord = isAccountMatched(accountCodeSet, codeDebitAccount)
+                        && isAccountMatched(offsetAccountCodeSet, codeCreditAccount);
+
+                if (validDebitRecord) {
+                    Map<String, Object> debitMap = new LinkedHashMap<>(baseMap);
+
+                    GlTransDetails debitDetail = getGlDetailByRefAndType(
+                            mapRefItemIdAndRecordType,
+                            detailAccountDTO.getReferenceDebitId(),
+                            2
+                    );
+
+                    enrichDetailInfo(
+                            debitMap,
+                            debitDetail,
+                            glTransHeader.getDocumentNumber(),
+                            mapVendorIdByDocNo,
+                            mapCustomerIdByDocNo
+                    );
+
+                    debitMap.put("account", codeDebitAccount);
+                    debitMap.put("offsetAccount", codeCreditAccount);
+                    debitMap.put("amountOwed", amount);
+                    debitMap.put("amountOwned", null);
 
                     if (coElementDebit != null) {
-                        List<CoElementDetail> coElementDetailList = mapCoElementDetails.get(coElementDebit.getId());
-                        mapDetailDebit.put("managementEntity", getNameManagementEntity(coElementDebit, mapIdNameSegment, coElementDetailList));
+                        debitMap.put(
+                                "managementEntity",
+                                getManagementEntityName(
+                                        coElementDebit,
+                                        mapCoElementDetails,
+                                        mapIdNameSegment,
+                                        managementEntityNameCache
+                                )
+                        );
                     }
-                    mapDetailDebit.put("count", count++);
+
+                    debitMap.put("count", count++);
+                    listResult.add(debitMap);
                     totalDebit = totalDebit.add(amount);
-                    listResult.add(mapDetailDebit);
-                    //tao ban ghi credit
-                    Map<String, Object> mapDetailCredit = new LinkedHashMap<>(mapDetail);
-                    glTransDetails = mapReferGlTransDetails.get(detailAccountDTO.getReferenceDebitId());
-                    if (!ObjectUtils.isEmpty(glTransDetails)) {
-                        glTransDetails.stream()
-                                .filter(g -> g.getRecordType().equals(1))
-                                .findFirst()
-                                .ifPresent(details -> {
-                                    mapDetailCredit.put("description", details.getDescription());
-                                    List<ApTransHeader> apTransHeaders =
-                                            apTransHeaderRepo.findByCompanyIdAndDocumentNumber(
-                                                    glTransHeader.getCompanyId(),
-                                                    glTransHeader.getDocumentNumber()
-                                            );
-                                    if (apTransHeaders != null && !apTransHeaders.isEmpty()) {
-                                        mapDetailCredit.put("vendorId",
-                                                apTransHeaders.getFirst().getVendorId());
-                                    } else {
-                                        List<ArTransHeader> arTransHeaders =
-                                                arTransHeaderRepo.findByCompanyIdAndDocumentNumber(
-                                                        glTransHeader.getCompanyId(),
-                                                        glTransHeader.getDocumentNumber()
-                                                );
-                                        if (arTransHeaders != null && !arTransHeaders.isEmpty()) {
-                                            mapDetailCredit.put("customerId",
-                                                    arTransHeaders.getFirst().getCustomerId());
-                                        }
-                                    }
-                                    mapDetailCredit.put("orgCode", details.getOrgCode());
-                                });
-                    }
-                    mapDetailCredit.put("account", codeCreditAccount);
-                    mapDetailCredit.put("offsetAccount", codeDebitAccount);
-                    mapDetailCredit.put("amountOwed", null);
-                    mapDetailCredit.put("amountOwned", amount);
+                }
+
+                // ===== Credit record =====
+                boolean validCreditRecord = isAccountMatched(accountCodeSet, codeCreditAccount)
+                        && isAccountMatched(offsetAccountCodeSet, codeDebitAccount);
+
+                if (validCreditRecord) {
+                    Map<String, Object> creditMap = new LinkedHashMap<>(baseMap);
+
+                    GlTransDetails creditDetail = getGlDetailByRefAndType(
+                            mapRefItemIdAndRecordType,
+                            detailAccountDTO.getReferenceCreditId(),
+                            1
+                    );
+
+                    enrichDetailInfo(
+                            creditMap,
+                            creditDetail,
+                            glTransHeader.getDocumentNumber(),
+                            mapVendorIdByDocNo,
+                            mapCustomerIdByDocNo
+                    );
+
+                    creditMap.put("account", codeCreditAccount);
+                    creditMap.put("offsetAccount", codeDebitAccount);
+                    creditMap.put("amountOwed", null);
+                    creditMap.put("amountOwned", amount);
 
                     if (coElementCredit != null) {
-                        List<CoElementDetail> coElementDetailList = mapCoElementDetails.get(coElementCredit.getId());
-                        mapDetailCredit.put("managementEntity", getNameManagementEntity(coElementCredit, mapIdNameSegment, coElementDetailList));
+                        creditMap.put(
+                                "managementEntity",
+                                getManagementEntityName(
+                                        coElementCredit,
+                                        mapCoElementDetails,
+                                        mapIdNameSegment,
+                                        managementEntityNameCache
+                                )
+                        );
                     }
-                    mapDetailCredit.put("count", count++);
+
+                    creditMap.put("count", count++);
+                    listResult.add(creditMap);
                     totalCredit = totalCredit.add(amount);
-                    listResult.add(mapDetailCredit);
                 }
             }
         }
-        final List<String> finalAccountCodes = accountCodes;
-        final List<String> finalAccountCodeOffsetS = accountCodeOffsetS;
 
-        listResult.removeIf(map -> {
-            String account = (String) map.get("account");
-            String offsetAccount = (String) map.get("offsetAccount");
+        return buildResultWithTotal(totalDebit, totalCredit, listResult);
+    }
 
-            boolean invalidAccount =
-                    !finalAccountCodes.contains("#") && !finalAccountCodes.contains(account);
+    private void validateGLGeneralLedgerReq(GLGeneralLedgerReq req) {
+        if (req.getFromDate() == null) {
+            throw new BusinessException("from-date-is-empty");
+        }
+        if (req.getToDate() == null) {
+            throw new BusinessException("to-date-is-empty");
+        }
+        if (req.getSobId() == null) {
+            throw new BusinessException("sob_id_is_null");
+        }
+    }
 
-            boolean invalidOffset =
-                    !finalAccountCodeOffsetS.contains("#") && !finalAccountCodeOffsetS.contains(offsetAccount);
+    private Set<Integer> buildValidSet(List<Integer> validList) {
+        if (validList == null || validList.isEmpty()) {
+            return new HashSet<>(Collections.singletonList(-1));
+        }
+        return new HashSet<>(validList);
+    }
 
-            return invalidAccount || invalidOffset;
-        });
+    private Set<String> buildStringFilterSet(List<String> values, String defaultValue) {
+        if (values == null || values.isEmpty()) {
+            return new HashSet<>(Collections.singletonList(defaultValue));
+        }
+        return new HashSet<>(values);
+    }
 
+    private List<Integer> buildCancelStatuses(Boolean cancelDoc) {
+        List<Integer> listCancelStatus = new ArrayList<>(List.of(
+                Constants.CANCEL_STATUS_NORMAL,
+                Constants.CANCEL_STATUS_ADJUSTED
+        ));
+        if (Boolean.TRUE.equals(cancelDoc)) {
+            listCancelStatus.add(Constants.CANCEL_STATUS_OPEN);
+            listCancelStatus.add(Constants.CANCEL_STATUS_CANCEL);
+        }
+        return listCancelStatus;
+    }
 
+    private boolean shouldSkipSameAccount(DetailAccountDTO detailAccountDTO, Map<Long, AccountDTO> mapAccount) {
+        Long creditAccountId = detailAccountDTO.getCreditAccountId();
+        Long debitAccountId = detailAccountDTO.getDebitAccountId();
+
+        if (creditAccountId == null || debitAccountId == null || !creditAccountId.equals(debitAccountId)) {
+            return false;
+        }
+
+        AccountDTO accountDTO = mapAccount.get(creditAccountId);
+        if (accountDTO == null) {
+            throw new BusinessException("account-is-empty");
+        }
+
+        if (accountDTO.getReconAccountType() != null && accountDTO.getReconAccountType().equals(2)) {
+            return Boolean.TRUE.equals(detailAccountDTO.getArTransCustomerEqual());
+        }
+
+        if (accountDTO.getReconAccountType() != null && accountDTO.getReconAccountType().equals(3)) {
+            return Boolean.TRUE.equals(detailAccountDTO.getApTransVendorEqual());
+        }
+
+        return false;
+    }
+
+    private BigDecimal calculateAmount(DetailAccountDTO detailAccountDTO) {
+        BigDecimal localAmount = detailAccountDTO.getLocalAmount() == null
+                ? BigDecimal.ZERO
+                : detailAccountDTO.getLocalAmount();
+
+        if (Objects.equals(detailAccountDTO.getPostingType(), 3)) {
+            return localAmount.negate();
+        }
+        return localAmount;
+    }
+
+    private Map<String, Object> buildBaseMap(
+            GlTransHeader glTransHeader,
+            DetailAccountDTO detailAccountDTO,
+            Map<Long, String> mapDocTypeName
+    ) {
+        Map<String, Object> mapDetail = new LinkedHashMap<>();
+        mapDetail.put("valid", glTransHeader.getValid());
+        mapDetail.put("transHeaderId", glTransHeader.getId());
+        mapDetail.put("referenceDocument", glTransHeader.getReferenceDocument());
+        mapDetail.put("ledgerRecorded", "x");
+        mapDetail.put("accountingDate", detailAccountDTO.getPostingDate());
+        mapDetail.put("documentDate", detailAccountDTO.getDocDate());
+
+        if (detailAccountDTO.getDocTypeId() != null) {
+            mapDetail.put("documentType", mapDocTypeName.get(detailAccountDTO.getDocTypeId()));
+        }
+
+        mapDetail.put("documentNumber", glTransHeader.getDocumentNumber());
+        mapDetail.put("generalDescription", detailAccountDTO.getDescription());
+
+        return mapDetail;
+    }
+
+    private GlTransDetails getGlDetailByRefAndType(
+            Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
+            Long referenceItemId,
+            Integer recordType
+    ) {
+        if (referenceItemId == null || recordType == null) {
+            return null;
+        }
+
+        Map<Integer, GlTransDetails> byType = mapRefItemIdAndRecordType.get(referenceItemId);
+        if (byType == null) {
+            return null;
+        }
+
+        return byType.get(recordType);
+    }
+
+    private void enrichDetailInfo(
+            Map<String, Object> target,
+            GlTransDetails details,
+            String documentNumber,
+            Map<String, Long> mapVendorIdByDocNo,
+            Map<String, Long> mapCustomerIdByDocNo
+    ) {
+        if (details != null) {
+            target.put("description", details.getDescription());
+            target.put("orgCode", details.getOrgCode());
+        }
+
+        Long vendorId = mapVendorIdByDocNo.get(documentNumber);
+        if (vendorId != null) {
+            target.put("vendorId", vendorId);
+            return;
+        }
+
+        Long customerId = mapCustomerIdByDocNo.get(documentNumber);
+        if (customerId != null) {
+            target.put("customerId", customerId);
+        }
+    }
+
+    private boolean isAccountMatched(Set<String> filterSet, String accountCode) {
+        return filterSet.contains(ALL) || filterSet.contains(accountCode);
+    }
+
+    private String getManagementEntityName(
+            CoElement coElement,
+            Map<Long, List<CoElementDetail>> mapCoElementDetails,
+            Map<Long, String> mapIdNameSegment,
+            Map<Long, String> managementEntityNameCache
+    ) {
+        if (coElement == null || coElement.getId() == null) {
+            return null;
+        }
+
+        return managementEntityNameCache.computeIfAbsent(
+                coElement.getId(),
+                id -> getNameManagementEntity(
+                        coElement,
+                        mapIdNameSegment,
+                        mapCoElementDetails.get(id)
+                )
+        );
+    }
+
+    private List<Map<String, Object>> buildResultWithTotal(
+            BigDecimal totalDebit,
+            BigDecimal totalCredit,
+            List<Map<String, Object>> listResult
+    ) {
         Map<String, Object> mapTotal = new LinkedHashMap<>();
         mapTotal.put("documentType", ConstantsAccounting.getLocalisedText("total"));
         mapTotal.put("amountOwed", totalDebit);
         mapTotal.put("amountOwned", totalCredit);
         mapTotal.put("description", ConstantsAccounting.getLocalisedText("total"));
         listResult.add(mapTotal);
-
         return listResult;
+    }
+
+    private String defaultString(String value) {
+        return value == null ? "" : value;
     }
 
     private String getNameManagementEntity(CoElement coElement, Map<Long, String> mapIdName, List<CoElementDetail> coElementDetailList) {

@@ -529,4 +529,5 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             @Param("cid") Long cid,
             @Param("uid") String uid
     );
+    List<ArTransHeader> findByCompanyIdAndDocumentNumberIn(Long companyId, Collection<String> documentNumbers);
 }
