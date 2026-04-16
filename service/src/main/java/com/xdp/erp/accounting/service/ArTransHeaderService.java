@@ -2057,13 +2057,14 @@ public class ArTransHeaderService {
     }
 
 
+    @Transactional
     public List<ArTransHeaderDTO> createMulti(Long cid, String uid, List<CreateArTransHeaderDTO> requestDTOs) {
 //        validateTransactionSequence(cid, request);
 
         var result = new ArrayList<ArTransHeaderDTO>();
 
         for (CreateArTransHeaderDTO request : requestDTOs) {
-
+            request.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
             var arTransHeaderDTO = create(cid, uid, request);
 
             result.add(arTransHeaderDTO);

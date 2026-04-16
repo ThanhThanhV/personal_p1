@@ -1783,6 +1783,7 @@ public class ApTransHeaderService {
     public List<ApTransHeaderDTO> createMulti(Long cid, String uid, List<CreateApTransHeaderDTO> requestDTOs) {
         var result = new ArrayList<ApTransHeaderDTO>();
         for (CreateApTransHeaderDTO request : requestDTOs) {
+            request.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
             var apTransHeaderDTO = create(cid, uid, request);
             result.add(apTransHeaderDTO);
         }
@@ -3613,7 +3614,7 @@ public class ApTransHeaderService {
         }
 
         List<Long> srcApp = List.of(Constants.MODULE_ID.GL.v(), Constants.MODULE_ID.AP.v());
-        var listDocumentInvoice = invoiceRepo.listByApListOfDocumentReport(cid, fromDate, toDate, listTaxCategory, srcApp);
+        var listDocumentInvoice = invoiceRepo.listByApListOfDocumentReport(cid, fromDate, toDate, fromDateInvoice, toDateInvoice, listTaxCategory, srcApp);
 
         if (listDocumentInvoice.isEmpty()) {
             throw new BusinessException(errorMessage("no_data_in_period"));
