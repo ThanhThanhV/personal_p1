@@ -2064,7 +2064,6 @@ public class ArTransHeaderService {
         var result = new ArrayList<ArTransHeaderDTO>();
 
         for (CreateArTransHeaderDTO request : requestDTOs) {
-            request.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
             var arTransHeaderDTO = create(cid, uid, request);
 
             result.add(arTransHeaderDTO);
