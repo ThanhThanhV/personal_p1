@@ -2600,15 +2600,11 @@ public class ApTransHeaderService {
             var salePerson = erpMdModuleService.getSalePersonByUid(cid, uid);
         }
         log.info("change stage with request id: {}", request.getHeaderId());
-        var apTransHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId()).orElse(new ApTransHeader());
-
+        var apTransHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId())
+                .orElseThrow(() -> new BusinessException("cant find ap trans header"));
         var listAccountVendor = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
 
         var listAccountCustomer = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
-
-        if (apTransHeader.isNew()) {
-            throw new BusinessException("cant find ap trans header");
-        }
 
         if (!request.getStage().equals(apTransHeader.getTransStage())) {
 
