@@ -187,7 +187,6 @@ public class ApTransHeaderService {
         }
         */
         obj = repo.save(obj);
-        repo.flush();
         return obj.toDTO();
     }
 
@@ -2595,7 +2594,6 @@ public class ApTransHeaderService {
         return faTransHeader.toDTO();
     }
 
-    @Transactional
     public ApTransHeaderDTO changeStage(Long cid, String uid, ApproveRequest request) throws ParseException {
 
         if (!uid.equals("system")) {
