@@ -158,7 +158,6 @@ public class ApTransHeaderService {
         obj.setUpdateBy(uid);
         obj.setType("AP");
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
-        obj = repo.save(obj);
         if (!ObjectUtils.isEmpty(request.getDocumentNumber()) && !Objects.isNull(request.getId())) {
             obj.setDocumentNumber(request.getDocumentNumber());
         } else {
@@ -188,6 +187,7 @@ public class ApTransHeaderService {
         }
         */
         obj = repo.save(obj);
+        repo.flush();
         return obj.toDTO();
     }
 
@@ -1357,6 +1357,7 @@ public class ApTransHeaderService {
     @Transactional
     public ApTransHeaderDTO createAndChangeStage(Long cid, String uid, CreateApTransHeaderDTO request) {
         ApTransHeaderDTO apTransHeaderDTO = create(cid, uid, request);
+        log.info("AP Transaction created with ID: {}, cid: {}", apTransHeaderDTO.getId(), cid);
         ApproveRequest approveTransactionRequest = new ApproveRequest();
         if (apTransHeaderDTO.getId() != null) {
             approveTransactionRequest.setHeaderId(apTransHeaderDTO.getId());
