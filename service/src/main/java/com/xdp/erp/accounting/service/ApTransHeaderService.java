@@ -2600,7 +2600,7 @@ public class ApTransHeaderService {
         if (!uid.equals("system")) {
             var salePerson = erpMdModuleService.getSalePersonByUid(cid, uid);
         }
-
+        log.info("change stage with request id: {}", request.getHeaderId());
         var apTransHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId()).orElse(new ApTransHeader());
 
         var listAccountVendor = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
