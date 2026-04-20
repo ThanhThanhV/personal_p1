@@ -212,7 +212,7 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             on athc.id = ath.cancel_from_id
            and athc.status = 1
         where ath.status = 1
-          and ath.asset_id in (:assetIds)
+          and ath.asset_id in (:assetIds) OR 0 in (:assetIds)
           and ath.company_id = :companyId
           and (ath.transaction_type_id in (:transactionTypeIdsToQuery)
                or 0 in (:transactionTypeIdsToQuery))

@@ -206,9 +206,15 @@ public class FaTransHeaderService {
             toPostingDate = c.getTime();
         }
 
-        List<Long> listAssetIds =  erpMdModuleService.listAssetIdsByAssetTypeIds(uid, cid, assetTypeIdsToQuery);
-        if (listAssetIds.isEmpty()) {
+        List<Long> listAssetIds = new ArrayList<>();
+
+        if (assetTypeIdsToQuery.contains(0)) {
             listAssetIds.add(0L);
+        } else {
+            listAssetIds = erpMdModuleService.listAssetIdsByAssetTypeIds(uid, cid, assetTypeIdsToQuery);
+            if (listAssetIds.isEmpty()) {
+                listAssetIds.add(0L);
+            }
         }
 
         if (assetId != null) {
