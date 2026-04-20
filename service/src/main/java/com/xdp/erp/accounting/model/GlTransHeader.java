@@ -129,6 +129,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> implements Workflow
     private String type;
     private Integer valid;
     private String objectCode;
+    private Long objectId;
     private String exchangeRateType;
 
     public static CreateGlTransHeader toCreate(GlTransHeader request){

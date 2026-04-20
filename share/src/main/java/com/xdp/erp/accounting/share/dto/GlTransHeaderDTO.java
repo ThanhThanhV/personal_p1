@@ -106,6 +106,7 @@ public class GlTransHeaderDTO extends XDPBaseDTO {
     private String type;
     private Integer valid;
     private String objectCode;
+    private Long objectId;
     private String exchangeRateType;
 }
 
