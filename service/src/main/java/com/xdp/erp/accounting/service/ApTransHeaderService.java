@@ -3645,7 +3645,9 @@ public class ApTransHeaderService {
             var sumGTGTAmount = BigDecimal.ZERO;
             Set<String> existedInvoiceNumbers = new HashSet<>();
             for (Invoice invoice : listDocumentInvoice) {
-
+                if (Objects.equals(invoice.getInvoiceNumber(), "25452452")) {
+                    log.info("Debug invoice: {}", invoice.getInvoiceNumber());
+                }
                 if (!invoice.getTaxCategory().equals(taxCategory)) {
                     continue;
                 }
@@ -3715,7 +3717,8 @@ public class ApTransHeaderService {
                         resultLine.setRevenueNonTax(revenueNonTax);
                         resultLine.setGtgtHaveDeducted(gtgtHaveDeduct);
                         boolean exists = listInvoice.stream()
-                                .anyMatch(x -> Objects.equals(x.getInvoiceNumber(), resultLine.getInvoiceNumber()));
+                                .anyMatch(x -> Objects.equals(x.getInvoiceNumber(), resultLine.getInvoiceNumber())
+                                        && Objects.equals(x.getVendorId(), resultLine.getVendorId()));
 
                         if (!exists) {
                             listInvoice.add(resultLine);
@@ -3795,7 +3798,8 @@ public class ApTransHeaderService {
                         resultLine.setRevenueNonTax(revenueNonTax);
                         resultLine.setGtgtHaveDeducted(gtgtHaveDeduct);
                         boolean exists = listInvoice.stream()
-                                .anyMatch(x -> Objects.equals(x.getInvoiceNumber(), resultLine.getInvoiceNumber()));
+                                .anyMatch(x -> Objects.equals(x.getInvoiceNumber(), resultLine.getInvoiceNumber())
+                                        && Objects.equals(x.getVendorId(), resultLine.getVendorId()));
 
                         if (!exists) {
                             listInvoice.add(resultLine);
