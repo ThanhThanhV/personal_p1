@@ -74,11 +74,13 @@ public class BillService {
             }
             String customerName = ""; // Lấy từ bảng liên quan nếu có
             String customerAddr = ""; // Lấy từ bảng liên quan nếu có
+            String customerCode = ""; // Lấy từ bảng liên quan nếu có
             String customerId = invoiceOpt.get().getCustomerId().toString();
             CustomerDTO customerDTO = erpMdModuleService.getCustomerById(companyId, "system", invoiceOpt.get().getCustomerId());
             if (customerDTO != null) {
                 customerName = customerDTO.getCustomerName();
                 customerAddr = customerDTO.getAddress1();
+                customerCode = customerDTO.getCustomerCode();
             }
             TreasuryHeader invoice = invoiceOpt.get();
             Integer type = invoice.getBillType();
@@ -88,6 +90,7 @@ public class BillService {
                     .result_desc(ConstantsAccounting.ErrorCode.SUCCESS.getMessage())
                     .service_profile(service)
                     .customer_id(customerId)
+                    .customer_code(customerCode)
                     .customer_name(customerName)
                     .customer_addr(customerAddr)
                     .type(type)
