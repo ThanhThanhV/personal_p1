@@ -31,6 +31,7 @@ public class TreasuryDetails extends XDPBasePersistModel<Long> {
     private Integer recordType;  // loại bản ghi (1: nợ, 2: có)
     private BigDecimal transactionAmount;
     private BigDecimal localAmount;
+    private BigDecimal baseAmount;
     private Boolean isAuto;
     private Integer indexItem;
 
@@ -48,6 +49,7 @@ public class TreasuryDetails extends XDPBasePersistModel<Long> {
                 .recordType(request.getRecordType())
                 .transactionAmount(request.getTransactionAmount())
                 .localAmount(request.getLocalAmount())
+                .baseAmount(request.getBaseAmount())
                 .isAuto(request.getIsAuto())
                 .indexItem(request.getIndexItem())
                 .build();

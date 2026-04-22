@@ -71,7 +71,9 @@ public class TreasuryHeaderService {
         if (detailsDTOs == null) {
             throw new RuntimeException("TreasuryDetails is required");
         }
-        TreasuryHeader header = TreasuryHeader.updateForm(cid, uid, headerDTO);
+
+        TreasuryHeader header = optHeader.get();
+        header.updateFromDTO(cid, uid, headerDTO);
         treasuryHeaderRepo.save(header);
 
         // Lấy danh sách details cũ
@@ -91,6 +93,7 @@ public class TreasuryHeaderService {
                 details.setDescription(detailsDTO.getDescription());
                 details.setRecordType(detailsDTO.getRecordType());
                 details.setTransactionAmount(detailsDTO.getTransactionAmount());
+                details.setBaseAmount(detailsDTO.getBaseAmount());
                 details.setLocalAmount(detailsDTO.getLocalAmount());
                 details.setIsAuto(detailsDTO.getIsAuto());
                 details.setIndexItem(detailsDTO.getIndexItem());
@@ -116,6 +119,7 @@ public class TreasuryHeaderService {
         if (!detailsListDelete.isEmpty()) {
             treasuryDetailsRepo.deleteAll(detailsListDelete);
         }
+        treasuryDetailsRepo.saveAll(detailsListSave);
 
         return TreasuryHeader.toDTO(header);
     }
