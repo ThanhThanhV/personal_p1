@@ -4020,7 +4020,6 @@ public class ArTransHeaderService {
                     } else {
                         if (customerCredit != null && ar.getCreditAcct().equals(accountLine) && customerCredit.equals(ar.getCustomerId())) {
                             sumCreditAmount = sumCreditAmount.add(ar.getLocalAmount());
-                        } else if (customerDebit != null && ar.getDebitAcct().equals(accountLine) && customerDebit.equals(ar.getCustomerId())) {
                             sumDebitAmount = sumDebitAmount.add(ar.getLocalAmount());
                         }
                     }
@@ -4086,7 +4085,6 @@ public class ArTransHeaderService {
                         if (customerCredit != null && ar.getCreditAcct().equals(accountLine) && customerCredit.equals(ar.getCustomerId())) {
                             line.setOffsetAccountId(ar.getDebitAcct());
                             line.setCreditAmount(ar.getLocalAmount());
-                        } else if (customerDebit != null && ar.getDebitAcct().equals(accountLine) && customerDebit.equals(ar.getCustomerId())) {
                             line.setOffsetAccountId(ar.getCreditAcct());
                             line.setDebitAmount(ar.getLocalAmount());
                         }
@@ -4135,10 +4133,7 @@ public class ArTransHeaderService {
                 return debitAcc.equals(accountLine) || creditAcc.equals(accountLine);
             }
             if (debitAcc.equals(accountLine)) {
-                if (customerDebit != null && customerCredit != null) {
-                    return !customerDebit.equals(customerCredit);
-                }
-                if (customerCredit != null) {
+                if (customerCredit != null || customerDebit != null) {
                     return true;
                 }
             }

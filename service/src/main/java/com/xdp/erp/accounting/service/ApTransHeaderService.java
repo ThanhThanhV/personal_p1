@@ -4071,7 +4071,6 @@ public class ApTransHeaderService {
                     } else {
                         if (vendorCredit != null && ap.getCreditAcct().equals(accountLine) && vendorCredit.equals(ap.getVendorId())) {
                             sumCreditAmount = sumCreditAmount.add(ap.getLocalAmount());
-                        } else if (vendorDebit != null && ap.getDebitAcct().equals(accountLine) && vendorDebit.equals(ap.getVendorId())) {
                             sumDebitAmount = sumDebitAmount.add(ap.getLocalAmount());
                         }
                     }
@@ -4117,7 +4116,6 @@ public class ApTransHeaderService {
                         if (vendorCredit != null && ap.getCreditAcct().equals(accountLine) && vendorCredit.equals(ap.getVendorId())) {
                             line.setOffsetAccountId(ap.getDebitAcct());
                             line.setCreditAmount(ap.getLocalAmount());
-                        } else if (vendorDebit != null && ap.getDebitAcct().equals(accountLine) && vendorDebit.equals(ap.getVendorId())) {
                             line.setOffsetAccountId(ap.getCreditAcct());
                             line.setDebitAmount(ap.getLocalAmount());
                         }
@@ -4160,10 +4158,7 @@ public class ApTransHeaderService {
             return debitAcc.equals(accountLine) || creditAcc.equals(accountLine);
         }
         if (debitAcc.equals(accountLine)) {
-            if (vendorDebit != null && vendorCredit != null) {
-                return !vendorDebit.equals(vendorCredit);
-            }
-            if (vendorCredit != null) {
+            if (vendorCredit != null || vendorDebit != null) {
                 return true;
             }
         }
