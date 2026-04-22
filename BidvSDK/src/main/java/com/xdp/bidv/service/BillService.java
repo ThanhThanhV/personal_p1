@@ -32,9 +32,8 @@ public class BillService {
     @Value("${nspace.service.vietqr.secretcode}")
     private String secretCode;
 
-    @Value("${nspace.sync-handle:${applicationName}}")
-    private
-    String service;
+//    @Value("${nspace.sync-handle:${applicationName}}")
+    private String service = "8630037998MA";
     private final ErpMdModuleService erpMdModuleService;
     private final LogBankTransRepo logBankTransRepo;
     private final TreasuryHeaderRepo treasuryHeaderRepo;
