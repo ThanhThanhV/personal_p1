@@ -64,6 +64,7 @@ public class TreasuryDetails extends XDPBasePersistModel<Long> {
                 .recordType(entity.getRecordType())
                 .transactionAmount(entity.getTransactionAmount())
                 .localAmount(entity.getLocalAmount())
+                .baseAmount(entity.getBaseAmount())
                 .isAuto(entity.getIsAuto())
                 .indexItem(entity.getIndexItem())
                 .build();
