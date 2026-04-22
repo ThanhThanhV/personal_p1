@@ -131,4 +131,30 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
                 .bill(entity.getBill())
                 .build();
     }
+
+    public void updateFromDTO (Long cid, String uid, TreasuryHeaderDTO dto) {
+        this.setUpdateBy(uid);
+        this.setModifiedDate(new Date());
+        this.setStatus(dto.getStatus());
+
+        this.setTransactionTypeId(dto.getTransactionTypeId());
+        this.setDocumentNumber(dto.getDocumentNumber());
+        this.setFiscalYearId(dto.getFiscalYearId());
+        this.setPeriodId(dto.getPeriodId());
+        this.setExchangeRateType(dto.getExchangeRateType());
+        this.setExchangeRate(dto.getExchangeRate());
+        this.setCurrencyId(dto.getCurrencyId());
+        this.setBankProductTypeId(dto.getBankProductTypeId());
+        this.setHouseBankId(dto.getHouseBankId());
+        this.setAccountBankId(dto.getAccountBankId());
+        this.setCustomerId(dto.getCustomerId());
+        this.setVendorId(dto.getVendorId());
+        this.setTotalAmount(dto.getTotalAmount());
+        this.setTransactionAmount(dto.getTransactionAmount());
+        this.setDescription(dto.getDescription());
+        this.setState(dto.getState());
+        this.setProcessInstanceId(dto.getProcessInstanceId());
+        this.setTransactionStage(dto.getTransactionStage());
+        this.setBill(dto.getBill());
+    }
 }

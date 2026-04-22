@@ -20,6 +20,7 @@ public class TreasuryDetailsDTO extends XDPBaseDTO {
     private Integer recordType;  // loại bản ghi (1: nợ, 2: có)
     private BigDecimal transactionAmount;
     private BigDecimal localAmount;
+    private BigDecimal baseAmount;
     private Boolean isAuto;
     private Integer indexItem;
 }
