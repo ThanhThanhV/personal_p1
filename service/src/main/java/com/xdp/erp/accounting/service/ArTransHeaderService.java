@@ -3341,13 +3341,7 @@ public class ArTransHeaderService {
                                 }
 
                                 Boolean isTax = isTax(listTaxCoasMap, itemDetail.getTaxId(), itemDetail.getAccountId());
-                                BigDecimal localAmount = itemDetail.getLocalAmount();
-
-                                if (itemDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                                    if (localAmount.compareTo(BigDecimal.ZERO) > 0) localAmount = BigDecimal.ZERO.subtract(localAmount);
-                                } else {
-                                    if (localAmount.compareTo(BigDecimal.ZERO) < 0) localAmount = BigDecimal.ZERO.subtract(localAmount);
-                                }
+                                BigDecimal localAmount = itemDetail.getLocalAmount().abs();
 
                                 if (!isTax && itemDetail.getTaxId() != null) {
                                     revenueNonTax = revenueNonTax.add(localAmount);
