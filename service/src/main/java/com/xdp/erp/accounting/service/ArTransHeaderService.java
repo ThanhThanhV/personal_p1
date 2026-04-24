@@ -150,6 +150,7 @@ public class ArTransHeaderService {
     private final CoElementDetailRepo coElementDetailRepo;
     private final RunningImportRepo runningImportRepo;
     private SupportService supportService;
+    private final TreasuryHeaderService treasuryHeaderService;
 
     /**
      * create Account
@@ -6194,6 +6195,33 @@ public class ArTransHeaderService {
                         transHeaderDTO.setFuncType(Constants.FUNC_TYPE.customer_invoice_do.v());
                     }
                 }
+
+
+                List<TreasuryDetailsDTO> listThDetails = new ArrayList<>();
+                try {
+                    if (arTransHeader.getArDocType() != null) {
+                        if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.incomingPayment.v()) || arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.downPayment.v())) {
+                            // treasury module will create gl when payment done, so skip create gl when post with outgoing payment document type
+                            TreasuryHeaderDTO treasuryHeaderDTO = TreasuryHeader.toTreasuryHeaderDTO(arTransHeader.toDTO());
+                            treasuryHeaderDTO.setBill(invoiceRoot.getInvoiceNumber());
+                            for (var apToGlItem : listArDetails) {
+                                var itemGL = TreasuryDetailsDTO.toThTransDetailsDTO(apToGlItem, treasuryHeaderDTO);
+                                itemGL.setReferenceItemId(
+                                        apToGlItem.getReferenceItemId() != null
+                                                ? apToGlItem.getReferenceItemId()
+                                                : apToGlItem.getId()
+                                );
+
+                                listThDetails.add(itemGL);
+                            }
+                            treasuryHeaderDTO.setTreasuryDetails(listThDetails);
+                            treasuryHeaderService.create(cid, uid, treasuryHeaderDTO);
+                        }
+                    }
+                } catch (Exception e) {
+                    log.error("Error integrating with Treasury Service: " + e.getMessage());
+                }
+
 
                 List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
                 var itemIds = listArDetails.stream()

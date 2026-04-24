@@ -135,6 +135,8 @@ public class ApTransHeaderService {
 
     private SupportService supportService;
 
+    private final TreasuryHeaderService treasuryHeaderService;
+
     public ApTransHeaderDTO createSingleApTransHeader(Long cid, String uid, ApTransHeaderDTO request,
                                                       ExtendSalePersonDTO salePersonDTO) {
         if (salePersonDTO == null && !uid.equals("system")) {
@@ -6022,6 +6024,31 @@ public class ApTransHeaderService {
                 var listApDetails = apTransDetailsRepo
                         .findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(
                                 cid, apTransHeader.getId(), Constants.ENTITY_ACTIVE);
+                try {
+                    List<TreasuryDetailsDTO> listThDetails = new ArrayList<>();
+                    if (apTransHeader.getApDocType() != null) {
+                        if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v()) || apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.downPayment.v())) {
+                            // treasury module will create gl when payment done, so skip create gl when post with outgoing payment document type
+                            TreasuryHeaderDTO treasuryHeaderDTO = TreasuryHeader.toTreasuryHeaderDTO(apTransHeader.toDTO());
+                            treasuryHeaderDTO.setBill(invoiceRoot.getInvoiceNumber());
+                            for (var apToGlItem : listApDetails) {
+                                var itemGL = TreasuryDetailsDTO.toThTransDetailsDTO(apToGlItem, treasuryHeaderDTO);
+                                itemGL.setReferenceItemId(
+                                        apToGlItem.getReferenceItemId() != null
+                                                ? apToGlItem.getReferenceItemId()
+                                                : apToGlItem.getId()
+                                );
+
+                                listThDetails.add(itemGL);
+                            }
+                            treasuryHeaderDTO.setTreasuryDetails(listThDetails);
+                            treasuryHeaderService.create(cid, uid, treasuryHeaderDTO);
+                        }
+                    }
+                } catch (Exception e) {
+                    log.error("Error when create treasury: " + e.getMessage());
+                }
+
                 List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
                 List<PoPostingDTO> poPostingDTOS = new ArrayList<>();
                 var itemIds = listApDetails.stream().map(ApTransDetails::getId).toList();

@@ -11,6 +11,7 @@ import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.GenericGenerator;
 
 import java.math.BigDecimal;
+import java.util.Date;
 import java.util.List;
 
 @Entity
@@ -32,6 +33,7 @@ public class TreasuryDetails extends XDPBasePersistModel<Long> {
     private BigDecimal transactionAmount;
     private BigDecimal localAmount;
     private BigDecimal baseAmount;
+    private Long referenceItemId; // id tham chiếu đến bảng khác (nếu có)
     private Boolean isAuto;
     private Integer indexItem;
 
@@ -41,8 +43,8 @@ public class TreasuryDetails extends XDPBasePersistModel<Long> {
                 .companyId(cid)
                 .createBy(uid)
                 .updateBy(uid)
-                .createDate(new java.util.Date())
-                .modifiedDate(new java.util.Date())
+                .createDate(new Date())
+                .modifiedDate(new Date())
                 .treasuryHeaderId(request.getTreasuryHeaderId())
                 .accountId(request.getAccountId())
                 .description(request.getDescription())
@@ -52,6 +54,7 @@ public class TreasuryDetails extends XDPBasePersistModel<Long> {
                 .baseAmount(request.getBaseAmount())
                 .isAuto(request.getIsAuto())
                 .indexItem(request.getIndexItem())
+                .referenceItemId(request.getReferenceItemId())
                 .build();
     }
 
@@ -67,6 +70,7 @@ public class TreasuryDetails extends XDPBasePersistModel<Long> {
                 .baseAmount(entity.getBaseAmount())
                 .isAuto(entity.getIsAuto())
                 .indexItem(entity.getIndexItem())
+                .referenceItemId(entity.getReferenceItemId())
                 .build();
     }
 

@@ -1,9 +1,14 @@
 package com.xdp.erp.accounting.model;
 
+import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
+import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
 import com.xdp.erp.accounting.dto.TreasuryHeaderDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import com.xdp.workflow.sdk.model.WorkflowProcess;
-import jakarta.persistence.*;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -156,5 +161,37 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
         this.setProcessInstanceId(dto.getProcessInstanceId());
         this.setTransactionStage(dto.getTransactionStage());
         this.setBill(dto.getBill());
+    }
+
+    public static TreasuryHeaderDTO toTreasuryHeaderDTO(ApTransHeaderDTO request) {
+        return TreasuryHeaderDTO.builder()
+                .transactionTypeId(request.getTransactionTypeId())
+                .documentNumber(request.getDocumentNumber())
+                .fiscalYearId(request.getFiscalYearId())
+                .periodId(request.getPeriodId())
+                .exchangeRateType(request.getExchangeRateType())
+                .exchangeRate(request.getExchangeRate())
+                .currencyId(request.getFromCurrencyId())
+                .processInstanceId(request.getProcessInstanceId())
+                .state(request.getState())
+                .type(request.getType())
+                .transactionStage(request.getTransStage())
+                .build();
+    }
+
+    public static TreasuryHeaderDTO toTreasuryHeaderDTO(ArTransHeaderDTO request) {
+        return TreasuryHeaderDTO.builder()
+                .transactionTypeId(request.getTransactionTypeId())
+                .documentNumber(request.getDocumentNumber())
+                .fiscalYearId(request.getFiscalYearId())
+                .periodId(request.getPeriodId())
+                .exchangeRateType(request.getExchangeRateType())
+                .exchangeRate(request.getExchangeRate())
+                .currencyId(request.getFromCurrencyId())
+                .processInstanceId(request.getProcessInstanceId())
+                .state(request.getState())
+                .type(request.getType())
+                .transactionStage(request.getTransStage())
+                .build();
     }
 }
