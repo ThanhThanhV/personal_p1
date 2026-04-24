@@ -6042,6 +6042,36 @@ public class ApTransHeaderService {
                                 listThDetails.add(itemGL);
                             }
                             treasuryHeaderDTO.setTreasuryDetails(listThDetails);
+                            BigDecimal transactionAmount = listThDetails.stream()
+                                    .filter(x -> Objects.equals(x.getRecordType(), 2)) // CÓ
+                                    .map(TreasuryDetailsDTO::getBaseAmount)
+                                    .filter(Objects::nonNull)
+                                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                            if (transactionAmount.compareTo(BigDecimal.ZERO) == 0) {
+                                transactionAmount = listThDetails.stream()
+                                        .filter(x -> Objects.equals(x.getRecordType(), 1)) // NỢ
+                                        .map(TreasuryDetailsDTO::getBaseAmount)
+                                        .filter(Objects::nonNull)
+                                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+                            }
+
+                            BigDecimal totalAmount = listThDetails.stream()
+                                    .filter(x -> Objects.equals(x.getRecordType(), 2)) // CÓ
+                                    .map(TreasuryDetailsDTO::getLocalAmount)
+                                    .filter(Objects::nonNull)
+                                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                            if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
+                                totalAmount = listThDetails.stream()
+                                        .filter(x -> Objects.equals(x.getRecordType(), 1)) // NỢ
+                                        .map(TreasuryDetailsDTO::getLocalAmount)
+                                        .filter(Objects::nonNull)
+                                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+                            }
+
+                            treasuryHeaderDTO.setTransactionAmount(transactionAmount);
+                            treasuryHeaderDTO.setTotalAmount(totalAmount);
                             treasuryHeaderService.create(cid, uid, treasuryHeaderDTO);
                         }
                     }

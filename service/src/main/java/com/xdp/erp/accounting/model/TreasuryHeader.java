@@ -52,6 +52,8 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
     private String state;
     private String bill;
     private Integer billType;
+    private Integer apDocType;
+    private String appRoot;
 
     public static TreasuryHeader of (Long cid, String uid, TreasuryHeaderDTO request) {
         return TreasuryHeader.builder()
@@ -81,6 +83,8 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
                 .type(request.getType())
                 .transactionStage(request.getTransactionStage())
                 .bill(request.getBill())
+                .appRoot(request.getAppRoot())
+                .apDocType(request.getApDocType())
                 .build();
     }
 
@@ -109,6 +113,8 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
                 .processInstanceId(dto.getProcessInstanceId())
                 .transactionStage(dto.getTransactionStage())
                 .bill(dto.getBill())
+                .appRoot(dto.getAppRoot())
+                .apDocType(dto.getApDocType())
                 .build();
     }
 
@@ -134,6 +140,8 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
                 .state(entity.getState())
                 .type(entity.getType())
                 .bill(entity.getBill())
+                .appRoot(entity.getAppRoot())
+                .apDocType(entity.getApDocType())
                 .build();
     }
 
@@ -160,6 +168,8 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
         this.setState(dto.getState());
         this.setProcessInstanceId(dto.getProcessInstanceId());
         this.setTransactionStage(dto.getTransactionStage());
+        this.setAppRoot(dto.getAppRoot());
+        this.setApDocType(dto.getApDocType());
         this.setBill(dto.getBill());
     }
 
@@ -176,6 +186,10 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
                 .state(request.getState())
                 .type(request.getType())
                 .transactionStage(request.getTransStage())
+                .appRoot("AP")
+                .apDocType(request.getApDocType())
+                .vendorId(request.getVendorId())
+                .houseBankId(request.getHouseBankId())
                 .build();
     }
 
@@ -192,6 +206,10 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
                 .state(request.getState())
                 .type(request.getType())
                 .transactionStage(request.getTransStage())
+                .apDocType(request.getArDocType())
+                .houseBankId(request.getHouseBankId())
+                .customerId(request.getCustomerId())
+                .appRoot("AR")
                 .build();
     }
 }

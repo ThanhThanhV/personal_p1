@@ -38,4 +38,6 @@ public class TreasuryHeaderDTO extends XDPBaseDTO {
     private String locale;
     private String bill;
     private Integer billType;
+    private Integer apDocType;
+    private String appRoot;
 }
