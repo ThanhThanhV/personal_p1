@@ -564,9 +564,7 @@ public class ClearingHeaderService {
 
     public List<ClearingDocDTO> searchByCustomers(Long cid, String uid, ARClearingHeaderRequest request) throws ParseException {
         String search = request.getSearch();
-        if (ObjectUtils.isEmpty(search) || search.equals(StringUtils.EMPTY)) {
-            search = "#";
-        }
+        search = (search == null || search.isBlank()) ? null : search;
 
         List<Long> customerIds = ObjectUtils.isNotEmpty(request.getCustomerIds()) ? List.copyOf(request.getCustomerIds()) : Collections.emptyList();
         List<Long> accountIds = ObjectUtils.isNotEmpty(request.getAccountIds()) ? List.copyOf(request.getAccountIds()) : Collections.emptyList();
@@ -691,9 +689,7 @@ public class ClearingHeaderService {
 
     public List<ClearingDocDTO> searchByVendors(Long cid, String uid, APClearingHeaderRequest request) throws ParseException {
         String search = request.getSearch();
-        if (ObjectUtils.isEmpty(search) || search.equals(StringUtils.EMPTY)) {
-            search = "#";
-        }
+        search = (search == null || search.isBlank()) ? null : search;
 
         List<Long> vendorIds = ObjectUtils.isNotEmpty(request.getVendorIds()) ? List.copyOf(request.getVendorIds()) : Collections.emptyList();
         List<Long> accountIds = ObjectUtils.isNotEmpty(request.getAccountIds()) ? List.copyOf(request.getAccountIds()) : Collections.emptyList();
