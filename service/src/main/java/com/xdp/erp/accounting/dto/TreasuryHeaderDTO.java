@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.util.Date;
 import java.util.List;
 
 @Data
@@ -21,6 +22,7 @@ public class TreasuryHeaderDTO extends XDPBaseDTO {
     private Long periodId;  // ky
     private String exchangeRateType;  // loai ty gia
     private BigDecimal exchangeRate;  // ty gia
+    private Long exchangeRateId;
     private Long currencyId;  // loai tien
     private Long bankProductTypeId;  //ma loai dau tu tai chinh
     private Long houseBankId;  // ngan hang
@@ -40,4 +42,5 @@ public class TreasuryHeaderDTO extends XDPBaseDTO {
     private Integer billType;
     private Integer apDocType;
     private String appRoot;
+    private Date postingDate;
 }

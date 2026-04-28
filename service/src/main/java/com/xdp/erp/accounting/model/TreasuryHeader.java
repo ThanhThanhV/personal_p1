@@ -37,6 +37,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
     private Long periodId;  // ky
     private String exchangeRateType;  // loai ty gia
     private BigDecimal exchangeRate;  // ty gia
+    private Long exchangeRateId;
     private Long currencyId;  // loai tien
     private Long bankProductTypeId;  //ma loai dau tu tai chinh
     private Long houseBankId;  // ngan hang
@@ -54,6 +55,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
     private Integer billType;
     private Integer apDocType;
     private String appRoot;
+    private Date postingDate;
 
     public static TreasuryHeader of (Long cid, String uid, TreasuryHeaderDTO request) {
         return TreasuryHeader.builder()
@@ -85,6 +87,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
                 .bill(request.getBill())
                 .appRoot(request.getAppRoot())
                 .apDocType(request.getApDocType())
+                .exchangeRateId(request.getExchangeRateId())
                 .build();
     }
 
@@ -115,6 +118,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
                 .bill(dto.getBill())
                 .appRoot(dto.getAppRoot())
                 .apDocType(dto.getApDocType())
+                .exchangeRateId(dto.getExchangeRateId())
                 .build();
     }
 
@@ -142,6 +146,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
                 .bill(entity.getBill())
                 .appRoot(entity.getAppRoot())
                 .apDocType(entity.getApDocType())
+                .exchangeRateId(entity.getExchangeRateId())
                 .build();
     }
 
@@ -170,6 +175,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
         this.setTransactionStage(dto.getTransactionStage());
         this.setAppRoot(dto.getAppRoot());
         this.setApDocType(dto.getApDocType());
+        this.setExchangeRateId(dto.getExchangeRateId());
         this.setBill(dto.getBill());
     }
 
@@ -190,6 +196,8 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
                 .apDocType(request.getApDocType())
                 .vendorId(request.getVendorId())
                 .houseBankId(request.getHouseBankId())
+                .postingDate(request.getPostingDate())
+                .exchangeRateId(request.getExchangeRateId())
                 .build();
     }
 
@@ -209,6 +217,8 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
                 .apDocType(request.getArDocType())
                 .houseBankId(request.getHouseBankId())
                 .customerId(request.getCustomerId())
+                .postingDate(request.getPostingDate())
+                .exchangeRateId(request.getExchangeRateId())
                 .appRoot("AR")
                 .build();
     }

@@ -28,6 +28,7 @@ import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
 import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
 import com.xdp.fm.sdk.utils.AppConstants;
 import com.xdp.kafka.dto.EventRequest;
+import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -41,6 +42,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -136,6 +138,9 @@ public class ApTransHeaderService {
     private SupportService supportService;
 
     private final TreasuryHeaderService treasuryHeaderService;
+
+    @Autowired
+    EventPublish eventPublish;
 
     public ApTransHeaderDTO createSingleApTransHeader(Long cid, String uid, ApTransHeaderDTO request,
                                                       ExtendSalePersonDTO salePersonDTO) {
@@ -6046,6 +6051,7 @@ public class ApTransHeaderService {
                                     .filter(x -> Objects.equals(x.getRecordType(), 2)) // CÓ
                                     .map(TreasuryDetailsDTO::getBaseAmount)
                                     .filter(Objects::nonNull)
+                                    .map(BigDecimal::abs)
                                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
                             if (transactionAmount.compareTo(BigDecimal.ZERO) == 0) {
@@ -6053,6 +6059,7 @@ public class ApTransHeaderService {
                                         .filter(x -> Objects.equals(x.getRecordType(), 1)) // NỢ
                                         .map(TreasuryDetailsDTO::getBaseAmount)
                                         .filter(Objects::nonNull)
+                                        .map(BigDecimal::abs)
                                         .reduce(BigDecimal.ZERO, BigDecimal::add);
                             }
 
@@ -6060,6 +6067,7 @@ public class ApTransHeaderService {
                                     .filter(x -> Objects.equals(x.getRecordType(), 2)) // CÓ
                                     .map(TreasuryDetailsDTO::getLocalAmount)
                                     .filter(Objects::nonNull)
+                                    .map(BigDecimal::abs)
                                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
                             if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
@@ -6067,12 +6075,29 @@ public class ApTransHeaderService {
                                         .filter(x -> Objects.equals(x.getRecordType(), 1)) // NỢ
                                         .map(TreasuryDetailsDTO::getLocalAmount)
                                         .filter(Objects::nonNull)
+                                        .map(BigDecimal::abs)
                                         .reduce(BigDecimal.ZERO, BigDecimal::add);
                             }
 
                             treasuryHeaderDTO.setTransactionAmount(transactionAmount);
                             treasuryHeaderDTO.setTotalAmount(totalAmount);
                             treasuryHeaderService.create(cid, uid, treasuryHeaderDTO);
+                            Map<String, Object> data = new HashMap<>();
+                            data.put("houseBankId", treasuryHeaderDTO.getHouseBankId());
+                            data.put("exchangeRateId", treasuryHeaderDTO.getExchangeRateId());
+                            data.put("exchangeRateType", treasuryHeaderDTO.getExchangeRateType());
+                            data.put("baseAmount", treasuryHeaderDTO.getTransactionAmount());
+                            data.put("localAmount", treasuryHeaderDTO.getTotalAmount());
+                            data.put("effectiveDate", treasuryHeaderDTO.getPostingDate());
+                            eventPublish.publish(
+                                    "md-service-test",
+                                    cid,
+                                    EventRequest.builder()
+                                            .companyId(cid)
+                                            .event("average-exchange-rate") // ERP_GL
+                                            .payload(data)
+                                            .build()
+                            );
                         }
                     }
                 } catch (Exception e) {
