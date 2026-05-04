@@ -3297,7 +3297,8 @@ public class ArTransHeaderService {
                             List<SalesInvoiceListReportDTO> listContain = resultByTax.containsKey(keyTaxId) ? resultByTax.get(keyTaxId) : new ArrayList<>();
                             boolean exists = listContain.stream()
                                     .anyMatch(x -> Objects.equals(x.getInvoiceNumber(), resultLine.getInvoiceNumber())
-                                            && Objects.equals(x.getCustomerId(), resultLine.getCustomerId()));
+                                            && Objects.equals(x.getCustomerId(), resultLine.getCustomerId())
+                                            && Objects.equals(x.getTaxId(), resultLine.getTaxId()));
 
                             if (!exists) {
                                 listContain.add(resultLine);
@@ -3332,7 +3333,7 @@ public class ArTransHeaderService {
                                 var customer = listCustomer.stream()
                                         .filter(x -> x.getId().equals(customerId))
                                         .findFirst()
-                                                .orElse(new CustomerDTO());
+                                        .orElse(new CustomerDTO());
 
                                 resultLine.setCustomerId(customerId);
                                 resultLine.setSalesPersonName(customer.getCustomerName());
@@ -3382,7 +3383,8 @@ public class ArTransHeaderService {
                             List<SalesInvoiceListReportDTO> listContain = resultByTax.containsKey(keyTaxId) ? resultByTax.get(keyTaxId) : new ArrayList<>();
                             boolean exists = listContain.stream()
                                     .anyMatch(x -> Objects.equals(x.getInvoiceNumber(), resultLine.getInvoiceNumber())
-                                            && Objects.equals(x.getCustomerId(), resultLine.getCustomerId()));
+                                            && Objects.equals(x.getCustomerId(), resultLine.getCustomerId())
+                                            && Objects.equals(x.getTaxId(), resultLine.getTaxId()));
 
                             if (!exists) {
                                 listContain.add(resultLine);
@@ -3438,7 +3440,6 @@ public class ArTransHeaderService {
 
         return result;
     }
-
     private Boolean isTax(Map<Long, List<TaxCoaDTO>> listTaxCoasMap, Long taxId, Long accountId) {
         List<Long> accountPurchases = listTaxCoasMap.containsKey(taxId) ? listTaxCoasMap.get(taxId).stream().map(TaxCoaDTO::getSaleAccountId).collect(Collectors.toList()) : new ArrayList<>();
         return !accountPurchases.isEmpty() && accountPurchases.contains(accountId);
