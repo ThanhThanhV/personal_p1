@@ -3681,6 +3681,7 @@ public class ApTransHeaderService {
                             resultLine.setVendorId(invoice.getPartnerIssueId());
                             resultLine.setSalesPersonName(vendor.get().getVendorName());
                             resultLine.setSalesPersonTaxCode(vendor.get().getTaxCode());
+                            resultLine.setAddress(vendor.get().getAddress1() != null ? vendor.get().getAddress1() : vendor.get().getAddress2());
                         }
 
                         resultLine.setTaxCategoryId(invoice.getTaxCategory());
@@ -3727,6 +3728,7 @@ public class ApTransHeaderService {
 
                         resultLine.setRevenueNonTax(revenueNonTax);
                         resultLine.setGtgtHaveDeducted(gtgtHaveDeduct);
+                        resultLine.setTotalAmount(revenueNonTax.add(gtgtHaveDeduct));
                         boolean exists = listInvoice.stream()
                                 .anyMatch(x -> Objects.equals(x.getInvoiceNumber(), resultLine.getInvoiceNumber())
                                         && Objects.equals(x.getVendorId(), resultLine.getVendorId()));
@@ -3755,11 +3757,13 @@ public class ApTransHeaderService {
                             resultLine.setVendorId(invoice.getPartnerIssueId());
                             resultLine.setSalesPersonName(vendor.get().getVendorName());
                             resultLine.setSalesPersonTaxCode(vendor.get().getTaxCode());
+                            resultLine.setAddress(vendor.get().getAddress1() != null ? vendor.get().getAddress1() : vendor.get().getAddress2());
                         } else if (apTransHeader.getVendorId() != null) {
                             var vendor = listVendor.stream().filter(x -> x.getId().equals(apTransHeader.getVendorId())).findFirst();
                             resultLine.setVendorId(apTransHeader.getVendorId());
                             resultLine.setSalesPersonName(vendor.get().getVendorName());
                             resultLine.setSalesPersonTaxCode(vendor.get().getTaxCode());
+                            resultLine.setAddress(vendor.get().getAddress1() != null ? vendor.get().getAddress1() : vendor.get().getAddress2());
                         }
                         resultLine.setTaxCategoryId(invoice.getTaxCategory());
 
@@ -3810,6 +3814,7 @@ public class ApTransHeaderService {
                         }
                         resultLine.setRevenueNonTax(revenueNonTax);
                         resultLine.setGtgtHaveDeducted(gtgtHaveDeduct);
+                        resultLine.setTotalAmount(revenueNonTax.add(gtgtHaveDeduct));
                         boolean exists = listInvoice.stream()
                                 .anyMatch(x -> Objects.equals(x.getInvoiceNumber(), resultLine.getInvoiceNumber())
                                         && Objects.equals(x.getVendorId(), resultLine.getVendorId()));
@@ -3843,6 +3848,7 @@ public class ApTransHeaderService {
             resultLine.setLevel(0);
             resultLine.setRevenueNonTax(sumRevenueAmount);
             resultLine.setGtgtHaveDeducted(sumGTGTAmount);
+            resultLine.setTotalAmount(sumRevenueAmount.add(sumGTGTAmount));
             resultLine.setTaxCategoryId(taxCategory);
 
             listInvoice.add(resultLine);

@@ -3253,6 +3253,7 @@ public class ArTransHeaderService {
                                 resultLine.setCustomerId(invoice.getPartnerIssueId());
                                 resultLine.setSalesPersonName(customer.get().getCustomerName());
                                 resultLine.setSalesPersonTaxCode(customer.get().getTaxCode());
+                                resultLine.setAddress(customer.get().getAddress1() != null ? customer.get().getAddress1() : customer.get().getAddress2());
                             }
                             resultLine.setTaxId(keyTaxId);
 
@@ -3292,7 +3293,7 @@ public class ArTransHeaderService {
                             }
                             resultLine.setRevenueNonTax(revenueNonTax);
                             resultLine.setGtgtHaveDeducted(gtgtHaveDeduct);
-
+                            resultLine.setTotalAmount(revenueNonTax.add(gtgtHaveDeduct));
                             List<SalesInvoiceListReportDTO> listContain = resultByTax.containsKey(keyTaxId) ? resultByTax.get(keyTaxId) : new ArrayList<>();
                             boolean exists = listContain.stream()
                                     .anyMatch(x -> Objects.equals(x.getInvoiceNumber(), resultLine.getInvoiceNumber())
@@ -3336,6 +3337,7 @@ public class ArTransHeaderService {
                                 resultLine.setCustomerId(customerId);
                                 resultLine.setSalesPersonName(customer.getCustomerName());
                                 resultLine.setSalesPersonTaxCode(customer.getTaxCode());
+                                resultLine.setAddress(customer.getAddress1() != null ? customer.getAddress1() : customer.getAddress2());
                             }
 
                             BigDecimal revenueNonTax = BigDecimal.ZERO;
@@ -3375,6 +3377,7 @@ public class ArTransHeaderService {
                             resultLine.setTaxId(keyTaxId);
                             resultLine.setRevenueNonTax(revenueNonTax);
                             resultLine.setGtgtHaveDeducted(gtgtHaveDeduct);
+                            resultLine.setTotalAmount(revenueNonTax.add(gtgtHaveDeduct));
 
                             List<SalesInvoiceListReportDTO> listContain = resultByTax.containsKey(keyTaxId) ? resultByTax.get(keyTaxId) : new ArrayList<>();
                             boolean exists = listContain.stream()

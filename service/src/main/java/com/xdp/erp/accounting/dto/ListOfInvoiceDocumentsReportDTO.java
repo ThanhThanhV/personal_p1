@@ -36,6 +36,10 @@ public class ListOfInvoiceDocumentsReportDTO {
 
     private BigDecimal gtgtHaveDeducted = BigDecimal.ZERO;
 
+    private BigDecimal totalAmount = BigDecimal.ZERO;
+
+    private String address;
+
     private String noted;
 
     private Integer taxCategoryId;
