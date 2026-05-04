@@ -3642,6 +3642,8 @@ public class ApTransHeaderService {
 
         List<GlTransDetails> glTransDetailsList = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdInAndStatus(cid, tranHeaderIdOfGL, Constants.ENTITY_ACTIVE);
         Map<Long, List<GlTransDetails>> glTransDetailsListMap = glTransDetailsList.stream().collect(Collectors.groupingBy(GlTransDetails::getGlTransHeaderId));
+        BigDecimal totalRevenueAll = BigDecimal.ZERO;
+        BigDecimal totalGTGTAll = BigDecimal.ZERO;
 
         for (var taxCategory : listTaxCategory) {
             var listInvoice = new ArrayList<ListOfInvoiceDocumentsReportDTO>();
@@ -3671,7 +3673,7 @@ public class ApTransHeaderService {
                         resultLine.setTransHeaderId(glTransHeader.getId());
                         resultLine.setDocumentNumber(glTransHeader.getDocumentNumber());
                         resultLine.setInvoiceNumber(invoice.getInvoiceNumber());
-                        resultLine.setInvoiceDate(glTransHeader.getDocDate());
+                        resultLine.setInvoiceDate(invoice.getInvoiceDate());
                         resultLine.setNoted(glTransHeader.getDescription());
 
                         if (invoice.getPartnerIssueId() != null) {
@@ -3697,11 +3699,13 @@ public class ApTransHeaderService {
                             if (!isTax && itemDetail.getTaxId() != null) {
                                 revenueNonTax = revenueNonTax.add(localAmount);
                                 sumRevenueAmount = sumRevenueAmount.add(localAmount);
+                                totalRevenueAll = totalRevenueAll.add(localAmount);
                             }
 
                             if (isTax && itemDetail.getTaxId() != null) {
                                 gtgtHaveDeduct = gtgtHaveDeduct.add(localAmount);
                                 sumGTGTAmount = sumGTGTAmount.add(localAmount);
+                                totalGTGTAll = totalGTGTAll.add(localAmount);
                             }
 
                             Long taxId = itemDetail.getTaxId();
@@ -3743,7 +3747,7 @@ public class ApTransHeaderService {
                         resultLine.setTransHeaderId(apTransHeader.getId());
                         resultLine.setDocumentNumber(apTransHeader.getDocumentNumber());
                         resultLine.setInvoiceNumber(invoice.getInvoiceNumber());
-                        resultLine.setInvoiceDate(apTransHeader.getDocDate());
+                        resultLine.setInvoiceDate(invoice.getInvoiceDate());
                         resultLine.setNoted(apTransHeader.getDescription());
 
                         if (invoice.getPartnerIssueId() != null) {
@@ -3780,10 +3784,12 @@ public class ApTransHeaderService {
                             if (!isTax && itemDetail.getTaxId() != null) {
                                 revenueNonTax = revenueNonTax.add(localAmount);
                                 sumRevenueAmount = sumRevenueAmount.add(localAmount);
+                                totalRevenueAll = totalRevenueAll.add(localAmount);
                             }
                             if (isTax && itemDetail.getTaxId() != null) {
                                 gtgtHaveDeduct = gtgtHaveDeduct.add(localAmount);
                                 sumGTGTAmount = sumGTGTAmount.add(localAmount);
+                                totalGTGTAll = totalGTGTAll.add(localAmount);
                             }
 
                             Long taxId = itemDetail.getTaxId();
@@ -3819,7 +3825,12 @@ public class ApTransHeaderService {
                 ListOfInvoiceDocumentsReportDTO resultLine = new ListOfInvoiceDocumentsReportDTO();
                 resultLine.setTaxCategoryId(taxCategory);
                 listInvoice.add(resultLine);
-            } else listInvoice.sort(Comparator.comparing(ListOfInvoiceDocumentsReportDTO::getInvoiceDate));
+            } else listInvoice.sort(
+                    Comparator.comparing(
+                            ListOfInvoiceDocumentsReportDTO::getInvoiceDate,
+                            Comparator.nullsLast(Date::compareTo)
+                    )
+            );
 
 
             level = 0;
@@ -3837,7 +3848,11 @@ public class ApTransHeaderService {
             listInvoice.add(resultLine);
             result.addAll(listInvoice);
         }
-
+        ListOfInvoiceDocumentsReportDTO totalLine = new ListOfInvoiceDocumentsReportDTO();
+        totalLine.setLevel(-1);
+        totalLine.setRevenueNonTax(totalRevenueAll);
+        totalLine.setGtgtHaveDeducted(totalGTGTAll);
+        result.add(totalLine);
         return result;
     }
 
