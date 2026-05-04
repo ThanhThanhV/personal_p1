@@ -3245,7 +3245,7 @@ public class ArTransHeaderService {
                             resultLine.setTransHeaderId(glTransHeader.getId());
                             resultLine.setDocumentNumber(glTransHeader.getDocumentNumber());
                             resultLine.setInvoiceNumber(invoice.getInvoiceNumber());
-                            resultLine.setInvoiceDate(glTransHeader.getDocDate());
+                            resultLine.setInvoiceDate(invoice.getInvoiceDate());
                             resultLine.setNoted(glTransHeader.getDescription());
 
                             if (invoice.getPartnerIssueId() != null) {
@@ -3318,7 +3318,7 @@ public class ArTransHeaderService {
                             resultLine.setTransHeaderId(arTransHeader.getId());
                             resultLine.setDocumentNumber(arTransHeader.getDocumentNumber());
                             resultLine.setInvoiceNumber(invoice.getInvoiceNumber());
-                            resultLine.setInvoiceDate(arTransHeader.getDocDate());
+                            resultLine.setInvoiceDate(invoice.getInvoiceDate());
                             resultLine.setInvoiceSign(invoice.getInvoiceSign());
                             resultLine.setInvoiceFormat(invoice.getInvoiceFormat());
                             resultLine.setNoted(arTransHeader.getDescription());
@@ -3392,15 +3392,10 @@ public class ArTransHeaderService {
             }
         }
 
-        BigDecimal totalRevenueAll = BigDecimal.ZERO;
-        BigDecimal totalGTGTAll = BigDecimal.ZERO;
-
-        for (Map.Entry<Long, List<SalesInvoiceListReportDTO>> entry : resultByTax.entrySet()) {
-            Long taxId = entry.getKey();
-            List<SalesInvoiceListReportDTO> listResult = entry.getValue();
-
-            BigDecimal sumRevenueAmount = BigDecimal.ZERO;
-            BigDecimal sumGTGTAmount = BigDecimal.ZERO;
+        resultByTax.forEach((taxId, listResult) -> {
+            var sumRevenueAmount = BigDecimal.ZERO;
+            var sumGTGTAmount = BigDecimal.ZERO;
+            AtomicInteger level = new AtomicInteger();
 
             listResult.sort(
                     Comparator.comparing(
@@ -3409,50 +3404,35 @@ public class ArTransHeaderService {
                     )
             );
 
-            int level = 0;
+            for (var resultLine : listResult) {
+                level.getAndIncrement();
+                resultLine.setLevel(level.get());
+                sumRevenueAmount = sumRevenueAmount.add(resultLine.getRevenueNonTax());
+                sumGTGTAmount = sumGTGTAmount.add(resultLine.getGtgtHaveDeducted());
+                if (!Objects.equals(resultLine.getCustomerId(), null)) {
+                    result.add(resultLine);
+                }
+            }
 
-            for (SalesInvoiceListReportDTO resultLine : listResult) {
-                level++;
-                resultLine.setLevel(level);
+            if (level.getAndIncrement() == 0) {
+                SalesInvoiceListReportDTO resultLine = new SalesInvoiceListReportDTO();
+                resultLine.setTaxId(taxId);
+                if (!Objects.equals(resultLine.getCustomerId(), null)) {
+                    result.add(resultLine);
+                }
+            }
 
-                BigDecimal revenueNonTax = resultLine.getRevenueNonTax() == null
-                        ? BigDecimal.ZERO
-                        : resultLine.getRevenueNonTax();
 
-                BigDecimal gtgtHaveDeducted = resultLine.getGtgtHaveDeducted() == null
-                        ? BigDecimal.ZERO
-                        : resultLine.getGtgtHaveDeducted();
-
-                sumRevenueAmount = sumRevenueAmount.add(revenueNonTax);
-                sumGTGTAmount = sumGTGTAmount.add(gtgtHaveDeducted);
-
-                totalRevenueAll = totalRevenueAll.add(revenueNonTax);
-                totalGTGTAll = totalGTGTAll.add(gtgtHaveDeducted);
-
+            SalesInvoiceListReportDTO resultLine = new SalesInvoiceListReportDTO();
+            resultLine.setLevel(0);
+            resultLine.setRevenueNonTax(sumRevenueAmount);
+            resultLine.setGtgtHaveDeducted(sumGTGTAmount);
+            resultLine.setTaxId(taxId);
+            if (!Objects.equals(resultLine.getCustomerId(), null)) {
                 result.add(resultLine);
             }
+        });
 
-            if (listResult.isEmpty()) {
-                SalesInvoiceListReportDTO emptyLine = new SalesInvoiceListReportDTO();
-                emptyLine.setTaxId(taxId);
-                emptyLine.setLevel(1);
-                result.add(emptyLine);
-            }
-
-            SalesInvoiceListReportDTO subTotalLine = new SalesInvoiceListReportDTO();
-            subTotalLine.setLevel(0);
-            subTotalLine.setRevenueNonTax(sumRevenueAmount);
-            subTotalLine.setGtgtHaveDeducted(sumGTGTAmount);
-            subTotalLine.setTaxId(taxId);
-
-            result.add(subTotalLine);
-        }
-
-        SalesInvoiceListReportDTO totalLine = new SalesInvoiceListReportDTO();
-        totalLine.setLevel(-1);
-        totalLine.setRevenueNonTax(totalRevenueAll);
-        totalLine.setGtgtHaveDeducted(totalGTGTAll);
-        result.add(totalLine);
         return result;
     }
 
