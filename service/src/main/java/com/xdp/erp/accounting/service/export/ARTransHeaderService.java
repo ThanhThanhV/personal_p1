@@ -403,6 +403,10 @@ public class ARTransHeaderService {
                         Collectors.toList()
                 ));
         List<Map<String, Object>> listResult = new ArrayList<>();
+        Map <String, Object> totalSum = new LinkedHashMap<>();
+        BigDecimal sumRevenueNonTaxAll = BigDecimal.valueOf(0L);
+        BigDecimal sumGtgtHaveDeductedAll = BigDecimal.valueOf(0L);
+        BigDecimal sumTotalAmountAll = BigDecimal.valueOf(0L);
         for (Map.Entry<Long, List<SalesInvoiceListReportDTO>> entry : groupedReportDTOs.entrySet()) {
             Long taxId = entry.getKey();
             TaxDTO taxDTO = taxDTOByMap.getOrDefault(taxId, new TaxDTO());
@@ -410,10 +414,11 @@ public class ARTransHeaderService {
             // Tao dong Tax
             Map<String, Object> taxRow = new LinkedHashMap<>();
             taxRow.put("stt", ObjectUtils.isNotEmpty(taxDTO) ? taxDTO.getTaxName() : StringUtils.EMPTY);
-            taxRow.put("mergeColumn", 8);  // Danh dau Merge tu Column 1 den Column 6 cua dong
+            taxRow.put("mergeColumn", 11);  // Danh dau Merge tu Column 1 den Column 6 cua dong
             listResult.add(taxRow);
             BigDecimal sumRevenueNonTax = BigDecimal.valueOf(0L);
             BigDecimal sumGtgtHaveDeducted = BigDecimal.valueOf(0L);
+            BigDecimal sumTotalAmount = BigDecimal.valueOf(0L);
             int rowIndex = 1;
             for (SalesInvoiceListReportDTO dto : DTOs) {
                 CustomerDTO customerDTO = customerDTOByMap.getOrDefault(dto.getCustomerId(), new CustomerDTO());
@@ -436,17 +441,34 @@ public class ARTransHeaderService {
                 rowData.put("taxName", taxDTO.getTaxName());
                 rowData.put("revenueNonTax", dto.getRevenueNonTax());
                 rowData.put("gtgtHaveDeducted", dto.getGtgtHaveDeducted());
+                rowData.put("documentNumber", dto.getDocumentNumber());
+                rowData.put("invoiceFormat", dto.getInvoiceFormat());
+                rowData.put("invoiceSign", dto.getInvoiceSign());
+                rowData.put("address", dto.getAddress());
+                rowData.put("totalAmount", dto.getTotalAmount());
                 listResult.add(rowData);
                 sumRevenueNonTax = sumRevenueNonTax.add(dto.getRevenueNonTax());
                 sumGtgtHaveDeducted = sumGtgtHaveDeducted.add(dto.getGtgtHaveDeducted());
+                sumTotalAmount = sumTotalAmount.add(dto.getTotalAmount());
+                sumRevenueNonTaxAll = sumRevenueNonTaxAll.add(dto.getRevenueNonTax());
+                sumGtgtHaveDeductedAll = sumGtgtHaveDeductedAll.add(dto.getGtgtHaveDeducted());
+                sumTotalAmountAll = sumTotalAmountAll.add(dto.getTotalAmount());
             }
             Map<String, Object> rowSum = new LinkedHashMap<>();
             rowSum.put("stt", "Tổng cộng");
-            rowSum.put("mergeColumn", 5);  // Danh dau Merge tu Column 1 den Column 5 cua dong
+            rowSum.put("mergeColumn", 9);  // Danh dau Merge tu Column 1 den Column 5 cua dong
             ExcelUtils.putAmountToRowData(rowSum, "revenueNonTax", sumRevenueNonTax);
             ExcelUtils.putAmountToRowData(rowSum, "gtgtHaveDeducted", sumGtgtHaveDeducted);
+            ExcelUtils.putAmountToRowData(rowSum, "totalAmount", sumTotalAmount);
             listResult.add(rowSum);
         }
+        totalSum.put("stt", "Tổng số tiền của các loại GTGT");
+        totalSum.put("mergeColumn", 9);
+        ExcelUtils.putAmountToRowData(totalSum, "revenueNonTax", sumRevenueNonTaxAll);
+        ExcelUtils.putAmountToRowData(totalSum, "gtgtHaveDeducted",
+                sumGtgtHaveDeductedAll);
+        ExcelUtils.putAmountToRowData(totalSum, "totalAmount", sumTotalAmountAll);
+        listResult.add(totalSum);
 
         Map<Long, AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid)
                 .stream()
@@ -1036,6 +1058,7 @@ public class ARTransHeaderService {
                 );
                 forceLeftAlignGroupRowsByText(finalWorkbook, "Thuế suất đầu ra", 6, dataStartRow);
                 forceLeftAlignGroupRowsByText(finalWorkbook, "Tổng cộng", 5, dataStartRow);
+                forceLeftAlignGroupRowsByText(finalWorkbook, "Tổng số tiền của các loại GTGT", 5, dataStartRow);
             }
             if(typeReport.equals(TYPE_REPORT_4)){
                 int dataStartRow = 9;
@@ -1445,6 +1468,9 @@ public class ARTransHeaderService {
         styleAlignRightNumberWidth.put("format", "#,##0");
         styleAlignRightNumberWidth.put("width", Double.valueOf(20));
         renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", styleCenter));
+        renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số chứng từ", styleAlignLeft));
+        renderHeaderExcel.put("invoiceFormat", new ExcelHeaderDTO("Mẫu số hóa đơn", styleAlignLeft));
+        renderHeaderExcel.put("invoiceSign", new ExcelHeaderDTO("Ký hiệu hóa đơn", styleAlignLeft));
         renderHeaderExcel.put("invoiceSales", new ExcelHeaderDTO("Hoá đơn, chứng từ bán ra",
                 List.of(
                         new ExcelHeaderChildDTO("invoiceNumber", "Số hóa đơn", styleAlignLeft),
@@ -1453,9 +1479,11 @@ public class ARTransHeaderService {
                 styleAlignLeft
         ));
         renderHeaderExcel.put("salesPersonName", new ExcelHeaderDTO("Tên người mua", styleAlignLeft));
+        renderHeaderExcel.put("address", new ExcelHeaderDTO("Địa chỉ người mua", styleAlignLeft));
         renderHeaderExcel.put("salesPersonTaxCode", new ExcelHeaderDTO("Mã số thuế người mua", styleAlignLeft));
         renderHeaderExcel.put("revenueNonTax", new ExcelHeaderDTO("Doanh số bán chưa có thuế GTGT", styleAlignRightNumberWidth));
         renderHeaderExcel.put("gtgtHaveDeducted", new ExcelHeaderDTO("Thuế GTGT", styleAlignRightNumberWidth));
+        renderHeaderExcel.put("totalAmount", new ExcelHeaderDTO("Tổng cộng", styleAlignRightNumberWidth));
         renderHeaderExcel.put("noted", new ExcelHeaderDTO("Ghi chú", styleAlignLeftAndWidth));
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
