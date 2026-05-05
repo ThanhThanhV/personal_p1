@@ -56,4 +56,6 @@ public class ListOfInvoiceDocumentsReportDTO {
 
     private BigDecimal taxRate;
 
+    private Integer apDocType;
+
 }

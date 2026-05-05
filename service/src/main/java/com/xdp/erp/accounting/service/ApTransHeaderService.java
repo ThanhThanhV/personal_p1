@@ -3861,6 +3861,7 @@ public class ApTransHeaderService {
                                 line.setInvoiceNumber(invoice.getInvoiceNumber());
                                 line.setInvoiceDate(invoice.getInvoiceDate());
                                 line.setNoted(apTransHeader.getDescription());
+                                line.setApDocType(apTransHeader.getApDocType());
 
                                 if (invoice.getPartnerIssueId() != null) {
                                     var vendor = listVendor.stream()

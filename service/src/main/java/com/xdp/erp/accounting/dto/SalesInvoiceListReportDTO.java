@@ -54,4 +54,6 @@ public class SalesInvoiceListReportDTO {
 
     private BigDecimal TaxRate;
 
+    private Integer arDocType;
+
 }

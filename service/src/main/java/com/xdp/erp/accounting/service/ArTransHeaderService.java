@@ -3324,6 +3324,7 @@ public class ArTransHeaderService {
                             resultLine.setInvoiceSign(invoice.getInvoiceSign());
                             resultLine.setInvoiceFormat(invoice.getInvoiceFormat());
                             resultLine.setNoted(arTransHeader.getDescription());
+                            resultLine.setArDocType(arTransHeader.getArDocType());
 
                             Long customerId = invoice.getPartnerIssueId() != null
                                     ? invoice.getPartnerIssueId()
