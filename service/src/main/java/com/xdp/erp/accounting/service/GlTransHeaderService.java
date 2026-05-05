@@ -4450,6 +4450,40 @@ public class GlTransHeaderService {
         return form;
     }
 
+    public List<GlTransHeader> sendRequest(Long cid, String uid, List<CreateMultiApTransHeaderWfDTO> request, String locale) {
+        List<GlTransHeader> glTransHeaders = request.stream()
+                .map(dto -> {
+                    GlTransHeader form = repo.findByCompanyIdAndId(cid, dto.getHeaderId())
+                            .orElseThrow(() -> new EntityNotFoundException(ApTransHeader.class, dto.getHeaderId()));
+                    if (Objects.equals(dto.getState(), Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+                        workflowService.cancelRequest(form, cid, uid);
+                        form.setTransactionStage(dto.getState());
+                        return form;
+                    }
+                    form = startProcess(cid, uid, form, locale);
+                    form.setTransactionStage(dto.getState());
+                    //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
+                    try {
+                        if (cid.equals(properties.getCid()) && form.getDocumentNumber() != null) {
+                            var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, form.getId(), Constants.ENTITY_ACTIVE);
+                            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, form, listTransactionItem, new HashSet<>());
+                            BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
+                            if (valid == null || valid.getCountError() > 0) {
+                                throw new BusinessException("Lỗi xử lý dữ liệu FM");
+                            }
+                            shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+                        }
+                    } catch (Exception e) {
+                        log.error("Error integrating with FM Service: " + e.getMessage());
+                    }
+                    return form;
+                })
+                .collect(Collectors.toCollection(ArrayList::new));
+
+        return repo.saveAll(glTransHeaders);
+    }
+
+
     private GlTransHeader startProcess(Long cid, String uid, GlTransHeader divingHour, String locale) {
         String entityName = Pattern.compile("(?=\\p{Upper})").splitAsStream(GlTransHeader.class.getSimpleName()).map(String::toLowerCase).collect(Collectors.joining("_"));
         WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(cid, entityName, divingHour.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));

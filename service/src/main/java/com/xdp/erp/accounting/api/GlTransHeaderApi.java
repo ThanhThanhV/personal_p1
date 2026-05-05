@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.service.CreateMultiApTransHeaderWfDTO;
 import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
@@ -228,6 +229,19 @@ public class GlTransHeaderApi {
             , @RequestBody List<CreateGlTransHeader> dto) {
         try {
             return ResponseUtils.handlerSuccess(service.createMulti(cid, uid, dto));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PutMapping("/send-request/create-multi")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> sendRequest(@RequestHeader Long cid,
+                                         @RequestHeader String uid,
+                                         @RequestHeader(value = "Accept-Language",defaultValue = "") String locale,
+                                         @RequestBody List<CreateMultiApTransHeaderWfDTO> createMultiApTransHeaderWfDTOS) {
+        try {
+            return ResponseUtils.handlerSuccess(this.service.sendRequest(cid, uid, createMultiApTransHeaderWfDTOS, locale));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
