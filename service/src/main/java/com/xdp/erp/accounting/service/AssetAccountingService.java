@@ -526,7 +526,9 @@ public class AssetAccountingService {
         //assetType = 2 la CCDC
         List<Long> assetIds = new LinkedList<>();
         Map<String, Object> requestAsset = new HashMap<>();
-        requestAsset.put("sobId", request.getSobId());
+        if (request.getSobId() != null) {
+            requestAsset.put("sobId", request.getSobId());
+        }
         requestAsset.put("assetType", request.getAssetType());
         requestAsset.put("deprAccounts", request.getDeprAccount());
         requestAsset.put("expenseAccounts", request.getExpenseAccount());
