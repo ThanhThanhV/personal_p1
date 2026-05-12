@@ -1,14 +1,14 @@
 package com.xdp.erp.accounting.dto;
 
 
-import com.xdp.erp.md.share.base.XDPBaseDTO;
+import com.xdp.md.sdk.dto.erp.XDPBaseDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @SuperBuilder
@@ -28,9 +28,9 @@ public class ArDocumentDTO extends XDPBaseDTO {
 
     private Integer cancelStatus;
 
-    private Date docDate;
+    private Instant docDate;
 
-    private Date postingDate;
+    private Instant postingDate;
 
     private Long invoiceId;
 
@@ -50,7 +50,7 @@ public class ArDocumentDTO extends XDPBaseDTO {
 
     private Long termId;
 
-    private Date dueDate;
+    private Instant dueDate;
 
     private Long customerId;
 
@@ -62,7 +62,7 @@ public class ArDocumentDTO extends XDPBaseDTO {
 
     private String approvedBy;
 
-    private Date approvedDate;
+    private Instant approvedDate;
 
     private Long version;
 

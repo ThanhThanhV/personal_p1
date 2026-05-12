@@ -3,14 +3,15 @@ package com.xdp.erp.accounting.request;
 import com.xdp.erp.accounting.dto.FaTransDetailsDTO;
 import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
 import com.xdp.erp.accounting.model.AssetDeprHeader;
-import com.xdp.erp.md.share.utils.Constants;
+
+import com.xdp.erp.accounting.utils.Constants;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Data
@@ -43,7 +44,7 @@ public class CreateFaTransHeader extends FaTransHeaderDTO {
 //                .salePersonId(request.getSalePersonId())
 //                .postingType(request.getPostingType())
                 .approvedBy(uid)
-                .approvedDate(new Date())
+                .approvedDate(Instant.now())
                 .moduleId(Constants.MODULE_ID.FA.v())
                 .fiscalYearId(request.getFiscalYearId())
                 .funcType(null)

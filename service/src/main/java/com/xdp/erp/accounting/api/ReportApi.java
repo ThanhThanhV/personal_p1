@@ -23,7 +23,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.Map;
 
 import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeFromDate;
@@ -151,8 +151,8 @@ public class ReportApi {
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getDetailReportAccount(@Parameter(description = "Id of Company") @RequestHeader Long cid,
                                                     @Parameter(description = "Id of User") @RequestHeader String uid,
-                                                    @RequestParam(value = "fromDate") Date fromDate,
-                                                    @RequestParam(value = "toDate") Date toDate,
+                                                    @RequestParam(value = "fromDate") Instant fromDate,
+                                                    @RequestParam(value = "toDate") Instant toDate,
                                                     @RequestParam(value = "accountId") Long accountId,
                                                     @RequestParam(value = "accountIdOffset", required = false) Long accountIdOffset,
                                                     @RequestParam(value = "search", required = false) String search
@@ -641,23 +641,23 @@ public class ReportApi {
         }
     }
 
-    @PostMapping("/report-profit-analysis")
-    @ActionMapping(action = Permission.VIEW)
-    @Operation(summary = "Report"
-            , description = "Report"
-            , tags = {"Report"})
-    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-            , schema = @Schema(implementation = String.class))
-    public ResponseEntity reportProfitAnalysis(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestBody ReportProfitAnalysisReqDTO payload) {
-        try {
-            return ResponseUtils.handlerSuccess(glCashFlowService.reportProfitAnalysis(cid, uid, payload));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
-        }
-    }
+//    @PostMapping("/report-profit-analysis")
+//    @ActionMapping(action = Permission.VIEW)
+//    @Operation(summary = "Report"
+//            , description = "Report"
+//            , tags = {"Report"})
+//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+//            , schema = @Schema(implementation = String.class))
+//    public ResponseEntity reportProfitAnalysis(
+//            @Parameter(description = "Id of Company") @RequestHeader Long cid
+//            , @Parameter(description = "Id of User") @RequestHeader String uid
+//            , @RequestBody ReportProfitAnalysisReqDTO payload) {
+//        try {
+//            return ResponseUtils.handlerSuccess(glCashFlowService.reportProfitAnalysis(cid, uid, payload));
+//        } catch (Exception ex) {
+//            return ResponseUtils.handlerException(ex);
+//        }
+//    }
 
     @PostMapping("/report-profit-loss")
     @ActionMapping(action = Permission.VIEW)

@@ -7,6 +7,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 
 public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
@@ -46,8 +48,8 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
             @Param("companyId" ) Long cid
             , @Param("search" ) String search
             , @Param("carryForwardStages") List<Integer> carryForwardStageToQuerys
-            , @Param("fromDate" ) Date fromDate
-            , @Param("toDate" ) Date toDate
+            , @Param("fromDate" ) Instant fromDate
+            , @Param("toDate" ) Instant toDate
             , Pageable pageable
     );
 

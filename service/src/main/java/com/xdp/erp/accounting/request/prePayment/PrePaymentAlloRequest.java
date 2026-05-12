@@ -1,7 +1,7 @@
 package com.xdp.erp.accounting.request.prePayment;
 
 import com.xdp.erp.accounting.model.CoElementDetail;
-import com.xdp.erp.md.share.dto.CoElementDetailDTO;
+import com.xdp.erp.accounting.share.dto.CoElementDetailDTO;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

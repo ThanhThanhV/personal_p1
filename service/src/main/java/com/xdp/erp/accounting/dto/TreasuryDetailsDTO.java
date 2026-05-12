@@ -2,9 +2,7 @@ package com.xdp.erp.accounting.dto;
 
 import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.ArTransDetails;
-import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
-import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
-import com.xdp.erp.md.share.base.XDPBaseDTO;
+import com.xdp.md.sdk.dto.erp.XDPBaseDTO;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.AllArgsConstructor;
 import lombok.Data;

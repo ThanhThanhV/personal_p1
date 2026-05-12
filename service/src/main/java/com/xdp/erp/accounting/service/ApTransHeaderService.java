@@ -1,10 +1,11 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.config.FmServiceProperties;
 import com.xdp.erp.accounting.dto.CurrencyDetailDTO;
 import com.xdp.erp.accounting.dto.*;
+import com.xdp.erp.accounting.dto.ManagementAccountingDTO;
 import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAp;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
@@ -13,15 +14,9 @@ import com.xdp.erp.accounting.request.*;
 import com.xdp.erp.accounting.request.importExel.ApTransImport;
 import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
-import com.xdp.erp.accounting.utils.CommonDataUtils;
-import com.xdp.erp.accounting.utils.ConstantsAccounting;
-import com.xdp.erp.accounting.utils.DateTimeUtils;
-import com.xdp.erp.accounting.utils.MapStateFM;
-import com.xdp.erp.inv.share.dto.PoIrHisDTO;
-import com.xdp.erp.inv.share.dto.PoPostingDTO;
-import com.xdp.erp.inv.share.dto.PurchaseOrderDetailDTO;
-import com.xdp.erp.md.share.dto.*;
-import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.erp.accounting.share.dto.*;
+import com.xdp.erp.accounting.utils.*;
+import com.xdp.md.sdk.dto.erp.*;
 import com.xdp.fm.sdk.api.ShareTransactionAPI;
 import com.xdp.fm.sdk.dto.BudgetTransactionDTO;
 import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
@@ -39,7 +34,7 @@ import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,14 +51,18 @@ import java.math.BigInteger;
 import java.math.RoundingMode;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-
-import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 
 @Service
 //@Transactional
@@ -198,7 +197,7 @@ public class ApTransHeaderService {
     }
 
     public BudgetTransactionResponse checkValidIntegration(Long cid, String uid, IntegratedTransactionRequest integratedTransactionRequest) {
-        return shareTransactionAPI.checkData(cid, uid, integratedTransactionRequest);
+        return shareTransactionAPI.checkData(RequestContext.of(cid, uid), integratedTransactionRequest);
     }
 
     public BudgetTransactionResponse checkIntegration(Long cid, String uid, CreateApTransHeaderDTO payload) {
@@ -209,7 +208,7 @@ public class ApTransHeaderService {
             return new BudgetTransactionResponse();
         }
         IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, payload, new HashSet<>());
-        return shareTransactionAPI.checkData(cid, uid, integratedTransactionRequest);
+        return shareTransactionAPI.checkData(RequestContext.of(cid, uid), integratedTransactionRequest);
     }
 
     public BudgetTransactionResponse checkFm(Long cid, String uid, Long apTransHeaderId) {
@@ -218,7 +217,7 @@ public class ApTransHeaderService {
                     .orElseThrow(() -> new EntityNotFoundException("APTransHeader not found with id: " + apTransHeaderId));
             var listTransactionItem = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, apTransHeaderId, Constants.ENTITY_ACTIVE);
             IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, apTransHeader, listTransactionItem, new HashSet<>());
-            return shareTransactionAPI.checkData(cid, uid, integratedTransactionRequest);
+            return shareTransactionAPI.checkData(RequestContext.of(cid, uid), integratedTransactionRequest);
         } catch (Exception ex) {
             return new BudgetTransactionResponse();
         }
@@ -240,8 +239,8 @@ public class ApTransHeaderService {
         return (current != null && current.getItemLevel() == 3) ? current : null;
     }
 
-    public String randomCode(Long cid, Date date) {
-        date = date != null ? date : new Date();
+    public String randomCode(Long cid, Instant date) {
+        date = date != null ? date : Instant.now();
         SimpleDateFormat formatter = new SimpleDateFormat("yyyyMMdd");
         String formattedDate = formatter.format(date);
         String result;
@@ -281,11 +280,11 @@ public class ApTransHeaderService {
         Map<Long, String> mapIdNameSegment = erpMdModuleService.getAllSegmentValue(cid, uid).stream().collect(Collectors.toMap(SegmentValueDTO::getId, SegmentValueDTO::getSegmentValueCode));
 //        Map<Long, String> mapActivity = erpCoService.listActivityCenter(cid, uid);
 
-        Map<Long, AccountDTO> mapAccount = erpMdModuleService.listAccountByIds(cid, uid, payload.getItems().stream().map(a -> a.getAccountId()).collect(Collectors.toSet())).stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+        Map<Long, ErpAccountDTO> mapAccount = erpMdModuleService.listAccountByIds(cid, uid, payload.getItems().stream().map(a -> a.getAccountId()).collect(Collectors.toSet())).stream().collect(Collectors.toMap(ErpAccountDTO::getId, Function.identity()));
         Map<Long, TaxDTO> taxDTOMap = new HashMap<>();
         List<Long> taxtIds = payload.getItems().stream().filter(x -> x.getTaxId() != null).map(item -> item.getTaxId()).collect(Collectors.toList());
         if (!taxtIds.isEmpty()) {
-            taxDTOMap = erpMdModuleService.getListTaxByIds(cid, uid, taxtIds, com.xdp.erp.inv.share.utils.Constants.ENTITY_ACTIVE).stream().collect(Collectors.toMap(TaxDTO::getId, Function.identity()));
+            taxDTOMap = erpMdModuleService.getListTaxByIds(cid, uid, taxtIds, Constants.ENTITY_ACTIVE).stream().collect(Collectors.toMap(TaxDTO::getId, Function.identity()));
         }
 
 
@@ -293,11 +292,11 @@ public class ApTransHeaderService {
             Long activityCenterId = 0L;
             if (Objects.isNull(detailsDTO.getActivityCenterId())) continue;
             String accountCode = null;
-            AccountDTO accountDTO = mapAccount.get(detailsDTO.getAccountId());
-            if (Objects.isNull(accountDTO)) {
+            ErpAccountDTO ErpAccountDTO = mapAccount.get(detailsDTO.getAccountId());
+            if (Objects.isNull(ErpAccountDTO)) {
                 throw new BusinessException("Không tìm thấy thông tin tài khoản accountId: " + detailsDTO.getAccountId());
             }
-            accountCode = accountDTO.getAccountCode();
+            accountCode = ErpAccountDTO.getAccountCode();
             List<GlTransDetailsSegmentDTO> segmentItems = detailsDTO.getSegments();
             if (segmentItems == null || segmentItems.isEmpty()) {
                 continue;
@@ -371,11 +370,11 @@ public class ApTransHeaderService {
         List<Long> itemIds = items.stream().map(ApTransDetails::getId).toList();
         List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndTransactionItemIdIn(cid, itemIds).orElse(new ArrayList<>());
         Map<Long, String> mapIdNameSegment = erpMdModuleService.getAllSegmentValue(cid, uid).stream().collect(Collectors.toMap(SegmentValueDTO::getId, SegmentValueDTO::getSegmentValueCode));
-        Map<Long, AccountDTO> mapAccount = erpMdModuleService.listAccountByIds(cid, uid, items.stream().map(a -> a.getAccountId()).collect(Collectors.toSet())).stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+        Map<Long, ErpAccountDTO> mapAccount = erpMdModuleService.listAccountByIds(cid, uid, items.stream().map(a -> a.getAccountId()).collect(Collectors.toSet())).stream().collect(Collectors.toMap(ErpAccountDTO::getId, Function.identity()));
         Map<Long, TaxDTO> taxDTOMap = new HashMap<>();
         List<Long> taxtIds = items.stream().filter(x -> x.getTaxId() != null).map(item -> item.getTaxId()).collect(Collectors.toList());
         if (!taxtIds.isEmpty()) {
-            taxDTOMap = erpMdModuleService.getListTaxByIds(cid, uid, taxtIds, com.xdp.erp.inv.share.utils.Constants.ENTITY_ACTIVE).stream().collect(Collectors.toMap(TaxDTO::getId, Function.identity()));
+            taxDTOMap = erpMdModuleService.getListTaxByIds(cid, uid, taxtIds, Constants.ENTITY_ACTIVE).stream().collect(Collectors.toMap(TaxDTO::getId, Function.identity()));
         }
 
 
@@ -393,11 +392,11 @@ public class ApTransHeaderService {
                 }
             }
             String accountCode = null;
-            AccountDTO accountDTO = mapAccount.get(detailsDTO.getAccountId());
-            if (Objects.isNull(accountDTO)) {
+            ErpAccountDTO ErpAccountDTO = mapAccount.get(detailsDTO.getAccountId());
+            if (Objects.isNull(ErpAccountDTO)) {
                 throw new BusinessException("Không tìm thấy thông tin tài khoản accountId: " + detailsDTO.getAccountId());
             }
-            accountCode = accountDTO.getAccountCode();
+            accountCode = ErpAccountDTO.getAccountCode();
             String activityCenterCode = mapIdNameSegment.get(activityCenterId);
             if (Objects.isNull(activityCenterCode)) {
                 throw new BusinessException("Không tìm thấy trung tâm hoạt động với id: " + activityCenterId);
@@ -428,7 +427,7 @@ public class ApTransHeaderService {
     }
 
 
-    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String fromCurrencyIds, String transactionStages, Date fromDate, Date toDate, Long vendorId, Pageable pageable) {
+    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String fromCurrencyIds, String transactionStages, Instant fromDate, Instant toDate, Long vendorId, Pageable pageable) {
 
         var transactionTypeIdsToQuery = new ArrayList<Long>();
         var fromCurrencyIdsToQuery = new ArrayList<Long>();
@@ -447,16 +446,12 @@ public class ApTransHeaderService {
         }
 
         if (toDate != null) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(toDate);
-            c.add(Calendar.DATE, 1);
-            toDate = c.getTime();
+            toDate = toDate.plus(1, ChronoUnit.DAYS);
         }
-
         return repo.search(cid, StringUtils.lowerCase(search), transactionTypeIdsToQuery, fromCurrencyIdsToQuery, transactionStagesToQuery, fromDate, toDate, vendorId, pageable);
     }
 
-    public Page<ApDocumentDTO> searchAllDocument(Long cid, String uid, Long vendorId, Date fromDate, Date toDate, String search, String transStageIds, Pageable pageable) {
+    public Page<ApDocumentDTO> searchAllDocument(Long cid, String uid, Long vendorId, Instant fromDate, Instant toDate, String search, String transStageIds, Pageable pageable) {
 
         var listApDocument = new ArrayList<ApDocumentDTO>();
 
@@ -466,18 +461,14 @@ public class ApTransHeaderService {
             listTransStageIds.add(Integer.parseInt(x));
         }
 
-
         if (toDate != null) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(toDate);
-            c.add(Calendar.DATE, 1);
-            toDate = c.getTime();
+            toDate = toDate.plus(1, ChronoUnit.DAYS);
         }
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
         var listAccountIds = new ArrayList<Long>();
 
-        for (AccountDTO account : listAccount) {
+        for (ErpAccountDTO account : listAccount) {
             listAccountIds.add(account.getId());
         }
 
@@ -577,7 +568,7 @@ public class ApTransHeaderService {
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
         var listAccountIds = new ArrayList<Long>();
 
-        for (AccountDTO account : listAccount) {
+        for (ErpAccountDTO account : listAccount) {
             listAccountIds.add(account.getId());
         }
 
@@ -699,7 +690,7 @@ public class ApTransHeaderService {
 
     public ApTransHeaderDTO update(Long cid, String uid, Long id, CreateApTransHeaderDTO request) {
         validateTaxApTransDetailsFromPo(cid, uid, request);
-        ApTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        ApTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
         var listItem = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderId(cid, obj.getId());
         /**
          * update description in ArTransHeader
@@ -754,12 +745,12 @@ public class ApTransHeaderService {
                 }
             }
         } else {
-            throw new BusinessException(errorMessage("items-can-not-be-empty"));
+            throw new BusinessException("items-can-not-be-empty");
         }
         debit = debit.setScale(0, RoundingMode.HALF_UP);
         credit = credit.setScale(0, RoundingMode.HALF_UP);
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
-            throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
+            throw new BusinessException("debit_and_credit_not_equal");
         }
 
         List<ApTransDetailDTO> currentItems = new ArrayList<>();
@@ -1036,13 +1027,13 @@ public class ApTransHeaderService {
     @Transactional
     public ApTransHeaderDTO markDelete(Long cid, String uid, Long id) {
         ApTransHeader obj =
-                repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+                repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
         try {
             if (obj.getApDocType() != null && obj.getApDocType() == 5 && cid.equals(properties.getCid()) && obj.getPoType() != null && obj.getPoType() != 1) {
-                shareTransactionAPI.deleteBy(cid, uid, SOURCE, obj.getPrintFormatNumber());
+                shareTransactionAPI.deleteBy(RequestContext.of(cid, uid), SOURCE, obj.getPrintFormatNumber());
             }
         } catch (Exception e) {
             log.error("Error sync cancel fm {} ", e.getMessage());
@@ -1125,8 +1116,8 @@ public class ApTransHeaderService {
         createApTransHeaderDTO.setSobId(item.getSobId());
         createApTransHeaderDTO.setDocumentTypeId(item.getDocumentTypeId());
         createApTransHeaderDTO.setDescription(request.getDescription());
-        createApTransHeaderDTO.setPostingDate(new Date());
-        createApTransHeaderDTO.setDocDate(new Date());
+        createApTransHeaderDTO.setPostingDate(Instant.now());
+        createApTransHeaderDTO.setDocDate(Instant.now());
         createApTransHeaderDTO.setModuleId(item.getModuleId());
         createApTransHeaderDTO.setCancelStatus(0);
         createApTransHeaderDTO.setPostingType(1);
@@ -1162,7 +1153,7 @@ public class ApTransHeaderService {
             apTransDetailDTO.setBlockStatus(1);
             apTransDetailDTO.setVendorId(vendor.getId());
             if (listAccount.size() == 0) {
-                throw new BusinessException(errorMessage("Không có tài khoản theo sổ và loại giao dịch"));
+                throw new BusinessException("Không có tài khoản theo sổ và loại giao dịch");
             } else {
                 if (listAccount.get(0).getAccountRefType() == null) { // nợ = 1 , có = 2
                     apTransDetailDTO.setAccountId(listAccount.get(0).getId());
@@ -1195,12 +1186,12 @@ public class ApTransHeaderService {
 
     public void syncWaiting(Long cid, String uid, Map<String, Object> req) throws ParseException {
         if (req.get("processInstanceId") == null) {
-            throw new BusinessException(errorMessage("ProcessInstanceId không tồn tại"));
+            throw new BusinessException("ProcessInstanceId không tồn tại");
         }
 
         var ap = repo.findAllByCompanyIdAndStatusAndProcessInstanceId(cid, Constants.ENTITY_ACTIVE, Long.parseLong(req.get("processInstanceId").toString()));
         if (ap.size() == 0) {
-            throw new BusinessException(errorMessage("Không tìm thấy phiếu"));
+            throw new BusinessException("Không tìm thấy phiếu");
         }
 
         for (var val : ap) {
@@ -1216,12 +1207,12 @@ public class ApTransHeaderService {
 
     public void syncReject(Long cid, String uid, Map<String, Object> req) throws ParseException {
         if (req.get("processInstanceId") == null) {
-            throw new BusinessException(errorMessage("ProcessInstanceId không tồn tại"));
+            throw new BusinessException("ProcessInstanceId không tồn tại");
         }
 
         var ap = repo.findAllByCompanyIdAndStatusAndProcessInstanceId(cid, Constants.ENTITY_ACTIVE, Long.parseLong(req.get("processInstanceId").toString()));
         if (ap.size() == 0) {
-            throw new BusinessException(errorMessage("Không tìm thấy phiếu"));
+            throw new BusinessException("Không tìm thấy phiếu");
         }
 
         for (var val : ap) {
@@ -1236,12 +1227,12 @@ public class ApTransHeaderService {
 
     public void syncApprove(Long cid, String uid, Map<String, Object> req) throws ParseException {
         if (req.get("processInstanceId") == null) {
-            throw new BusinessException(errorMessage("ProcessInstanceId không tồn tại"));
+            throw new BusinessException("ProcessInstanceId không tồn tại");
         }
 
         var ap = repo.findAllByCompanyIdAndStatusAndProcessInstanceId(cid, Constants.ENTITY_ACTIVE, Long.parseLong(req.get("processInstanceId").toString()));
         if (ap.size() == 0) {
-            throw new BusinessException(errorMessage("Không tìm thấy phiếu"));
+            throw new BusinessException("Không tìm thấy phiếu");
         }
 
         for (var val : ap) {
@@ -1267,21 +1258,20 @@ public class ApTransHeaderService {
         Long processInstanceId = req.get("processInstanceId") == null ? null : Long.parseLong(req.get("processInstanceId").toString());
 
         if (request.getCodeType() == null) {
-            throw new BusinessException(errorMessage("Loại quy trình không tồn tại"));
+            throw new BusinessException("Loại quy trình không tồn tại");
         }
         var autoFieldDTO = erpMdModuleService.getByCodeType(cid, uid, request.getCodeType());
         var currency = erpMdModuleService.getCurrencyByCode(cid, uid, request.getCurrencyCode());
 
         Integer paymentMethod = request.getPaymentMethod().equals("banking") ? 2 : 1; // 1 tiền mặt, 2 chuyển khoản
 
-        var period = erpMdModuleService.getPeriodByDate(cid, uid, new Date());
+        var period = erpMdModuleService.getPeriodByDate(cid, uid, Instant.now());
         if (autoFieldDTO.getId() == null) {
-            throw new BusinessException(errorMessage("Loại quy trình chưa được cấu hình"));
+            throw new BusinessException("Loại quy trình chưa được cấu hình");
         } else {
 
             for (var item : autoFieldDTO.getItems()) {
-                if (item.getFiscalYearEndDate().getTime() > new Date().getTime() && item.getFiscalYearStartDate().getTime() < new Date().getTime()) {
-
+                if (item.getFiscalYearEndDate().isAfter(Instant.now()) && item.getFiscalYearStartDate().isBefore(Instant.now())) {
                     for (var val : request.getVendorProcessDTOS()) {
                         if (val.getTotalAmount().compareTo(BigDecimal.ZERO) == -1 && item.getCurrency() == 1 && paymentMethod.equals(item.getPaymentMethod())) { // 1 là âm, 2 là dương
                             VendorDTO vendor = erpMdModuleService.processAutoCreate(cid, uid, val);
@@ -1390,7 +1380,7 @@ public class ApTransHeaderService {
                 .collect(Collectors.toList());
         List<Long> longList = repo.checkCreateAPByAccountId(accountIds);
         if (longList == null || longList.isEmpty()) {
-            throw new BusinessException(errorMessage("a-transaction-must-include-at-least-one-supplier-account-object"));
+            throw new BusinessException("a-transaction-must-include-at-least-one-supplier-account-object");
         }
         validateTransactionRequest(cid, uid, request);
         validateTaxApTransDetailsFromPo(cid, uid, request);
@@ -1416,18 +1406,18 @@ public class ApTransHeaderService {
         var listAccountIdType2 = new ArrayList<Long>();
         var listAccountIdType3 = new ArrayList<Long>();
 
-        for (var accountDTO : listAccountByType) {
+        for (var ErpAccountDTO : listAccountByType) {
 
-            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
-                listAccountIdType1.add(accountDTO.getId());
+            if (ErpAccountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
+                listAccountIdType1.add(ErpAccountDTO.getId());
             }
 
-            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
-                listAccountIdType2.add(accountDTO.getId());
+            if (ErpAccountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
+                listAccountIdType2.add(ErpAccountDTO.getId());
             }
 
-            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
-                listAccountIdType3.add(accountDTO.getId());
+            if (ErpAccountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
+                listAccountIdType3.add(ErpAccountDTO.getId());
             }
 
         }
@@ -1557,7 +1547,7 @@ public class ApTransHeaderService {
 //                if (valid == null || valid.getCountError() > 0) {
 //                    throw new BusinessException("Xảy ra lỗi xử lý diệu bên FM");
 //                }
-//                shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+//                shareTransactionAPI.create(RequestContext.of(cid, uid), integratedTransactionRequest);
 //            } catch (Exception e) {
 //                log.error("Error sync create fm {} ", e.getMessage());
 //            }
@@ -1588,62 +1578,62 @@ public class ApTransHeaderService {
 
     private void validateTransactionRequest(Long cid, String uid, CreateApTransHeaderDTO request) {
         if (Objects.isNull(request.getTransactionTypeId())) {
-            throw new BusinessException(errorMessage("transaction_type_id_is_null"));
+            throw new BusinessException("transaction_type_id_is_null");
         }
         if (Objects.isNull(request.getFromCurrencyId())) {
-            throw new BusinessException(errorMessage("currency_is_null"));
+            throw new BusinessException("currency_is_null");
         }
         if (Objects.isNull(request.getPostingDate())) {
-            throw new BusinessException(errorMessage("posting_date_is_null"));
+            throw new BusinessException("posting_date_is_null");
         }
         if (Objects.isNull(request.getDocDate())) {
-            throw new BusinessException(errorMessage("doc_date_is_null"));
+            throw new BusinessException("doc_date_is_null");
         }
         if (Objects.isNull(request.getSobId())) {
-            throw new BusinessException(errorMessage("sob_id_is_null"));
+            throw new BusinessException("sob_id_is_null");
         }
         if (Objects.isNull(request.getPeriodId())) {
-            throw new BusinessException(errorMessage("period_id_is_null"));
+            throw new BusinessException("period_id_is_null");
         }
         if (request.getExchangeRate() == null) {
-            throw new BusinessException(errorMessage("exchange_rate_is_null"));
+            throw new BusinessException("exchange_rate_is_null");
         }
         //moduleId
         if (Objects.isNull(request.getModuleId())) {
-            throw new BusinessException(errorMessage("module_id_is_null"));
+            throw new BusinessException("module_id_is_null");
         }
         if (Objects.isNull(request.getVendorId())) {
-            throw new BusinessException(errorMessage("vendor_id_is_null"));
+            throw new BusinessException("vendor_id_is_null");
         }
         if (Objects.isNull(request.getApDocType())) {
-            throw new BusinessException(errorMessage("doc_type_is_null"));
+            throw new BusinessException("doc_type_is_null");
         }
         if (Objects.isNull(request.getCancelStatus())) {
-            throw new BusinessException(errorMessage("cancel_status_is_null"));
+            throw new BusinessException("cancel_status_is_null");
         }
         //postingType
         if (Objects.isNull(request.getPostingType())) {
-            throw new BusinessException(errorMessage("posting_type_is_null"));
+            throw new BusinessException("posting_type_is_null");
         } else {
             List<ExtendPeriodDTO> periodDTO = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, request.getPeriodId(), request.getModuleId());
 
             for (var item : periodDTO) {
                 if (!item.getIsOpen()) {
-                    throw new BusinessException(errorMessage("period_is_not_open"));
+                    throw new BusinessException("period_is_not_open");
                 }
             }
         }
         //validate account
         TransCoaDTO transCoaDTO = erpMdModuleService.getTransCoaBySobIdAndTransactionTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
         if (transCoaDTO == null) {
-            throw new BusinessException(errorMessage("TransCoa-not-found-with-sobId-and-transTypeId"));
+            throw new BusinessException("TransCoa-not-found-with-sobId-and-transTypeId");
         }
         if (transCoaDTO.getGetAllAccount() != 1) {
-            List<AccountDTO> accountDTO = erpMdModuleService.getAccountBySobIdAndTransTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
-            List<Long> accountIds = accountDTO.stream().map(AccountDTO::getId).collect(Collectors.toList());
+            List<ErpAccountDTO> accountDTO = erpMdModuleService.getAccountBySobIdAndTransTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
+            List<Long> accountIds = accountDTO.stream().map(ErpAccountDTO::getId).collect(Collectors.toList());
             request.getItems().forEach(t -> {
                 if (Objects.isNull(t.getAccountId())) {
-                    throw new BusinessException(errorMessage("account_id_is_null"));
+                    throw new BusinessException("account_id_is_null");
                 }
                 //                if (!accountIds.contains(t.getAccountId())) {
                 //                    throw new BusinessException(errorMessage("account_id_is_not_exist_in_sob_and_transaction_type"));
@@ -1659,26 +1649,26 @@ public class ApTransHeaderService {
             if (item.getAccountId() != null) {
                 listAccountIds.add(item.getAccountId());
             } else {
-                throw new BusinessException(errorMessage("account_id_is_null"));
+                throw new BusinessException("account_id_is_null");
             }
 
             if (Objects.isNull(item.getClearingStatus())) {
-                throw new BusinessException(errorMessage("clearing_status_is_null"));
+                throw new BusinessException("clearing_status_is_null");
             }
 
             if (Objects.isNull(item.getVendorId()) && request.getApDocType() != Constants.AP_DOC_TYPE.postWithClearing.v()) {
-                throw new BusinessException(errorMessage("vendor_id_is_null"));
+                throw new BusinessException("vendor_id_is_null");
             }
 
             if (Objects.isNull(item.getBlockStatus())) {
-                throw new BusinessException(errorMessage("block_status_is_null"));
+                throw new BusinessException("block_status_is_null");
             }
 
             if (Objects.isNull(item.getIndexItem())) {
-                throw new BusinessException(errorMessage("index_is_null"));
+                throw new BusinessException("index_is_null");
             }
         }
-        List<AccountDTO> accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds);
+        List<ErpAccountDTO> accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds);
 
         for (var accountId : accountIds) {
             if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())) {
@@ -1687,7 +1677,7 @@ public class ApTransHeaderService {
                 if (accountId.getCurrencyId().equals(request.getFromCurrencyId())) {
                     continue;
                 } else {
-                    throw new BusinessException(errorMessage("currency-account-not-equals-currency-transaction"));
+                    throw new BusinessException("currency-account-not-equals-currency-transaction");
                 }
             }
         }
@@ -1708,13 +1698,13 @@ public class ApTransHeaderService {
                 }
             }
         } else {
-            throw new BusinessException(errorMessage("items-can-not-be-empty"));
+            throw new BusinessException("items-can-not-be-empty");
         }
 
         debit = debit.setScale(0, RoundingMode.HALF_UP);
         credit = credit.setScale(0, RoundingMode.HALF_UP);
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
-            throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
+            throw new BusinessException("debit_and_credit_not_equal");
         }
     }
 
@@ -1911,24 +1901,24 @@ public class ApTransHeaderService {
     private void validateTransactionRequestFA(Long cid, String uid, CreateFaTransHeader request) {
         //        Phân bổ không require
 //        if (Objects.isNull(request.getTransactionTypeId())) {
-//            throw new BusinessException(errorMessage("transaction_type_id_is_null"));
+//            throw new BusinessException("transaction_type_id_is_null");
 //        }
 
         if (Objects.isNull(request.getAssetId())) {
             if (!Objects.equals(request.getFuncType(), Constants.FUNC_TYPE.asset_depreciation.v()) && !Objects.equals(request.getFuncType(), Constants.FUNC_TYPE.tool_allocation.v())) {
-                throw new BusinessException(errorMessage("asset_id_is_null"));
+                throw new BusinessException("asset_id_is_null");
             }
         } else {
             List<FaTransHeader> existAssets = repoFa.findByCompanyIdAndAssetIdAndStatus(cid, request.getAssetId(), Constants.ENTITY_ACTIVE);
             var existAssetsWaitingApproveOrDraf = existAssets.stream().filter(o -> !Objects.equals(o.getId(), request.getId()) && (Objects.equals(o.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || Objects.equals(o.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.draft.v()))).collect(Collectors.toList());
             if (!existAssetsWaitingApproveOrDraf.isEmpty() && request.getId() == null) {
                 var documents = existAssetsWaitingApproveOrDraf.stream().map(o -> o.getDocumentNumber()).collect(Collectors.toList());
-                throw new BusinessException(errorMessage("approve_another_transaction_asset", String.join(", ", documents.stream().map(String::valueOf).toArray(String[]::new))));
+                throw new BusinessException("approve_another_transaction_asset", String.join(", ", documents.stream().map(String::valueOf).toArray(String[]::new)));
             }
             if (Objects.equals(request.getFuncType(), Constants.FUNC_TYPE.asset_acquisition.v())) {
                 var exitAssetAcquisition = existAssets.stream().filter(o -> (Objects.equals(o.getFuncType(), Constants.FUNC_TYPE.asset_retirement.v()) || Objects.equals(o.getFuncType(), Constants.FUNC_TYPE.asset_disposal.v())) && Objects.equals(o.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())).collect(Collectors.toList());
                 if (!exitAssetAcquisition.isEmpty()) {
-                    throw new BusinessException(errorMessage("retirement_disposal_another_transaction_asset"));
+                    throw new BusinessException("retirement_disposal_another_transaction_asset");
                 }
             }
 
@@ -1947,61 +1937,61 @@ public class ApTransHeaderService {
 //            }
         }
         if (Objects.isNull(request.getDocumentTypeId())) {
-            throw new BusinessException(errorMessage("document_type_id_is_null"));
+            throw new BusinessException("document_type_id_is_null");
         }
         if (Objects.isNull(request.getCurrencyId())) {
-            throw new BusinessException(errorMessage("currency_is_null"));
+            throw new BusinessException("currency_is_null");
         }
         if (Objects.isNull(request.getPostingDate())) {
-            throw new BusinessException(errorMessage("posting_date_is_null"));
+            throw new BusinessException("posting_date_is_null");
         }
         if (Objects.isNull(request.getDocDate())) {
-            throw new BusinessException(errorMessage("doc_date_is_null"));
+            throw new BusinessException("doc_date_is_null");
         }
         if (Objects.isNull(request.getSobId())) {
-            throw new BusinessException(errorMessage("sob_id_is_null"));
+            throw new BusinessException("sob_id_is_null");
         }
         if (Objects.isNull(request.getPeriodId())) {
-            throw new BusinessException(errorMessage("period_id_is_null"));
+            throw new BusinessException("period_id_is_null");
         }
         if (request.getExchangeRate() == null) {
-            throw new BusinessException(errorMessage("exchange_rate_is_null"));
+            throw new BusinessException("exchange_rate_is_null");
         }
         if (Objects.isNull(request.getCancelStatus())) {
-            throw new BusinessException(errorMessage("cancel_status_is_null"));
+            throw new BusinessException("cancel_status_is_null");
         }
         //moduleId
         if (Objects.isNull(request.getModuleId())) {
-            throw new BusinessException(errorMessage("module_id_is_null"));
+            throw new BusinessException("module_id_is_null");
         }
 //        Phân bổ không require
 //        if (Objects.isNull(request.getFuncType())) {
-//            throw new BusinessException(errorMessage("doc_type_is_null"));
+//            throw new BusinessException("doc_type_is_null");
 //        }
         //postingType
         if (Objects.isNull(request.getPostingType())) {
             //        Phân bổ không require
-//            throw new BusinessException(errorMessage("posting_type_is_null"));
+//            throw new BusinessException("posting_type_is_null");
         } else {
             List<ExtendPeriodDTO> periodDTO = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, request.getPeriodId(), request.getModuleId());
 
             for (var item : periodDTO) {
                 if (!item.getIsOpen()) {
-                    throw new BusinessException(errorMessage("period_is_not_open"));
+                    throw new BusinessException("period_is_not_open");
                 }
             }
         }
         //validate account
 //        TransCoaDTO transCoaDTO = erpMdModuleService.getTransCoaBySobIdAndTransactionTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
 //        if (transCoaDTO == null) {
-//            throw new BusinessException(errorMessage("TransCoa-not-found-with-sobId-and-transTypeId"));
+//            throw new BusinessException("TransCoa-not-found-with-sobId-and-transTypeId");
 //        }
 //        if (transCoaDTO.getGetAllAccount() != 1) {
-//            List<AccountDTO> accountDTO = erpMdModuleService.getAccountBySobIdAndTransTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
-//            List<Long> accountIds = accountDTO.stream().map(AccountDTO::getId).collect(Collectors.toList());
+//            List<ErpAccountDTO> ErpAccountDTO = erpMdModuleService.getAccountBySobIdAndTransTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
+//            List<Long> accountIds = ErpAccountDTO.stream().map(ErpAccountDTO::getId).collect(Collectors.toList());
 //            request.getItems().forEach(t -> {
 //                if (Objects.isNull(t.getAccountId())) {
-//                    throw new BusinessException(errorMessage("account_id_is_null"));
+//                    throw new BusinessException("account_id_is_null");
 //                }
 //                if (!accountIds.contains(t.getAccountId())) {
 //                    throw new BusinessException(errorMessage("account_id_is_not_exist_in_sob_and_transaction_type"));
@@ -2017,10 +2007,10 @@ public class ApTransHeaderService {
             if (item.getAccountId() != null) {
                 listAccountIds.add(item.getAccountId());
             } else {
-                throw new BusinessException(errorMessage("account_id_is_null"));
+                throw new BusinessException("account_id_is_null");
             }
         }
-        List<AccountDTO> accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds);
+        List<ErpAccountDTO> accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds);
 
         for (var accountId : accountIds) {
             if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())) {
@@ -2029,7 +2019,7 @@ public class ApTransHeaderService {
                 if (accountId.getCurrencyId().equals(request.getCurrencyId())) {
                     continue;
                 } else {
-                    throw new BusinessException(errorMessage("currency-account-not-equals-currency-transaction"));
+                    throw new BusinessException("currency-account-not-equals-currency-transaction");
                 }
             }
         }
@@ -2049,19 +2039,19 @@ public class ApTransHeaderService {
             }
         }
         if (debit.abs().subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {
-            throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
+            throw new BusinessException("debit_and_credit_not_equal");
         }
     }
 
     private AutoFieldDetailDTO getAutoFieldDetail(Long cid, String uid, Integer functionType) {
         List<AutoFieldDTO> autoFieldDTOs = erpMdModuleService.getAutoFieldByModuleIdAndFuncType(cid, uid,
-                com.xdp.erp.md.share.utils.Constants.MODULE_ID.FA.v(), functionType);
+                Constants.MODULE_ID.FA.v(), functionType);
         if ((autoFieldDTOs == null || autoFieldDTOs.isEmpty())) {
             throw new BusinessException("auto-field-not-found");
         }
 
         AutoFieldDetailDTO autoFieldDetailDTO = autoFieldDTOs.stream().findFirst().orElse(new AutoFieldDTO())
-                .getItems().stream().filter(x -> x.getModuleId().equals(com.xdp.erp.md.share.utils.Constants.MODULE_ID.GL.v()))
+                .getItems().stream().filter(x -> x.getModuleId().equals(Constants.MODULE_ID.GL.v()))
                 .findFirst().orElse(new AutoFieldDetailDTO());
 
         return autoFieldDetailDTO;
@@ -2120,18 +2110,18 @@ public class ApTransHeaderService {
         var listAccountIdType2 = new ArrayList<Long>();
         var listAccountIdType3 = new ArrayList<Long>();
 
-        for (var accountDTO : listAccountByType) {
+        for (var ErpAccountDTO : listAccountByType) {
 
-            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
-                listAccountIdType1.add(accountDTO.getId());
+            if (ErpAccountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
+                listAccountIdType1.add(ErpAccountDTO.getId());
             }
 
-            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
-                listAccountIdType2.add(accountDTO.getId());
+            if (ErpAccountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
+                listAccountIdType2.add(ErpAccountDTO.getId());
             }
 
-            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
-                listAccountIdType3.add(accountDTO.getId());
+            if (ErpAccountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
+                listAccountIdType3.add(ErpAccountDTO.getId());
             }
 
         }
@@ -2151,10 +2141,10 @@ public class ApTransHeaderService {
             }
         }
         if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
-            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
+            throw new BusinessException("debit_or_credit_is_zero");
         }
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
-            throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
+            throw new BusinessException("debit_and_credit_not_equal");
         }
 
         List<FaTransDetails> listFaDetails = new ArrayList<>();
@@ -2359,11 +2349,11 @@ public class ApTransHeaderService {
                 }
 
                 if (!extendPeriod.get(0).getIsOpen()) {
-                    throw new BusinessException(errorMessage("please-open-period"));
+                    throw new BusinessException("please-open-period");
                 }
 
                 faTransHeader.setApprovedBy(uid);
-                faTransHeader.setApprovedDate(new Date());
+                faTransHeader.setApprovedDate(Instant.now());
 
                 faTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
 
@@ -2494,18 +2484,18 @@ public class ApTransHeaderService {
 //                var listAccountIdType2 = new ArrayList<Long>();
 //                var listAccountIdType3 = new ArrayList<Long>();
 
-                for (var accountDTO : listAccountByType) {
+                for (var ErpAccountDTO : listAccountByType) {
 
-                    if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
-                        listAccountIdType1.add(accountDTO.getId());
+                    if (ErpAccountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
+                        listAccountIdType1.add(ErpAccountDTO.getId());
                     }
 
-//                    if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
-//                        listAccountIdType2.add(accountDTO.getId());
+//                    if (ErpAccountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
+//                        listAccountIdType2.add(ErpAccountDTO.getId());
 //                    }
 //
-//                    if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
-//                        listAccountIdType3.add(accountDTO.getId());
+//                    if (ErpAccountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
+//                        listAccountIdType3.add(ErpAccountDTO.getId());
 //                    }
 
                 }
@@ -2661,11 +2651,11 @@ public class ApTransHeaderService {
                 }
 
                 if (!extendPeriod.get(0).getIsOpen()) {
-                    throw new BusinessException(errorMessage("please-open-period"));
+                    throw new BusinessException("please-open-period");
                 }
 
                 apTransHeader.setApproveBy(uid);
-                apTransHeader.setApproveDate(new Date());
+                apTransHeader.setApproveDate(Instant.now());
 
                 apTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
 
@@ -2716,7 +2706,6 @@ public class ApTransHeaderService {
                         .findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(
                                 cid, apTransHeader.getId(), Constants.ENTITY_ACTIVE);
                 List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
-                List<PoPostingDTO> poPostingDTOS = new ArrayList<>();
                 var itemIds = listApDetails.stream().map(ApTransDetails::getId).toList();
                 var listCoElements = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, itemIds);
                 Map<Long, CoElement> coElementMap = listCoElements.stream()
@@ -2752,14 +2741,6 @@ public class ApTransHeaderService {
                     listGlDetails.add(itemGL);
                     if (apToGlItem.getPurchaseOrderId() != null
                             && apToGlItem.getPurchaseOrderItemId() != null) {
-
-                        PoPostingDTO poPostingDTO = new PoPostingDTO();
-                        poPostingDTO.setAccountId(itemGL.getAccountId());
-                        poPostingDTO.setPoHeaderId(apToGlItem.getPurchaseOrderId());
-                        poPostingDTO.setPoDetailId(apToGlItem.getPurchaseOrderItemId());
-                        poPostingDTO.setRecordType(apToGlItem.getRecordType());
-                        poPostingDTO.setSrcApp(Constants.MODULE_ID.AP.v());
-                        poPostingDTOS.add(poPostingDTO);
                     }
                 }
 
@@ -2778,9 +2759,8 @@ public class ApTransHeaderService {
                                 transHeaderDTO.getReferenceDocument());
 
                 if (existed.isPresent()) {
-                    throw new BusinessException(errorMessage(
+                    throw new BusinessException(
                             String.format("GL already exists for funcId=%s, funcType=%s", transHeaderDTO.getFuncId(), transHeaderDTO.getFuncType()
-                            )
                     ));
                 }
 
@@ -3013,7 +2993,7 @@ public class ApTransHeaderService {
                         if (valid == null || valid.getCountError() > 0) {
                             throw new BusinessException("Lỗi xử lý dữ liệu FM");
                         }
-                        shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+                        shareTransactionAPI.create(RequestContext.of(cid, uid), integratedTransactionRequest);
                     }
                 } catch (Exception e) {
                     log.error("Error integrating with FM Service: " + e.getMessage());
@@ -3028,7 +3008,7 @@ public class ApTransHeaderService {
                 if (apTransHeader.getApDocType() != null && apTransHeader.getApDocType() == 5 && cid.equals(properties.getCid()) && apTransHeader.getPoType() != null && apTransHeader.getPoType() != 1) {
                     Integer fmSate = MapStateFM.mapPRState(request.getStage());
                     if (fmSate != null) {
-                        shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, apTransHeader.getPrintFormatNumber(), fmSate);
+                        shareTransactionAPI.changeStatusBy(RequestContext.of(cid, uid), SOURCE, apTransHeader.getPrintFormatNumber(), fmSate);
                     }
                 }
             } catch (Exception e) {
@@ -3041,19 +3021,14 @@ public class ApTransHeaderService {
     }
 
 
-    public List<ApDocDTO> listByVendorIdAndType(Long cid, String uid, String vendorIds, String accountIds, Long currencyId, Date toDate) throws ParseException {
+    public List<ApDocDTO> listByVendorIdAndType(Long cid, String uid, String vendorIds, String accountIds, Long currencyId, Instant toDate) throws ParseException {
 
         var result = new ArrayList<ApDocDTO>();
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
 
         if (toDate != null) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(toDate);
-            c.add(Calendar.DATE, 1);
-            toDate = c.getTime();
-        } else {
-            toDate = new SimpleDateFormat("yyyy-MM-dd").parse("9999-12-31");
+            toDate = toDate.plus(1, ChronoUnit.DAYS);
         }
 
         var listAccountIds = new ArrayList<Long>();
@@ -3194,7 +3169,7 @@ public class ApTransHeaderService {
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
 
-        listAccountIds.addAll(listAccount.stream().map(AccountDTO::getId).collect(Collectors.toList()));
+        listAccountIds.addAll(listAccount.stream().map(ErpAccountDTO::getId).collect(Collectors.toList()));
 
         List<ApTransHeader> listApTransHeaders = repo.findByCompanyIdAndVendorIdInAndStatus(
                 cid,
@@ -3270,17 +3245,13 @@ public class ApTransHeaderService {
         }
     }
 
-    public List<ApAgedTrialBalanceReportDTO> listAgedTrialBalance(Long cid, String uid, String vendorIds, String accountIds, Date toDate) throws ParseException {
+    public List<ApAgedTrialBalanceReportDTO> listAgedTrialBalance(Long cid, String uid, String vendorIds, String accountIds, Instant toDate) throws ParseException {
 
         List<ApAgedTrialBalanceReportDTO> result = new ArrayList<ApAgedTrialBalanceReportDTO>();
 
-        Date toDateFilter = toDate;
-
+        Instant toDateFilter = toDate;
         if (toDateFilter != null) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(toDateFilter);
-            c.add(Calendar.DATE, 1);
-            toDateFilter = c.getTime();
+            toDateFilter = toDateFilter.plus(1, ChronoUnit.DAYS);
         }
 
         var listVendorIds = new ArrayList<Long>();
@@ -3567,30 +3538,29 @@ public class ApTransHeaderService {
         return nonDueAmount;
     }
 
-    private int diffDay(Date dueDate, Date toDate) {
-        SimpleDateFormat sdformat = new SimpleDateFormat("yyyy-MM-dd");
-        var diffDays = 0;
-        if (dueDate != null) {
-            try {
-                Date dueDateCompare = null;
-                dueDateCompare = sdformat.parse(sdformat.format(dueDate));
-                Date toDateCompare = sdformat.parse(sdformat.format(toDate));
-                var diffTimes = toDateCompare.getTime() - dueDateCompare.getTime();
-                diffDays = (int) (diffTimes / (24 * 60 * 60 * 1000));
-            } catch (ParseException e) {
-                throw new BusinessException(e);
-            }
+    private int diffDay(Instant dueDate, Instant toDate) {
+        if (dueDate == null || toDate == null) {
+            return 0;
         }
-        return diffDays;
+
+        LocalDate dueLocalDate = dueDate
+                .atZone(ZoneId.systemDefault())
+                .toLocalDate();
+
+        LocalDate toLocalDate = toDate
+                .atZone(ZoneId.systemDefault())
+                .toLocalDate();
+
+        return (int) ChronoUnit.DAYS.between(dueLocalDate, toLocalDate);
     }
 
     public List<ListOfInvoiceDocumentsReportDTO> listOfInvoiceDocumentsReport(
             Long cid,
             String uid,
-            Date fromDate,
-            Date toDate,
-            Date fromDateInvoice,
-            Date toDateInvoice
+            Instant fromDate,
+            Instant toDate,
+            Instant fromDateInvoice,
+            Instant toDateInvoice
     ) {
 
         var company = erpMdModuleService.listCompanyInfo(cid, uid);
@@ -3612,10 +3582,7 @@ public class ApTransHeaderService {
                 .collect(Collectors.groupingBy(TaxCoaDTO::getTaxId));
 
         if (toDate != null) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(toDate);
-            c.add(Calendar.DATE, 1);
-            toDate = c.getTime();
+            toDate = toDate.plus(1, ChronoUnit.DAYS);
         }
 
         var listTaxCategory = new ArrayList<Integer>();
@@ -3636,7 +3603,7 @@ public class ApTransHeaderService {
         );
 
         if (listDocumentInvoice.isEmpty()) {
-            throw new BusinessException(errorMessage("no_data_in_period"));
+            throw new BusinessException("no_data_in_period");
         }
 
         List<Long> tranHeaderIdOfAP = listDocumentInvoice
@@ -3965,7 +3932,7 @@ public class ApTransHeaderService {
                 listInvoice.sort(
                         Comparator.comparing(
                                 ListOfInvoiceDocumentsReportDTO::getInvoiceDate,
-                                Comparator.nullsLast(Date::compareTo)
+                                Comparator.nullsLast(Instant::compareTo)
                         )
                 );
             }
@@ -4006,9 +3973,9 @@ public class ApTransHeaderService {
         return !accountPurchases.isEmpty() && accountPurchases.contains(accountId);
     }
 
-    public List<ApTrialBalanceDetailReportDTO> trialBalanceReport(Long cid, String uid, String vendorIds, Long vendorIdSelected, String accountIds, Date fromDate, Date toDate) {
+    public List<ApTrialBalanceDetailReportDTO> trialBalanceReport(Long cid, String uid, String vendorIds, Long vendorIdSelected, String accountIds, Instant fromDate, Instant toDate) {
         var response = new ArrayList<ApTrialBalanceDetailReportDTO>();
-        Date toDateFilter = DateTimeUtils.getLastDayOfMonth(toDate);
+        Instant toDateFilter = DateTimeUtils.getLastDayOfMonth(toDate);
         var listVendorIds = new ArrayList<Long>();
         var listVendorIdsTemp = new HashSet<Long>();
         var listAccountIds = new ArrayList<Long>();
@@ -4061,7 +4028,7 @@ public class ApTransHeaderService {
         if (listAccountIds.isEmpty()) {
             listAccountIds.addAll(
                     listAccount.stream()
-                            .map(AccountDTO::getId)
+                            .map(ErpAccountDTO::getId)
                             .toList()
             );
         }
@@ -4120,7 +4087,7 @@ public class ApTransHeaderService {
         }
 
         var listReport = offsettingItemRepo.getListReport(cid, listVendorIdsTemp, listAccountIdsTemp, fromDate, toDateFilter);
-        List<Date> docDates = listReport.stream().map(OffSettingItemReportAp::getDocumentDate).distinct().sorted().toList();
+        List<Instant> docDates = listReport.stream().map(OffSettingItemReportAp::getDocumentDate).distinct().sorted().toList();
         Set<Long> referenceItemIds = new HashSet<>();
 
         for (OffSettingItemReportAp offSettingItemReportAp : listReport) {
@@ -4327,11 +4294,11 @@ public class ApTransHeaderService {
         return false;
     }
 
-    public List<ApTrialBalanceDetailReportDTO> trialBalanceDetailReport(Long cid, String uid, String vendorIds, Long vendorIdSlected, String accountIds, Date fromDate, Date toDate) {
+    public List<ApTrialBalanceDetailReportDTO> trialBalanceDetailReport(Long cid, String uid, String vendorIds, Long vendorIdSlected, String accountIds, Instant fromDate, Instant toDate) {
 
         var result = new ArrayList<ApTrialBalanceDetailReportDTO>();
 
-        Date toDateFilter = toDate;
+        Instant toDateFilter = toDate;
 
         var listVendorIds = new ArrayList<Long>();
         var listVendorIdsTemp = new HashSet<Long>();
@@ -4341,11 +4308,8 @@ public class ApTransHeaderService {
         var listBetweenPeriodIds = new ArrayList<Long>();
         var listBetweenFiscalYearIds = new ArrayList<Long>();
 
-        if (toDateFilter != null) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(toDateFilter);
-            c.add(Calendar.DATE, 1);
-            toDateFilter = c.getTime();
+        if (toDate != null) {
+            toDate = toDate.plus(1, ChronoUnit.DAYS);
         }
 
         for (String customer : vendorIds.split(",")) {
@@ -4623,11 +4587,11 @@ public class ApTransHeaderService {
         return result;
     }
 
-    public List<ApAccountsPayablePaymentsReportDTO> accountsPayablePaymentsReport(Long cid, String uid, String vendorIds, String accountIds, Date fromDate, Date toDate) {
+    public List<ApAccountsPayablePaymentsReportDTO> accountsPayablePaymentsReport(Long cid, String uid, String vendorIds, String accountIds, Instant fromDate, Instant toDate) {
 
         List<ApAccountsPayablePaymentsReportDTO> result = new ArrayList<>();
 
-        Date toDateFilter = toDate;
+        Instant toDateFilter = toDate;
 
         var listVendorIds = new ArrayList<Long>();
         var listVendorIdsTemp = new HashSet<Long>();
@@ -4637,11 +4601,8 @@ public class ApTransHeaderService {
         var listBetweenPeriodIds = new ArrayList<Long>();
         var listBetweenFiscalYearIds = new ArrayList<Long>();
 
-        if (toDateFilter != null) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(toDateFilter);
-            c.add(Calendar.DATE, 1);
-            toDateFilter = c.getTime();
+        if (toDate != null) {
+            toDate = toDate.plus(1, ChronoUnit.DAYS);
         }
 
         for (String vendor : vendorIds.split(",")) {
@@ -4992,9 +4953,9 @@ public class ApTransHeaderService {
 
     }
 
-    public List<ApAccountsPayablePaymentsReportDTO> accountsPayablePaymentsReportVer3(Long cid, String uid, String vendorIds, Long vendorIdSelected, String accountIds, Date fromDate, Date toDate) {
+    public List<ApAccountsPayablePaymentsReportDTO> accountsPayablePaymentsReportVer3(Long cid, String uid, String vendorIds, Long vendorIdSelected, String accountIds, Instant fromDate, Instant toDate) {
         var response = new ArrayList<ApAccountsPayablePaymentsReportDTO>();
-        Date toDateFilter = DateTimeUtils.getLastDayOfMonth(toDate);
+        Instant toDateFilter = DateTimeUtils.getLastDayOfMonth(toDate);
         var listVendorIds = new ArrayList<Long>();
         var listVendorIdsTemp = new HashSet<Long>();
         var listAccountIds = new ArrayList<Long>();
@@ -5057,7 +5018,7 @@ public class ApTransHeaderService {
             listAccountIdsTemp.addAll(listAccountIds);
         }
         var listReport = offsettingItemRepo.getListReport(cid, listVendorIdsTemp, listAccountIdsTemp, fromDate, toDateFilter);
-        List<Date> docDates = listReport.stream().map(OffSettingItemReportAp::getDocumentDate).distinct().sorted().toList();
+        List<Instant> docDates = listReport.stream().map(OffSettingItemReportAp::getDocumentDate).distinct().sorted().toList();
         Set<Long> referenceItemIds = new HashSet<>();
         for (OffSettingItemReportAp offSettingItemReportAp : listReport) {
             referenceItemIds.add(offSettingItemReportAp.getReferenceCreditId());
@@ -5303,11 +5264,11 @@ public class ApTransHeaderService {
     }
 
 
-    public List<ApAccountsPayablePaymentsReportDTO> accountsPayablePaymentsReportVer2(Long cid, String uid, String vendorIds, Long vendorIdSlected, String accountIds, Date fromDate, Date toDate) {
+    public List<ApAccountsPayablePaymentsReportDTO> accountsPayablePaymentsReportVer2(Long cid, String uid, String vendorIds, Long vendorIdSlected, String accountIds, Instant fromDate, Instant toDate) {
 
         var result = new ArrayList<ApAccountsPayablePaymentsReportDTO>();
 
-        Date toDateFilter = toDate;
+        Instant toDateFilter = toDate;
 
         var listVendorIds = new ArrayList<Long>();
         var listVendorIdsTemp = new HashSet<Long>();
@@ -5318,10 +5279,7 @@ public class ApTransHeaderService {
         var listBetweenFiscalYearIds = new ArrayList<Long>();
 
         if (toDateFilter != null) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(toDateFilter);
-            c.add(Calendar.DATE, 1);
-            toDateFilter = c.getTime();
+            toDateFilter = toDateFilter.plus(1, ChronoUnit.DAYS);
         }
 
         for (String vendor : vendorIds.split(",")) {
@@ -5603,8 +5561,8 @@ public class ApTransHeaderService {
     public ApTransHeaderDTO createForImport(Long cid, String uid, CreateApTransHeaderDTO request,
                                             ExtendSalePersonDTO salePersonDTO, Set<Long> accountRevenueCost,
                                             Set<Long> accountExpense,
-                                            List<AccountDTO> accountCustomerList,
-                                            List<AccountDTO> accountVendorList) {
+                                            List<ErpAccountDTO> accountCustomerList,
+                                            List<ErpAccountDTO> accountVendorList) {
         ApTransHeaderDTO apTransHeaderDTO = ApTransHeader.toDTOFromApTransHeader(cid, uid, request);
         var result = createSingleApTransHeader(cid, uid, apTransHeaderDTO, salePersonDTO);
         var invoiceDTO = new InvoiceDTO();
@@ -5847,7 +5805,7 @@ public class ApTransHeaderService {
         Map<Long, List<ApTransDetails>> localAmountOfAccount = apTransDetails.stream()
                 .collect(Collectors.groupingBy(ApTransDetails::getAccountId));
 
-        Map<Long, AccountDTO> accountDTOMap = accounts.stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+        Map<Long, ErpAccountDTO> ErpAccountDTOMap = accounts.stream().collect(Collectors.toMap(ErpAccountDTO::getId, Function.identity()));
 
         List<AccountHistory> accountHistories = accountHistoryService.getListAccountHistoryByAccountIds(cid, accountIds, periods);
 
@@ -5864,8 +5822,8 @@ public class ApTransHeaderService {
                     .map(ApTransDetails::getLocalAmount)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-            if (accountDTOMap.get(accountId).getAccountType().equals(Constants.RECON_ACCOUNT_TYPE.account.v()) && endBalance.add(localAmount).compareTo(BigDecimal.ZERO) < 0) {
-                response.add(accountDTOMap.get(accountId).getAccountCode());
+            if (ErpAccountDTOMap.get(accountId).getAccountType().equals(Constants.RECON_ACCOUNT_TYPE.account.v()) && endBalance.add(localAmount).compareTo(BigDecimal.ZERO) < 0) {
+                response.add(ErpAccountDTOMap.get(accountId).getAccountCode());
             }
         });
 
@@ -6049,7 +6007,7 @@ public class ApTransHeaderService {
                 if (valid == null || valid.getCountError() > 0) {
                     throw new BusinessException("Lỗi xử lý dữ liệu FM");
                 }
-                shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+                shareTransactionAPI.create(RequestContext.of(cid, uid), integratedTransactionRequest);
             }
         } catch (Exception e) {
             log.error("Error integrating with FM Service: " + e.getMessage());
@@ -6080,7 +6038,7 @@ public class ApTransHeaderService {
                             if (valid == null || valid.getCountError() > 0) {
                                 throw new BusinessException("Lỗi xử lý dữ liệu FM");
                             }
-                            shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+                            shareTransactionAPI.create(RequestContext.of(cid, uid), integratedTransactionRequest);
                         }
                     } catch (Exception e) {
                         log.error("Error integrating with FM Service: " + e.getMessage());
@@ -6100,7 +6058,7 @@ public class ApTransHeaderService {
         String workFlowCode = workflowConfig.getWorkflowCode();
         String requestCode = divingHour.getDocumentNumber();
         String customerName = divingHour.getDocumentNumber();
-        return (ApTransHeader) workflowService.start(divingHour, cid, uid, "ap_trans_header", divingHour.getType(), workFlowCode, requestCode, customerName , locale);
+        return (ApTransHeader) workflowService.startRequest(divingHour, cid, uid, "ap_trans_header", divingHour.getType(), workFlowCode, requestCode , locale);
     }
 
     @Transactional
@@ -6116,7 +6074,7 @@ public class ApTransHeaderService {
             !Objects.equals(apTransHeader.getTransStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
             try {
                 apTransHeader.setApproveBy(uid);
-                apTransHeader.setApproveDate(new Date());
+                apTransHeader.setApproveDate(Instant.now());
                 apTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
 
                 var listAccountVendor = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
@@ -6132,11 +6090,11 @@ public class ApTransHeaderService {
                 }
 
                 if (!extendPeriod.get(0).getIsOpen()) {
-                    throw new BusinessException(errorMessage("please-open-period"));
+                    throw new BusinessException("please-open-period");
                 }
 
                 apTransHeader.setApproveBy(uid);
-                apTransHeader.setApproveDate(new Date());
+                apTransHeader.setApproveDate(Instant.now());
 
                 apTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
                 String vendorCode = "";
@@ -6260,7 +6218,6 @@ public class ApTransHeaderService {
                 }
 
                 List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
-                List<PoPostingDTO> poPostingDTOS = new ArrayList<>();
                 var itemIds = listApDetails.stream().map(ApTransDetails::getId).toList();
                 var listCoElements = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, itemIds);
                 Map<Long, CoElement> coElementMap = listCoElements.stream()
@@ -6294,17 +6251,6 @@ public class ApTransHeaderService {
                         itemGL.setSegments(segmentDTOS);
                     }
                     listGlDetails.add(itemGL);
-                    if (apToGlItem.getPurchaseOrderId() != null
-                            && apToGlItem.getPurchaseOrderItemId() != null) {
-
-                        PoPostingDTO poPostingDTO = new PoPostingDTO();
-                        poPostingDTO.setAccountId(itemGL.getAccountId());
-                        poPostingDTO.setPoHeaderId(apToGlItem.getPurchaseOrderId());
-                        poPostingDTO.setPoDetailId(apToGlItem.getPurchaseOrderItemId());
-                        poPostingDTO.setRecordType(apToGlItem.getRecordType());
-                        poPostingDTO.setSrcApp(Constants.MODULE_ID.AP.v());
-                        poPostingDTOS.add(poPostingDTO);
-                    }
                 }
 
                 transHeaderDTO.setItems(listGlDetails);
@@ -6320,9 +6266,8 @@ public class ApTransHeaderService {
                                 transHeaderDTO.getReferenceDocument());
 
                 if (existed.isPresent()) {
-                    throw new BusinessException(errorMessage(
+                    throw new BusinessException(
                             String.format("GL already exists for funcId=%s, funcType=%s", transHeaderDTO.getFuncId(), transHeaderDTO.getFuncType()
-                            )
                     ));
                 }
 
@@ -6553,7 +6498,7 @@ public class ApTransHeaderService {
         else {
             apTransHeader.setTransStage(state);
             apTransHeader.setApproveBy(uid);
-            apTransHeader.setApproveDate(new Date());
+            apTransHeader.setApproveDate(Instant.now());
         }
         log.info("---> AP.finishRequest() ---> state: {}", state);
         log.info("---> AP.finishRequest() ---> form: {}", apTransHeader);
@@ -6561,7 +6506,7 @@ public class ApTransHeaderService {
             if (cid.equals(properties.getCid()) && apTransHeader.getDocumentNumber() != null) {
                 Integer fmSate = MapStateFM.mapPRState(apTransHeader.getTransStage());
                 if (fmSate != null) {
-                    shareTransactionAPI.changeStatusBy(cid, uid, SOURCE,"AP_" + apTransHeader.getPrintFormatNumber(), fmSate);
+                    shareTransactionAPI.changeStatusBy(RequestContext.of(cid, uid), SOURCE,"AP_" + apTransHeader.getPrintFormatNumber(), fmSate);
                 }
             }
         } catch (Exception e) {
@@ -6590,7 +6535,7 @@ public class ApTransHeaderService {
             createApTransHeaderDTO.setDescription("Create AP from SCM");
         }
         createApTransHeaderDTO.setApproveBy(uid);
-        createApTransHeaderDTO.setApproveDate(new Date());
+        createApTransHeaderDTO.setApproveDate(Instant.now());
 
         createApTransHeaderDTO.setProcessInstanceName(
                 Objects.equals(createApTransHeaderDTO.getProcessInstanceName(), null) ? "Create AP from SCM" : createApTransHeaderDTO.getProcessInstanceName()
@@ -6608,7 +6553,7 @@ public class ApTransHeaderService {
         if (createApTransHeaderDTO.getValid() == null) {
             createApTransHeaderDTO.setValid(1);
         }
-        createApTransHeaderDTO.setDocDate(new Date());
+        createApTransHeaderDTO.setDocDate(Instant.now());
 
         createApTransHeaderDTO.getItems().forEach(detail -> {
             detail.setClearingStatus(Objects.equals(detail.getClearingStatus(), null) ? 1 : detail.getClearingStatus());
@@ -6730,7 +6675,7 @@ public class ApTransHeaderService {
                 .map(ManagementAccountingDTO::getAccountId)
                 .filter(Objects::nonNull)
                 .toList();
-        List<AccountDTO> accountDTOList = erpMdModuleService.listAccountByIds(cid, uid, ListIds);
+        List<ErpAccountDTO> ErpAccountDTOList = erpMdModuleService.listAccountByIds(cid, uid, ListIds);
         for (CreateApTransHeader request : requests) {
             boolean valid = true;
             List<String> fieldErrs = new ArrayList<>();
@@ -6815,7 +6760,7 @@ public class ApTransHeaderService {
                     break;
                 }
             }
-            List<AccountDTO> accountIds = accountDTOList.stream()
+            List<ErpAccountDTO> accountIds = ErpAccountDTOList.stream()
                     .filter(account -> listAccountIds.contains(account.getId()))
                     .toList();
 
@@ -6943,14 +6888,17 @@ public class ApTransHeaderService {
             // Lay du lieu Dieu khoan thanh toan Map theo ID
             Map<Long, TermDTO> termDTOByMap = CommonDataUtils.getTermDTOByMap(cid, uid, org.apache.commons.lang3.StringUtils.EMPTY);
             TermDTO termDTO = termDTOByMap.getOrDefault(request.getTermId(), new TermDTO());
-            if(request.getBaseLineDate() != null){
-                apTransHeader.setBaseLineDate(request.getBaseLineDate());
-                Date baseDate = request.getBaseLineDate();
-                Calendar cal = Calendar.getInstance();
-                cal.setTime(baseDate);
-                cal.add(Calendar.DAY_OF_MONTH, Math.toIntExact(termDTO.getTerm()));
-                Date newDate = cal.getTime();
-                //set duedate
+            if (request.getBaseLineDate() != null) {
+                apTransHeader.setBaseLineDate(
+                        request.getBaseLineDate()
+                );
+                Instant baseDate = request.getBaseLineDate();
+
+                Instant newDate = baseDate.plus(
+                        Math.toIntExact(termDTO.getTerm()),
+                        ChronoUnit.DAYS
+                );
+                // set due date
                 apTransHeader.setDueDate(newDate);
             }
         }
@@ -6984,21 +6932,21 @@ public class ApTransHeaderService {
                 .map(Object::toString)
                 .collect(Collectors.joining(","));
 
-        List<AccountDTO> listAccountByType = erpMdModuleService.listAccountIds(cid, uid, accountTypeStr); //type of account
+        List<ErpAccountDTO> listAccountByType = erpMdModuleService.listAccountIds(cid, uid, accountTypeStr); //type of account
 
         List<Long> accountsRevenueCost = new ArrayList<>();
         List<Long> accountsBalanceSheet = new ArrayList<>();
         List<Long> accountsExpense = new ArrayList<>();
 
-        for (AccountDTO accountDTO : listAccountByType) {
-            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
-                accountsRevenueCost.add(accountDTO.getId());
+        for (ErpAccountDTO ErpAccountDTO : listAccountByType) {
+            if (ErpAccountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
+                accountsRevenueCost.add(ErpAccountDTO.getId());
             }
-            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
-                accountsBalanceSheet.add(accountDTO.getId());
+            if (ErpAccountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
+                accountsBalanceSheet.add(ErpAccountDTO.getId());
             }
-            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
-                accountsExpense.add(accountDTO.getId());
+            if (ErpAccountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
+                accountsExpense.add(ErpAccountDTO.getId());
             }
         }
         //insert invoice
@@ -7145,7 +7093,7 @@ public class ApTransHeaderService {
         return apTransDetails;
     }
 
-    public String generateCode(Long cid, String uid, Date date) {
+    public String generateCode(Long cid, String uid, Instant date) {
         return supportService.generateCode(
                 cid, uid,
                 ConstantsAccounting.EntityType.gl_trans_header,

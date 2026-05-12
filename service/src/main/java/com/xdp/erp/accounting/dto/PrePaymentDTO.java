@@ -7,7 +7,7 @@ import lombok.NoArgsConstructor;
 
 import jakarta.persistence.Column;
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @Builder
@@ -23,9 +23,9 @@ public class PrePaymentDTO {
     
     private Integer prepaymentType;
     
-    private Date startDate;
+    private Instant startDate;
     
-    private Date endDate;
+    private Instant endDate;
     
     private Long currencyId;
 
@@ -45,9 +45,9 @@ public class PrePaymentDTO {
 
     private BigDecimal allocationRemain;
 
-    private Date createDate;
+    private Instant createDate;
 
-    private Date modifiedDate;
+    private Instant modifiedDate;
 
     private String createBy;
 

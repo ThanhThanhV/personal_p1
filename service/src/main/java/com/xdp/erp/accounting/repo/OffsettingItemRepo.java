@@ -8,6 +8,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 
 public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem, Long> {
@@ -38,8 +41,8 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
     )
     List<DetailAccountDTO> findForReportDetailAccount(
             @Param("cid") Long cid,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
             @Param("accountId") Long accountId,
             @Param("accountIdOffset") Long accountIdOffset
     );
@@ -60,8 +63,8 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "       and (oai.creditAcct IN (:accountIds) OR oai.debitAcct IN (:accountIds)) ")
     Optional<List<DetailAccountDTO>> findForReportDetailAccount(
             @Param("cid") Long cid,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
             @Param("accountIds") Set<Long> accountIds
     );
 
@@ -76,8 +79,8 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "where th2.companyId = :cid and th2.status = 1 and th2.editFromId = th.id and th2.postingType = 2)")
     List<OffsettingAccountItem> findOffsettingAccountInRange(
             @Param("cid") Long cid,
-            @Param("startDate") Date startDate,
-            @Param("endDate") Date endDate);
+            @Param("startDate") Instant startDate,
+            @Param("endDate") Instant endDate);
 
 
     @Query(value = "select new com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAp(" +
@@ -117,8 +120,8 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             @Param("cid") Long cid,
             @Param("vendorIds") Set<Long> vendorIds,
             @Param("accountIds") Set<Long> accountIds,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate
     );
 
 
@@ -162,8 +165,8 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             @Param("customerIds") HashSet<Long> customerIds,
             @Param("accountIds") HashSet<Long> accountIds,
             @Param("fiscalYearIds") List<Long> fiscalYearIds,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate
     );
 
     @Query(value = "select new com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO(th.id," +
@@ -179,8 +182,8 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
     )
     List<DetailAccountDTO> findForReportDetailInAccount(
             @Param("cid") Long cid,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
             @Param("accountId") List<Long> accountId
     );
 
@@ -199,8 +202,8 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
     )
     List<DetailAccountDTO> findForReportDetailInAccountV2(
             @Param("cid") Long cid,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
             @Param("accountId") List<Long> accountId,
             @Param("currencyId") Long currencyId
     );
@@ -267,8 +270,8 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
 """)
     List<Object[]> getRawDataWithIds(
             @Param("cid") Long cid,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
             @Param("accountIds") List<Long> accountIds
     );
 }

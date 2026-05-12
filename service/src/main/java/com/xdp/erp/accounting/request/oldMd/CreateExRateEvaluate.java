@@ -1,13 +1,14 @@
 package com.xdp.erp.accounting.request.oldMd;
 
 import com.xdp.erp.accounting.dto.oldMd.ERERateDTO;
-import com.xdp.erp.md.share.dto.ExRateEvaluateDTO;
+import com.xdp.erp.accounting.share.dto.ExRateEvaluateDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
-import java.util.Date;
+import java.time.Instant;
+import java.time.Instant;
 import java.util.List;
 
 @Data
@@ -30,9 +31,9 @@ public class CreateExRateEvaluate {
 
     private Integer exRateEvaluateStage;
 
-    private Date postingDate;
+    private Instant postingDate;
 
-    private Date docDate;
+    private Instant docDate;
 
     private String description;
 
@@ -42,17 +43,17 @@ public class CreateExRateEvaluate {
 
     private Long accountingDeclarationId;
 
-    private Date createDate;
+    private Instant createDate;
 
     private String createBy;
 
-    private Date modifiedDate;
+    private Instant modifiedDate;
 
     private String updateBy;
 
     private Long approvedBy;
 
-    private Date approvedDate;
+    private Instant approvedDate;
 
     private List<ERERateDTO> exRateDTOList;
 

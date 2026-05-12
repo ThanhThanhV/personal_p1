@@ -1,240 +1,247 @@
 package com.xdp.erp.accounting.utils;
 
-import com.xdp.lib.utils.DateUtil;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 
-import java.text.DateFormat;
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
+import java.time.*;
 import java.util.*;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
 
-public class DateTimeUtils extends DateUtil {
+public class DateTimeUtils {
+
     public static final String FORMAT = "yyyy-MM-dd'T'HH:mm:ssZ";
     public static final String FORMAT_2 = "yyyy-MM-dd HH:mm:ss";
     public static final String FORMAT_3 = "yyyy/MM/dd";
     public static final String FORMAT_4 = "dd/MM/yyyy";
 
-    public static Date minDate() {
-        try {
-            String MIN_DATE = "1000-01-01T00:00:00+0700";
-            return DateUtil.toDate(MIN_DATE, FORMAT);
-        } catch (Exception e) {
-            e.printStackTrace();
-            return null;
-        }
+    public static final ZoneId DEFAULT_ZONE = ZoneId.systemDefault();
+
+    public static Instant minDate() {
+        return ZonedDateTime.of(
+                1000, 1, 1,
+                0, 0, 0, 0,
+                DEFAULT_ZONE
+        ).toInstant();
     }
 
-    public static Date maxDate() {
-        try {
-            String MAX_DATE = "9999-12-31T00:00:00+0700";
-
-            return DateUtil.toDate(MAX_DATE, FORMAT);
-        } catch (Exception e) {
-            e.printStackTrace();
-            return null;
-        }
+    public static Instant maxDate() {
+        return ZonedDateTime.of(
+                9999, 12, 31,
+                23, 59, 59, 999_000_000,
+                DEFAULT_ZONE
+        ).toInstant();
     }
 
-    public static Date plusDay(Date date, int days) {
-        Calendar calendar = Calendar.getInstance();
-        calendar.setTime(date);
-        calendar.add(Calendar.DATE, days);
-        return calendar.getTime();
+    public static Instant plusDay(Instant instant, int days) {
+        return instant.plus(days, ChronoUnit.DAYS);
     }
 
-    public static Date getStartOfDate(Date date) {
-        Calendar cal = Calendar.getInstance();
-        cal.setTime(date);
-        int year = cal.get(Calendar.YEAR);
-        int month = cal.get(Calendar.MONTH);
-        int day = cal.get(Calendar.DATE);
-        cal.set(year, month, day, 0, 0, 0);
-        return cal.getTime();
+    public static Instant getStartOfDate(Instant instant) {
+        return instant.atZone(DEFAULT_ZONE)
+                .toLocalDate()
+                .atStartOfDay(DEFAULT_ZONE)
+                .toInstant();
     }
 
-    public static Date getEndOfDate(Date date) {
-        Calendar cal = Calendar.getInstance();
-        cal.setTime(date);
-        int year = cal.get(Calendar.YEAR);
-        int month = cal.get(Calendar.MONTH);
-        int day = cal.get(Calendar.DATE);
-        cal.set(year, month, day, 23, 59, 59);
-        return cal.getTime();
+    public static Instant getEndOfDate(Instant instant) {
+        return instant.atZone(DEFAULT_ZONE)
+                .toLocalDate()
+                .atTime(LocalTime.MAX)
+                .atZone(DEFAULT_ZONE)
+                .toInstant();
     }
 
-    public static Date normalizeFromDate(Date fromDate) {
+    public static Instant normalizeFromDate(Instant fromDate) {
         if (fromDate == null) {
             return null;
         }
-        Calendar cal = Calendar.getInstance();
-        cal.setTime(fromDate);
-        cal.set(Calendar.HOUR_OF_DAY, 0);
-        cal.set(Calendar.MINUTE, 0);
-        cal.set(Calendar.SECOND, 0);
-        cal.set(Calendar.MILLISECOND, 0);
-        return cal.getTime();
+
+        return fromDate.atZone(DEFAULT_ZONE)
+                .toLocalDate()
+                .atStartOfDay(DEFAULT_ZONE)
+                .toInstant();
     }
 
     /**
      * Exclusive end date
-     * Ví dụ: toDate = 2026-01-29
-     * return = 2026-01-30 00:00:00.000
+     * Ví dụ:
+     * toDate = 2026-01-29
+     * return = 2026-01-30 00:00:00
      */
-    public static Date normalizeToDateExclusive(Date toDate) {
+    public static Instant normalizeToDateExclusive(Instant toDate) {
         if (toDate == null) {
             return null;
         }
-        Calendar cal = Calendar.getInstance();
-        cal.setTime(toDate);
-        cal.set(Calendar.HOUR_OF_DAY, 23);
-        cal.set(Calendar.MINUTE, 59);
-        cal.set(Calendar.SECOND, 59);
-        cal.set(Calendar.MILLISECOND, 999);
-        return cal.getTime();
+
+        return toDate.atZone(DEFAULT_ZONE)
+                .toLocalDate()
+                .plusDays(1)
+                .atStartOfDay(DEFAULT_ZONE)
+                .toInstant();
     }
 
-    public static String convertDateToString(Date date, String pattern) {
-        try {
-            DateFormat dateFormat = new SimpleDateFormat(pattern);
-            if (date == null || StringUtils.isEmpty(pattern)) {
-                return null;
-            }
-            Calendar calendar = Calendar.getInstance();
-            calendar.setTime(date);
-            return dateFormat.format(calendar.getTime());
-        } catch (Exception e) {
+    public static String convertDateToString(Instant instant, String pattern) {
+        if (instant == null || StringUtils.isEmpty(pattern)) {
             return null;
         }
+
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(pattern);
+
+        return instant.atZone(DEFAULT_ZONE)
+                .format(formatter);
     }
 
-    public static int convertDateToMonth(Date date, String param) {
-        int month = 0;
-        if (date != null) {
-            Calendar cal = Calendar.getInstance();
-            cal.setTime(date);
-            SimpleDateFormat monthDate = new SimpleDateFormat(param);
-            month = Integer.parseInt(monthDate.format(cal.getTime()));
+    public static int convertDateToMonth(Instant instant, String pattern) {
+        if (instant == null) {
+            return 0;
         }
-        return month;
+
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(pattern);
+
+        return Integer.parseInt(
+                instant.atZone(DEFAULT_ZONE).format(formatter)
+        );
     }
 
-    public static List<Date> parseDate(Date fromDate, Date toDate) {
-        List<Date> result = new ArrayList<>();
-        if (fromDate.after(toDate)) return result;
-        while (fromDate.compareTo(toDate) <= 0) {
+    public static List<Instant> parseDate(Instant fromDate, Instant toDate) {
+        List<Instant> result = new ArrayList<>();
+
+        if (fromDate.isAfter(toDate)) {
+            return result;
+        }
+
+        while (!fromDate.isAfter(toDate)) {
             result.add(fromDate);
             fromDate = plusDay(fromDate, 1);
         }
+
         return result;
     }
 
-    public static Date toDate(String dateStr, String pattern) {
+    public static Instant toDate(String dateStr, String pattern) {
         try {
-            SimpleDateFormat dateFormat = new SimpleDateFormat(pattern);
-            return dateFormat.parse(dateStr);
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern(pattern);
+
+            LocalDateTime localDateTime =
+                    LocalDateTime.parse(dateStr, formatter);
+
+            return localDateTime.atZone(DEFAULT_ZONE).toInstant();
+
         } catch (Exception e) {
             return null;
         }
     }
 
-    public static boolean afterOrEqual(Date date1, Date date2) {
-        return !date1.before(date2);
+    public static boolean afterOrEqual(Instant date1, Instant date2) {
+        return !date1.isBefore(date2);
     }
 
-    public static boolean beforeOrEqual(Date date1, Date date2) {
-        return !date1.after(date2);
+    public static boolean beforeOrEqual(Instant date1, Instant date2) {
+        return !date1.isAfter(date2);
     }
 
-    public static Date addMonth(Date date, int quantity) {
-        try {
-            Calendar calendar = Calendar.getInstance();
-            if (date != null) {
-                calendar.setTime(date);
-            }
-            calendar.add(Calendar.MONTH, quantity);
-            return calendar.getTime();
-        } catch (Exception e) {
-            e.printStackTrace();
+    public static Instant addMonths(Instant instant, int quantity) {
+        if (instant == null) {
             return null;
         }
+
+        return instant.atZone(DEFAULT_ZONE)
+                .plusMonths(quantity)
+                .toInstant();
     }
 
-    public static List<Date> parseDateByMonth(Date fromDate, Date toDate) {
-        List<Date> result = new ArrayList<>();
-        if (fromDate.after(toDate)) {
+    public static List<Instant> parseDateByMonth(
+            Instant fromDate,
+            Instant toDate
+    ) {
+
+        List<Instant> result = new ArrayList<>();
+
+        if (fromDate.isAfter(toDate)) {
             return result;
         }
-        while ((fromDate != null ? fromDate.compareTo(toDate) : 0) <= 0) {
+
+        while (!fromDate.isAfter(toDate)) {
+
             fromDate = getStartOfDate(fromDate);
-            String stringDate = formatDate(fromDate, FORMAT_2);
-            Date formatDate = toDate(stringDate, FORMAT_2);
-            result.add(formatDate);
-            fromDate = addMonth(fromDate, 1);
+
+            result.add(fromDate);
+
+            fromDate = addMonths(fromDate, 1);
         }
+
         return result;
     }
 
-    public static Date truncMonth(Date date) {
-        Calendar cal = Calendar.getInstance();
-        cal.setTime(date);
-        cal.setTimeZone(TimeZone.getTimeZone(DEFAULT_ZONE));
-        cal.set(Calendar.DATE, 01);
-        cal.set(Calendar.MILLISECOND, 000);
-        cal.set(Calendar.SECOND, 00);
-        cal.set(Calendar.MINUTE, 00);
-        cal.set(Calendar.HOUR_OF_DAY, 00);
-        return cal.getTime();
+    public static Instant truncMonth(Instant instant) {
+
+        return instant.atZone(DEFAULT_ZONE)
+                .withDayOfMonth(1)
+                .toLocalDate()
+                .atStartOfDay(DEFAULT_ZONE)
+                .toInstant();
     }
 
-    public static Date getLastDayOfMonth(Date date) {
-        Calendar cal = Calendar.getInstance();
-        cal.setTime(date);
-        cal.setTimeZone(TimeZone.getTimeZone(DEFAULT_ZONE));
-        cal.set(Calendar.DAY_OF_MONTH, cal.getActualMaximum(Calendar.DAY_OF_MONTH));
-        cal.set(Calendar.MILLISECOND, 999);
-        cal.set(Calendar.SECOND, 59);
-        cal.set(Calendar.MINUTE, 59);
-        cal.set(Calendar.HOUR_OF_DAY, 23);
-        return cal.getTime();
+    public static Instant getLastDayOfMonth(Instant instant) {
+
+        ZonedDateTime zonedDateTime = instant.atZone(DEFAULT_ZONE);
+
+        return zonedDateTime
+                .withDayOfMonth(
+                        zonedDateTime.toLocalDate().lengthOfMonth()
+                )
+                .with(LocalTime.MAX)
+                .toInstant();
     }
 
-    public static Date convertStringToDate(String dateStr,String DATE_FORMAT) {
-        // Khởi tạo SimpleDateFormat với định dạng đã cho
-        SimpleDateFormat sdf = new SimpleDateFormat(DATE_FORMAT);
+    public static Instant convertStringToDate(
+            String dateStr,
+            String dateFormat
+    ) {
+
         try {
-            // Chuyển đổi chuỗi sang Date
-            return sdf.parse(dateStr);
-        } catch (ParseException e) {
-            // Xử lý ngoại lệ nếu chuỗi không đúng định dạng
-            e.printStackTrace();
+
+            DateTimeFormatter formatter =
+                    DateTimeFormatter.ofPattern(dateFormat);
+
+            LocalDateTime localDateTime =
+                    LocalDateTime.parse(dateStr, formatter);
+
+            return localDateTime.atZone(DEFAULT_ZONE).toInstant();
+
+        } catch (Exception e) {
             return null;
         }
     }
 
-    public static LocalDate convertToLocalDate(Date date) {
-        return date.toInstant()
-                .atZone(ZoneId.systemDefault())
+    public static LocalDate convertToLocalDate(Instant instant) {
+
+        return instant.atZone(DEFAULT_ZONE)
                 .toLocalDate();
     }
 
-    public static int getMonthValueFromDate(Date date) {
-        Instant instant = date.toInstant();
-        LocalDate localDate = instant.atZone(ZoneId.systemDefault()).toLocalDate();
-        return localDate.getMonthValue();
+    public static int getMonthValueFromDate(Instant instant) {
+
+        return instant.atZone(DEFAULT_ZONE)
+                .getMonthValue();
     }
 
-    public static String formatDate(Date date, String pattern) {
-        DateFormat dateFormat = new SimpleDateFormat(pattern);
-        return dateFormat.format(date);
+    public static String formatDate(Instant instant, String pattern) {
+
+        DateTimeFormatter formatter =
+                DateTimeFormatter.ofPattern(pattern);
+
+        return instant.atZone(DEFAULT_ZONE)
+                .format(formatter);
     }
 
     public static String getDateTimeNow() {
-        DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern(DateTimeUtils.FORMAT_4);
-        return LocalDateTime.now().format(dateTimeFormatter);
+
+        DateTimeFormatter formatter =
+                DateTimeFormatter.ofPattern(FORMAT_4);
+
+        return LocalDateTime.now().format(formatter);
     }
 }

@@ -5,7 +5,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Data
@@ -13,8 +13,8 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 public class PrepaidExpenseAllocationReportRequest {
-    private Date fromDate; // fromDate
-    private Date toDate; // toDate
+    private Instant fromDate; // fromDate
+    private Instant toDate; // toDate
     private Long sobId; // id sổ kế toán
     private Long companyId; // Công Ty
     private String type;

@@ -1,10 +1,15 @@
 package com.xdp.erp.accounting.utils;
 
+import com.xdp.erp.accounting.dto.CustomerDTO;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
-import com.xdp.erp.md.share.dto.*;
+
 import com.xdp.fm.sdk.dto.other.UnitDTO;
+import com.xdp.md.sdk.dto.erp.*;
+import com.xdp.erp.accounting.share.dto.VendorDTO;
 import org.springframework.stereotype.Component;
 
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.function.Function;
 
@@ -122,19 +127,19 @@ public class CommonDataUtils {
         return getPaymentMethodDTOByCodeMap(cid, uid).get(paymentMethodCode);
     }
 
-    public static Map<String, AccountDTO> getAccountDTOByCodeMap(Long cid, String uid) {
-        List<AccountDTO> accountDTOS =
+    public static Map<String, ErpAccountDTO> getAccountDTOByCodeMap(Long cid, String uid) {
+        List<ErpAccountDTO> accountDTOS =
                 erpMdModuleService.getAllAccountByCid(cid, uid);
 
         return CommonUtils.collectToMap(
                 accountDTOS,
-                AccountDTO::getAccountCode,
+                ErpAccountDTO::getAccountCode,
                 Function.identity(),
-                Comparator.comparing(AccountDTO::getCreateDate).reversed()
+                Comparator.comparing(ErpAccountDTO::getCreateDate).reversed()
         );
     }
 
-    public static AccountDTO getAccountByCodeFromMap(Long cid, String uid, String accountCode
+    public static ErpAccountDTO getAccountByCodeFromMap(Long cid, String uid, String accountCode
     ) {
         return getAccountDTOByCodeMap(cid, uid).get(accountCode);
     }
@@ -149,13 +154,13 @@ public class CommonDataUtils {
         );
     }
 
-    public static Map<Long, AccountDTO> getAccountDTOByMap(Long cid, String uid) {
-        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid, uid);
+    public static Map<Long, ErpAccountDTO> getAccountDTOByMap(Long cid, String uid) {
+        List<ErpAccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid, uid);
         return CommonUtils.collectToMap(
                 accountDTOs,
-                AccountDTO::getId,
+                ErpAccountDTO::getId,
                 Function.identity(),
-                Comparator.comparing(AccountDTO::getCreateDate).reversed()
+                Comparator.comparing(ErpAccountDTO::getCreateDate).reversed()
         );
     }
 

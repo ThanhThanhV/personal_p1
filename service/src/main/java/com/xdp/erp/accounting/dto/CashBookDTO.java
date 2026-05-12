@@ -6,15 +6,15 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
 public class CashBookDTO {
-    private Date postingDate;
-    private Date docDate;
+    private Instant postingDate;
+    private Instant docDate;
 
     private String receiptNumber;   // Số phiếu thu
     private String paymentNumber;   // Số phiếu chi

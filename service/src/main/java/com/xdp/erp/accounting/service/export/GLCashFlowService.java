@@ -11,6 +11,7 @@ import com.xdp.erp.accounting.request.export.GLReportRequest;
 import com.xdp.erp.accounting.service.CoElementService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.service.ReportCashFlowService;
+import com.xdp.erp.accounting.share.dto.CoElementDTO;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
@@ -19,8 +20,7 @@ import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelRowDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelStyleDTO;
-import com.xdp.erp.inv.share.dto.response.ReportProfitAnalysisResp;
-import com.xdp.erp.md.share.dto.*;
+import com.xdp.md.sdk.dto.erp.*;
 import com.xdp.fm.sdk.dto.other.UnitDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
@@ -34,6 +34,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -243,168 +245,6 @@ public class GLCashFlowService {
                 flatDataReportCashFlowDTO(child, DTOs);
             }
         }
-    }
-
-    public List<ReportProfitAnalysisResp> reportProfitAnalysis(Long cid, String uid, ReportProfitAnalysisReqDTO payload) {
-        Long reportId = payload.getReportId();
-        Long segmentId = payload.getSegmentId();
-        Long thisFiscalYearId = payload.getThisFiscalYearId();
-        Long prevFiscalYearId = payload.getPrevFiscalYearId();
-        Long fromPeriodThisYear = payload.getFromPeriodThisYear();
-        Long toPeriodThisYear = payload.getToPeriodThisYear();
-        Long fromPeriodPrevYear = payload.getFromPeriodPrevYear();
-        Long toPeriodPrevYear = payload.getToPeriodPrevYear();
-
-        List<ReportCriteriaDTO> reportCriteriaDTOS = erpMdModuleService.getReportCriteriaByReportId(uid, cid, reportId);
-        reportCriteriaDTOS.sort(Comparator.comparing(ReportCriteriaDTO::getCriteriaCode));
-        List<SegmentValueDTO> segmentValueList = erpMdModuleService.getAllSegmentValue(cid, uid);
-        List<Long> segmentValueIds = segmentValueList.stream()
-                .filter(e -> e.getSegmentId().equals(segmentId))
-                .map(SegmentValueDTO::getId)
-                .toList();
-
-        List<Long> reportCriteriaIds = reportCriteriaDTOS.stream().map(ReportCriteriaDTO::getId).collect(Collectors.toList());
-        //Get all account criteria by report criteria ids
-        List<AccountCriteriaDTO> accountCriteriaDTOS = erpMdModuleService.getAccountCriteriaByCriteriaReportIds(cid, reportCriteriaIds);
-
-
-        List<AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid);
-        List<CoElementDTO> coElementDTOS = coElementService.getAll(cid, 1);
-        List<Long> transactionItemIds = coElementDTOS.stream().map(CoElementDTO::getTransactionItemId).filter(Objects::nonNull).collect(Collectors.toList());
-
-        //Find period in fiscal year
-        List<ExtendPeriodDTO> periodsThisYear = new ArrayList<>();
-        if (Objects.nonNull(thisFiscalYearId)) {
-            periodsThisYear = erpMdModuleService.getPeriodByFiscalYearId(cid, uid, thisFiscalYearId);
-        }
-        List<ExtendPeriodDTO> periodsPrevYear = new ArrayList<>();
-        if (Objects.nonNull(prevFiscalYearId)) {
-            periodsPrevYear = erpMdModuleService.getPeriodByFiscalYearId(cid, uid, prevFiscalYearId);
-        }
-        ExtendPeriodDTO fromPeriodDTOThisYear = periodsThisYear.stream().filter(p -> p.getId().equals(fromPeriodThisYear)).findFirst().orElse(null);
-        ExtendPeriodDTO toPeriodDTOThisYear = periodsThisYear.stream().filter(p -> p.getId().equals(toPeriodThisYear)).findFirst().orElse(null);
-
-        ExtendPeriodDTO fromPeriodDTOPrevYear = periodsPrevYear.stream().filter(p -> p.getId().equals(fromPeriodPrevYear)).findFirst().orElse(null);
-        ExtendPeriodDTO toPeriodDTOPrevYear = periodsPrevYear.stream().filter(p -> p.getId().equals(toPeriodPrevYear)).findFirst().orElse(null);
-
-        List<Long> periodIdsThisYear = periodsThisYear.stream()
-                .filter(p -> p.getStartDate().getTime() >= fromPeriodDTOThisYear.getStartDate().getTime() && p.getEndDate().getTime() <= toPeriodDTOThisYear.getEndDate().getTime())
-                .map(ExtendPeriodDTO::getId).collect(Collectors.toList());
-
-        List<Long> periodIdsPrevYear = periodsPrevYear.stream()
-                .filter(p -> p.getStartDate().getTime() >= fromPeriodDTOPrevYear.getStartDate().getTime() && p.getEndDate().getTime() <= toPeriodDTOPrevYear.getEndDate().getTime())
-                .map(ExtendPeriodDTO::getId).collect(Collectors.toList());
-
-
-        List<Map<String, Object>> transDetailByIdThisYears = glTransHeaderRepo.findApprovedTransactionHeader(3, transactionItemIds, periodIdsThisYear);
-        List<Map<String, Object>> transDetailByIdPrevYears = glTransHeaderRepo.findApprovedTransactionHeader(3, transactionItemIds, periodIdsPrevYear);
-
-        //Calculate criteria
-        List<ReportProfitAnalysisResp> reportProfitAnalysisResps = new ArrayList<>();
-        for (ReportCriteriaDTO reportCriteriaDTO : reportCriteriaDTOS) {
-            ReportProfitAnalysisResp item = new ReportProfitAnalysisResp();
-            item.setId(reportCriteriaDTO.getId());
-            item.setParentId(reportCriteriaDTO.getParentId());
-            item.setCriteriaId(reportCriteriaDTO.getId());
-            item.setCriteriaName(reportCriteriaDTO.getCriteriaName());
-            item.setCriteriaCode(reportCriteriaDTO.getCriteriaCode());
-            reportProfitAnalysisResps.add(item);
-        }
-        for (ReportProfitAnalysisResp item : reportProfitAnalysisResps) {
-            List<AccountCriteriaDTO> accountCriteria = accountCriteriaDTOS.stream()
-                    .filter(ac -> ac.getCriteriaId().equals(item.getCriteriaId()))
-                    .collect(Collectors.toList());
-
-            List<Map<String, Object>> totalReality = calculateTotalAmountForCriteria(item, cid, accountDTOS, coElementDTOS, segmentValueIds, segmentId, transDetailByIdThisYears, accountCriteria);
-            item.setThisTotalReality(totalReality);
-            if (fromPeriodPrevYear != null && toPeriodPrevYear != null) {
-                List<Map<String, Object>> totalPrevReality = calculateTotalAmountForCriteria(item, cid, accountDTOS, coElementDTOS, segmentValueIds, segmentId, transDetailByIdThisYears, accountCriteria);
-                item.setPrevTotalReality(totalPrevReality);
-            }
-        }
-        return reportProfitAnalysisResps;
-    }
-
-    private List<Map<String, Object>> calculateTotalAmountForCriteria(
-            ReportProfitAnalysisResp item,
-            Long cid,
-            List<AccountDTO> accountDTOS,
-            List<CoElementDTO> coElementDTOS,
-            List<Long> segmentValueIds,
-            Long segmentId,
-            List<Map<String, Object>> transDetailByIdThisYears,
-            List<AccountCriteriaDTO> accountCriteria
-    ) {
-        // Sử dụng Map để cộng dồn theo segmentValueId
-        Map<Long, BigDecimal> totalBySegmentValueId = new HashMap<>();
-
-        for (AccountCriteriaDTO accountCriteriaDTO : accountCriteria) {
-            // Lấy mã tài khoản
-            Long fromAccountCode = accountDTOS.stream()
-                    .filter(acc -> Objects.nonNull(accountCriteriaDTO.getFromAccountId())
-                            && acc.getId().equals(accountCriteriaDTO.getFromAccountId()))
-                    .findFirst().orElse(new AccountDTO()).getRefAccountCode();
-
-            if (fromAccountCode == null) {
-                throw new BusinessException("Not-found-from-account-code");
-            }
-
-            Long toAccountCode = accountDTOS.stream()
-                    .filter(acc -> Objects.nonNull(accountCriteriaDTO.getToAccountId())
-                            && acc.getId().equals(accountCriteriaDTO.getToAccountId()))
-                    .findFirst().orElse(new AccountDTO()).getRefAccountCode();
-
-            List<Long> accountIds;
-            if (toAccountCode != null) {
-                accountIds = accountDTOS.stream()
-                        .filter(acc -> fromAccountCode <= acc.getRefAccountCode()
-                                && acc.getRefAccountCode() <= toAccountCode)
-                        .map(AccountDTO::getId)
-                        .collect(Collectors.toList());
-            } else {
-                accountIds = accountDTOS.stream()
-                        .filter(acc -> fromAccountCode.equals(acc.getRefAccountCode()))
-                        .map(AccountDTO::getId)
-                        .collect(Collectors.toList());
-            }
-
-            // Lọc và gom theo segmentValueId
-            Map<Long, List<CoElementDTO>> groupedBySegmentValue = coElementDTOS.stream()
-                    .filter(acc -> {
-                        Map<String, Object> itemTransDetail = transDetailByIdThisYears.stream()
-                                .filter(row -> acc.getTransactionItemId() != null && acc.getTransactionItemId().equals(row.get("id")))
-                                .findFirst()
-                                .orElse(null);
-
-                        Long segmentValue = getSegmentValue(acc, segmentId);
-                        boolean matchedSegment = segmentValue != null && segmentValueIds.contains(segmentValue);
-                        boolean matchedAccount = accountIds.contains(acc.getAccountId());
-                        boolean hasTransactionDetail = itemTransDetail != null;
-
-                        return matchedSegment && matchedAccount && hasTransactionDetail;
-                    })
-                    .collect(Collectors.groupingBy(acc -> getSegmentValue(acc, segmentId)));
-
-            // Cộng dồn vào Map totalBySegmentValueId
-            groupedBySegmentValue.forEach((segmentValueId, elements) -> {
-                BigDecimal totalLocalAmount = elements.stream()
-                        .map(CoElementDTO::getLocalAmount)
-                        .filter(Objects::nonNull)
-                        .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-                totalBySegmentValueId.merge(segmentValueId, totalLocalAmount, BigDecimal::add);
-            });
-        }
-
-        // Convert sang List<Map<String, Object>> như yêu cầu
-        return totalBySegmentValueId.entrySet().stream()
-                .map(entry -> {
-                    Map<String, Object> map = new HashMap<>();
-                    map.put("id", entry.getKey());
-                    map.put("total", entry.getValue());
-                    return map;
-                })
-                .collect(Collectors.toList());
     }
 
     private Long getSegmentValue(CoElementDTO acc, Long segmentId) {

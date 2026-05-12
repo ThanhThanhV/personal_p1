@@ -1,12 +1,12 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.inv.share.dto.*;
-import com.xdp.erp.md.share.dto.AccountDTO;
-import com.xdp.erp.md.share.dto.VendorDTO;
-import com.xdp.erp.md.share.dto.ExchangeRateDTO;
+import com.xdp.erp.accounting.share.dto.DoHeaderDTO;
+import com.xdp.erp.accounting.share.dto.PoIrHisDTO;
+import com.xdp.erp.accounting.share.dto.PurchaseOrderDTO;
+import com.xdp.erp.accounting.share.dto.PurchaseOrderDetailDTO;
+
 import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.utils.MapperUtils;
-import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpEntity;
@@ -17,7 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 @Service
 @Transactional
@@ -101,7 +103,7 @@ public class ErpInvService {
     }
 
 
-    public void poPosting(Long cid, String uid, List<PoPostingDTO> payload) {
+    public void poPosting(Long cid, String uid, List<PoIrHisDTO> payload) {
 
         RestTemplate restTemplate = new RestTemplate();
 
@@ -141,31 +143,5 @@ public class ErpInvService {
 
         return MapperUtils.map(result, DoHeaderDTO.class);
     }
-
-    public List<ARDoDetailDTO> getArListItemByIds(Long cid, String uid, List<Long> ids) {
-
-        RestTemplate restTemplate = new RestTemplate();
-
-        final HttpHeaders headers = new HttpHeaders();
-            headers.set("uid", uid);
-            headers.set("cid", String.valueOf(cid));
-            headers.set("key", InvServiceKey);
-
-        HttpEntity requestHttp = new HttpEntity<>(ids, headers);
-
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(InvServiceURL + "/do-api/ar-list-item");
-        var responseType = new ParameterizedTypeReference<BaseResponse<List<ARDoDetailDTO>>>() {
-        };
-
-        List<ARDoDetailDTO> result = null;
-
-        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
-        var body = response.getBody();
-        result = body.getData();
-
-            return MapperUtils.map(result, ARDoDetailDTO.class);
-    }
-
-
 
 }

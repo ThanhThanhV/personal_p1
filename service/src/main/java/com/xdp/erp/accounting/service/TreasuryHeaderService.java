@@ -11,7 +11,8 @@ import com.xdp.erp.accounting.model.WorkflowConfig;
 import com.xdp.erp.accounting.repo.TreasuryDetailsRepo;
 import com.xdp.erp.accounting.repo.TreasuryHeaderRepo;
 import com.xdp.erp.accounting.repo.WorkflowConfigRepo;
-import com.xdp.erp.md.share.utils.Constants;
+
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -25,6 +26,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -98,7 +102,7 @@ public class TreasuryHeaderService {
                 details.setIsAuto(detailsDTO.getIsAuto());
                 details.setIndexItem(detailsDTO.getIndexItem());
                 details.setUpdateBy(uid);
-                details.setModifiedDate(new java.util.Date());
+                details.setModifiedDate(Instant.now());
                 detailsListSave.add(details);
                 newDetailIds.add(details.getId());
             } else {
@@ -168,7 +172,7 @@ public class TreasuryHeaderService {
         String workFlowCode = workflowConfig.getWorkflowCode();
         String requestCode = divingHour.getDocumentNumber();
         String customerName = divingHour.getType();
-        return workflowService.start(divingHour, cid, uid, "treasury_header", divingHour.getType(), workFlowCode, requestCode, customerName , locale);
+        return workflowService.startRequest(divingHour, cid, uid, "treasury_header", divingHour.getType(), workFlowCode, requestCode , locale);
     }
 
     @Transactional

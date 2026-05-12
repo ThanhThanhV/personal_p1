@@ -9,14 +9,17 @@ import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.GlTransDetails;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.TrialBalanceReportRequest;
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
-import com.xdp.erp.md.share.dto.AccountDTO;
-import com.xdp.erp.md.share.dto.PeriodDTO;
-import com.xdp.erp.md.share.dto.VendorDTO;
-import com.xdp.erp.md.share.utils.Constants;
+
+
+import com.xdp.erp.accounting.share.dto.VendorDTO;
+
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
+import com.xdp.md.sdk.dto.erp.PeriodDTO;
 import lombok.extern.log4j.Log4j2;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,11 +27,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+
 
 @Service
 @Transactional
@@ -200,7 +205,7 @@ public class AccountVendorHistoryService {
      **/
 
     public AccountVendorHistoryDTO markDelete(Long cid, String uid, Long id) {
-        AccountVendorHistory obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        AccountVendorHistory obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
         obj.setStatus(Constants.ENTITY_ACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -208,7 +213,7 @@ public class AccountVendorHistoryService {
         return obj.toDTO();
     }
 
-    public List<APTrialBalanceReportDTO> listTrialBalance(Long cid, String uid, String vendorIds, String accountIds, Date fromDate, Date toDate) {
+    public List<APTrialBalanceReportDTO> listTrialBalance(Long cid, String uid, String vendorIds, String accountIds, Instant fromDate, Instant toDate) {
 
         List<APTrialBalanceReportDTO> result = new ArrayList<APTrialBalanceReportDTO>();
 
@@ -381,8 +386,8 @@ public class AccountVendorHistoryService {
     public Object listTrialBalanceV3(Long cid, String uid, TrialBalanceReportRequest request) {
         List<APTrialBalanceReportDTO> result = new ArrayList<>();
 
-        Date fromDate = DateTimeUtils.truncMonth(request.getFromDate());
-        Date toDate = DateTimeUtils.getLastDayOfMonth(request.getToDate());
+        Instant fromDate = DateTimeUtils.truncMonth(request.getFromDate());
+        Instant toDate = DateTimeUtils.getLastDayOfMonth(request.getToDate());
 
         var listVendorIdsTemp = new HashSet<Long>();
 
@@ -546,9 +551,9 @@ public class AccountVendorHistoryService {
         return result;
     }
 
-    public List<APTrialBalanceReportDTO> listTrialBalanceV2(Long cid, String uid, String vendorIds, String accountIds, Date fromDate, Date toDate) {
+    public List<APTrialBalanceReportDTO> listTrialBalanceV2(Long cid, String uid, String vendorIds, String accountIds, Instant fromDate, Instant toDate) {
         List<APTrialBalanceReportDTO> result = new ArrayList<>();
-        Date toDateFilter = DateTimeUtils.getLastDayOfMonth(toDate);
+        Instant toDateFilter = DateTimeUtils.getLastDayOfMonth(toDate);
         var listVendorIds = new ArrayList<Long>();
         var listVendorIdsTemp = new HashSet<Long>();
         var listAccountIds = new ArrayList<Long>();
@@ -617,7 +622,7 @@ public class AccountVendorHistoryService {
         }
 
         var listReport = offsettingItemRepo.getListReport(cid, listVendorIdsTemp, new HashSet<>(listAccountIds), fromDate, toDateFilter);
-        List<Date> docDates = listReport.stream().map(OffSettingItemReportAp::getDocumentDate).distinct().sorted().toList();
+        List<Instant> docDates = listReport.stream().map(OffSettingItemReportAp::getDocumentDate).distinct().sorted().toList();
         Set<Long> referenceItemIds = new HashSet<>();
 
         for (OffSettingItemReportAp offSettingItemReportAp : listReport) {
@@ -906,7 +911,7 @@ public class AccountVendorHistoryService {
 
         if (listAccountIds.get(0) == 0) {
             listAccountIds.clear();
-            listAccountIds.addAll(listAccountVendor.stream().map(AccountDTO::getId).collect(Collectors.toList()));
+            listAccountIds.addAll(listAccountVendor.stream().map(ErpAccountDTO::getId).collect(Collectors.toList()));
         } else {
             //remove listAccountIds not in list account vendor
             listAccountIds.removeIf(accountId -> listAccountVendor.stream().noneMatch(account -> account.getId().equals(accountId)));

@@ -17,7 +17,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeFromDate;
@@ -43,8 +43,8 @@ public class OffsettingAccountApi {
     protected ResponseEntity getDocumentOffsetting(@Parameter(description = "Id of Company") @RequestHeader Long cid,
                                              @Parameter(description = "Id of User") @RequestHeader String uid,
                                              @RequestParam(value = "searchKey", defaultValue = "#") String key,
-                                             @RequestParam(value = "fromDate", required = false) Date fromDate,
-                                             @RequestParam(value = "toDate", required = false) Date toDate,
+                                             @RequestParam(value = "fromDate", required = false) Instant fromDate,
+                                             @RequestParam(value = "toDate", required = false) Instant toDate,
                                              @RequestParam(value = "documentNumber", required = false) String documentNumber,
                                              @RequestParam(value = "documentTypeId", defaultValue = "0", required = false) String documentTypeId,
                                              @RequestParam(value = "offsetStatus", required = false) Integer offsetStatus,

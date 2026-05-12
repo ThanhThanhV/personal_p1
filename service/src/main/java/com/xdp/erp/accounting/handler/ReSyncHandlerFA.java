@@ -4,7 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.dto.FaTransDetailsDTO;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.accounting.service.FaTransHeaderService;
-import com.xdp.erp.md.share.utils.Constants;
+
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.kafka.handler.AbstractHandler;
 import lombok.RequiredArgsConstructor;

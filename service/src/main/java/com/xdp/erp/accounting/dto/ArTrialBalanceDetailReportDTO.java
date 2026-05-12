@@ -7,7 +7,7 @@ import lombok.experimental.SuperBuilder;
 
 import jakarta.persistence.Column;
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @SuperBuilder
@@ -17,7 +17,7 @@ public class ArTrialBalanceDetailReportDTO {
 
     private String documentNumber;
 
-    private Date postingDate;
+    private Instant postingDate;
 
     private String description;
 

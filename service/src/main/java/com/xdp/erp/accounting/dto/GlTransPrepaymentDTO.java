@@ -3,7 +3,7 @@ package com.xdp.erp.accounting.dto;
 import lombok.Data;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 public class GlTransPrepaymentDTO {
@@ -25,9 +25,9 @@ public class GlTransPrepaymentDTO {
 
     private String referenceDocument;
 
-    private Date docDate;
+    private Instant docDate;
 
-    private Date postingDate;
+    private Instant postingDate;
 
     private Long sobId;
 
@@ -51,7 +51,7 @@ public class GlTransPrepaymentDTO {
 
     private String approvedBy;
 
-    private Date approvedDate;
+    private Instant approvedDate;
 
     private Long moduleId;
 

@@ -19,7 +19,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -105,13 +105,13 @@ public class ExcelCommon {
         return value;
     }
 
-    public static Date parseStringToDate(String dateString) {
+    public static Instant parseStringToDate(String dateString) {
         if (dateString == null || dateString.isEmpty()) {
             return null;
         }
         SimpleDateFormat sdf = new SimpleDateFormat(ConstantsAccounting.DATE_IMPORT_FORMAT);
         try {
-            return sdf.parse(dateString);
+            return sdf.parse(dateString).toInstant();
         } catch (ParseException e) {
             e.printStackTrace();
             return null;

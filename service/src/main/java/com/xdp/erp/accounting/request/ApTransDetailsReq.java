@@ -1,13 +1,13 @@
 package com.xdp.erp.accounting.request;
 
-import com.xdp.erp.md.share.base.XDPBaseDTO;
+import com.xdp.md.sdk.dto.erp.XDPBaseDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 import static com.xdp.erp.accounting.utils.ExcelCommon.*;
 
@@ -52,7 +52,7 @@ public class ApTransDetailsReq extends XDPBaseDTO {
 
     private Long referenceItemId;
 
-    private Date dueDate;
+    private Instant dueDate;
 
     private Long customerId;
 

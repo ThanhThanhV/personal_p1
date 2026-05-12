@@ -10,7 +10,7 @@ import com.xdp.erp.accounting.service.CreateMultiArTransHeaderWfDTO;
 import com.xdp.erp.accounting.service.export.ARTransHeaderService;
 import com.xdp.erp.accounting.service.print.TransHeaderPrintService;
 import com.xdp.erp.accounting.share.dto.ArTransHeaderShareDto;
-import com.xdp.erp.md.share.dto.DeleteDTO;
+import com.xdp.erp.accounting.share.dto.DeleteDTO;
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
@@ -28,15 +28,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeFromDate;
 import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeToDateExclusive;
-import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
-
+import static com.xdp.erp.accounting.utils.SqlUtil.processSearchString;
 @RestController
 @RequestMapping("ar-trans-header")
 @RequiredArgsConstructor
@@ -62,8 +61,8 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "transactionTypeIds", defaultValue = "0") String transactionTypeIds
             , @RequestParam(value = "fromCurrencyIds", defaultValue = "0") String fromCurrencyIds
             , @RequestParam(value = "transactionStages", defaultValue = "0") String transactionStages
-            , @RequestParam(value = "fromDate", required = false) Date fromDate
-            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "fromDate", required = false) Instant fromDate
+            , @RequestParam(value = "toDate", required = false) Instant toDate
             , Pageable pageable) {
         try {
             Page<Map<String, Object>> results = service.search(
@@ -358,8 +357,8 @@ public class ArTransHeaderApi {
 
             , @RequestParam(value = "search", defaultValue = "#") String search
             , @RequestParam(value = "customerId", defaultValue = "-1") Long customerId
-            , @RequestParam(value = "fromDate", required = false) Date fromDate
-            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "fromDate", required = false) Instant fromDate
+            , @RequestParam(value = "toDate", required = false) Instant toDate
             , @RequestParam(value = "transStageIds", defaultValue = "0") String transStageIds
             , Pageable pageable) {
         try {
@@ -408,7 +407,7 @@ public class ArTransHeaderApi {
             , @Parameter(description = "CustomerId") @RequestParam String customerIds
             , @RequestParam(value = "accountIds", required = false) String accountIds
             , @RequestParam(value = "currencyId", defaultValue = "0") Long currencyId
-            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "toDate", required = false) Instant toDate
     ) {
         try {
             ;
@@ -530,7 +529,7 @@ public class ArTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @Parameter(description = "accountIds") @RequestParam String accountIds
             , @RequestParam(value = "customerIds", required = false, defaultValue = "0") String customerIds
-            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "toDate", required = false) Instant toDate
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.listAgedTrialBalance(cid, uid, customerIds, accountIds, toDate));
@@ -550,10 +549,10 @@ public class ArTransHeaderApi {
     protected ResponseEntity listInvoiceReport(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestParam(value = "fromDate", required = false) Date fromDate
-            , @RequestParam(value = "toDate", required = false) Date toDate
-            , @RequestParam(value = "fromDateInvoice", required = false) Date fromDateInvoice
-            , @RequestParam(value = "toDateInvoice", required = false) Date toDateInvoice
+            , @RequestParam(value = "fromDate", required = false) Instant fromDate
+            , @RequestParam(value = "toDate", required = false) Instant toDate
+            , @RequestParam(value = "fromDateInvoice", required = false) Instant fromDateInvoice
+            , @RequestParam(value = "toDateInvoice", required = false) Instant toDateInvoice
     ) {
         try {
             ;
@@ -578,8 +577,8 @@ public class ArTransHeaderApi {
             , @Parameter(description = "accountIds") @RequestParam(value = "accountIds", defaultValue = "") String accountIds
             , @RequestParam(value = "customerIds", required = false, defaultValue = "") String customerIds
             , @RequestParam(value = "customerId", required = false, defaultValue = "0") Long customerId
-            , @RequestParam(value = "fromDate", required = false) Date fromDate
-            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "fromDate", required = false) Instant fromDate
+            , @RequestParam(value = "toDate", required = false) Instant toDate
     ) {
         try {
             ;
@@ -604,8 +603,8 @@ public class ArTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @Parameter(description = "accountIds") @RequestParam String accountIds
             , @RequestParam(value = "customerIds", required = false, defaultValue = "0") String customerIds
-            , @RequestParam(value = "fromDate", required = false) Date fromDate
-            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "fromDate", required = false) Instant fromDate
+            , @RequestParam(value = "toDate", required = false) Instant toDate
     ) {
         try {
             ;
@@ -630,8 +629,8 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "customerIds", required = false, defaultValue = "0") String customerIds
             , @RequestParam(value = "customerId", required = false, defaultValue = "0") Long customerId
             , @Parameter(description = "accountIds") @RequestParam String accountIds
-            , @RequestParam(value = "fromDate", required = false) Date fromDate
-            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "fromDate", required = false) Instant fromDate
+            , @RequestParam(value = "toDate", required = false) Instant toDate
     ) {
         try {
             ;
@@ -696,8 +695,8 @@ public class ArTransHeaderApi {
             , @Parameter(description = "accountIds") @RequestParam String accountIds
             , @RequestParam(value = "customerIds", required = false, defaultValue = "0") String customerIds
             , @RequestParam(value = "customerId", required = false, defaultValue = "0") Long customerId
-            , @RequestParam(value = "fromDate", required = false) Date fromDate
-            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "fromDate", required = false) Instant fromDate
+            , @RequestParam(value = "toDate", required = false) Instant toDate
             , @RequestParam(value = "file", required = false) MultipartFile file
             , @RequestParam(value = "type") String type
     ) {
@@ -724,8 +723,8 @@ public class ArTransHeaderApi {
             , @Parameter(description = "accountIds") @RequestParam String accountIds
             , @RequestParam(value = "customerIds", required = false, defaultValue = "0") String customerIds
             , @RequestParam(value = "customerId", required = false, defaultValue = "0") Long customerId
-            , @RequestParam(value = "fromDate", required = false) Date fromDate
-            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "fromDate", required = false) Instant fromDate
+            , @RequestParam(value = "toDate", required = false) Instant toDate
             , @RequestParam(value = "file", required = false) MultipartFile file
             , @RequestParam(value = "type") String type
     ) {
@@ -750,10 +749,10 @@ public class ArTransHeaderApi {
     protected ResponseEntity exportListInvoiceReport(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestParam(value = "fromDate", required = false) Date fromDate
-            , @RequestParam(value = "toDate", required = false) Date toDate
-            , @RequestParam(value = "fromDateInvoice", required = false) Date fromDateInvoice
-            , @RequestParam(value = "toDateInvoice", required = false) Date toDateInvoice
+            , @RequestParam(value = "fromDate", required = false) Instant fromDate
+            , @RequestParam(value = "toDate", required = false) Instant toDate
+            , @RequestParam(value = "fromDateInvoice", required = false) Instant fromDateInvoice
+            , @RequestParam(value = "toDateInvoice", required = false) Instant toDateInvoice
             , @RequestParam(value = "file", required = false) MultipartFile file
             , @RequestParam(value = "type") String type
     ) {
@@ -779,7 +778,7 @@ public class ArTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestParam(value = "accountIds") String accountIds
             , @RequestParam(value = "customerIds", required = false, defaultValue = "0") String customerIds
-            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "toDate", required = false) Instant toDate
             , @RequestParam(value = "file", required = false) MultipartFile file
             , @RequestParam(value = "type") String type
     ) {
@@ -1047,63 +1046,6 @@ public class ArTransHeaderApi {
             return ResponseUtils.handlerSuccess(printService.printTrans(cid, uid, id, "AR"));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
-        }
-    }
-
-    @PostMapping("/create-e-invoice")
-    @ActionMapping(action = Permission.CREATE)
-    @Operation(summary = "Create multi ArTransHeader"
-            , description = "Create multi ArTransHeader"
-            , tags = {"ApTransHeader"}
-    )
-    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-            , schema = @Schema(implementation = String.class))
-    protected ResponseEntity createEinvoice(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestBody List<ArTransHeaderDTO> dto) {
-        try {
-            return ResponseUtils.handlerSuccess(service.createEInvoice(cid, uid, dto));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
-        }
-    }
-
-    @PostMapping("/update-e-invoice")
-    @ActionMapping(action = Permission.CREATE)
-    @Operation(summary = "Create multi ArTransHeader"
-            , description = "Create multi ArTransHeader"
-            , tags = {"ApTransHeader"}
-    )
-    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-            , schema = @Schema(implementation = String.class))
-    protected ResponseEntity updateEinvoice(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestBody Map<String, Object> payload) {
-        try {
-            return ResponseUtils.handlerSuccess(service.updateEInvoice(cid, uid, payload));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
-        }
-    }
-
-    @PostMapping("/replace-e-invoice")
-    @ActionMapping(action = Permission.CREATE)
-    @Operation(summary = "Create multi ArTransHeader"
-            , description = "Create multi ArTransHeader"
-            , tags = {"ApTransHeader"}
-    )
-    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-            , schema = @Schema(implementation = String.class))
-    protected ResponseEntity replaceEInvoice(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestBody Map<String, Object> payload) {
-        try {
-            return ResponseUtils.handlerSuccess(service.replaceEInvoice(cid, uid, payload));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
         }
     }
 

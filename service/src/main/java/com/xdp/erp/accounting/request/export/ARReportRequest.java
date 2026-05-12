@@ -6,7 +6,7 @@ import lombok.experimental.FieldDefaults;
 
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
-import java.util.Date;
+import java.time.Instant;
 import java.util.Set;
 
 @Setter

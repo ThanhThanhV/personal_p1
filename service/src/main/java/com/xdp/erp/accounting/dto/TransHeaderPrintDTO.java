@@ -1,12 +1,13 @@
 package com.xdp.erp.accounting.dto;
 
-import com.xdp.erp.md.share.dto.AccountDTO;
-import com.xdp.erp.md.share.dto.CompanyCodeDTO;
+
+import com.xdp.md.sdk.dto.erp.CompanyCodeDTO;
+import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Setter
@@ -16,12 +17,12 @@ import java.util.List;
 @AllArgsConstructor
 public class TransHeaderPrintDTO {
 
-    private Date docDate;
+    private Instant docDate;
     private String documentNumber;
     private Long printFormatId;
     private String printFormat; // số
-    private List<AccountDTO> accountDebit; // nợ
-    private List<AccountDTO> accountCredit; // có
+    private List<ErpAccountDTO> accountDebit; // nợ
+    private List<ErpAccountDTO> accountCredit; // có
     private Long vendorId;
     private String vendorName;
     private String address;
@@ -33,7 +34,7 @@ public class TransHeaderPrintDTO {
     private BigDecimal sumReceiptBase; // nguyên đổi
     private BigDecimal exchangeRate;
     private Long currencyId;
-    private Date postingDate;
+    private Instant postingDate;
 
     CompanyCodeDTO companyCodeDTO;
 

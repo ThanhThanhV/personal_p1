@@ -6,7 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @SuperBuilder
@@ -15,7 +15,7 @@ import java.util.Date;
 public class ApUpdateAccountHistoryDTO {
 
 
-    public ApUpdateAccountHistoryDTO(Long headerId, Long companyId, String createBy, Long vendorHeaderId, Date postingDate, String documentNumber, Integer apDocType, Long fromCurrencyId, Long periodId, Long itemId, Integer recordType, Long accountId, BigDecimal baseAmount, BigDecimal localAmount, Long vendorItemId) {
+    public ApUpdateAccountHistoryDTO(Long headerId, Long companyId, String createBy, Long vendorHeaderId, Instant postingDate, String documentNumber, Integer apDocType, Long fromCurrencyId, Long periodId, Long itemId, Integer recordType, Long accountId, BigDecimal baseAmount, BigDecimal localAmount, Long vendorItemId) {
         this.headerId = headerId;
         this.companyId = companyId;
         this.createBy = createBy;
@@ -42,7 +42,7 @@ public class ApUpdateAccountHistoryDTO {
 
     private Long vendorHeaderId;
 
-    private Date postingDate;
+    private Instant postingDate;
 
     private String documentNumber;
 

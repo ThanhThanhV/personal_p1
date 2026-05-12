@@ -7,7 +7,7 @@ import org.quartz.JobExecutionException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import java.util.Date;
+import java.time.Instant;
 //@Component
 //public class HistoryBackdateJobClass implements Job {
 
@@ -17,7 +17,7 @@ import java.util.Date;
 //    @Override
 //    public void execute(JobExecutionContext context) throws JobExecutionException {
 //
-//        System.out.println("Time now: " + new Date());
+//        System.out.println("Time now: " + Instant.now());
 //        historyBackdateJobService.updateAccountHistory();
 //
 //

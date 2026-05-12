@@ -9,8 +9,8 @@ import com.xdp.erp.accounting.request.export.GLReportRequest;
 import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
-import com.xdp.erp.md.share.dto.PeriodDTO;
-import com.xdp.erp.md.share.dto.SetOfBookDTO;
+
+import com.xdp.md.sdk.dto.erp.*;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +23,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;

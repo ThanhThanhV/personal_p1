@@ -6,7 +6,8 @@ import com.xdp.erp.accounting.model.FaTransDetails;
 import com.xdp.erp.accounting.model.FaTransHeader;
 import com.xdp.erp.accounting.repo.CoElementRepo;
 import com.xdp.erp.accounting.repo.FaTransDetailsRepo;
-import com.xdp.erp.md.share.utils.Constants;
+
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -22,7 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+
 
 @Service
 @Transactional
@@ -67,7 +68,7 @@ public class FaTransDetailsService {
 
     public FaTransDetailsDTO update(Long cid, String uid, Long id, FaTransDetailsDTO request) {
 //        valid(cid, request);
-        FaTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        FaTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException("Item-not-found"));
         MapperUtils.copyWithoutAudit(request, obj);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
@@ -83,7 +84,7 @@ public class FaTransDetailsService {
      * **/
 
     public FaTransDetailsDTO markDelete(Long cid, String uid, Long id) {
-        FaTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        FaTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException("Item-not-found"));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);

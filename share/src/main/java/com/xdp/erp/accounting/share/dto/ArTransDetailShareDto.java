@@ -4,7 +4,7 @@ import com.xdp.erp.accounting.share.base.XDPBaseDTO;
 import lombok.*;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Builder
 @AllArgsConstructor
@@ -38,7 +38,7 @@ public class ArTransDetailShareDto  {
 
     private Long referenceItemId;
 
-    private Date dueDate;
+    private Instant dueDate;
 
     private Long vendorId;
 

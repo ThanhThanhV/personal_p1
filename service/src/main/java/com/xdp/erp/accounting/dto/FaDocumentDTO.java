@@ -1,14 +1,14 @@
 package com.xdp.erp.accounting.dto;
 
-import com.xdp.erp.md.share.base.XDPBaseDTO;
-import com.xdp.erp.md.share.dto.AssetDTO;
+import com.xdp.md.sdk.dto.erp.XDPBaseDTO;
+import com.xdp.md.sdk.dto.erp.AssetDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Data
@@ -29,8 +29,8 @@ public class FaDocumentDTO extends XDPBaseDTO {
     private BigDecimal originalCreditAmount;
     private Integer postingType;
     private Long editFromId;
-    private Date docDate;
-    private Date postingDate;
+    private Instant docDate;
+    private Instant postingDate;
     private Long sobId;
     private Long transactionTypeId;
     private Integer funcType;
@@ -40,11 +40,11 @@ public class FaDocumentDTO extends XDPBaseDTO {
     private Long newAssetGroupId;
     private Long salePersonId;
     private String approvedBy;
-    private Date approvedDate;
+    private Instant approvedDate;
     private Long fiscalYearId;
     private Long invoiceFormatId;
     private Integer cancelStatus;
-    private Date startDeprDate;
+    private Instant startDeprDate;
     private Long assetDeprHeaderId;
     private String printFormatNumber;
     private Long cancelFromId;

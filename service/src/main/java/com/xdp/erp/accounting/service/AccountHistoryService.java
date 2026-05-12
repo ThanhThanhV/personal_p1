@@ -8,20 +8,23 @@ import com.xdp.erp.accounting.repo.AccountHistoryRepo;
 import com.xdp.erp.accounting.repo.CarryForwardRepo;
 import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
 import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
-import com.xdp.erp.md.share.dto.AccountDTO;
-import com.xdp.erp.md.share.dto.AccountHistoryDTO;
-import com.xdp.erp.md.share.dto.PeriodDTO;
-import com.xdp.erp.md.share.utils.Constants;
+
+
+import com.xdp.erp.accounting.share.dto.AccountHistoryDTO;
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.md.sdk.dto.erp.PeriodDTO;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+
 
 @Service
 @Transactional
@@ -178,7 +181,7 @@ public class AccountHistoryService {
      **/
 
     public AccountHistoryDTO markDelete(Long cid, String uid, Long id) {
-        AccountHistory obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        AccountHistory obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
         obj.setStatus(Constants.ENTITY_ACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -195,7 +198,7 @@ public class AccountHistoryService {
 
     public AccountHistory findByCompanyIdAndId(Long cid, Long id) {
 
-        return repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        return repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
 
     }
 
@@ -222,7 +225,7 @@ public class AccountHistoryService {
 
     public List<AccountHistoryDTO> getEndBalance(Long cid, String accountIds, Long carryForwardId) {
 
-        var carryForward = carryForwardRepo.findByCompanyIdAndIdAndStatus(cid, carryForwardId, Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        var carryForward = carryForwardRepo.findByCompanyIdAndIdAndStatus(cid, carryForwardId, Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("Item-not-found"));
 
         var result = new ArrayList<AccountHistoryDTO>();
 

@@ -6,7 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @SuperBuilder
@@ -14,17 +14,17 @@ import java.util.Date;
 @NoArgsConstructor
 public class ApAccountsPayablePaymentsReportDTO {
 
-    private Date postingDate;
+    private Instant postingDate;
 
     private String documentNumber;
 
-    private Date documentDate;
+    private Instant documentDate;
 
     private String description;
 
     private Long offsetAccountId;
 
-    private Date discountDueDate;
+    private Instant discountDueDate;
 
     private BigDecimal baseDebitAmount = BigDecimal.ZERO;
 

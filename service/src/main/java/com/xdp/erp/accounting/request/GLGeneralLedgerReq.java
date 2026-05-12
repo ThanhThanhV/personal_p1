@@ -5,7 +5,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Data
@@ -14,11 +14,11 @@ import java.util.List;
 @NoArgsConstructor
 public class GLGeneralLedgerReq {
 
-    private Date fromDate;
-    private Date toDate;
+    private Instant fromDate;
+    private Instant toDate;
     private Long sobId;
     private Long companyId;
-    private Date reportDate;
+    private Instant reportDate;
     private Long fiscalYearId;
     private Boolean cancelDoc;
 

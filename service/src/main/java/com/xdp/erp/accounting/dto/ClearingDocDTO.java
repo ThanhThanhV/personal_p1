@@ -7,7 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @SuperBuilder
@@ -23,7 +23,7 @@ public class ClearingDocDTO {
 
     private String documentNumber;
 
-    private Date postingDate;
+    private Instant postingDate;
 
     private Integer recordType;
 
@@ -31,7 +31,7 @@ public class ClearingDocDTO {
 
     private String documentNumberHeader;
 
-    private Date dueDate;
+    private Instant dueDate;
 
     private Long customerId;
 

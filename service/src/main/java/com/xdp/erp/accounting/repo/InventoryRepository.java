@@ -9,7 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -28,7 +28,7 @@ public interface InventoryRepository extends BaseRepo<Inventory, Long> {
     Page<Inventory> filter(
             @Param("companyId") Long companyId,
             @Param("search") String search,
-            @Param("inventoryPeriod") Date inventoryPeriod,
+            @Param("inventoryPeriod") Instant inventoryPeriod,
             @Param("status") Integer status,
             Pageable pageable
     );

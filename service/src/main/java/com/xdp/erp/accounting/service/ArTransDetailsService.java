@@ -8,9 +8,11 @@ import com.xdp.erp.accounting.model.CoElementDetail;
 import com.xdp.erp.accounting.repo.ArTransDetailsRepo;
 import com.xdp.erp.accounting.repo.CoElementDetailRepo;
 import com.xdp.erp.accounting.repo.CoElementRepo;
+import com.xdp.erp.accounting.share.dto.GlTransDetailsSegmentDTO;
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
-import com.xdp.erp.md.share.dto.GlTransDetailsSegmentDTO;
-import com.xdp.erp.md.share.utils.Constants;
+
+
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import org.springframework.stereotype.Service;
@@ -19,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 
-import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+
 
 @Service
 @Transactional
@@ -66,7 +68,7 @@ public class ArTransDetailsService {
 
     public ArTransDetailsDTO update(Long cid, String uid, Long id, ArTransDetailsDTO request) {
 //        valid(cid, request);
-        ArTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        ArTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException("Item-not-found"));
         MapperUtils.copyWithoutAudit(request, obj);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
@@ -82,7 +84,7 @@ public class ArTransDetailsService {
      * **/
 
     public ArTransDetailsDTO markDelete(Long cid, String uid, Long id) {
-        ArTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        ArTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException("Item-not-found"));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);

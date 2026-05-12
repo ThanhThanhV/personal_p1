@@ -1,16 +1,12 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.service.CreateMultiApTransHeaderWfDTO;
-import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
+import com.xdp.erp.accounting.share.dto.*;
 import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
-import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
 import com.xdp.erp.accounting.service.export.GLTransHeaderService;
-import com.xdp.erp.accounting.share.dto.GLtransHeaderShareDto;
 import com.xdp.erp.accounting.utils.MapUtils;
-import com.xdp.erp.md.share.dto.DeleteDTO;
-import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
 
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
@@ -28,7 +24,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -61,8 +57,8 @@ public class GlTransHeaderApi {
             , @RequestParam(value = "currencyIds", defaultValue = "0") String currencyIds
             , @RequestParam(value = "transactionStages", defaultValue = "0") String transactionStages
             , @RequestParam(value = "cancelStatuses", defaultValue = "0,1,2,3") String cancelStatuses
-            , @RequestParam(value = "fromDate", required = false) Date fromDate
-            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "fromDate", required = false) Instant fromDate
+            , @RequestParam(value = "toDate", required = false) Instant toDate
             , @RequestParam(value = "statusWork", defaultValue = "-1") Integer statusWork
             , Pageable pageable) {
         try {
@@ -91,8 +87,8 @@ public class GlTransHeaderApi {
             , @RequestParam(value = "transactionTypeIds", defaultValue = "0") String transactionTypeIds
             , @RequestParam(value = "exchangeRateIds", defaultValue = "0") String exchangeRateIds
             , @RequestParam(value = "transactionStages", defaultValue = "0") String transactionStages
-            , @RequestParam(value = "fromDate", required = false) Date fromDate
-            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "fromDate", required = false) Instant fromDate
+            , @RequestParam(value = "toDate", required = false) Instant toDate
             , @RequestParam(value = "funcType", defaultValue = "0") Integer funcType
             , Pageable pageable) {
         try {

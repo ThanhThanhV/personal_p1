@@ -5,7 +5,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 
@@ -19,8 +19,8 @@ public class ArTransHeaderFilterReq extends ArTransHeaderDTO {
 
     private List<Long> customerIds;
     private List<Integer> transactionStageIds;
-    private Date fromDate;
-    private Date toDate;
+    private Instant fromDate;
+    private Instant toDate;
     private String search;
     private List<Integer> cancelStatuses;
 

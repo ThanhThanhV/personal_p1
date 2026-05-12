@@ -1,7 +1,7 @@
 package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.model.CoProfitPlan;
-import com.xdp.erp.md.share.base.XDPBaseRepo;
+import com.xdp.erp.accounting.share.dto.XDPBaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;

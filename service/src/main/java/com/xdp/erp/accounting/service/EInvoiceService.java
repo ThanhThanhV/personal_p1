@@ -28,6 +28,8 @@ import java.io.File;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.text.SimpleDateFormat;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -785,7 +787,7 @@ public class EInvoiceService {
             InvoiceDataWS invDataWS = new InvoiceDataWS();
             invDataWS.Invoice = prepareInvoiceWS(commandType, request.get(i).Invoice);
             invDataWS.ListInvoiceDetailsWS = prepareInvoiceDetailsWS(request.get(i).ListInvoiceDetailsWS);
-            Date currentDate = new Date();
+            Instant currentDate = Instant.now();
             String formattedDate = dateFormat.format(currentDate);
             invDataWS.PartnerInvoiceID = Long.parseLong(formattedDate + i);
             invDataWS.PartnerInvoiceStringID = request.get(i).PartnerInvoiceStringID;

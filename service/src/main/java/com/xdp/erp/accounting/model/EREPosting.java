@@ -1,18 +1,18 @@
 package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.accounting.dto.EREPostingDTO;
-import com.xdp.erp.md.share.base.XDPBasePersistModel;
+import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.GenericGenerator;
+import com.xdp.lib.annotation.IdSnowflake;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Entity
@@ -24,7 +24,7 @@ import java.util.List;
 @Table(name = "ere_posting")
 public class EREPosting extends XDPBasePersistModel<Long> {
     @Id
-    @GenericGenerator(name = "id", strategy = "com.xdp.lib.generator.SnowflakeId")
+    @IdSnowflake
     @GeneratedValue(generator = "id")
     private Long id;
 
@@ -40,9 +40,9 @@ public class EREPosting extends XDPBasePersistModel<Long> {
 
     private BigDecimal localAmount;
 
-    private Date docDate;
+    private Instant docDate;
 
-    private Date postingDate;
+    private Instant postingDate;
 
     private String description;
 

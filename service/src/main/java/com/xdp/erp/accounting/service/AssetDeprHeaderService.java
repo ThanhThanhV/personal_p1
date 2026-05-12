@@ -4,19 +4,20 @@ import com.xdp.erp.accounting.dto.AssetDeprDetailDTO;
 import com.xdp.erp.accounting.dto.AssetDeprHeaderDTO;
 import com.xdp.erp.accounting.dto.FaTransDetailsDTO;
 import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.fm.sdk.dto.other.UnitDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
-import com.xdp.erp.md.share.dto.*;
-import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.md.sdk.dto.erp.*;
+
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -27,12 +28,16 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Month;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
+
 
 @Service
 @Transactional
@@ -67,7 +72,7 @@ public class AssetDeprHeaderService {
         this.supportService = supportService;
     }
 
-    public String generateCode(Long cid, String uid, Date date) {
+    public String generateCode(Long cid, String uid, Instant date) {
         return supportService.generateCode(
                 cid, uid,
                 ConstantsAccounting.EntityType.gl_trans_header,
@@ -326,7 +331,7 @@ public class AssetDeprHeaderService {
     }
 
     public AssetDeprHeaderDTO update(Long cid, String uid, Long id, AssetDeprHeaderDTO request) throws Exception {
-        AssetDeprHeader obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        AssetDeprHeader obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException("Item-not-found"));
         if (!obj.isNew()) {
             obj.setDocDate(request.getDocDate());
             obj.setDescription(request.getDescription());
@@ -450,7 +455,7 @@ public class AssetDeprHeaderService {
                 var assets = erpMdModuleService.listAssetByIds(cid, uid, assetIds);
                 List<Long> unitIds = new ArrayList<>();
                 Set<Long> accountIds = new HashSet<Long>();
-                List<AccountDTO> mapAccounts = new ArrayList<>();
+                List<ErpAccountDTO> mapAccounts = new ArrayList<>();
                 List<Long> segmentValueIds = new ArrayList<>();
                 List<SegmentValueDTO> mapSegmentValues = new ArrayList<>();
                 for (AssetDeprDetailDTO item: list) {
@@ -459,7 +464,7 @@ public class AssetDeprHeaderService {
 
                         item.setAssetName(asset.getAssetName());
                         item.setAssetCode(asset.getAssetCode());
-                        item.setQuantity(asset.getQuantity());
+                        item.setQuantity(BigDecimal.valueOf(asset.getQuantity()));
                         item.setUnitId(asset.getUnitId());
                         item.setValueAccount(asset.getValueAccount());
                         item.setDeprAccount(asset.getDeprAccount());
@@ -577,7 +582,7 @@ public class AssetDeprHeaderService {
         if (canceled != null) {
             throw new BusinessException(errorMessage("Đã có bản ghi hủy"));
         } else {
-            AssetDeprHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+            AssetDeprHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
 
             var detail = assetDeprDetailRepo.findByCompanyIdAndAssetDeprHeaderIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
             var assetIds = detail.stream().map(o -> o.getAssetId()).collect(Collectors.toList());
@@ -652,7 +657,7 @@ public class AssetDeprHeaderService {
 
 
     public AssetDeprHeader cancel(Long cid, String uid, Long id, Integer postingType , Long invoiceFormatId) {
-        AssetDeprHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        AssetDeprHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
 
         var cloneAssetDeprHeader = new AssetDeprHeader();
         MapperUtils.copy(obj, cloneAssetDeprHeader, "createBy", "createDate", "version", "status", "companyId", "id" , "documentNumber" , "printFormatNumber");
@@ -818,7 +823,7 @@ public class AssetDeprHeaderService {
                 .collect(Collectors.toList());
 
         // Neu tai san ky hien tai truyen vao, ma chua co o ky truoc thi se bao loi
-        Date prevPeriodStartDate = prevPeriod.getStartDate();
+        Instant prevPeriodStartDate = prevPeriod.getStartDate();
 
         List<Long> invalidAssetIds = checkAssetIds.stream()
                 .filter(assetId -> {
@@ -837,8 +842,8 @@ public class AssetDeprHeaderService {
                         return true;
                     }
 
-                    Date stopStart = inputDetail.getStartDepreciationDate();
-                    Date stopEnd = inputDetail.getEndDepreciationDate();
+                    Instant stopStart = inputDetail.getStartDepreciationDate();
+                    Instant stopEnd = inputDetail.getEndDepreciationDate();
 
                     // Neu khong co khoang ngung khau hao → loi
                     if (stopStart == null || stopEnd == null) {
@@ -847,8 +852,8 @@ public class AssetDeprHeaderService {
 
                     // Neu ky truoc trong khoang ngung khau hap → khong loi
                     boolean isInStopPeriod =
-                            !prevPeriodStartDate.before(stopStart) &&
-                                    !prevPeriodStartDate.after(stopEnd);
+                            !prevPeriodStartDate.isBefore(stopStart) &&
+                                    !prevPeriodStartDate.isAfter(stopEnd);
 
                     return !isInStopPeriod;
                 })

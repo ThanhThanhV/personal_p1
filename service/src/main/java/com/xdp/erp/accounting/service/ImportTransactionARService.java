@@ -2,9 +2,11 @@ package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
-import com.xdp.erp.md.share.dto.*;
-import com.xdp.erp.md.share.utils.Constants;
+
+
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.utils.MapperUtils;
+import com.xdp.md.sdk.dto.erp.*;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
@@ -18,12 +20,15 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.stream.Collectors;
 
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 import static com.xdp.erp.accounting.utils.ExcelCommon.*;
-import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+
 
 @Service
 @RequiredArgsConstructor
@@ -75,8 +80,8 @@ public class ImportTransactionARService {
         Set<Long> accountRevenueCost = getAccountIdsByType(extendAccountDTOS, Constants.ACCOUNT_TYPE_REVENUE_COST);
         Set<Long> accountExpense = getAccountIdsByType(extendAccountDTOS, Constants.ACCOUNT_TYPE_EXPENSE_ITEM);
 
-        List<AccountDTO> listAccountCustomer = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
-        List<AccountDTO> listAccountVendor = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
+        List<ErpAccountDTO> listAccountCustomer = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
+        List<ErpAccountDTO> listAccountVendor = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
 
         for (ArTransHeaderDTO arTransHeaderDTO : arTransHeaderDTOS) {
             CreateArTransHeaderDTO createArTransHeaderDTO = MapperUtils.map(arTransHeaderDTO, CreateArTransHeaderDTO.class);
@@ -102,8 +107,8 @@ public class ImportTransactionARService {
                                ExtendSalePersonDTO salePersonDTO,
                                Set<Long> accountRevenueCost,
                                Set<Long> accountExpense,
-                               List<AccountDTO> listAccountCustomer,
-                               List<AccountDTO> listAccountVendor) {
+                               List<ErpAccountDTO> listAccountCustomer,
+                               List<ErpAccountDTO> listAccountVendor) {
         String message = "";
         Long arTransId = null;
         try {
@@ -130,50 +135,50 @@ public class ImportTransactionARService {
                                      List<ExtendAccountDTO> extendAccountDTOS) {
         StringBuilder message = new StringBuilder();
         if (Objects.isNull(request.getTransactionTypeId())) {
-            message.append(errorMessage("transaction_type_id_is_null")).append(";");
+            message.append("transaction_type_id_is_null").append(";");
         }
         if (Objects.isNull(request.getDocumentTypeId())) {
-            message.append(errorMessage("document_type_id_is_null")).append(";");
+            message.append("document_type_id_is_null").append(";");
         }
         if (Objects.isNull(request.getExchangeRateId())) {
-            message.append(errorMessage("exchange_rate_id_is_null")).append(";");
+            message.append("exchange_rate_id_is_null").append(";");
         }
         if (Objects.isNull(request.getPostingDate())) {
-            message.append(errorMessage("posting_date_is_null")).append(";");
+            message.append("posting_date_is_null").append(";");
         }
         if (Objects.isNull(request.getDocDate())) {
-            message.append(errorMessage("doc_date_is_null")).append(";");
+            message.append("doc_date_is_null").append(";");
         }
         if (Objects.isNull(request.getSobId())) {
-            message.append(errorMessage("sob_id_is_null")).append(";");
+            message.append("sob_id_is_null").append(";");
         }
         if (Objects.isNull(request.getPeriodId())) {
-            message.append(errorMessage("period_id_is_null")).append(";");
+            message.append("period_id_is_null").append(";");
         }
         if (request.getExchangeRate() == null) {
-            message.append(errorMessage("exchange_rate_is_null")).append(";");
+            message.append("exchange_rate_is_null").append(";");
         }
         //moduleId
         if (Objects.isNull(request.getModuleId())) {
-            message.append(errorMessage("module_id_is_null")).append(";");
+            message.append("module_id_is_null").append(";");
         }
         if (Objects.isNull(request.getCustomerId())) {
-            message.append(errorMessage("customer_id_is_null")).append(";");
+            message.append("customer_id_is_null").append(";");
         }
         if (Objects.isNull(request.getArDocType())) {
-            message.append(errorMessage("doc_type_is_null")).append(";");
+            message.append("doc_type_is_null").append(";");
         }
         if (Objects.isNull(request.getCancelStatus())) {
-            message.append(errorMessage("cancel_status_is_null")).append(";");
+            message.append("cancel_status_is_null").append(";");
         }
         //postingType
         if (Objects.isNull(request.getPostingType())) {
-            message.append(errorMessage("posting_type_is_null")).append(";");
+            message.append("posting_type_is_null").append(";");
         } else {
             List<ExtendPeriodDTO> periodDTO = extendPeriodDTOS.stream().filter(p -> p.getId().equals(request.getPeriodId())).collect(Collectors.toList());
             for (var item : periodDTO) {
                 if (!item.getIsOpen()) {
-                    message.append(errorMessage("period_not_open")).append(";");
+                    message.append("period_not_open").append(";");
                 }
             }
         }
@@ -181,7 +186,7 @@ public class ImportTransactionARService {
         ExtendTransCoaDTO transCoaDTO = transCoaDTOS.stream().filter(p -> p.getSobId().equals(request.getSobId())
                 && p.getTransactionTypeId().equals(request.getTransactionTypeId())).findFirst().orElse(null);
         if (transCoaDTO == null) {
-            message.append(errorMessage("TransCoa-not-found-with-sobId-and-transTypeId")).append(";");
+            message.append("TransCoa-not-found-with-sobId-and-transTypeId").append(";");
         }
         List<ExtendAccountDTO> accountDTOs = extendAccountDTOS.stream().filter(p -> p.getSobId().equals(request.getSobId())
                 && p.getTransactionTypeId().equals(request.getTransactionTypeId())).collect(Collectors.toList());
@@ -191,11 +196,11 @@ public class ImportTransactionARService {
         BigDecimal credit = BigDecimal.ZERO;
         for (var item : request.getItems()) {
             if (item.getAccountId() == null){
-                message.append(errorMessage("account_id_null")).append(";");
+                message.append("account_id_null").append(";");
             } else {
                 if (transCoaDTO != null && transCoaDTO.getGetAllAccount() != 1) {
                     if (!accountIds.contains(item.getAccountId())) {
-                        message.append(errorMessage("accountId_not_exist_in_sob_and_trans_type")).append(";");
+                        message.append("accountId_not_exist_in_sob_and_trans_type").append(";");
                     }
                 }
                 ExtendAccountDTO accountDTO = accountDTOs.stream().filter(a -> a.getId().equals(item.getAccountId())).findFirst().orElse(null);
@@ -209,19 +214,19 @@ public class ImportTransactionARService {
             }
 
             if (Objects.isNull(item.getClearingStatus())) {
-                message.append(errorMessage("clearing_status_is_null")).append(";");
+                message.append("clearing_status_is_null").append(";");
             }
 
             if (Objects.isNull(item.getCustomerId())) {
-                message.append(errorMessage("customer_id_is_null")).append(";");
+                message.append("customer_id_is_null").append(";");
             }
 
             if (Objects.isNull(item.getBlockStatus())) {
-                message.append(errorMessage("block_status_is_null")).append(";");
+                message.append("block_status_is_null").append(";");
             }
 
             if (Objects.isNull(item.getIndexItem())) {
-                message.append(errorMessage("index_is_null")).append(";");
+                message.append("index_is_null").append(";");
             }
 
             if (item.getLocalAmount() == null || item.getLocalAmount().compareTo(BigDecimal.ZERO) == 0) {
@@ -242,10 +247,10 @@ public class ImportTransactionARService {
         }
 
 //        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
-//            message.append(errorMessage("debit_or_credit_is_zero")).append(";");
+//            message.append("debit_or_credit_is_zero").append(";");
 //        }
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
-            message.append(errorMessage("debit_and_credit_not_equal")).append(";");
+            message.append("debit_and_credit_not_equal").append(";");
         }
         return message.toString();
     }

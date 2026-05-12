@@ -7,7 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @SuperBuilder
@@ -21,7 +21,7 @@ public class CreateFaTransHeaderDetailDTO {
     private String description;
     private Long creditAccountId; // có
     private Long debitAccountId; // nợ
-    private Date startDate;
+    private Instant startDate;
     private BigDecimal localAmount;  // Số tiền nguyên tệ
     private BigDecimal transactionAmount;         // Số tiền quy đổi
     private String reference;               // Tham chiếu

@@ -14,13 +14,14 @@ import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelRowDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.OutputStreamDTO;
-import com.xdp.erp.md.share.dto.AccountDTO;
+
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MessageContext;
+import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.Row;
@@ -38,6 +39,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -130,7 +134,7 @@ public class ExcelUtils {
         rowData.put(key, number);
     }
 
-    public static String formatDate(Date date) {
+    public static String formatDate(Instant date) {
         if (date == null) {
             return "";
         }
@@ -138,12 +142,12 @@ public class ExcelUtils {
         return sdf.format(date);
     }
 
-    public static String getAccountNames(Map<Long, AccountDTO> accountDTOS, Set<Long> accountIds) {
+    public static String getAccountNames(Map<Long, ErpAccountDTO> ErpAccountDTOS, Set<Long> accountIds) {
         if (ObjectUtils.isEmpty(accountIds)) return "";
         return accountIds.stream()
-                .map(accountDTOS::get)                // lấy AccountDTO theo id
+                .map(ErpAccountDTOS::get)                // lấy ErpAccountDTO theo id
                 .filter(Objects::nonNull)              // bỏ null nếu id không tồn tại
-                .map(AccountDTO::getAccountName)              // lấy name
+                .map(ErpAccountDTO::getAccountName)              // lấy name
                 .filter(Objects::nonNull)              // bỏ name null (nếu có)
                 .collect(Collectors.joining(", "));    // nối bằng dấu phẩy
     }
@@ -964,7 +968,7 @@ public class ExcelUtils {
         return name;
     }
 
-    public static String getDateString(Date date) {
+    public static String getDateString(Instant date) {
         return ObjectUtils.isNotEmpty(date)
                 ? DateTimeUtils.formatDate(date, DateTimeUtils.FORMAT_4)
                 : null;

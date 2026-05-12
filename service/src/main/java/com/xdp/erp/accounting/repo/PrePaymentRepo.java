@@ -7,6 +7,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 
 public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
@@ -28,7 +30,7 @@ public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
             "   ORDER BY p.createDate DESC ")
     Page<PrePayment> searchPrepayment(@Param("cid") Long cid,
                                       @Param("searchKey") String searchKey,
-                                      @Param("toDate") Date toDate,
+                                      @Param("toDate") Instant toDate,
                                       @Param("status") List<Integer> status,
                                       @Param("types") List<Integer> types,
                                       Pageable pageable);
@@ -67,8 +69,8 @@ public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
     List<PrePayment> viewAllocationByStartDateAndCreateDate(
             @Param("cid")Long cid,
             @Param("prepaymentIds") Set<Long> prepaymentIds,
-            @Param("startDate") Date startDate,
-            @Param("endDate") Date endDate
+            @Param("startDate") Instant startDate,
+            @Param("endDate") Instant endDate
     );
 
     @Query("select p from PrePayment p " +
@@ -79,7 +81,7 @@ public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
             "and p.startDate <= :endDate and p.endDate >= :startDate " +
             "and (p.prepaymentType in :prepaymentTypes or -1 in :prepaymentTypes) " +
             "and (p.prepaymentAcct in :prepaymentAccS or -1 in :prepaymentAccS) " )
-    List<PrePayment> getPreByStartDateAndEndDateAndSobId(@Param("cid")Long cid,@Param("startDate")Date startDate,@Param("endDate")Date endDate,@Param("sobId")Long sobId,@Param("prepaymentTypes")List<Integer> prepaymentTypes, @Param("prepaymentAccS") List<Long> prepaymentAccS);
+    List<PrePayment> getPreByStartDateAndEndDateAndSobId(@Param("cid")Long cid,@Param("startDate")Instant startDate,@Param("endDate")Instant endDate,@Param("sobId")Long sobId,@Param("prepaymentTypes")List<Integer> prepaymentTypes, @Param("prepaymentAccS") List<Long> prepaymentAccS);
 
     @Query("SELECT p FROM PrePayment p WHERE p.companyId = :cid AND p.id IN :ids order by p.prepaymentCode asc ")
     List<PrePayment> findAllByCompanyIdAndIds(

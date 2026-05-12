@@ -6,7 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @SuperBuilder
@@ -30,7 +30,7 @@ public class SalesInvoiceListReportDTO {
 
     private String invoiceSign;
 
-    private Date invoiceDate;
+    private Instant invoiceDate;
 
     private String salesPersonName;
 

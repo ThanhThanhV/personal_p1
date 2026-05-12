@@ -10,9 +10,10 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.GenericGenerator;
+import com.xdp.lib.annotation.IdSnowflake;
 
-import java.util.Date;
+import java.time.Instant;
+import java.time.Instant;
 
 @EqualsAndHashCode(callSuper = false)
 @Entity
@@ -22,7 +23,7 @@ import java.util.Date;
 @NoArgsConstructor
 public class WorkflowConfig extends PersistableEntity<Long> {
     @Id
-    @GenericGenerator(name = "id", strategy = "com.xdp.lib.generator.SnowflakeId")
+    @IdSnowflake
     @GeneratedValue(generator = "id")
     private Long id;
     private String name;
@@ -36,8 +37,8 @@ public class WorkflowConfig extends PersistableEntity<Long> {
         builder.companyId(cid);
         builder.createBy(uid);
         builder.updateBy(uid);
-        builder.createDate(new Date());
-        builder.modifiedDate(new Date());
+        builder.createDate(Instant.now());
+        builder.modifiedDate(Instant.now());
         builder.status(Constants.ENTITY_ACTIVE);
         builder.workflowCategory(obj.getWorkflowCategory());
         builder.workflowCode(obj.getWorkflowCode());

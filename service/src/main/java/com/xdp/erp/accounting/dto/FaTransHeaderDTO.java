@@ -1,14 +1,14 @@
 package com.xdp.erp.accounting.dto;
 
 import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
-import com.xdp.erp.md.share.base.XDPBaseDTO;
+import com.xdp.md.sdk.dto.erp.XDPBaseDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @SuperBuilder
@@ -27,8 +27,8 @@ public class FaTransHeaderDTO extends XDPBaseDTO {
     private String referenceDocument;
     private Integer postingType;
     private Long editFromId;
-    private Date docDate;
-    private Date postingDate;
+    private Instant docDate;
+    private Instant postingDate;
     private Long sobId;
     private Long transactionTypeId;
     private Integer funcType;
@@ -38,12 +38,12 @@ public class FaTransHeaderDTO extends XDPBaseDTO {
     private Long newAssetGroupId;
     private Long salePersonId;
     private String approvedBy;
-    private Date approvedDate;
+    private Instant approvedDate;
     private Long fiscalYearId;
     private Long invoiceFormatId;
     private Integer cancelStatus;
     private Long cancelFromId;
-    private Date startDeprDate;
+    private Instant startDeprDate;
     private Boolean positive;
     private BigDecimal debitAmount;
     private String printFormatNumber;

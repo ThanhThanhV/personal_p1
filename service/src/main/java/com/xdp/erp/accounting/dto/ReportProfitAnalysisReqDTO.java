@@ -5,7 +5,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @SuperBuilder
@@ -13,7 +13,7 @@ import java.util.Date;
 @AllArgsConstructor
 public class ReportProfitAnalysisReqDTO {
     private Long reportId;
-    private Date date;
+    private Instant date;
     private Long controllingAreaId;
     private Long segmentId;
     private Long thisFiscalYearId;

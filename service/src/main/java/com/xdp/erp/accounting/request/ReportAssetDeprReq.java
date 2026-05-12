@@ -7,7 +7,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
-import java.util.Date;
+import java.time.Instant;
+import java.time.Instant;
 import java.util.List;
 
 @Data
@@ -18,6 +19,6 @@ public class ReportAssetDeprReq extends ApTransHeaderDTO {
 
     private Long assetId;
     private Integer funcType;
-    private Date createDate;
+    private Instant createDate;
 
 }

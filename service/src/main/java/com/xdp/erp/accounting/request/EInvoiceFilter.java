@@ -1,16 +1,13 @@
 package com.xdp.erp.accounting.request;
 
-import com.xdp.erp.md.share.base.XDPBaseDTO;
+import com.xdp.md.sdk.dto.erp.XDPBaseDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
-import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
-
-import static com.xdp.erp.accounting.utils.ExcelCommon.*;
 
 @Data
 @SuperBuilder
@@ -21,7 +18,7 @@ public class EInvoiceFilter extends XDPBaseDTO {
     public List<Long> customerIds;
     public List<Long> refIds;
     public List<Integer> invoiceStatus;
-    public Date fromDate;
-    public Date toDate;
+    public Instant fromDate;
+    public Instant toDate;
     public String search;
 }

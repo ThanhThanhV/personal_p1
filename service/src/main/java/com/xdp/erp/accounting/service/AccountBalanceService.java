@@ -8,10 +8,8 @@ import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.dto.trialBalance.TrialBalanceDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
-import com.xdp.erp.md.share.dto.AccountDTO;
-import com.xdp.erp.md.share.dto.AccountLevelDTO;
-import com.xdp.erp.md.share.dto.PeriodDTO;
-import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.erp.accounting.utils.Constants;
+import com.xdp.md.sdk.dto.erp.*;
 import com.xdp.fm.sdk.utils.StringUtils;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.extern.slf4j.Slf4j;
@@ -23,6 +21,9 @@ import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -43,6 +44,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 
 import org.apache.poi.ss.usermodel.*;
@@ -50,12 +53,16 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
 
 import java.io.*;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 
 import org.apache.poi.ss.usermodel.*;
 
 
 import java.io.*;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 
 import static com.xdp.erp.accounting.utils.ConstantsAccounting.*;
@@ -103,8 +110,8 @@ public class AccountBalanceService {
     public List<CashBookDTO> getDataCashBook(
             Long cid,
             String uid,
-            Date fromDate,
-            Date toDate,
+            Instant fromDate,
+            Instant toDate,
             Long sobId,
             String search,
             List<Long> accountIds,
@@ -138,13 +145,13 @@ public class AccountBalanceService {
         List<CashBookDTO> result = new ArrayList<>();
 
         /* LẤY DANH SÁCH TÀI KHOẢN TIỀN */
-        List<AccountDTO> listAccount =
+        List<ErpAccountDTO> listAccount =
                 erpMdModuleService.listAccountBySobId(cid, uid, sobId);
 
         Map<Long, String> accountCodeMapLocal = listAccount.stream()
                 .collect(Collectors.toMap(
-                        AccountDTO::getId,
-                        AccountDTO::getAccountCode
+                        ErpAccountDTO::getId,
+                        ErpAccountDTO::getAccountCode
                 ));
 
         /* === FILTER THEO LOẠI BÁO CÁO === */
@@ -178,7 +185,7 @@ public class AccountBalanceService {
 
         if (CollectionUtils.isEmpty(accountIds)) {
             accountIds = listAccount.stream()
-                    .map(AccountDTO::getId)
+                    .map(ErpAccountDTO::getId)
                     .collect(Collectors.toList());
         }
 
@@ -186,8 +193,8 @@ public class AccountBalanceService {
         Map<Long, String> accountCodeMap = listAccount.stream()
                 .filter(a -> finalAccountIds.contains(a.getId()))
                 .collect(Collectors.toMap(
-                        AccountDTO::getId,
-                        AccountDTO::getAccountCode
+                        ErpAccountDTO::getId,
+                        ErpAccountDTO::getAccountCode
                 ));
 
         /*2. TÍNH SỐ DƯ ĐẦU KỲ*/
@@ -494,8 +501,8 @@ public class AccountBalanceService {
     public List<AccountBalanceDTO> getDataAccountBalanceByAccounts(
             Long cid,
             String uid,
-            Date fromDate,
-            Date toDate,
+            Instant fromDate,
+            Instant toDate,
             Long sobId,
             List<Long> accountIds
     ) {
@@ -507,7 +514,7 @@ public class AccountBalanceService {
         List<AccountBalanceDTO> result = new ArrayList<>();
 
         // 1. Lấy account theo IDs
-        List<AccountDTO> listAccount = erpMdModuleService
+        List<ErpAccountDTO> listAccount = erpMdModuleService
                 .listAccountBySobId(cid, uid, sobId)
                 .stream()
                 .filter(a -> accountIds.contains(a.getId()))
@@ -581,7 +588,7 @@ public class AccountBalanceService {
         }
 
         // 5. Build result
-        for (AccountDTO acc : listAccount) {
+        for (ErpAccountDTO acc : listAccount) {
 
             Long accId = acc.getId();
 
@@ -614,7 +621,7 @@ public class AccountBalanceService {
         return result;
     }
 
-    public List<AccountBalanceDTO> getDataAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, String search, Integer level) {
+    public List<AccountBalanceDTO> getDataAccountBalance(Long cid, String uid, Instant fromDate, Instant toDate, Long sobId, String search, Integer level) {
 
         var result = new ArrayList<AccountBalanceDTO>();
 
@@ -974,7 +981,7 @@ public class AccountBalanceService {
 
     private static final SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy/MM/dd");
 
-    public Object ExportAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, String search, MultipartFile file, String type, Integer level) throws Exception {
+    public Object ExportAccountBalance(Long cid, String uid, Instant fromDate, Instant toDate, Long sobId, String search, MultipartFile file, String type, Integer level) throws Exception {
         var result = getDataAccountBalance(cid, uid, fromDate, toDate, sobId, search, level);
         result.sort((a1, a2) -> a1.getAccountCode().compareTo(a2.getAccountCode()));
 

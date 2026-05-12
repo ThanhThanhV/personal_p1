@@ -19,12 +19,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
-import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
-
+import static com.xdp.erp.accounting.utils.SqlUtil.processSearchString;
 @RestController
 @RequestMapping("asset-transfer")
 @RequiredArgsConstructor
@@ -48,8 +47,8 @@ public class AssetTransferApi {
             , @RequestParam(value = "search", defaultValue = "#") String search
             , @RequestParam(value = "assetIds", defaultValue = "0") String assetIds
             , @RequestParam(value = "assetGroupIds", defaultValue = "0") String assetGroupIds
-            , @RequestParam(value = "fromTransferDate", required = false) Date fromTransferDate
-            , @RequestParam(value = "toTransferDate", required = false) Date toTransferDate
+            , @RequestParam(value = "fromTransferDate", required = false) Instant fromTransferDate
+            , @RequestParam(value = "toTransferDate", required = false) Instant toTransferDate
             , Pageable pageable) {
         try{
             Page<Map<String, Object>> results = service.search(cid, uid, processSearchString(search), assetIds, assetGroupIds, fromTransferDate, toTransferDate, pageable);

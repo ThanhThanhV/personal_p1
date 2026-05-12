@@ -1,21 +1,20 @@
 package com.xdp.erp.accounting.model;
 
-import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
 import com.xdp.erp.accounting.dto.InvoiceDTO;
-import com.xdp.erp.md.share.base.XDPBasePersistModel;
+import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.GenericGenerator;
+import com.xdp.lib.annotation.IdSnowflake;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
-import java.math.BigDecimal;
-import java.util.Date;
+
+import java.time.Instant;
 
 @Entity
 @Data
@@ -25,7 +24,7 @@ import java.util.Date;
 @EqualsAndHashCode(callSuper = false)
 public class Invoice extends XDPBasePersistModel<Long> {
     @Id
-    @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
+    @IdSnowflake
     @GeneratedValue(generator = "id")
     private Long id;
     @Column
@@ -45,13 +44,13 @@ public class Invoice extends XDPBasePersistModel<Long> {
     @Column
     private Integer taxType;
     @Column
-    private Date postingDate;
+    private Instant postingDate;
     @Column
     private Long srcApp;
     @Column
     private String url;
     @Column
-    private Date invoiceDate;
+    private Instant invoiceDate;
     @Column
     private String invoiceAdjustmentUrl;
 //    @Column
@@ -59,7 +58,7 @@ public class Invoice extends XDPBasePersistModel<Long> {
 //    @Column
 //    private Long paidAmount;
 //    @Column
-//    private Date paidDate;
+//    private Instant paidDate;
 //    @Column
 //    private String bankTransId; // trans_id từ BIDV
 

@@ -1,7 +1,8 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.md.share.dto.AssetDTO;
-import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.erp.accounting.utils.Constants;
+import com.xdp.md.sdk.dto.erp.AssetDTO;
+
 import com.xdp.lib.dto.BaseResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;

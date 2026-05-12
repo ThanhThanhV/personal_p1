@@ -1,7 +1,7 @@
 package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.accounting.dto.AssetSyncHcmDto;
-import com.xdp.erp.md.share.base.XDPBasePersistModel;
+import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
 import com.xdp.lib.converter.HashMapConverter;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -9,9 +9,8 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.GenericGenerator;
+import com.xdp.lib.annotation.IdSnowflake;
 
-import java.math.BigDecimal;
 import java.util.Map;
 
 @Entity
@@ -22,7 +21,7 @@ import java.util.Map;
 @EqualsAndHashCode(callSuper = false)
 public class AssetSyncHcm extends XDPBasePersistModel<Long> {
     @Id
-    @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
+    @IdSnowflake
     @GeneratedValue(generator = "id")
     private Long id;
 

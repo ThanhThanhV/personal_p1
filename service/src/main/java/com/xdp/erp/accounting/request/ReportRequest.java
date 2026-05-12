@@ -6,7 +6,7 @@ import lombok.experimental.FieldDefaults;
 
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
-import java.util.Date;
+import java.time.Instant;
 import java.util.Set;
 
 @Setter
@@ -32,7 +32,7 @@ public class ReportRequest {
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date fromDate;
+    Instant fromDate;
 
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
@@ -40,7 +40,7 @@ public class ReportRequest {
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date toDate;
+    Instant toDate;
 
     String exportType; // (pdf || excel)
 

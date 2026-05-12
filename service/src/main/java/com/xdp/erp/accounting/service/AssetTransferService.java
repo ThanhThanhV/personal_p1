@@ -3,27 +3,25 @@ package com.xdp.erp.accounting.service;
 import com.xdp.erp.accounting.dto.AssetTransferDTO;
 import com.xdp.erp.accounting.model.AssetTransfer;
 import com.xdp.erp.accounting.repo.AssetTransferRepo;
-//import com.xdp.erp.md.share.dto.AssetMassChangeDTO;
-//import com.xdp.erp.md.share.dto.AssetTransferMassChangeDTO;
-import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
-import com.xdp.erp.md.share.dto.DocumentTypeDTO;
-import com.xdp.erp.md.share.dto.InvoiceFormatLogDTO;
-import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
-import lombok.extern.log4j.Log4j2;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 
-import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
+
 
 @Service
 @Transactional
@@ -41,7 +39,7 @@ public class AssetTransferService {
         this.supportService = supportService;
     }
 
-    public String generateCode(Long cid, String uid, Date date) {
+    public String generateCode(Long cid, String uid, Instant date) {
         return supportService.generateCode(
                 cid, uid,
                 ConstantsAccounting.EntityType.gl_trans_header,
@@ -49,7 +47,7 @@ public class AssetTransferService {
         );
     }
 
-    public Page<Map<String, Object>> search(Long cid, String uid, String search, String assetIds, String assetGroupIds, Date fromTransferDate, Date toTransferDate,  Pageable pageable) {
+    public Page<Map<String, Object>> search(Long cid, String uid, String search, String assetIds, String assetGroupIds, Instant fromTransferDate, Instant toTransferDate,  Pageable pageable) {
 
         var assetIdsToQuery = new ArrayList<Long>();
         var assetGroupIdsToQuery = new ArrayList<Long>();
@@ -63,10 +61,7 @@ public class AssetTransferService {
         }
 
         if (toTransferDate != null) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(toTransferDate);
-            c.add(Calendar.DATE, 1);
-            toTransferDate = c.getTime();
+            toTransferDate = toTransferDate.plus(1, ChronoUnit.DAYS);
         }
 
         var result = repo.search(cid, StringUtils.lowerCase(search), assetIdsToQuery, assetGroupIdsToQuery, fromTransferDate, toTransferDate, pageable);
@@ -121,7 +116,7 @@ public class AssetTransferService {
     }
 
     public AssetTransferDTO update(Long cid, String uid, Long id, AssetTransferDTO request) {
-        AssetTransfer obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        AssetTransfer obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException("Item-not-found"));
         MapperUtils.copyWithoutAudit(request, obj);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
@@ -146,7 +141,7 @@ public class AssetTransferService {
     }
 
     public AssetTransferDTO markDelete(Long cid, String uid, Long id) {
-        AssetTransfer obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        AssetTransfer obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);

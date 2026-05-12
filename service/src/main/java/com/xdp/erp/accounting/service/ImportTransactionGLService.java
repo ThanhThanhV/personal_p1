@@ -2,19 +2,17 @@ package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.ExtendAccountDTO;
 import com.xdp.erp.accounting.dto.ExtendTransCoaDTO;
-import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
 
+
+import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
 import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
-import com.xdp.erp.md.share.dto.DocumentTypeDTO;
-import com.xdp.erp.md.share.dto.ExchangeRateDTO;
-import com.xdp.erp.md.share.dto.ExtendPeriodDTO;
-import com.xdp.erp.md.share.dto.ExtendSalePersonDTO;
-import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
+import com.xdp.md.sdk.dto.erp.*;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
@@ -30,6 +28,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
@@ -37,8 +37,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 import static com.xdp.erp.accounting.utils.ExcelCommon.*;
-import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+
 
 @Service
 @RequiredArgsConstructor
@@ -450,7 +451,7 @@ public class ImportTransactionGLService {
             List<ExtendPeriodDTO> periodDTO = extendPeriodDTOS.stream().filter(p -> p.getId().equals(request.getPeriodId())).collect(Collectors.toList());
             for (var item : periodDTO) {
                 if (!item.getIsOpen()) {
-                    message.append(errorMessage("period_not_open")).append(";");
+                    message.append("period_not_open").append(";");
                 }
             }
         }

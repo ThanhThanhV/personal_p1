@@ -4,12 +4,12 @@ import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.model.CoElementDetail;
 import com.xdp.erp.accounting.repo.CoElementDetailRepo;
 import com.xdp.erp.accounting.repo.CoElementRepo;
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
-import com.xdp.erp.md.share.dto.CoElementDTO;
-import com.xdp.erp.md.share.dto.CoElementDetailDTO;
-import com.xdp.erp.md.share.dto.SegmentDTO;
-import com.xdp.erp.md.share.dto.SegmentValueDTO;
-import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.erp.accounting.share.dto.CoElementDTO;
+import com.xdp.erp.accounting.share.dto.CoElementDetailDTO;
+import com.xdp.md.sdk.dto.erp.SegmentValueDTO;
+
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import org.springframework.stereotype.Service;
@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+
 
 @Service
 @Transactional
@@ -143,7 +143,7 @@ public class CoElementService {
 
     public CoElementDTO update(Long cid, String uid, Long id, CoElementDTO request) {
 //        valid(cid, request);
-        CoElement obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        CoElement obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException("Item-not-found"));
 
 
         MapperUtils.copyWithoutAudit(request, obj);
@@ -166,7 +166,7 @@ public class CoElementService {
      * **/
 
     public CoElementDTO markDelete(Long cid, String uid, Long id) {
-        CoElement obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        CoElement obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException("Item-not-found"));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);

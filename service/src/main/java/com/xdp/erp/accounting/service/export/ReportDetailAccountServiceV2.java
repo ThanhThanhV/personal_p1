@@ -12,14 +12,13 @@ import com.xdp.erp.accounting.request.export.GLReportRequest;
 import com.xdp.erp.accounting.request.export.ReportRequest;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.CommonUtils;
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.OutputStreamDTO;
-import com.xdp.erp.md.share.dto.AccountDTO;
-import com.xdp.erp.md.share.dto.DocumentTypeDTO;
-import com.xdp.erp.md.share.dto.PeriodDTO;
-import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.md.sdk.dto.erp.*;
+
 import com.xdp.fm.sdk.dto.other.UnitDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
@@ -39,6 +38,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -70,7 +71,7 @@ public class ReportDetailAccountServiceV2 {
 
     XdpCache<String, List<PeriodDTO>> listPeriodBeforeByCache;
     XdpCache<String, List<PeriodDTO>> listPeriodCache;
-    XdpCache<String, List<AccountDTO>> listAccountCache;
+    XdpCache<String, List<ErpAccountDTO>> listAccountCache;
     XdpCache<String, List<DocumentTypeDTO>> listDocumentTypeCache;
     XdpCache<String, List<AccountHistory>> listAccountHistoryCache;
     XdpCache<String, List<AccountHistory>> listAccountHistoryPeriodBeforeCache;
@@ -83,18 +84,18 @@ public class ReportDetailAccountServiceV2 {
 
     @PostConstruct
     public void init() {
-        listPeriodBeforeByCache = new XdpCache<>(1000L, expireAfter);
-        listPeriodCache = new XdpCache<>(1000L, expireAfter);
-        listAccountCache = new XdpCache<>(1000L, expireAfter);
-        listDocumentTypeCache = new XdpCache<>(1000L, expireAfter);
-        listAccountHistoryCache = new XdpCache<>(1000L, expireAfter);
-        listAccountHistoryPeriodBeforeCache = new XdpCache<>(1000L, expireAfter);
-        listDetailAccountCache = new XdpCache<>(1000L, expireAfter);
-        listARTransHeaderCache = new XdpCache<>(1000L, expireAfter);
-        listAPTransHeaderCache = new XdpCache<>(1000L, expireAfter);
-        listARTransDetailsCache = new XdpCache<>(1000L, expireAfter);
-        listAPTransDetailsCache = new XdpCache<>(1000L, expireAfter);
-        listGLTransDetailsCache = new XdpCache<>(1000L, expireAfter);
+        listPeriodBeforeByCache = new XdpCache<>(expireAfter, 1000L);
+        listPeriodCache = new XdpCache<>(expireAfter, 1000L);
+        listAccountCache = new XdpCache<>(expireAfter, 1000L);
+        listDocumentTypeCache = new XdpCache<>(expireAfter, 1000L);
+        listAccountHistoryCache = new XdpCache<>(expireAfter, 1000L);
+        listAccountHistoryPeriodBeforeCache = new XdpCache<>(expireAfter, 1000L);
+        listDetailAccountCache = new XdpCache<>(expireAfter, 1000L);
+        listARTransHeaderCache = new XdpCache<>(expireAfter, 1000L);
+        listAPTransHeaderCache = new XdpCache<>(expireAfter, 1000L);
+        listARTransDetailsCache = new XdpCache<>(expireAfter, 1000L);
+        listAPTransDetailsCache = new XdpCache<>(expireAfter, 1000L);
+        listGLTransDetailsCache = new XdpCache<>(expireAfter, 1000L);
     }
 
     /**
@@ -142,12 +143,12 @@ public class ReportDetailAccountServiceV2 {
         );
 
         // Lay thong tin Danh sach Tai khoan
-        List<AccountDTO> accountDTOs = getAccountByCache(cid, sumValueAccountIds, request, uid);
-        Map<Long, AccountDTO> accountDTOByMap = CommonUtils.collectToMap(
+        List<ErpAccountDTO> accountDTOs = getAccountByCache(cid, sumValueAccountIds, request, uid);
+        Map<Long, ErpAccountDTO> accountDTOByMap = CommonUtils.collectToMap(
                 accountDTOs,
-                AccountDTO::getId,
+                ErpAccountDTO::getId,
                 Function.identity(),
-                Comparator.comparing(AccountDTO::getCreateDate).reversed()
+                Comparator.comparing(ErpAccountDTO::getCreateDate).reversed()
         );
 
         // Lay thong tin Loai giay to
@@ -238,7 +239,7 @@ public class ReportDetailAccountServiceV2 {
         for (Long accountId : request.getAccountIds()) {
             ReportDetailAccountDTO reportDetailAccountDTO = new ReportDetailAccountDTO();
 
-            AccountDTO accountDTO = accountDTOByMap.getOrDefault(accountId, new AccountDTO());
+            ErpAccountDTO accountDTO = accountDTOByMap.getOrDefault(accountId, new ErpAccountDTO());
             reportDetailAccountDTO.setAccountId(accountDTO.getId());
             reportDetailAccountDTO.setAccountCode(accountDTO.getAccountCode());
             reportDetailAccountDTO.setAccountName(accountDTO.getAccountName());
@@ -375,7 +376,7 @@ public class ReportDetailAccountServiceV2 {
                 if (Objects.equals(dto.getCreditAccountId(), accountId)) {
                     dto.setOffsetAccountId(dto.getDebitAccountId());
 
-                    AccountDTO offsetAccountDTO = accountDTOByMap.getOrDefault(dto.getDebitAccountId(), new AccountDTO());
+                    ErpAccountDTO offsetAccountDTO = accountDTOByMap.getOrDefault(dto.getDebitAccountId(), new ErpAccountDTO());
                     dto.setOffsetAccountCode(offsetAccountDTO.getAccountCode());
                     dto.setOffsetAccountName(offsetAccountDTO.getAccountName());
 
@@ -418,7 +419,7 @@ public class ReportDetailAccountServiceV2 {
 
                     debitDetailAccountDTO.setOffsetAccountId(debitDetailAccountDTO.getCreditAccountId());
 
-                    AccountDTO offsetAccountDTO = accountDTOByMap.getOrDefault(debitDetailAccountDTO.getCreditAccountId(), new AccountDTO());
+                    ErpAccountDTO offsetAccountDTO = accountDTOByMap.getOrDefault(debitDetailAccountDTO.getCreditAccountId(), new ErpAccountDTO());
                     debitDetailAccountDTO.setOffsetAccountCode(offsetAccountDTO.getAccountCode());
                     debitDetailAccountDTO.setOffsetAccountName(offsetAccountDTO.getAccountName());
 
@@ -735,8 +736,8 @@ public class ReportDetailAccountServiceV2 {
         return periodDTOs;
     }
 
-    private List<AccountDTO> getAccountByCache(Long cid, Long sumValueAccountIds, ReportRequest request, String  uid) {
-        List<AccountDTO> accountDTOs = new ArrayList<>();
+    private List<ErpAccountDTO> getAccountByCache(Long cid, Long sumValueAccountIds, ReportRequest request, String  uid) {
+        List<ErpAccountDTO> accountDTOs = new ArrayList<>();
         try {
             // String keyCache = "ERP#" + cid + "#Account#" + sumValueAccountIds;
             String keyCache = "ERP#" + cid + "#Account#";
@@ -974,7 +975,7 @@ public class ReportDetailAccountServiceV2 {
         try {
             cache.put(keyCache, data);
             XdpCacheManager cacheManager = StaticContextAccessor.getBean(XdpCacheManager.class);
-            cacheManager.putCache(keyCache, description, cache);
+            cacheManager.putCache(keyCache, cache);
         } catch (Exception e) {
             LOGGER.info(e.getMessage());
         }

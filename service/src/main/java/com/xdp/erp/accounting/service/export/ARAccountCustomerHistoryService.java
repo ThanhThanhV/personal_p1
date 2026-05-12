@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.service.export;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.document.utils.Constants;
 import com.xdp.erp.accounting.dto.ARTrialBalanceReportDTO;
+import com.xdp.erp.accounting.dto.CustomerDTO;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.repo.ApTransHeaderRepo;
@@ -11,17 +12,15 @@ import com.xdp.erp.accounting.service.AccountCustomerHistoryService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
+import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
-import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
-import com.xdp.erp.md.share.dto.AccountDTO;
-import com.xdp.erp.md.share.dto.CustomerDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapUtils;
+import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -32,6 +31,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -79,7 +80,7 @@ public class ARAccountCustomerHistoryService {
         }
 
         // Lay du lieu Tai khoan Map theo ID
-        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
+        Map<Long, ErpAccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
 
         // Lay du lieu Khach hang Map theo ID
         Map<Long, CustomerDTO> customerDTOByMap = CommonDataUtils.getCustomerDTOByMap(cid, uid);
@@ -107,7 +108,7 @@ public class ARAccountCustomerHistoryService {
 
         for (Map.Entry<Long, List<ARTrialBalanceReportDTO>> entry : groupedReportDTOs.entrySet()) {
             Long accountId = entry.getKey();
-            AccountDTO accountDTO = accountDTOByMap.getOrDefault(accountId, new AccountDTO());
+            ErpAccountDTO accountDTO = accountDTOByMap.getOrDefault(accountId, new ErpAccountDTO());
             String accountName = ObjectUtils.isNotEmpty(accountDTO)
                     ? (accountDTO.getAccountCode() + " - " + accountDTO.getAccountName())
                     : StringUtils.EMPTY;
@@ -139,10 +140,10 @@ public class ARAccountCustomerHistoryService {
                 rowData.put("level", dto.getLevel());
                 rowData.put("customerId", dto.getCustomerId());
                 rowData.put("customerCode", ObjectUtils.isNotEmpty(customerDTO)
-                        ? customerDTO.getCustomerCode()
+                        ? customerDTO.getAccountCode()
                         : StringUtils.EMPTY);
                 rowData.put("customerName", ObjectUtils.isNotEmpty(customerDTO)
-                        ? customerDTO.getCustomerName()
+                        ? customerDTO.getAccountName()
                         : StringUtils.EMPTY);
                 rowData.put("openCreditAmount", dto.getOpenCreditAmount());
                 rowData.put("debitAmount", dto.getDebitAmount());
@@ -237,9 +238,9 @@ public class ARAccountCustomerHistoryService {
 
         List<ExcelHeader> excelHeaders = renderExcelHeader(styleWidthRow);
 
-        Map<Long, AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid)
+        Map<Long, ErpAccountDTO> ErpAccountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid)
                 .stream()
-                .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+                .collect(Collectors.toMap(ErpAccountDTO::getId, Function.identity()));
 
 
 

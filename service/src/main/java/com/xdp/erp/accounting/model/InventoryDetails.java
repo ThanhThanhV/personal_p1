@@ -1,8 +1,7 @@
 package com.xdp.erp.accounting.model;
 
-import com.xdp.erp.accounting.dto.InventoryCommitteeDTO;
 import com.xdp.erp.accounting.dto.InventoryDetailDTO;
-import com.xdp.erp.md.share.base.XDPBasePersistModel;
+import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
@@ -11,7 +10,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.GenericGenerator;
+import com.xdp.lib.annotation.IdSnowflake;
 
 import java.math.BigDecimal;
 
@@ -23,7 +22,7 @@ import java.math.BigDecimal;
 @EqualsAndHashCode(callSuper = false)
 public class InventoryDetails extends XDPBasePersistModel<Long>  {
     @Id
-    @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
+    @IdSnowflake
     @GeneratedValue(generator = "id")
     private Long id;
 

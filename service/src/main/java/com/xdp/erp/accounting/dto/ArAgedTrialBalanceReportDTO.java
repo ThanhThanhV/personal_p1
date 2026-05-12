@@ -7,18 +7,18 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @SuperBuilder
 @AllArgsConstructor
 @NoArgsConstructor
 public class ArAgedTrialBalanceReportDTO {
-    private Date postingDate;
+    private Instant postingDate;
 
     private String documentNumber;
 
-    private Date billingDate;
+    private Instant billingDate;
 
     private String invoiceNumber;
 
@@ -39,7 +39,7 @@ public class ArAgedTrialBalanceReportDTO {
     @Builder.Default
     private BigDecimal dueAmount = BigDecimal.ZERO;
 
-    private Date inDueDate;
+    private Instant inDueDate;
     @Builder.Default
     private BigDecimal overDue1_30Amount = BigDecimal.ZERO;
     @Builder.Default

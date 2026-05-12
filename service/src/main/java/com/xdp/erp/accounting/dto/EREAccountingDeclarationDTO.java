@@ -1,15 +1,11 @@
 package com.xdp.erp.accounting.dto;
 
 
-import com.xdp.erp.accounting.model.EREAccountingDeclaration;
-import com.xdp.erp.md.share.base.XDPBaseDTO;
+import com.xdp.md.sdk.dto.erp.XDPBaseDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-
-import java.math.BigDecimal;
-import java.util.Date;
 
 @Data
 @SuperBuilder

@@ -8,7 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @NoArgsConstructor
@@ -23,7 +23,7 @@ public class PrePaymentSettingDTO {
     private BigDecimal amtReceived;
     private BigDecimal rateReceived;
     private Integer daysAllotted;
-    private Date postingDate;
+    private Instant postingDate;
     private PrePaymentAlloDTO prePaymentAllo;
 
     public PrePaymentSettingDTO(Long prePaymentSettingId, Long prePaymentId, String prepaymentCode, String prepaymentName,

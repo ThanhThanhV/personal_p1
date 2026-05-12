@@ -11,10 +11,12 @@ import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
-import com.xdp.erp.md.share.dto.AccountDTO;
-import com.xdp.erp.md.share.dto.VendorDTO;
+
+import com.xdp.erp.accounting.share.dto.VendorDTO;
 import com.xdp.fm.sdk.dto.other.UnitDTO;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.md.sdk.dto.crm.AccountDTO;
+import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -28,6 +30,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
@@ -58,7 +62,7 @@ public class APClearingHeaderService {
         Set<Long> currencyIds = CommonUtils.extractSetValues(reportDTOs, ClearingDocDTO::getFromCurrencyId);
 
         // Lay du lieu Tai khoan Map theo ID
-        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
+        Map<Long, ErpAccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
 
         // Lay du lieu Nha cung cap Map theo ID
         Map<Long, VendorDTO> vendorDTOByMap = CommonDataUtils.getVendorDTOByMap(cid, uid);
@@ -76,7 +80,7 @@ public class APClearingHeaderService {
         List<ExcelRow> excelRows = reportDTOs
                 .stream()
                 .map(item -> {
-                    AccountDTO accountDTO = accountDTOByMap.getOrDefault(item.getAccountId(), null);
+                    ErpAccountDTO accountDTO = accountDTOByMap.getOrDefault(item.getAccountId(), null);
                     VendorDTO vendorDTO = vendorDTOByMap.getOrDefault(item.getVendorId(), null);
                     UnitDTO currencyDTO = currencyDTOByMap.getOrDefault(item.getFromCurrencyId(), null);
 

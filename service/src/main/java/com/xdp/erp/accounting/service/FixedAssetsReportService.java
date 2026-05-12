@@ -5,19 +5,17 @@ import com.xdp.erp.accounting.model.AssetDeprHistory;
 import com.xdp.erp.accounting.repo.AssetDeprHistoryRepo;
 import com.xdp.erp.accounting.repo.FaTransHeaderRepo;
 import com.xdp.erp.accounting.request.report.FixedAssetsReportRequest;
-import com.xdp.erp.md.share.dto.AssetDTO;
-import com.xdp.erp.md.share.dto.ExtendPeriodDTO;
+import com.xdp.md.sdk.dto.erp.AssetDTO;
+import com.xdp.md.sdk.dto.erp.ExtendPeriodDTO;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 @Service
 @Transactional

@@ -22,7 +22,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @RestController
@@ -141,7 +141,7 @@ public class PrePaymentApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
             @RequestParam(value = "searchKey", defaultValue = "#") String searchKey,
-            @RequestParam(value = "toDate", required = false) Date toDate,
+            @RequestParam(value = "toDate", required = false) Instant toDate,
             @RequestParam(value = "prepaymentTypes", defaultValue = "-1") List<Integer> prepaymentTypes,
             @RequestParam(value = "status", defaultValue = "-1") List<Integer> status,
             Pageable pageable){

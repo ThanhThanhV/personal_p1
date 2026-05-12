@@ -2,7 +2,7 @@ package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.TreasuryHeaderDTO;
 import com.xdp.erp.accounting.service.TreasuryHeaderService;
-import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
+
 import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
@@ -22,8 +22,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 import java.util.Set;
 
-import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
-
+import static com.xdp.erp.accounting.utils.SqlUtil.processSearchString;
 @RestController
 @RequestMapping("/treasury-header")
 @RequiredArgsConstructor

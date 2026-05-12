@@ -9,7 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -77,7 +77,7 @@ public interface AssetDeprDetailRepo extends BaseRepo<AssetDeprDetail, Long> {
             "and ah.postingDate <= :toDate " +
             "group by a.assetId,postingDateFormat,postingDateTrunc ")
     List<AssetDeprDetailDTO> getAssetToDate(@Param("cid") Long cid
-            ,@Param("toDate") Date toDate
+            ,@Param("toDate") Instant toDate
             ,@Param("assetIds")List<Long> assetIds
     );
 

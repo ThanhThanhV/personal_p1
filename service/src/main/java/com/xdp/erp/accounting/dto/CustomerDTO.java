@@ -1,12 +1,12 @@
 package com.xdp.erp.accounting.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.xdp.erp.md.share.base.XDPBaseDTO;
+import com.xdp.md.sdk.dto.erp.XDPBaseDTO;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Getter
@@ -35,8 +35,8 @@ public class CustomerDTO extends XDPBaseDTO {
     private String accountUUID;
     private BigDecimal accountBalance;
     private String accountShortName;
-    private Date birthDay;
-    private Date foundationDate;
+    private Instant birthDay;
+    private Instant foundationDate;
     private String fax;
     private String website;
     private String identificationNumber;
@@ -54,4 +54,17 @@ public class CustomerDTO extends XDPBaseDTO {
     private BigDecimal creditLimit;
     private Integer creditLine;
     private BigDecimal creditExposure;
+    private Long cusGroupId;
+    private String contactName;
+    private String contactPhone;
+    private String address1;
+    private String address2;
+    private String bankAccount;
+    private Long bankId;
+    private Long refCustomerId;
+    private Long refContactId;
+    private Long refVendorId;
+    private Long companyCodeId;
+
+    private String invoiceReceiveEmail;
 }

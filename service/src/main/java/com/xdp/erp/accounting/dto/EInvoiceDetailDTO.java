@@ -1,13 +1,10 @@
 package com.xdp.erp.accounting.dto;
 
-import com.xdp.erp.md.share.base.XDPBaseDTO;
+import com.xdp.md.sdk.dto.erp.XDPBaseDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-
-import java.util.Date;
-import java.util.UUID;
 
 @Data
 @SuperBuilder

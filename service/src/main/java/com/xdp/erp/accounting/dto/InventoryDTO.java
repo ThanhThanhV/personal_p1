@@ -5,7 +5,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Data
@@ -16,13 +16,13 @@ public class InventoryDTO {
     private Long id;
 
     private String name;
-    private Date inventoryPeriod;
+    private Instant inventoryPeriod;
     private List<InventoryDetailDTO> inventoryDetailList;
     private List<InventoryCommitteeDTO> inventoryCommitteeList;
 
-    private Date createDate;
+    private Instant createDate;
 
-    private Date modifiedDate;
+    private Instant modifiedDate;
 
     private Long version;
 

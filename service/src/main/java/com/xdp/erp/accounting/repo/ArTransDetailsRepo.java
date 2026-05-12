@@ -6,6 +6,9 @@ import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 
 public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
@@ -106,7 +109,7 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
     List<ArTransDetails> getByReport(
             @Param("cid") Long cid,
             @Param("accountIds") List<Long> accountIds,
-            @Param("docDate") List<Date> docDate);
+            @Param("docDate") List<Instant> docDate);
     @Query("select ad from ArTransDetails ad inner join ArTransHeader a on " +
             "a.id = ad.arTransHeaderId where a.companyId = :cid and " +
             "ad.companyId = :cid and " +

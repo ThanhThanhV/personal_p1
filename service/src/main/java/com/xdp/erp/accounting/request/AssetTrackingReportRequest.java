@@ -5,7 +5,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Data
@@ -15,7 +15,7 @@ import java.util.List;
 public class AssetTrackingReportRequest {
     private Long fiscalYear;// năm
     private Long assetGroupId;// id nhóm tài sản
-    private Date datePicker;// ngày lập
+    private Instant datePicker;// ngày lập
     private Long sobId;// id sổ kế ton
     private Long companyId; // Đơn vị hạch toán
     private List<Integer> funcType;// loại dieu chinh

@@ -5,7 +5,8 @@ import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
 import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
-import com.xdp.erp.md.share.utils.Constants;
+
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.kafka.handler.AbstractHandler;
 import lombok.RequiredArgsConstructor;

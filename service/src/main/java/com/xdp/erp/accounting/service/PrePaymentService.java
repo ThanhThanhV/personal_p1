@@ -4,15 +4,15 @@ import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.dto.*;
+import com.xdp.erp.accounting.dto.ManagementAccountingDTO;
 import com.xdp.erp.accounting.repo.custom.RunningImportRepo;
-import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.accounting.request.PrePaymentImport;
-import com.xdp.erp.accounting.request.importExel.FaTransImport;
 import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
-import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
+import com.xdp.erp.accounting.share.dto.*;
 import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
+import com.xdp.erp.accounting.utils.Constants;
+import com.xdp.md.sdk.dto.erp.*;
 import com.xdp.erp.accounting.model.*;
-import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
@@ -20,20 +20,17 @@ import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.PrepaidExpenseAllocationReportRequest;
 import com.xdp.erp.accounting.request.ViewAllocationPeriodDTO;
-import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
 import com.xdp.erp.accounting.request.prePayment.*;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
-import com.xdp.erp.md.share.dto.*;
-import com.xdp.erp.md.share.utils.Constants;
+
+
 import com.xdp.fm.sdk.dto.other.UnitDTO;
 import com.xdp.fm.sdk.utils.AppConstants;
-import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import com.xdp.lib.utils.MessageContext;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.md.sdk.MdServiceShare;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.jetbrains.annotations.NotNull;
@@ -59,12 +56,14 @@ import java.text.DecimalFormatSymbols;
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
+
 
 @Service
 public class PrePaymentService {
@@ -512,7 +511,7 @@ public class PrePaymentService {
         }
     }
 
-    public Page<PrePaymentDTO> getPrepaymentList(Long cid, String uid, String searchKey, Date toDate, List<Integer> status, List<Integer> types, Pageable pageable) {
+    public Page<PrePaymentDTO> getPrepaymentList(Long cid, String uid, String searchKey, Instant toDate, List<Integer> status, List<Integer> types, Pageable pageable) {
         Page<PrePayment> prePayments = prePaymentRepo.searchPrepayment(cid, searchKey, toDate, status, types, pageable);
         List<PrePaymentDTO> prepaymentDTOs = new ArrayList<>();
         for (PrePayment prePayment : prePayments) {
@@ -556,8 +555,8 @@ public class PrePaymentService {
             List<CoElementDetail> coElementDetailList = coElementDetailMap.get(prePayment.getId());
             List<ExtendPeriodDTO> periodPayments = allPeriod.stream().filter(p ->
                     //request.getFiscalYearId().equals(p.getFiscalYearId()) &&
-                    ((DateTimeUtils.truncMonth(prePayment.getStartDate()).before(p.getStartDate()) || DateTimeUtils.truncMonth(prePayment.getStartDate()).equals(p.getStartDate())) &&
-                            (DateTimeUtils.getLastDayOfMonth(prePayment.getEndDate()).after(p.getEndDate()) || DateTimeUtils.getLastDayOfMonth(prePayment.getEndDate()).equals(p.getEndDate())))).collect(Collectors.toList());
+                    ((DateTimeUtils.truncMonth(prePayment.getStartDate()).isBefore(p.getStartDate()) || DateTimeUtils.truncMonth(prePayment.getStartDate()).equals(p.getStartDate())) &&
+                            (DateTimeUtils.getLastDayOfMonth(prePayment.getEndDate()).isAfter(p.getEndDate()) || DateTimeUtils.getLastDayOfMonth(prePayment.getEndDate()).equals(p.getEndDate())))).collect(Collectors.toList());
 
             PeriodDTO periodDTO = periodPayments.stream().filter(p -> p.getId().equals(request.getPeriodId())).findFirst().orElse(null);
             if (periodDTO == null) {
@@ -568,19 +567,20 @@ public class PrePaymentService {
             PeriodDTO firstPeriod = periodPayments.get(0);
             PeriodDTO lastPeriod = periodPayments.get(periodPayments.size() - 1);
 
-            List<PeriodDTO> beforeRequestPeriod = periodPayments.stream().filter(p -> p.getStartDate().before(periodDTO.getStartDate())).collect(Collectors.toList());
+            List<PeriodDTO> beforeRequestPeriod = periodPayments.stream().filter(p -> p.getStartDate().isBefore(periodDTO.getStartDate())).collect(Collectors.toList());
 
             List listHis = prePaymentHisRepo.findByPrepaymentIdAndPeriodIdIn(prePayment.getId(), beforeRequestPeriod.stream().map(p -> p.getId()).collect(Collectors.toList()));
             if (beforeRequestPeriod.size() != listHis.size())
                 throw new BusinessException(errorMessage("before_periods_have_not_allocated_yet"));
             //use for start date -> update later
-            Date startDate = periodDTO.getStartDate();
-            Calendar calendar = constructDate(startDate);
+            Instant startDate = periodDTO.getStartDate();
 
-            Calendar calendarEnd = Calendar.getInstance();
-            calendarEnd.setTime(startDate);
-            calendarEnd.set(Calendar.DAY_OF_MONTH, calendarEnd.getActualMaximum(Calendar.DAY_OF_MONTH));
-            Date lastDayOfMonth = calendarEnd.getTime();
+            ZonedDateTime calendar = startDate.atZone(ZoneId.systemDefault());
+
+            Instant lastDayOfMonth = calendar
+                    .withDayOfMonth(calendar.toLocalDate().lengthOfMonth())
+                    .with(LocalTime.MAX)
+                    .toInstant();
             //end
 
             int status = 0;
@@ -671,7 +671,7 @@ public class PrePaymentService {
             PeriodDTO currentPeriod,
             PeriodDTO firstPeriod,
             PeriodDTO lastPeriod,
-            Calendar calendar
+            ZonedDateTime calendar
     ) {
         Integer numPeriodAllo = prePayment.getNumPeriodAllo();
         BigDecimal amtReceived = prePaymentSetting.getAmtReceived();
@@ -686,13 +686,18 @@ public class PrePaymentService {
                 prePayment.getPrepaymentMethod(),
                 ConstantsAccounting.PREPAYMENT_METHOD.START_DATE.v()
         );
-        // Chỉ có 1 kỳ phân bổ -> nhận toàn bộ số tiền
+
         if (numPeriodAllo == 1) {
             return amtReceived;
         }
+
         if (isStartDateMethod) {
             if (isFirstPeriod) {
-                return calculateAllocationFirstPeriod(prePayment, calendar, prePaymentSetting);
+                return calculateAllocationFirstPeriod(
+                        prePayment,
+                        calendar,
+                        prePaymentSetting
+                );
             }
 
             if (isLastPeriod) {
@@ -706,10 +711,10 @@ public class PrePaymentService {
             );
         }
 
-        // FULL_MONTH
         if (isLastPeriod) {
             return calculateLastPeriod(prePayment, prePaymentSetting);
         }
+
         return amtReceived.divide(
                 BigDecimal.valueOf(numPeriodAllo),
                 0,
@@ -745,12 +750,6 @@ public class PrePaymentService {
             }
         }
         return amtReceived.subtract(allocatedAmt);
-    }
-
-    private Calendar constructDate(Date date) {
-        Calendar calendar = Calendar.getInstance();
-        calendar.setTime(date);
-        return calendar;
     }
 
     @Transactional
@@ -955,30 +954,49 @@ public class PrePaymentService {
 
     private BigDecimal calculateAllocationFirstPeriod(
             PrePayment prePayment,
-            Calendar calendar,
+            ZonedDateTime calendar,
             PrePaymentSetting prePaymentSetting
     ) {
+
         int numPeriodAllo = prePayment.getNumPeriodAllo();
-        BigDecimal amtReceived = prePaymentSetting.getAmtReceived();
+
+        BigDecimal amtReceived =
+                prePaymentSetting.getAmtReceived();
 
         if (numPeriodAllo <= 1) {
             return amtReceived;
         }
 
-        Date prepaymentDate = prePayment.getStartDate();
-        calendar.setTime(prepaymentDate);
+        Instant prepaymentDate = prePayment.getStartDate();
 
-        int dayOfMonth = calendar.getActualMaximum(Calendar.DAY_OF_MONTH);
-        int currentDay = calendar.get(Calendar.DAY_OF_MONTH);
-        int allocationDays = (dayOfMonth - currentDay) + 1;
+        ZonedDateTime prepaymentDateTime =
+                prepaymentDate.atZone(ZoneId.systemDefault());
+
+        int dayOfMonth =
+                prepaymentDateTime.toLocalDate().lengthOfMonth();
+
+        int currentDay =
+                prepaymentDateTime.getDayOfMonth();
+
+        int allocationDays =
+                (dayOfMonth - currentDay) + 1;
 
         BigDecimal allocationPerDay = amtReceived
-                .divide(BigDecimal.valueOf(numPeriodAllo - 1), 0, RoundingMode.HALF_UP)
-                .divide(BigDecimal.valueOf(dayOfMonth), 0, RoundingMode.HALF_UP);
+                .divide(
+                        BigDecimal.valueOf(numPeriodAllo - 1),
+                        0,
+                        RoundingMode.HALF_UP
+                )
+                .divide(
+                        BigDecimal.valueOf(dayOfMonth),
+                        0,
+                        RoundingMode.HALF_UP
+                );
 
-        return allocationPerDay.multiply(BigDecimal.valueOf(allocationDays));
+        return allocationPerDay.multiply(
+                BigDecimal.valueOf(allocationDays)
+        );
     }
-
     @Transactional
     public void deletePrepayment(Long cid, String uid, Long prepaymentId) {
         PrePayment prePayment = prePaymentRepo.findByIdAndStatus(cid, prepaymentId).orElseThrow(() -> new BusinessException("Prepayment not found"));
@@ -1233,7 +1251,7 @@ public class PrePaymentService {
         List<PeriodDTO> listPeriod = mdModuleService.getBeforePeriod(cid, uid, toDatePeriodDTO.getId());
         SimpleDateFormat dateFormat = new SimpleDateFormat("MM/yyyy");
         Map<String, Long> mapFormatIdPeriod = new HashMap<>();
-        Map<Long, Date> mapIdDatePeriod = new HashMap<>();
+        Map<Long, Instant> mapIdDatePeriod = new HashMap<>();
         listPeriod.forEach(p -> {
             String formatDatePeriod = dateFormat.format(p.getStartDate());
             mapFormatIdPeriod.put(formatDatePeriod, p.getId());
@@ -1301,8 +1319,8 @@ public class PrePaymentService {
             if (paymentHis == null) paymentHis = new HashMap<>();
             AtomicReference<BigDecimal> preValue = new AtomicReference<>(BigDecimal.ZERO);
             paymentHis.forEach((periodId, v) -> {
-                Date date = mapIdDatePeriod.get(periodId);
-                if (date != null && date.before(fromDatePeriodDTO.getStartDate())) preValue.set(preValue.get().add(v));
+                Instant date = mapIdDatePeriod.get(periodId);
+                if (date != null && date.isBefore(fromDatePeriodDTO.getStartDate())) preValue.set(preValue.get().add(v));
             });
             map.put("preValue", preValue.get());
             totalPreValue.set(totalPreValue.get().add(preValue.get()));
@@ -1361,7 +1379,7 @@ public class PrePaymentService {
         if (request.getSobId() == null) throw new BusinessException("sob_id_is_null");
     }
 
-    public static List<String> getMonthsBetweenDates(Date startDate, Date endDate) {
+    public static List<String> getMonthsBetweenDates(Instant startDate, Instant endDate) {
         List<String> months = new LinkedList<>();
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM/YYYY");
         LocalDate startDateLocal = DateTimeUtils.convertToLocalDate(startDate);

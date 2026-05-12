@@ -6,7 +6,7 @@ import lombok.NoArgsConstructor;
 
 import jakarta.persistence.Column;
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Data
@@ -23,8 +23,8 @@ public class PrePaymentRequest {
     private Long sobId;
     private Integer prepaymentMethod;
     private PrepaymentAccountDTO prepaymentObject;
-    private Date startDate;
-    private Date endDate;
+    private Instant startDate;
+    private Instant endDate;
     private Long currencyId;
     private Integer numPeriods;
     private Integer numDays;

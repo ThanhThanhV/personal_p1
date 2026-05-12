@@ -1,6 +1,6 @@
 package com.xdp.erp.accounting.dto;
 
-import com.xdp.erp.md.share.dto.CoElementDetailDTO;
+import com.xdp.erp.accounting.share.dto.CoElementDetailDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

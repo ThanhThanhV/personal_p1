@@ -7,7 +7,7 @@ import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.service.ClearingHeaderService;
 import com.xdp.erp.accounting.service.export.APClearingHeaderService;
 import com.xdp.erp.accounting.service.export.ARClearingHeaderService;
-import com.xdp.erp.md.share.dto.DeleteDTO;
+import com.xdp.erp.accounting.share.dto.DeleteDTO;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -21,13 +21,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeFromDate;
 import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeToDateExclusive;
-import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
-
+import static com.xdp.erp.accounting.utils.SqlUtil.processSearchString;
 @RestController
 @RequestMapping("clearing-header")
 @RequiredArgsConstructor
@@ -150,8 +149,8 @@ public class ClearingHeaderApi {
             , @RequestParam(value = "accountIds", required = false) String accountIds
             , @RequestParam(value = "clearingStatus", defaultValue = "-1") Integer clearingStatus
             , @RequestParam(value = "currencyId", defaultValue = "0") Long currencyId
-            , @RequestParam(value = "fromDate", required = false) Date fromDate
-            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "fromDate", required = false) Instant fromDate
+            , @RequestParam(value = "toDate", required = false) Instant toDate
             , @RequestParam(value = "recordType", defaultValue = "0") Integer recordType
             , @RequestParam(value = "debitStatus", required = false) Integer debitStatus
     ) {
@@ -181,8 +180,8 @@ public class ClearingHeaderApi {
             , @RequestParam(value = "accountIds", required = false) String accountIds
             , @RequestParam(value = "clearingStatus", defaultValue = "-1") Integer clearingStatus
             , @RequestParam(value = "currencyId", defaultValue = "0") Long currencyId
-            , @RequestParam(value = "fromDate", required = false) Date fromDate
-            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "fromDate", required = false) Instant fromDate
+            , @RequestParam(value = "toDate", required = false) Instant toDate
             , @RequestParam(value = "recordType", defaultValue = "0") Integer recordType
             , @RequestParam(value = "debitStatus", required = false) Integer debitStatus
     ) {
@@ -352,8 +351,8 @@ public class ClearingHeaderApi {
             , @RequestParam(value = "accountIds", required = false) String accountIds
             , @RequestParam(value = "clearingStatus", defaultValue = "-1") String clearingStatus
             , @RequestParam(value = "currencyIds") String currencyIds
-            , @RequestParam(value = "fromDate", required = false) Date fromDate
-            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "fromDate", required = false) Instant fromDate
+            , @RequestParam(value = "toDate", required = false) Instant toDate
             , @RequestParam(value = "recordType", defaultValue = "0") String recordType
             , @RequestParam(value = "debitStatus", required = false) String debitStatus
             , @RequestParam(value = "file", required = false) MultipartFile file

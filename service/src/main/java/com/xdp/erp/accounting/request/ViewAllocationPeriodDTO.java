@@ -7,7 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @AllArgsConstructor
@@ -21,7 +21,7 @@ public class ViewAllocationPeriodDTO {
     private Integer recordType;
     private Long account;
     private BigDecimal amount;
-    private Date postingDate;
+    private Instant postingDate;
     private PrePaymentAlloDTO prePaymentAllo;
     private int status;
     private boolean isAccountPrepayment;

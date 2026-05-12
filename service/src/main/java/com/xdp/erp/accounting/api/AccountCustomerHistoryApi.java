@@ -107,8 +107,8 @@ public class AccountCustomerHistoryApi {
 //            , @Parameter(description = "Id of User") @RequestHeader String uid
 //            , @Parameter(description = "accountIds") @RequestParam String accountIds
 //            , @RequestParam(value = "customerIds", required = false, defaultValue = "0") String customerIds
-//            , @RequestParam(value = "fromDate", required = false) Date fromDate
-//            , @RequestParam(value = "toDate", required = false) Date toDate
+//            , @RequestParam(value = "fromDate", required = false) Instant fromDate
+//            , @RequestParam(value = "toDate", required = false) Instant toDate
 //            , @RequestParam(value = "file", required = false) MultipartFile file
 //            , @RequestParam(value = "type") String type
 //    ) {

@@ -4,7 +4,8 @@ import com.xdp.erp.accounting.request.CreateCarryForwardDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.service.CarryForwardService;
 import com.xdp.erp.accounting.service.export.GLCarryForwardService;
-import com.xdp.erp.md.share.dto.CarryForwardDTO;
+
+import com.xdp.erp.accounting.share.dto.CarryForwardDTO;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -20,7 +21,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -205,8 +206,8 @@ public class CarryForwardApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestParam(value = "search", defaultValue = "#") String search
             , @RequestParam(value = "carryForwardStages", required = false) String carryForwardStages
-            , @RequestParam(value = "fromDate", required = false) Date fromDate
-            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "fromDate", required = false) Instant fromDate
+            , @RequestParam(value = "toDate", required = false) Instant toDate
             , Pageable pageable) {
         try{
             Page<Map<String, Object>> results = service.search(cid, uid, search, carryForwardStages,

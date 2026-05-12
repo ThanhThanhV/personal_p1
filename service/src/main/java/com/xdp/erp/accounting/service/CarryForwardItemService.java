@@ -2,7 +2,7 @@ package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.model.CarryForwardItem;
 import com.xdp.erp.accounting.repo.CarryForwardItemRepo;
-import com.xdp.erp.md.share.dto.CarryForwardItemDTO;
+import com.xdp.erp.accounting.share.dto.CarryForwardDTO;
 import lombok.extern.log4j.Log4j2;
 import org.camunda.feel.syntaxtree.In;
 import org.springframework.stereotype.Service;

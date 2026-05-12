@@ -18,7 +18,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @RestController
@@ -42,8 +42,8 @@ public class AccountBalanceApi {
     protected ResponseEntity AccountBalance(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @Parameter(description = "from Date") @RequestParam Date fromDate
-            , @Parameter(description = "to Date") @RequestParam Date toDate
+            , @Parameter(description = "from Date") @RequestParam Instant fromDate
+            , @Parameter(description = "to Date") @RequestParam Instant toDate
             , @Parameter(description = "level") @RequestParam Integer level
             , @Parameter(description = "Sob") @RequestParam(required = false) Long sobId
             , @Parameter(description = "search") @RequestParam(required = false, defaultValue = "") String search
@@ -67,8 +67,8 @@ public class AccountBalanceApi {
     protected ResponseEntity CashBook(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @Parameter(description = "from Date") @RequestParam Date fromDate
-            , @Parameter(description = "to Date") @RequestParam Date toDate
+            , @Parameter(description = "from Date") @RequestParam Instant fromDate
+            , @Parameter(description = "to Date") @RequestParam Instant toDate
             , @Parameter(description = "Sob") @RequestParam(required = false) Long sobId
             , @Parameter(description = "accountIds") @RequestParam(required = false) List<Long> accountIds
             , @Parameter(description = "accountIdOffsetS") @RequestParam(required = false) List<Long> accountIdOffsetS
@@ -99,8 +99,8 @@ public class AccountBalanceApi {
     protected ResponseEntity ExportAccountBalance(
               @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @Parameter(description = "from Date") @RequestParam Date fromDate
-            , @Parameter(description = "to Date") @RequestParam Date toDate
+            , @Parameter(description = "from Date") @RequestParam Instant fromDate
+            , @Parameter(description = "to Date") @RequestParam Instant toDate
             , @Parameter(description = "Sob") @RequestParam(required = false) Long sobId
             , @Parameter(description = "search") @RequestParam(required = false, defaultValue = "") String search
             , @RequestParam(value = "file", required = false) MultipartFile file

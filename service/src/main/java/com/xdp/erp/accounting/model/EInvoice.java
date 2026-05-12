@@ -1,24 +1,22 @@
 package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.accounting.dto.EInvoiceDTO;
-import com.xdp.erp.accounting.dto.InvoiceDTO;
-import com.xdp.erp.md.share.base.XDPBasePersistModel;
-import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
+
+import com.xdp.erp.accounting.utils.Constants;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.apache.poi.hpsf.GUID;
-import org.hibernate.annotations.GenericGenerator;
+import com.xdp.lib.annotation.IdSnowflake;
 
-import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import java.math.BigDecimal;
-import java.util.Date;
-import java.util.UUID;
+import java.time.Instant;
+import java.time.Instant;
 
 @Entity
 @Data
@@ -28,7 +26,7 @@ import java.util.UUID;
 @EqualsAndHashCode(callSuper = false)
 public class EInvoice extends XDPBasePersistModel<Long> {
     @Id
-    @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
+    @IdSnowflake
     @GeneratedValue(generator = "id")
     private Long id;
     private Long refId;
@@ -60,8 +58,8 @@ public class EInvoice extends XDPBasePersistModel<Long> {
                 .companyId(cid)
                 .createBy(uid)
                 .updateBy(uid)
-                .createDate(new Date())
-                .modifiedDate(new Date())
+                .createDate(Instant.now())
+                .modifiedDate(Instant.now())
                 .status(request.getStatus() != null ? request.getStatus() : Constants.STATUS_ACTIVE)
                 .srcApp(request.getSrcApp())
                 .refId(request.getRefId())

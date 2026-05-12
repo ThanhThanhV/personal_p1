@@ -9,6 +9,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 
 public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
@@ -60,8 +62,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
     List<ArTransHeader> listByCompanyIdAndCustomerId(
             @Param("companyId") Long cid,
             @Param("customerId") Long customerId,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
             @Param("search") String search,
             @Param("transStage") List<Integer> transStage
     );
@@ -108,8 +110,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
     List<ArTransHeader> listByCompanyIdAndCustomerIds(
             @Param("companyId") Long cid,
             @Param("customerIds") List<Long> customerIds,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
             @Param("transStage") List<Integer> transStage,
             @Param("cancelStatus") List<Integer> cancelStatus,
             @Param("cancelStatusEmpty") boolean cancelStatusEmpty,
@@ -135,8 +137,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
     Page<ArTransHeader> getPageByCompanyIdAndCustomerIds(
             @Param("companyId") Long cid,
             @Param("customerIds") List<Long> customerIds,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
             @Param("transStage") List<Integer> transStage,
             @Param("search") String search
             , Pageable pageable
@@ -158,7 +160,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             , @Param("customerIds") List<Long> customerIds
             , @Param("types") List<Integer> types
             , @Param("currencyId") Long currencyId
-            , @Param("toDate") Date toDate
+            , @Param("toDate") Instant toDate
     );
 
     @Query(value = " select ath.id as id " +
@@ -227,8 +229,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             , @Param("transactionTypeIdsToQuery") List<Long> transactionTypeIdsToQuery
             , @Param("fromCurrencyIdsToQuery") List<Long> fromCurrencyIdsToQuery
             , @Param("transactionStagesToQuery") List<Integer> transactionStagesToQuery
-            , @Param("fromDate") Date fromDate
-            , @Param("toDate") Date toDate
+            , @Param("fromDate") Instant fromDate
+            , @Param("toDate") Instant toDate
             , Pageable pageable
     );
 
@@ -352,8 +354,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             @Param("companyId") Long cid
             , @Param("customerIds") List<Long> customerIds
 //            , @Param("ids") HashSet<Long> ids
-//            , @Param("fromDate") Date fromDate
-            , @Param("toDate") Date toDate
+//            , @Param("fromDate") Instant fromDate
+            , @Param("toDate") Instant toDate
     );
 
     @Query(value = "select ath " +
@@ -371,8 +373,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             @Param("companyId") Long cid
             , @Param("customerIds") HashSet<Long> customerIds
             , @Param("fiscalYearIds") List<Long> fiscalYearIds
-            , @Param("fromDate") Date fromDate
-            , @Param("toDate") Date toDate
+            , @Param("fromDate") Instant fromDate
+            , @Param("toDate") Instant toDate
     );
 
     @Query(value = "select ath.id as arTransHeaderId " +
@@ -398,8 +400,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
 
     List<Map<String, Object>> SalesInvoiceListReport(
             @Param("companyId") Long cid
-            , @Param("fromDate") Date fromDate
-            , @Param("toDate") Date toDate
+            , @Param("fromDate") Instant fromDate
+            , @Param("toDate") Instant toDate
             , @Param("listTaxIds") List<Long> listTaxIds
     );
 
@@ -475,8 +477,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
     )
     List<ArTransHeader> listApproveByCustomerIdsAndDateRange(@Param("cid") Long cid,
                                                              @Param("customerIds") List<Long> customerIds,
-                                                             @Param("fromDate") Date fromDate,
-                                                             @Param("toDate") Date toDate);
+                                                             @Param("fromDate") Instant fromDate,
+                                                             @Param("toDate") Instant toDate);
 
     @Query("select p " +
             " from ArTransHeader p" +

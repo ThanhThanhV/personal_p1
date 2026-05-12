@@ -5,7 +5,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @SuperBuilder
@@ -24,11 +24,11 @@ public class OffSettingItemReportAp {
     private Long accountId;
     private Long vendorId;
     private String description;
-    private Date postingDate;
-    private Date documentDate;
+    private Instant postingDate;
+    private Instant documentDate;
     private String invoiceNumber;
 
-    public OffSettingItemReportAp(Long id, Long offsetHeaderId, Long debitAcct, Long creditAcct, BigDecimal localAmount, BigDecimal transactionAmount, Integer postingType, Long referenceDebitId, Long referenceCreditId, String documentNumber, Long accountId, Long vendorId, String description, Date postingDate, Date documentDate) {
+    public OffSettingItemReportAp(Long id, Long offsetHeaderId, Long debitAcct, Long creditAcct, BigDecimal localAmount, BigDecimal transactionAmount, Integer postingType, Long referenceDebitId, Long referenceCreditId, String documentNumber, Long accountId, Long vendorId, String description, Instant postingDate, Instant documentDate) {
         this.id = id;
         this.offsetHeaderId = offsetHeaderId;
         this.debitAcct = debitAcct;
@@ -46,7 +46,7 @@ public class OffSettingItemReportAp {
         this.documentDate = documentDate;
     }
 
-    public OffSettingItemReportAp(Long id, Long offsetHeaderId, Long debitAcct, Long creditAcct, BigDecimal localAmount, BigDecimal transactionAmount, Integer postingType, Long referenceDebitId, Long referenceCreditId, String documentNumber, Long accountId, Long vendorId, String description, Date postingDate, Date documentDate,String invoiceNumber) {
+    public OffSettingItemReportAp(Long id, Long offsetHeaderId, Long debitAcct, Long creditAcct, BigDecimal localAmount, BigDecimal transactionAmount, Integer postingType, Long referenceDebitId, Long referenceCreditId, String documentNumber, Long accountId, Long vendorId, String description, Instant postingDate, Instant documentDate,String invoiceNumber) {
         this.id = id;
         this.offsetHeaderId = offsetHeaderId;
         this.debitAcct = debitAcct;

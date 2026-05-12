@@ -1,6 +1,6 @@
 package com.xdp.erp.accounting.dto.Report;
 
-import com.xdp.erp.md.share.dto.AssetDTO;
+import com.xdp.md.sdk.dto.erp.AssetDTO;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 

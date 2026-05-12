@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.dto.DocumentOffsettingDTO;
 import com.xdp.erp.accounting.dto.OffsettingAccountItemDTO;
 import com.xdp.erp.accounting.dto.ResultAutoOffsetDTO;
-import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
+
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.model.GlTransDetails;
 
@@ -17,7 +17,9 @@ import com.xdp.erp.accounting.repo.OffsettingHeaderRepo;
 import com.xdp.erp.accounting.repo.OffsettingItemRepo;
 import com.xdp.erp.accounting.request.OffsettingAccountItemRequest;
 import com.xdp.erp.accounting.request.OffsettingDocumentRequest;
-import com.xdp.erp.md.share.utils.Constants;
+
+import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.ss.usermodel.*;
@@ -27,10 +29,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
+
 
 @Service
 public class OffsettingAccountService {
@@ -56,7 +61,7 @@ public class OffsettingAccountService {
     }
 
     public Page<DocumentOffsettingDTO> getDocumentOffsetting(Long cid, String uid, String key,
-                                                             Date fromDate, Date toDate,
+                                                             Instant fromDate, Instant toDate,
                                                              String documentNumber,
                                                              String documentTypeId,
                                                              Integer offsetStatus,
@@ -409,7 +414,7 @@ public class OffsettingAccountService {
         BigDecimal totalCredit = creditDetails.stream().map(GlTransDetails::getLocalAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
 
         if (totalDebit.abs().subtract(totalCredit.abs()).compareTo(BigDecimal.ZERO) != 0) {
-            message = errorMessage("debit_and_credit_not_equal");
+            message = "debit_and_credit_not_equal";
         }
 
         //n-debit, n-credit

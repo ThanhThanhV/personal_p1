@@ -9,6 +9,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 
 public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
@@ -69,8 +72,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
     List<ApTransHeader> listByCompanyIdAndVendorId(
             @Param("companyId") Long cid,
             @Param("vendorId") Long vendorId,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
             @Param("search") String search,
             @Param("transStage") List<Integer> transStage
     );
@@ -117,8 +120,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
     List<ApTransHeader> listByCompanyIdAndVendorIds(
             @Param("companyId") Long cid,
             @Param("vendorIds") List<Long> vendorIds,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
             @Param("transStage") List<Integer> transStage,
             @Param("cancelStatus") List<Integer> cancelStatus,
             @Param("cancelStatusEmpty") boolean cancelStatusEmpty,
@@ -145,8 +148,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
     Page<ApTransHeader> getPageByCompanyIdAndVendorIds(
             @Param("companyId") Long cid,
             @Param("vendorIds") List<Long> vendorIds,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
             @Param("transStage") List<Integer> transStage,
             @Param("search") String search,
             Pageable pageable
@@ -169,7 +172,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             , @Param("vendorIds") List<Long> vendorId
             , @Param("types") List<Integer> types
             , @Param("currencyId") Long currencyId
-            , @Param("toDate") Date toDate
+            , @Param("toDate") Instant toDate
     );
 
     @Query(value = "select a.id as id " +
@@ -247,8 +250,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             , @Param("transactionTypeIdsToQuery") List<Long> transactionTypeIdsToQuery
             , @Param("fromCurrencyIdsToQuery") List<Long> fromCurrencyIdsToQuery
             , @Param("transactionStagesToQuery") List<Integer> transactionStagesToQuery
-            , @Param("fromDate") Date fromDate
-            , @Param("toDate") Date toDate
+            , @Param("fromDate") Instant fromDate
+            , @Param("toDate") Instant toDate
             , @Param("vendorId") Long vendorId
             , Pageable pageable
     );
@@ -379,7 +382,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             @Param("companyId") Long cid
             , @Param("vendorIds") List<Long> vendorIds
 //            , @Param("ids") HashSet<Long> ids
-            , @Param("toDate") Date toDate
+            , @Param("toDate") Instant toDate
     );
 
     @Query(value = "select ath " +
@@ -397,8 +400,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             @Param("companyId") Long cid
             , @Param("vendorIds") HashSet<Long> vendorIds
             , @Param("fiscalYearIds") List<Long> fiscalYearIds
-            , @Param("fromDate") Date fromDate
-            , @Param("toDate") Date toDate
+            , @Param("fromDate") Instant fromDate
+            , @Param("toDate") Instant toDate
     );
 
     @Query(value = "select ath.id as apTransHeaderId " +
@@ -421,8 +424,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
 
     List<Map<String, Object>> listByApListOfDocumentReport(
             @Param("companyId") Long cid
-            , @Param("fromDate") Date fromDate
-            , @Param("toDate") Date toDate
+            , @Param("fromDate") Instant fromDate
+            , @Param("toDate") Instant toDate
             , @Param("listTaxCategory") List<Integer> listTaxCategory
     );
 
@@ -524,7 +527,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
 
 
     @Query(value = "select p.id from md_service.erp_period p where :postingDate between p.start_date and p.end_date and p.company_id = :cid and p.status = :status",nativeQuery = true)
-    Long getPeriodByPostingDate(@Param("postingDate") Date postingDate, @Param("cid") Long cid, @Param("status") int entityActive);
+    Long getPeriodByPostingDate(@Param("postingDate") Instant postingDate, @Param("cid") Long cid, @Param("status") int entityActive);
 
     @Query(value = "select d.invoice_format_id from md_service.erp_document_type d where d.id=:id",nativeQuery = true)
     Long findInvoiceFormatIdById(@Param("id") Long documentTypeId);

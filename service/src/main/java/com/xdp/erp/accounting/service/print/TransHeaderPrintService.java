@@ -5,14 +5,17 @@ import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
+import com.xdp.erp.accounting.share.dto.BankDTO;
+import com.xdp.erp.accounting.share.dto.VendorDTO;
 import com.xdp.erp.accounting.utils.CommonUtils;
-import com.xdp.erp.md.share.dto.*;
-import com.xdp.erp.md.share.dto.CustomerDTO;
-import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.fm.sdk.dto.other.UnitDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
+import com.xdp.md.sdk.dto.erp.CompanyCodeDTO;
+import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
+import com.xdp.md.sdk.dto.erp.HouseBankDTO;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -22,12 +25,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
+
 
 @Service
 @RequiredArgsConstructor
@@ -71,8 +77,8 @@ public class TransHeaderPrintService {
             if (printDataDTO.getModuleId() == 2L) {
                 CustomerDTO customerDTO = erpMdModuleService.findCustomerDTOById(cid, uid, customerId);
                 if (ObjectUtils.isNotEmpty(customerDTO)) {
-                    payerName = customerDTO.getCustomerName();
-                    payerAddress = customerDTO.getAddress1();
+                    payerName = customerDTO.getAccountName();
+                    payerAddress = customerDTO.getAccountAddress();
                 }
             }
 
@@ -161,8 +167,8 @@ public class TransHeaderPrintService {
             printDataDTO.setCurrencyDTO(currencyDTO);
         }
 
-        List<AccountDTO> accountDTOs = erpMdModuleService.listAccountByIds(cid, uid, accountIds);
-        Map<String, Object> accountBankMap = accountDTOs
+        List<ErpAccountDTO> ErpAccountDTOs = erpMdModuleService.listAccountByIds(cid, uid, accountIds);
+        Map<String, Object> accountBankMap = ErpAccountDTOs
                 .stream()
                 .filter(o -> o.getAccountType() == 4 && ObjectUtils.isNotEmpty(o.getHouseBankId()))
                 .map(item -> {
@@ -316,12 +322,12 @@ public class TransHeaderPrintService {
         );
 
         Set<Long> accountIds = CommonUtils.extractSetValues(arTransDetails, ArTransDetails::getAccountId);
-        List<AccountDTO> accountDTOs = erpMdModuleService.listAccountByIds(cid, uid, accountIds);
-        Map<Long, AccountDTO> accountDTOMap = CommonUtils.collectToMap(
-                accountDTOs,
-                AccountDTO::getId,
+        List<ErpAccountDTO> ErpAccountDTOs = erpMdModuleService.listAccountByIds(cid, uid, accountIds);
+        Map<Long, ErpAccountDTO> ErpAccountDTOMap = CommonUtils.collectToMap(
+                ErpAccountDTOs,
+                ErpAccountDTO::getId,
                 Function.identity(),
-                Comparator.comparing(AccountDTO::getCreateDate).reversed()
+                Comparator.comparing(ErpAccountDTO::getCreateDate).reversed()
         );
 
         TransHeaderPrintDTO transHeaderPrintDTO = new TransHeaderPrintDTO();
@@ -335,23 +341,23 @@ public class TransHeaderPrintService {
         transHeaderPrintDTO.setPostingDate(arTransHeader.getPostingDate());
 
         if (ObjectUtils.isNotEmpty(arDebitTransDetails)) {
-            List<AccountDTO> findAccountDTOs = arDebitTransDetails
+            List<ErpAccountDTO> findErpAccountDTOs = arDebitTransDetails
                     .stream()
                     .filter(o -> ObjectUtils.isNotEmpty(o.getAccountId())
-                            && accountDTOMap.containsKey(o.getAccountId()))
-                    .map(item -> accountDTOMap.get(item.getAccountId()))
+                            && ErpAccountDTOMap.containsKey(o.getAccountId()))
+                    .map(item -> ErpAccountDTOMap.get(item.getAccountId()))
                     .toList();
-            transHeaderPrintDTO.setAccountDebit(findAccountDTOs);
+            transHeaderPrintDTO.setAccountDebit(findErpAccountDTOs);
         }
 
         if (ObjectUtils.isNotEmpty(arCreditTransDetails)) {
-            List<AccountDTO> findAccountDTOs = arCreditTransDetails
+            List<ErpAccountDTO> findErpAccountDTOs = arCreditTransDetails
                     .stream()
                     .filter(o -> ObjectUtils.isNotEmpty(o.getAccountId())
-                            && accountDTOMap.containsKey(o.getAccountId()))
-                    .map(item -> accountDTOMap.get(item.getAccountId()))
+                            && ErpAccountDTOMap.containsKey(o.getAccountId()))
+                    .map(item -> ErpAccountDTOMap.get(item.getAccountId()))
                     .toList();
-            transHeaderPrintDTO.setAccountCredit(findAccountDTOs);
+            transHeaderPrintDTO.setAccountCredit(findErpAccountDTOs);
         }
 
         if (ObjectUtils.isNotEmpty(arTransHeader.getCustomerId())) {
@@ -359,8 +365,8 @@ public class TransHeaderPrintService {
             transHeaderPrintDTO.setVendorId(arTransHeader.getCustomerId());
 
             if (ObjectUtils.isNotEmpty(customerDTO)) {
-                transHeaderPrintDTO.setVendorName(customerDTO.getCustomerName());
-                transHeaderPrintDTO.setAddress(customerDTO.getAddress1());
+                transHeaderPrintDTO.setVendorName(customerDTO.getAccountName());
+                transHeaderPrintDTO.setAddress(customerDTO.getAccountAddress());
             }
         }
 
@@ -410,12 +416,12 @@ public class TransHeaderPrintService {
         );
 
         Set<Long> accountIds = CommonUtils.extractSetValues(apTransDetails, ApTransDetails::getAccountId);
-        List<AccountDTO> accountDTOs = erpMdModuleService.listAccountByIds(cid, uid, accountIds);
-        Map<Long, AccountDTO> accountDTOMap = CommonUtils.collectToMap(
-                accountDTOs,
-                AccountDTO::getId,
+        List<ErpAccountDTO> ErpAccountDTOs = erpMdModuleService.listAccountByIds(cid, uid, accountIds);
+        Map<Long, ErpAccountDTO> ErpAccountDTOMap = CommonUtils.collectToMap(
+                ErpAccountDTOs,
+                ErpAccountDTO::getId,
                 Function.identity(),
-                Comparator.comparing(AccountDTO::getCreateDate).reversed()
+                Comparator.comparing(ErpAccountDTO::getCreateDate).reversed()
         );
 
         TransHeaderPrintDTO transHeaderPrintDTO = new TransHeaderPrintDTO();
@@ -429,23 +435,23 @@ public class TransHeaderPrintService {
         transHeaderPrintDTO.setPostingDate(apTransHeader.getPostingDate());
 
         if (ObjectUtils.isNotEmpty(apDebitTransDetails)) {
-            List<AccountDTO> findAccountDTOs = apDebitTransDetails
+            List<ErpAccountDTO> findErpAccountDTOs = apDebitTransDetails
                     .stream()
                     .filter(o -> ObjectUtils.isNotEmpty(o.getAccountId())
-                            && accountDTOMap.containsKey(o.getAccountId()))
-                    .map(item -> accountDTOMap.get(item.getAccountId()))
+                            && ErpAccountDTOMap.containsKey(o.getAccountId()))
+                    .map(item -> ErpAccountDTOMap.get(item.getAccountId()))
                     .toList();
-            transHeaderPrintDTO.setAccountDebit(findAccountDTOs);
+            transHeaderPrintDTO.setAccountDebit(findErpAccountDTOs);
         }
 
         if (ObjectUtils.isNotEmpty(apCreditTransDetails)) {
-            List<AccountDTO> findAccountDTOs = apCreditTransDetails
+            List<ErpAccountDTO> findErpAccountDTOs = apCreditTransDetails
                     .stream()
                     .filter(o -> ObjectUtils.isNotEmpty(o.getAccountId())
-                            && accountDTOMap.containsKey(o.getAccountId()))
-                    .map(item -> accountDTOMap.get(item.getAccountId()))
+                            && ErpAccountDTOMap.containsKey(o.getAccountId()))
+                    .map(item -> ErpAccountDTOMap.get(item.getAccountId()))
                     .toList();
-            transHeaderPrintDTO.setAccountCredit(findAccountDTOs);
+            transHeaderPrintDTO.setAccountCredit(findErpAccountDTOs);
         }
 
         if (ObjectUtils.isNotEmpty(apTransHeader.getVendorId())) {

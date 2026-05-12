@@ -3,7 +3,7 @@ package com.xdp.erp.accounting.request;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.Set;
 
 @Setter
@@ -35,8 +35,8 @@ public class ClearingHeaderRequest {
 
     String exportType; // (pdf || excel)
 
-    Date fromDate;
+    Instant fromDate;
 
-    Date toDate;
+    Instant toDate;
 
 }

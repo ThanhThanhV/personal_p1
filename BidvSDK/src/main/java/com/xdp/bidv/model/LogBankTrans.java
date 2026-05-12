@@ -1,6 +1,6 @@
 package com.xdp.bidv.model;
 
-import com.xdp.erp.md.share.base.XDPBasePersistModel;
+import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
@@ -9,7 +9,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.GenericGenerator;
+import com.xdp.lib.annotation.IdSnowflake;
 
 @Entity
 @Data
@@ -19,7 +19,7 @@ import org.hibernate.annotations.GenericGenerator;
 @Table(name = "Log_Bank_Trans")
 public class LogBankTrans extends XDPBasePersistModel<Long> {
     @Id
-    @GenericGenerator(name = "id", strategy = "com.xdp.lib.generator.SnowflakeId")
+    @IdSnowflake
     @GeneratedValue(generator = "id")
     private Long id;
     private String transId;

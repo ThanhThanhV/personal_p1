@@ -10,7 +10,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -49,7 +50,7 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             @Param("companyId") Long companyId,
             @Param("assetId") Long assetId,
             @Param("funcType") Integer funcType,
-            @Param("createDate") Date createDate,
+            @Param("createDate") Instant createDate,
             @Param("status") Integer status
     );
 
@@ -76,7 +77,7 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
     List<FaTransHeader> findByCompanyIdAndAssetIdAndCreateDateAndStatus(
             @Param("companyId") Long cid
             , @Param("assetId") Long assetId
-            , @Param("createDate") Date createDate
+            , @Param("createDate") Instant createDate
             , @Param("status") Integer status
     );
 
@@ -152,10 +153,10 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             , @Param("search") String search
             , @Param("transactionTypeIdsToQuery") List<Long> transactionTypeIdsToQuery
             , @Param("transactionStagesToQuery") List<Integer> transactionStagesToQuery
-            , @Param("fromDocDate") Date fromDocDate
-            , @Param("toDocDate") Date toDocDate
-            , @Param("fromPostingDate") Date fromPostingDate
-            , @Param("toPostingDate") Date toPostingDate
+            , @Param("fromDocDate") Instant fromDocDate
+            , @Param("toDocDate") Instant toDocDate
+            , @Param("fromPostingDate") Instant fromPostingDate
+            , @Param("toPostingDate") Instant toPostingDate
             , @Param("toolAllocationFuncType") Integer toolAllocationFuncType
             , @Param("statusWork") Integer statusWork
             , @Param("uid") String uid
@@ -261,10 +262,10 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             @Param("search") String search,
             @Param("transactionTypeIdsToQuery") List<Long> transactionTypeIdsToQuery,
             @Param("transactionStagesToQuery") List<Integer> transactionStagesToQuery,
-            @Param("fromDocDate") Date fromDocDate,
-            @Param("toDocDate") Date toDocDate,
-            @Param("fromPostingDate") Date fromPostingDate,
-            @Param("toPostingDate") Date toPostingDate,
+            @Param("fromDocDate") Instant fromDocDate,
+            @Param("toDocDate") Instant toDocDate,
+            @Param("fromPostingDate") Instant fromPostingDate,
+            @Param("toPostingDate") Instant toPostingDate,
             @Param("assetIds") List<Long> assetIds,
             @Param("statusWork") Integer statusWork,
             @Param("uid") String uid

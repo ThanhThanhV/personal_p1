@@ -6,14 +6,13 @@ import com.xdp.bidv.request.GetBillRequest;
 import com.xdp.bidv.request.PayBillRequest;
 import com.xdp.bidv.response.GetBillResponse;
 import com.xdp.bidv.response.PayBillResponse;
+import com.xdp.erp.accounting.dto.CustomerDTO;
 import com.xdp.erp.accounting.model.TreasuryHeader;
 import com.xdp.erp.accounting.repo.TreasuryHeaderRepo;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
-import com.xdp.erp.md.share.dto.CustomerDTO;
-import com.xdp.erp.md.share.utils.Constants;
-import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.tenant.TenantManager;
+
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.codec.digest.HmacUtils;
@@ -22,7 +21,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Date;
+import java.time.Instant;
+import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -78,9 +78,9 @@ public class BillService {
             String customerId = invoiceOpt.get().getCustomerId().toString();
             CustomerDTO customerDTO = erpMdModuleService.getCustomerById(companyId, "system", invoiceOpt.get().getCustomerId());
             if (customerDTO != null) {
-                customerName = customerDTO.getCustomerName();
+                customerName = customerDTO.getAccountName();
                 customerAddr = customerDTO.getAddress1();
-                customerCode = customerDTO.getCustomerCode();
+                customerCode = customerDTO.getAccountCode();
             }
             TreasuryHeader invoice = invoiceOpt.get();
             Integer type = invoice.getBillType();
@@ -151,8 +151,8 @@ public class BillService {
                     .billId(request.getBill_id())
                     .amount(request.getAmount())
                     .createBy("system")
-                    .createDate(new Date())
-                    .modifiedDate(new Date())
+                    .createDate(Instant.now())
+                    .modifiedDate(Instant.now())
                     .updateBy("system")
                     .build();
             logBankTransRepo.save(logBankTrans);

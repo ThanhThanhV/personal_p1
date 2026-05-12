@@ -20,10 +20,10 @@ import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelRowDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelStyleDTO;
 import com.xdp.erp.accounting.utils.export_helper.FileServiceHelp;
-import com.xdp.erp.md.share.dto.AccountDTO;
-import com.xdp.erp.md.share.dto.DocumentTypeDTO;
 import com.xdp.fm.sdk.dto.other.UnitDTO;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.md.sdk.dto.erp.DocumentTypeDTO;
+import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -37,6 +37,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -281,7 +283,7 @@ public class GLAccountBalanceService {
         }
 
         // Lay du lieu Tai khoan Map theo ID
-        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
+        Map<Long, ErpAccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
 
         // Lay du lieu Loai tai lieu Map theo ID
         Map<Long, DocumentTypeDTO> documentTypeDTOByMap = CommonDataUtils.getDocumentTypeDTOByMap(cid, uid);
@@ -444,7 +446,7 @@ public class GLAccountBalanceService {
         List<ExcelRow> childExcelRows = reportDTOs
                 .stream()
                 .map(dto -> {
-                    AccountDTO accountDTO = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), null);
+                    ErpAccountDTO accountDTO = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), null);
                     DocumentTypeDTO documentTypeDTO = documentTypeDTOByMap.getOrDefault(dto.getDocTypeId(), null);
 
                     Map<String, Object> rowData = new LinkedHashMap<>();
@@ -549,12 +551,12 @@ public class GLAccountBalanceService {
 
         }
 
-        AccountDTO accountDTO = erpMdModuleService.getAccountById(uid, cid, reportRequest.getAccountId());
+        ErpAccountDTO ErpAccountDTO = erpMdModuleService.getAccountById(uid, cid, reportRequest.getAccountId());
 
         listDataFieldsTemplate.put("companyName", companyName);
         listDataFieldsTemplate.put("companyAddress", companyAddress);
         listDataFieldsTemplate.put("localCurrency", currencyName);
-        listDataFieldsTemplate.put("account", accountDTO != null ? accountDTO.getAccountName() : "");
+        listDataFieldsTemplate.put("account", ErpAccountDTO != null ? ErpAccountDTO.getAccountName() : "");
         listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("acc-balance-detail-rp").toUpperCase());
         listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
 

@@ -1,8 +1,8 @@
 package com.xdp.erp.accounting.api;
 
-import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.accounting.request.CoCostdeprReq;
 import com.xdp.erp.accounting.service.GlTransDetailsService;
+import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 

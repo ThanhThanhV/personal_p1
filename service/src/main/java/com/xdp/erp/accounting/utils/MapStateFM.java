@@ -1,6 +1,6 @@
 package com.xdp.erp.accounting.utils;
 
-import com.xdp.erp.md.share.utils.Constants;
+
 
 public class MapStateFM {
     //    state FM value 5 => Mới

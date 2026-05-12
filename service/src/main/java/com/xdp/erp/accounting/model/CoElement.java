@@ -3,15 +3,16 @@ package com.xdp.erp.accounting.model;
 import com.xdp.erp.accounting.dto.ApTransDetailDTO;
 import com.xdp.erp.accounting.dto.ArTransDetailsDTO;
 import com.xdp.erp.accounting.dto.FaTransDetailsDTO;
+
 import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
-import com.xdp.erp.md.share.base.XDPBasePersistModel;
-import com.xdp.erp.md.share.dto.CoElementDTO;
+import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
+import com.xdp.erp.accounting.share.dto.CoElementDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.GenericGenerator;
+import com.xdp.lib.annotation.IdSnowflake;
 
 
 import jakarta.persistence.Column;
@@ -28,7 +29,7 @@ import java.math.BigDecimal;
 @EqualsAndHashCode(callSuper = false)
 public class CoElement extends XDPBasePersistModel<Long> {
     @Id
-    @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
+    @IdSnowflake
     @GeneratedValue(generator = "id")
     private Long id;
 

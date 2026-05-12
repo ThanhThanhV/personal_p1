@@ -5,6 +5,7 @@ import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.dto.ClearingDetailsDTO;
 import com.xdp.erp.accounting.dto.ClearingDocDTO;
 import com.xdp.erp.accounting.dto.ClearingHeaderDTO;
+import com.xdp.erp.accounting.dto.CustomerDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
@@ -15,13 +16,14 @@ import com.xdp.erp.accounting.request.export.APClearingHeaderRequest;
 import com.xdp.erp.accounting.request.CreateClearingHeaderDTO;
 import com.xdp.erp.accounting.request.export.ARClearingHeaderRequest;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
+import com.xdp.erp.accounting.share.dto.GlTransDetailsSegmentDTO;
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
-import com.xdp.erp.md.share.dto.*;
-import com.xdp.erp.md.share.dto.AccountDTO;
-import com.xdp.erp.md.share.dto.DeleteDTO;
-import com.xdp.erp.md.share.dto.DocumentTypeDTO;
-import com.xdp.erp.md.share.dto.PrintFormatLogDTO;
-import com.xdp.erp.md.share.utils.Constants;
+
+
+import com.xdp.erp.accounting.share.dto.DeleteDTO;
+import com.xdp.md.sdk.dto.erp.*;
+
 import com.xdp.fm.sdk.dto.other.UnitDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
@@ -46,11 +48,14 @@ import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.time.*;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+
 
 @Service
 @Transactional
@@ -218,7 +223,7 @@ public class ClearingHeaderService {
      **/
 
     public ClearingHeaderDTO markDelete(Long cid, String uid, Long id) {
-        ClearingHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        ClearingHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -286,7 +291,7 @@ public class ClearingHeaderService {
             if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
 
 //                clearingHeader.setApprovedBy(salePerson.getId());
-//                clearingHeader.setApprovedDate(new Date());
+//                clearingHeader.setApprovedDate(Instant.now());
 
                 clearingHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
             }
@@ -332,19 +337,16 @@ public class ClearingHeaderService {
 
     }
 
-    public List<ClearingDocDTO> listByCustomerIdAndType(Long cid, String uid, String search, String customerIds, String accountIds, Date fromDate, Date toDate, Integer clearingStatus, Long currencyId, Integer recordType, Integer debitStatus) throws ParseException {
+    public List<ClearingDocDTO> listByCustomerIdAndType(Long cid, String uid, String search, String customerIds, String accountIds, Instant fromDate, Instant toDate, Integer clearingStatus, Long currencyId, Integer recordType, Integer debitStatus) throws ParseException {
 
         var result = new ArrayList<ClearingDocDTO>();
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
 
-        Date debitStatusDate = toDate;
+        Instant debitStatusDate = toDate;
 
         if (toDate != null) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(toDate);
-            c.add(Calendar.DATE, 1);
-            toDate = c.getTime();
+            toDate = toDate.plus(1, ChronoUnit.DAYS);
         }
 
         var listAccountIds = new ArrayList<Long>();
@@ -366,9 +368,8 @@ public class ClearingHeaderService {
         }
 
         if (fromDate == null) {
-            fromDate = new SimpleDateFormat("yyyy-MM-dd").parse("1900-01-01");
+            fromDate = LocalDate.of(1900, 1, 1).atStartOfDay(ZoneId.systemDefault()).toInstant();
         }
-
         var listClearingTrans = repo.listByCustomerId(cid, search, customerIdsQuery, listAccountIds, clearingStatus, currencyId, fromDate, toDate, recordType); //byType
 
         if (listClearingTrans.size() > 0) {
@@ -386,7 +387,7 @@ public class ClearingHeaderService {
                     //documentNumber
                     clearingDocDTO.setDocumentNumber(clearingTrans.get("documentNumber").toString());
                     //postingDate
-                    clearingDocDTO.setPostingDate((Date) clearingTrans.get("postingDate"));
+                    clearingDocDTO.setPostingDate((Instant) clearingTrans.get("postingDate"));
                     //recordType
                     clearingDocDTO.setRecordType(Integer.parseInt(clearingTrans.get("recordType").toString()));
                     //accountId
@@ -399,18 +400,19 @@ public class ClearingHeaderService {
                     }
                     //dueDate
                     if (clearingTrans.get("dueDate") != null) {
-                        clearingDocDTO.setDueDate((Date) clearingTrans.get("dueDate"));
-                        if (debitStatusDate != null) {
-                            SimpleDateFormat sdformat = new SimpleDateFormat("yyyy-MM-dd");
-                            Date dueDateCompare = sdformat.parse(sdformat.format(clearingDocDTO.getDueDate()));
-                            Date toDateCompare = sdformat.parse(sdformat.format(debitStatusDate));
-                            if (dueDateCompare.compareTo(toDateCompare) < 0) {
+                        clearingDocDTO.setDueDate((Instant) clearingTrans.get("dueDate"));
+                        if (debitStatusDate != null && clearingDocDTO.getDueDate() != null) {
+                            LocalDate dueDate = clearingDocDTO.getDueDate()
+                                    .atZone(ZoneId.systemDefault())
+                                    .toLocalDate();
+                            LocalDate debitDate = debitStatusDate
+                                    .atZone(ZoneId.systemDefault())
+                                    .toLocalDate();
+                            if (dueDate.isBefore(debitDate)) {
                                 clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.afterDue.v());
-                            }
-                            if (dueDateCompare.compareTo(toDateCompare) == 0) {
+                            } else if (dueDate.isEqual(debitDate)) {
                                 clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.due.v());
-                            }
-                            if (dueDateCompare.compareTo(toDateCompare) > 0) {
+                            } else {
                                 clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.beforeDue.v());
                             }
                         }
@@ -447,19 +449,18 @@ public class ClearingHeaderService {
         return result;
     }
 
-    public List<ClearingDocDTO> listByVendorIdAndType(Long cid, String uid, String search, String vendorIds, String accountIds, Date fromDate, Date toDate, Integer clearingStatus, Long currencyId, Integer recordType, Integer debitStatus) throws ParseException {
+    public List<ClearingDocDTO> listByVendorIdAndType(Long cid, String uid, String search, String vendorIds, String accountIds, Instant fromDate, Instant toDate, Integer clearingStatus, Long currencyId, Integer recordType, Integer debitStatus) throws ParseException {
 
         var result = new ArrayList<ClearingDocDTO>();
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
 
-        Date debitStatusDate = toDate;
+        Instant debitStatusDate = toDate;
 
         if (toDate != null) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(toDate);
-            c.add(Calendar.DATE, 1);
-            toDate = c.getTime();
+            toDate = toDate.atZone(ZoneId.systemDefault())
+                    .plusDays(1)
+                    .toInstant();
         }
 
         var listAccountIds = new ArrayList<Long>();
@@ -481,7 +482,7 @@ public class ClearingHeaderService {
         }
 
         if (fromDate == null) {
-            fromDate = new SimpleDateFormat("yyyy-MM-dd").parse("1900-01-01");
+            fromDate = LocalDate.of(1900, 1, 1).atStartOfDay(ZoneId.systemDefault()).toInstant();
         }
 
         var listClearingTrans = repo.listByVendorId(cid, search, vendorIdsQuery, listAccountIds, clearingStatus, currencyId, fromDate, toDate, recordType); //byType
@@ -501,7 +502,7 @@ public class ClearingHeaderService {
                     //documentNumber
                     clearingDocDTO.setDocumentNumber(clearingTrans.get("documentNumber").toString());
                     //postingDate
-                    clearingDocDTO.setPostingDate((Date) clearingTrans.get("postingDate"));
+                    clearingDocDTO.setPostingDate((Instant) clearingTrans.get("postingDate"));
                     //recordType
                     clearingDocDTO.setRecordType(Integer.parseInt(clearingTrans.get("recordType").toString()));
                     //accountId
@@ -514,18 +515,21 @@ public class ClearingHeaderService {
                     }
                     //dueDate
                     if (clearingTrans.get("dueDate") != null) {
-                        clearingDocDTO.setDueDate((Date) clearingTrans.get("dueDate"));
-                        if (debitStatusDate != null) {
-                            SimpleDateFormat sdformat = new SimpleDateFormat("yyyy-MM-dd");
-                            Date dueDateCompare = sdformat.parse(sdformat.format(clearingDocDTO.getDueDate()));
-                            Date toDateCompare = sdformat.parse(sdformat.format(debitStatusDate));
-                            if (dueDateCompare.compareTo(toDateCompare) < 0) {
+                        clearingDocDTO.setDueDate((Instant) clearingTrans.get("dueDate"));
+                        if (debitStatusDate != null
+                                && clearingDocDTO.getDueDate() != null) {
+
+                            LocalDate dueDateCompare = clearingDocDTO.getDueDate()
+                                    .atZone(ZoneId.systemDefault())
+                                    .toLocalDate();
+                            LocalDate toDateCompare = debitStatusDate
+                                    .atZone(ZoneId.systemDefault())
+                                    .toLocalDate();
+                            if (dueDateCompare.isBefore(toDateCompare)) {
                                 clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.afterDue.v());
-                            }
-                            if (dueDateCompare.compareTo(toDateCompare) == 0) {
+                            } else if (dueDateCompare.isEqual(toDateCompare)) {
                                 clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.due.v());
-                            }
-                            if (dueDateCompare.compareTo(toDateCompare) > 0) {
+                            } else {
                                 clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.beforeDue.v());
                             }
                         }
@@ -573,20 +577,17 @@ public class ClearingHeaderService {
         Integer recordType = Optional.ofNullable(request.getRecordType()).orElse(0);
         Integer debitStatus = request.getDebitStatus();
 
-        Date fromDate = request.getFromDate();
-        Date toDate = request.getToDate();
+        Instant fromDate = request.getFromDate();
+        Instant toDate = request.getToDate();
 
         var result = new ArrayList<ClearingDocDTO>();
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
 
-        Date debitStatusDate = toDate;
+        Instant debitStatusDate = toDate;
 
         if (toDate != null) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(toDate);
-            c.add(Calendar.DATE, 1);
-            toDate = c.getTime();
+            toDate = toDate.plus(1, ChronoUnit.DAYS);
         }
 
         var listAccountIds = new ArrayList<Long>();
@@ -604,7 +605,7 @@ public class ClearingHeaderService {
         customerIdsQuery.addAll(customerIds);
 
         if (fromDate == null) {
-            fromDate = new SimpleDateFormat("yyyy-MM-dd").parse("1900-01-01");
+            fromDate = LocalDate.of(1900, 1, 1).atStartOfDay(ZoneId.systemDefault()).toInstant();
         }
         var listClearingTrans = repo.searchByCustomerId(cid, search, customerIdsQuery, listAccountIds, clearingStatus, currencyIds, fromDate, toDate, recordType); //byType
         if (listClearingTrans.size() > 0) {
@@ -622,7 +623,7 @@ public class ClearingHeaderService {
                     //documentNumber
                     clearingDocDTO.setDocumentNumber(clearingTrans.get("documentNumber").toString());
                     //postingDate
-                    clearingDocDTO.setPostingDate((Date) clearingTrans.get("postingDate"));
+                    clearingDocDTO.setPostingDate((Instant) clearingTrans.get("postingDate"));
                     //recordType
                     clearingDocDTO.setRecordType(Integer.parseInt(clearingTrans.get("recordType").toString()));
                     //accountId
@@ -635,18 +636,19 @@ public class ClearingHeaderService {
                     }
                     //dueDate
                     if (clearingTrans.get("dueDate") != null) {
-                        clearingDocDTO.setDueDate((Date) clearingTrans.get("dueDate"));
-                        if (debitStatusDate != null) {
-                            SimpleDateFormat sdformat = new SimpleDateFormat("yyyy-MM-dd");
-                            Date dueDateCompare = sdformat.parse(sdformat.format(clearingDocDTO.getDueDate()));
-                            Date toDateCompare = sdformat.parse(sdformat.format(debitStatusDate));
-                            if (dueDateCompare.compareTo(toDateCompare) < 0) {
+                        clearingDocDTO.setDueDate((Instant) clearingTrans.get("dueDate"));
+                        if (debitStatusDate != null && clearingDocDTO.getDueDate() != null) {
+                            LocalDate dueDate = clearingDocDTO.getDueDate()
+                                    .atZone(ZoneId.systemDefault())
+                                    .toLocalDate();
+                            LocalDate debitDate = debitStatusDate
+                                    .atZone(ZoneId.systemDefault())
+                                    .toLocalDate();
+                            if (dueDate.isBefore(debitDate)) {
                                 clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.afterDue.v());
-                            }
-                            if (dueDateCompare.compareTo(toDateCompare) == 0) {
+                            } else if (dueDate.isEqual(debitDate)) {
                                 clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.due.v());
-                            }
-                            if (dueDateCompare.compareTo(toDateCompare) > 0) {
+                            } else {
                                 clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.beforeDue.v());
                             }
                         }
@@ -699,16 +701,16 @@ public class ClearingHeaderService {
         Integer recordType = Optional.ofNullable(request.getRecordType()).orElse(0);
         Integer debitStatus = request.getDebitStatus();
 
-        Date fromDate = request.getFromDate();
-        Date toDate = request.getToDate();
+        Instant fromDate = request.getFromDate();
+        Instant toDate = request.getToDate();
 
         /*String search = MapUtils.getString(payload,"search","#");
         List<Long> vendorIds = (List<Long>)payload.get("vendorIds");
         List<Long>  accountIds =(List<Long>)payload.get("accountIds");
         Integer clearingStatus=MapUtils.getInteger(payload,"clearingStatus",-1);
         List<Long> currencyIds = (List<Long>)payload.get("currencyIds");
-        Date fromDate =MapUtils.getDate(payload,"fromDate");
-        Date toDate =MapUtils.getDate(payload,"toDate");
+        Instant fromDate =MapUtils.getDate(payload,"fromDate");
+        Instant toDate =MapUtils.getDate(payload,"toDate");
         Integer recordType = MapUtils.getInteger(payload,"recordType",0);
         Integer debitStatus =MapUtils.getInteger(payload,"debitStatus");*/
 
@@ -716,29 +718,25 @@ public class ClearingHeaderService {
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
 
-        Date debitStatusDate = toDate;
+        Instant debitStatusDate = toDate;
 
-        if (toDate != null) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(toDate);
-            c.add(Calendar.DATE, 1);
-            toDate = c.getTime();
-        }
+  if (toDate != null) {
+    toDate = toDate.plus(1, ChronoUnit.DAYS);
+}
 
         var listAccountIds = new ArrayList<Long>();
 
         if (accountIds != null && !accountIds.isEmpty()) {
             listAccountIds.addAll(accountIds);
         } else {
-            for (AccountDTO dto : listAccount) {
+            for (ErpAccountDTO dto : listAccount) {
                 listAccountIds.add(dto.getId());
             }
         }
 
 
-        if (fromDate == null) {
-            fromDate = new SimpleDateFormat("yyyy-MM-dd").parse("1900-01-01");
-        }
+if (fromDate == null) {
+    fromDate = LocalDate.of(1900, 1, 1) .atStartOfDay(ZoneId.systemDefault()) .toInstant();}
 
         if (currencyIds == null || currencyIds.isEmpty()) {
             List<UnitDTO> currencyDTOs =
@@ -765,7 +763,7 @@ public class ClearingHeaderService {
                     //documentNumber
                     clearingDocDTO.setDocumentNumber(clearingTrans.get("documentNumber").toString());
                     //postingDate
-                    clearingDocDTO.setPostingDate((Date) clearingTrans.get("postingDate"));
+                    clearingDocDTO.setPostingDate((Instant) clearingTrans.get("postingDate"));
                     //recordType
                     clearingDocDTO.setRecordType(Integer.parseInt(clearingTrans.get("recordType").toString()));
                     //accountId
@@ -778,18 +776,19 @@ public class ClearingHeaderService {
                     }
                     //dueDate
                     if (clearingTrans.get("dueDate") != null) {
-                        clearingDocDTO.setDueDate((Date) clearingTrans.get("dueDate"));
-                        if (debitStatusDate != null) {
-                            SimpleDateFormat sdformat = new SimpleDateFormat("yyyy-MM-dd");
-                            Date dueDateCompare = sdformat.parse(sdformat.format(clearingDocDTO.getDueDate()));
-                            Date toDateCompare = sdformat.parse(sdformat.format(debitStatusDate));
-                            if (dueDateCompare.compareTo(toDateCompare) < 0) {
+                        clearingDocDTO.setDueDate((Instant) clearingTrans.get("dueDate"));
+                        if (debitStatusDate != null && clearingDocDTO.getDueDate() != null) {
+                            LocalDate dueDate = clearingDocDTO.getDueDate()
+                                    .atZone(ZoneId.systemDefault())
+                                    .toLocalDate();
+                            LocalDate debitDate = debitStatusDate
+                                    .atZone(ZoneId.systemDefault())
+                                    .toLocalDate();
+                            if (dueDate.isBefore(debitDate)) {
                                 clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.afterDue.v());
-                            }
-                            if (dueDateCompare.compareTo(toDateCompare) == 0) {
+                            } else if (dueDate.isEqual(debitDate)) {
                                 clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.due.v());
-                            }
-                            if (dueDateCompare.compareTo(toDateCompare) > 0) {
+                            } else {
                                 clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.beforeDue.v());
                             }
                         }
@@ -827,7 +826,7 @@ public class ClearingHeaderService {
     }
 
 
-    public Object searchByCustomerExport(Long cid, String uid, String search, String inputCustomerIds, String inputAccountIds, String clearingStatus, String inputCurrencyIds, Date fromDate, Date toDate, String recordType, String debitStatus, MultipartFile file, String type) throws Exception {
+    public Object searchByCustomerExport(Long cid, String uid, String search, String inputCustomerIds, String inputAccountIds, String clearingStatus, String inputCurrencyIds, Instant fromDate, Instant toDate, String recordType, String debitStatus, MultipartFile file, String type) throws Exception {
         inputCustomerIds = inputCustomerIds.replaceAll("[\\[\\]\\s]", "");
         String[] partsCustomer = inputCustomerIds.split(",");
         Set<Long> customerIds = Arrays.stream(partsCustomer)
@@ -873,11 +872,11 @@ public class ClearingHeaderService {
 
         var result = searchByCustomers(cid, uid, request);
 
-        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid, uid);
-        Map<Long, AccountDTO> accountDTOByMap = accountDTOs
+        List<ErpAccountDTO> ErpAccountDTOs = erpMdModuleService.getAllAccountByCid(cid, uid);
+        Map<Long, ErpAccountDTO> ErpAccountDTOByMap = ErpAccountDTOs
                 .stream()
                 .collect(Collectors.toMap(
-                        AccountDTO::getId,
+                        ErpAccountDTO::getId,
                         Function.identity()));
 
         List<UnitDTO> currencyDTOS = erpMdModuleService.getAllUnitCurrencyByCid(cid,uid);
@@ -898,7 +897,7 @@ public class ClearingHeaderService {
 
         List<Map<String, Object>> resultMapList = result.stream()
                 .map(dto -> {
-                    AccountDTO accountDTO = accountDTOByMap.getOrDefault(dto.getAccountId(), new AccountDTO());
+                    ErpAccountDTO ErpAccountDTO = ErpAccountDTOByMap.getOrDefault(dto.getAccountId(), new ErpAccountDTO());
                     UnitDTO currencyDTO = currencyDTOByMap.getOrDefault(dto.getFromCurrencyId(),new UnitDTO());
                     CustomerDTO customerDTO = customerDTOByMap.getOrDefault(dto.getCustomerId(),new CustomerDTO());
 
@@ -931,13 +930,13 @@ public class ClearingHeaderService {
                             map.put("debitStatusTex", "Nợ quá hạn");
                         }
                     }
-                    map.put("accountCode", accountDTO.getAccountCode());
+                    map.put("accountCode", ErpAccountDTO.getAccountCode());
                     map.put("clearingStatus", dto.getClearingStatus());
                     map.put("documentNumber", dto.getDocumentNumber());
                     map.put("postingDate",dto.getPostingDate());
                     map.put("documentNumberHeader",dto.getDocumentNumberHeader());
-                    map.put("customerCode",customerDTO.getCustomerCode());
-                    map.put("customerName",customerDTO.getCustomerName());
+                    map.put("customerCode",customerDTO.getAccountCode());
+                    map.put("customerName",customerDTO.getAccountName());
                     map.put("dueDate",dto.getDueDate());
                     map.put("baseAmount",formatAmount(dto.getBaseAmount()));
                     map.put("localAmount",formatAmount(dto.getLocalAmount()));

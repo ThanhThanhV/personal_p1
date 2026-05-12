@@ -13,10 +13,13 @@ import com.xdp.erp.accounting.repo.CoElementDetailRepo;
 import com.xdp.erp.accounting.repo.CoElementRepo;
 import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
 import com.xdp.erp.accounting.request.CoCostdeprReq;
-import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
-import com.xdp.erp.md.share.dto.GlTransDetailsSegmentDTO;
-import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.erp.accounting.share.dto.GlTransDetailsSegmentDTO;
+import com.xdp.erp.accounting.utils.Constants;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
+
+
+
 
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
@@ -36,10 +39,12 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+
 
 @Service
 @Transactional
@@ -85,7 +90,7 @@ public class GlTransDetailsService {
 
     public GlTransDetailsDTO update(Long cid, String uid, Long id, GlTransDetailsDTO request) {
 //        valid(cid, request);
-        GlTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        GlTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
         MapperUtils.copyWithoutAudit(request, obj);
         obj.setCompanyId(cid);
         obj.setUpdateBy(uid);
@@ -102,7 +107,7 @@ public class GlTransDetailsService {
      * **/
 
     public GlTransDetailsDTO markDelete(Long cid, String uid, Long id) {
-        GlTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        GlTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);

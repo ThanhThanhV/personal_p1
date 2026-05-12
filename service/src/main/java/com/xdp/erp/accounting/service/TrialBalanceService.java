@@ -2,7 +2,6 @@ package com.xdp.erp.accounting.service;
 
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
-import com.xdp.erp.accounting.dto.AccountBalanceDTO;
 import com.xdp.erp.accounting.dto.ProfitLossReportDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.dto.trialBalance.AccountTrialBalanceDTO;
@@ -15,14 +14,11 @@ import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.ProfitLossRequest;
 import com.xdp.erp.accounting.request.ToolAllocationReportRequest;
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.ENumberUtils;
-import com.xdp.erp.md.share.dto.AccountDTO;
-import com.xdp.erp.md.share.dto.AccountLevelDTO;
-import com.xdp.erp.md.share.dto.ExtendPeriodDTO;
-import com.xdp.erp.md.share.dto.PeriodDTO;
-import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.md.sdk.dto.erp.*;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.CollectionUtils;
@@ -43,6 +39,9 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.time.Instant;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
@@ -91,11 +90,11 @@ public class TrialBalanceService {
 
     public List<Map<String, Object>> reconcileToolAllocationWithLedger(Long cid, String uid, ToolAllocationReportRequest request) {
 
-        Date fromDate = DateTimeUtils.convertStringToDate(request.getFromDate(), "yyyy/MM/dd");
-        Date toDate = DateTimeUtils.convertStringToDate(request.getToDate(), "yyyy/MM/dd");
+        Instant fromDate = DateTimeUtils.convertStringToDate(request.getFromDate(), "yyyy/MM/dd");
+        Instant toDate = DateTimeUtils.convertStringToDate(request.getToDate(), "yyyy/MM/dd");
 
         // 1. Lấy tài khoản 242
-        List<AccountDTO> listAccount = new ArrayList<>();
+        List<ErpAccountDTO> listAccount = new ArrayList<>();
         if (request.getAssetType() == 2) {
             listAccount = erpMdModuleService
                     .listAccountBySobId(cid, uid, request.getSobId())
@@ -115,7 +114,7 @@ public class TrialBalanceService {
         }
 
         Map<Long, String> mapAccountIdToCode = listAccount.stream()
-                .collect(Collectors.toMap(AccountDTO::getId, AccountDTO::getAccountCode));
+                .collect(Collectors.toMap(ErpAccountDTO::getId, ErpAccountDTO::getAccountCode));
 
         // 2. Lấy dữ liệu bảng phân bổ
         List<Map<String, Object>> allocationData = assetAccountingService.toolAllocationReport(cid, uid, request);
@@ -159,7 +158,7 @@ public class TrialBalanceService {
                 fromDate,
                 toDate,
                 request.getSobId(),
-                listAccount.stream().map(AccountDTO::getId).toList()
+                listAccount.stream().map(ErpAccountDTO::getId).toList()
         );
 
         Map<String, AccountTrialBalanceDTO> mapGL = glData.stream()
@@ -171,7 +170,7 @@ public class TrialBalanceService {
         // 4. Build report
         List<Map<String, Object>> rows = new ArrayList<>();
 
-        for (AccountDTO acc : listAccount) {
+        for (ErpAccountDTO acc : listAccount) {
 
             String accountCode = acc.getAccountCode();
             String accountName = acc.getAccountName();
@@ -271,8 +270,8 @@ public class TrialBalanceService {
     public List<AccountTrialBalanceDTO> reportTrialBalanceByDate(
             Long cid,
             String uid,
-            Date fromDate,
-            Date toDate,
+            Instant fromDate,
+            Instant toDate,
             Long sobId,
             List<Long> accountIds
     ) {
@@ -282,7 +281,7 @@ public class TrialBalanceService {
         }
 
         // 1. Account
-        List<AccountDTO> listAccount = erpMdModuleService
+        List<ErpAccountDTO> listAccount = erpMdModuleService
                 .listAccountBySobId(cid, uid, sobId)
                 .stream()
                 .filter(a -> accountIds.contains(a.getId()))
@@ -357,7 +356,7 @@ public class TrialBalanceService {
         // ===== RESULT =====
         List<AccountTrialBalanceDTO> result = new ArrayList<>();
 
-        for (AccountDTO acc : listAccount) {
+        for (ErpAccountDTO acc : listAccount) {
 
             BigDecimal ptdDebit = BigDecimal.ZERO;
             BigDecimal ptdCredit = BigDecimal.ZERO;
@@ -438,7 +437,7 @@ public class TrialBalanceService {
     }
 
     public TrialBalanceDTO reportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId, Long reportId, String search, Integer level) {
-        List<AccountDTO> listAccount = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
+        List<ErpAccountDTO> listAccount = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
         if (ObjectUtils.isEmpty(listAccount)) {
             return new TrialBalanceDTO();
         }
@@ -448,7 +447,7 @@ public class TrialBalanceService {
                             || acc.getAccountName().toLowerCase().contains(search.toLowerCase()))
                     .toList();
         }
-        List<Long> accountIds = listAccount.stream().map(AccountDTO::getId).collect(Collectors.toList());
+        List<Long> accountIds = listAccount.stream().map(ErpAccountDTO::getId).collect(Collectors.toList());
         List<AccountLevelDTO> listAccountLevel = new ArrayList<>();
         Set<Long> parentIds = new HashSet<>();
         if (level != null) {
@@ -526,7 +525,7 @@ public class TrialBalanceService {
 
         BigDecimal totalEndDebitAmount = BigDecimal.ZERO;
         BigDecimal totalEndCreditAmount = BigDecimal.ZERO;
-        for (AccountDTO accountDTO : listAccount) {
+        for (ErpAccountDTO accountDTO : listAccount) {
             if (accountDTO.getId() == 3381009901L) {
                 log.info("debug");
             }
@@ -557,11 +556,11 @@ public class TrialBalanceService {
 //            List<PeriodDTO> beforePeriod = new ArrayList<>(listBeforeFromPeriod);
 //            beforePeriod.remove(0);
 //            AccountHistory accountHistoryFromPeriod = accountHistory.stream()
-//                    .filter(ah -> ah.getAccountId().equals(accountDTO.getId())
+//                    .filter(ah -> ah.getAccountId().equals(ErpAccountDTO.getId())
 //                            && ah.getPeriodId().equals(fromPeriodDTO.getId()))
 //                    .findFirst().orElse(null);
 //            if(accountHistoryFromPeriod == null) {
-//                accountHistoryFromPeriod = getAccountHistoryInBeforePeriod(accountDTO.getId(), cid, beforePeriod);
+//                accountHistoryFromPeriod = getAccountHistoryInBeforePeriod(ErpAccountDTO.getId(), cid, beforePeriod);
 //            }
 //            if(accountHistoryFromPeriod != null){
 //                if(accountHistoryFromPeriod.getPeriodId().equals(fromPeriodDTO.getId())) {
@@ -1056,15 +1055,15 @@ public class TrialBalanceService {
 
     public List<ProfitLossReportDTO> generateReport(Long cid, String uid, ProfitLossRequest req) {
 
-        List<AccountDTO> allAccounts = erpMdModuleService.listAccountBySobId(cid, uid, req.getSobId());
+        List<ErpAccountDTO> allAccounts = erpMdModuleService.listAccountBySobId(cid, uid, req.getSobId());
         if (allAccounts == null || allAccounts.isEmpty()) {
             return List.of();
         }
 
         boolean isNoFilter = (req.getAccountIds() == null || req.getAccountIds().isEmpty());
 
-        Map<Long, AccountDTO> allAccountMap = allAccounts.stream()
-                .collect(Collectors.toMap(AccountDTO::getId, Function.identity(), (a, b) -> a));
+        Map<Long, ErpAccountDTO> allAccountMap = allAccounts.stream()
+                .collect(Collectors.toMap(ErpAccountDTO::getId, Function.identity(), (a, b) -> a));
 
         Map<String, List<Long>> allGroupMap = groupByPrefix(allAccounts);
 
@@ -1074,7 +1073,7 @@ public class TrialBalanceService {
 
         Set<String> reportPrefixes = Set.of("511", "632", "641", "642", "635", "811");
 
-        List<AccountDTO> displayAccounts;
+        List<ErpAccountDTO> displayAccounts;
         if (isNoFilter) {
             // Không lọc -> lấy toàn bộ account thuộc nhóm báo cáo, kể cả không phát sinh
             displayAccounts = allAccounts.stream()
@@ -1149,7 +1148,7 @@ public class TrialBalanceService {
     private List<ProfitLossReportDTO> buildReport(
             Map<Long, BigDecimal> cur,
             Map<Long, BigDecimal> pre,
-            Map<Long, AccountDTO> accountMap,
+            Map<Long, ErpAccountDTO> accountMap,
             List<Long> ids511,
             List<Long> ids632,
             List<Long> ids641,
@@ -1254,7 +1253,7 @@ public class TrialBalanceService {
         return rs;
     }
 
-    private Map<String, List<Long>> groupByPrefix(List<AccountDTO> accounts) {
+    private Map<String, List<Long>> groupByPrefix(List<ErpAccountDTO> accounts) {
         List<String> prefixes = List.of("511", "632", "641", "642", "635", "811", "911", "521");
 
         return prefixes.stream().collect(Collectors.toMap(
@@ -1262,7 +1261,7 @@ public class TrialBalanceService {
                 p -> accounts.stream()
                         .filter(Objects::nonNull)
                         .filter(a -> a.getAccountCode() != null && a.getAccountCode().startsWith(p))
-                        .map(AccountDTO::getId)
+                        .map(ErpAccountDTO::getId)
                         .distinct()
                         .toList()
         ));
@@ -1275,7 +1274,7 @@ public class TrialBalanceService {
             List<Long> ids,
             Map<Long, BigDecimal> cur,
             Map<Long, BigDecimal> pre,
-            Map<Long, AccountDTO> accountMap,
+            Map<Long, ErpAccountDTO> accountMap,
             BigDecimal totalCur,
             BigDecimal totalPre,
             boolean isNoFilter
@@ -1297,7 +1296,7 @@ public class TrialBalanceService {
             List<Long> ids,
             Map<Long, BigDecimal> cur,
             Map<Long, BigDecimal> pre,
-            Map<Long, AccountDTO> accountMap,
+            Map<Long, ErpAccountDTO> accountMap,
             BigDecimal totalCur,
             BigDecimal totalPre,
             boolean isNoFilter
@@ -1311,7 +1310,7 @@ public class TrialBalanceService {
         ids.stream()
                 .filter(accountMap::containsKey)
                 .sorted(Comparator.comparing(id -> {
-                    AccountDTO a = accountMap.get(id);
+                    ErpAccountDTO a = accountMap.get(id);
                     return a != null && a.getAccountCode() != null ? a.getAccountCode() : "";
                 }))
                 .forEach(id -> {
@@ -1326,7 +1325,7 @@ public class TrialBalanceService {
                         return;
                     }
 
-                    AccountDTO a = accountMap.get(id);
+                    ErpAccountDTO a = accountMap.get(id);
                     String code = a != null ? a.getAccountCode() : "";
                     String name = a != null ? a.getAccountName() : "";
 

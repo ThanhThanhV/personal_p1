@@ -1,14 +1,14 @@
 package com.xdp.erp.accounting.dto;
 
 import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
-import com.xdp.erp.md.share.base.XDPBaseDTO;
+import com.xdp.md.sdk.dto.erp.XDPBaseDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Data
@@ -44,11 +44,11 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
 
     private String rootDocumentNumber;
 
-    private Date docDate;
+    private Instant docDate;
 
-    private Date postingDate;
+    private Instant postingDate;
 
-    private Date baseLineDate;
+    private Instant baseLineDate;
 
     private Long periodId;
 
@@ -56,7 +56,7 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
     private String description;
 
 
-    private Date dueDate;
+    private Instant dueDate;
 
 
     private Long sobId;
@@ -90,7 +90,7 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
 
     private String approvedBy;
 
-    private Date approvedDate;
+    private Instant approvedDate;
 
     private Long salePersonIdReceive;
     

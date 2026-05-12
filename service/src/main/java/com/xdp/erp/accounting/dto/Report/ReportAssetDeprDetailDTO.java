@@ -1,15 +1,13 @@
 package com.xdp.erp.accounting.dto.Report;
 
-import com.xdp.erp.accounting.utils.DateTimeUtils;
-import com.xdp.erp.md.share.base.XDPBaseDTO;
+import com.xdp.md.sdk.dto.erp.XDPBaseDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @SuperBuilder
@@ -30,7 +28,7 @@ public class ReportAssetDeprDetailDTO extends XDPBaseDTO {
     private BigDecimal currentValue;
     private Integer usefulLife;
     private Integer expiredUl;
-    private Date startDeprDate;
+    private Instant startDeprDate;
 private BigDecimal startDeprAmount;
     private BigDecimal accumulatedDepr;
 

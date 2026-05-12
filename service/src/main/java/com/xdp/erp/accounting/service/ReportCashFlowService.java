@@ -12,11 +12,16 @@ import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.AccountHistoryRepo;
 import com.xdp.erp.accounting.repo.OffsettingItemRepo;
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
-import com.xdp.erp.md.share.dto.*;
-import com.xdp.erp.md.share.utils.Constants;
+
+
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
+import com.xdp.md.sdk.dto.erp.*;
+import com.xdp.md.sdk.dto.erp.ExtendPeriodDTO;
+import com.xdp.md.sdk.dto.erp.PeriodDTO;
+import com.xdp.md.sdk.dto.erp.ReportCriteriaDTO;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -34,6 +39,8 @@ import java.math.BigDecimal;
 import java.text.Collator;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -62,8 +69,8 @@ public class ReportCashFlowService {
                                                          Long prevFiscalYearId, Long fromPeriodPrevYear,
                                                          Long toPeriodPrevYear) {
         //Get all account with cid
-        List<AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid);
-        if (ObjectUtils.isEmpty(accountDTOS)) {
+        List<ErpAccountDTO> ErpAccountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid);
+        if (ObjectUtils.isEmpty(ErpAccountDTOS)) {
             return new ArrayList<>();
         }
         //Get all report criteria by reportId and cid
@@ -157,14 +164,14 @@ public class ReportCashFlowService {
                         .filter(ac -> ac.getCriteriaId().equals(reportCashFlowDTO.getCriteriaId()))
                         .collect(Collectors.toList());
                 //calculate totalThisYear
-                BigDecimal totalThisYear = calculateTotalAmountForCriteria(cid, accountDTOS,
+                BigDecimal totalThisYear = calculateTotalAmountForCriteria(cid, ErpAccountDTOS,
                         listBeforeFromPeriodThisYear, listBeforeToPeriodThisYear, accountCriteria, offsettingAccountItemsThisYear);
                 reportCashFlowDTO.setTotalThisYear(totalThisYear);
 
                 //calculate totalPrevYear
                 BigDecimal totalPrevYear = BigDecimal.ZERO;
                 if(fromPeriodPrevYear!= null && toPeriodPrevYear!= null){
-                    totalPrevYear = calculateTotalAmountForCriteria(cid, accountDTOS,
+                    totalPrevYear = calculateTotalAmountForCriteria(cid, ErpAccountDTOS,
                             listBeforeFromPeriodPrevYear,
                             listBeforeToPeriodPrevYear, accountCriteria, offsettingAccountItemsPrevYear);
                     reportCashFlowDTO.setTotalPreviousYear(totalPrevYear);
@@ -172,7 +179,7 @@ public class ReportCashFlowService {
 
             } else {
                 //have children -> calculate by child account criteria
-                getChildrenReportCashFlow(reportCashFlowDTO, accountCriteriaDTOS, cid, accountDTOS, listBeforeFromPeriodThisYear,
+                getChildrenReportCashFlow(reportCashFlowDTO, accountCriteriaDTOS, cid, ErpAccountDTOS, listBeforeFromPeriodThisYear,
                         listBeforeToPeriodThisYear, listBeforeFromPeriodPrevYear, listBeforeToPeriodPrevYear, offsettingAccountItemsThisYear, offsettingAccountItemsPrevYear);
                 reportCashFlowDTO.calculateTotalThisYearRecursive();
                 reportCashFlowDTO.calculateTotalPrevYearRecursive();
@@ -183,7 +190,7 @@ public class ReportCashFlowService {
     }
 
 
-    private BigDecimal calculateTotalAmountForCriteria(Long cid, List<AccountDTO> accountDTOS,
+    private BigDecimal calculateTotalAmountForCriteria(Long cid, List<ErpAccountDTO> ErpAccountDTOS,
                                                        List<PeriodDTO> beforeFromPeriods,
                                                        List<PeriodDTO> beforeToPeriods,
                                                        List<AccountCriteriaDTO> accountCriteria,
@@ -193,14 +200,14 @@ public class ReportCashFlowService {
         BigDecimal totalEndBalance = BigDecimal.ZERO;
         for (AccountCriteriaDTO accountCriteriaDTO : accountCriteria) {
             //get accountId from list all account
-            Long fromAccountCode = accountDTOS.stream().filter(acc -> acc.getId().equals(accountCriteriaDTO.getFromAccountId()))
-                    .findFirst().orElse(new AccountDTO()).getRefAccountCode();
-            Long toAccountCode = accountDTOS.stream().filter(acc -> acc.getId().equals(accountCriteriaDTO.getToAccountId()))
-                    .findFirst().orElse(new AccountDTO()).getRefAccountCode();
-            Long fromRefAccountCode = accountDTOS.stream().filter(acc -> acc.getId().equals(accountCriteriaDTO.getFromRefaccountId()))
-                    .findFirst().orElse(new AccountDTO()).getRefAccountCode();
-            Long toRefAccountCode = accountDTOS.stream().filter(acc -> acc.getId().equals(accountCriteriaDTO.getToRefaccountId()))
-                    .findFirst().orElse(new AccountDTO()).getRefAccountCode();
+            Long fromAccountCode = ErpAccountDTOS.stream().filter(acc -> acc.getId().equals(accountCriteriaDTO.getFromAccountId()))
+                    .findFirst().orElse(new ErpAccountDTO()).getRefAccountCode();
+            Long toAccountCode = ErpAccountDTOS.stream().filter(acc -> acc.getId().equals(accountCriteriaDTO.getToAccountId()))
+                    .findFirst().orElse(new ErpAccountDTO()).getRefAccountCode();
+            Long fromRefAccountCode = ErpAccountDTOS.stream().filter(acc -> acc.getId().equals(accountCriteriaDTO.getFromRefaccountId()))
+                    .findFirst().orElse(new ErpAccountDTO()).getRefAccountCode();
+            Long toRefAccountCode = ErpAccountDTOS.stream().filter(acc -> acc.getId().equals(accountCriteriaDTO.getToRefaccountId()))
+                    .findFirst().orElse(new ErpAccountDTO()).getRefAccountCode();
 
             if (fromAccountCode == null) {
                 throw new BusinessException("from-account-code-required-non-null");
@@ -208,27 +215,27 @@ public class ReportCashFlowService {
             //Get List accountIds in range from - to
             List<Long> accountIds;
             if (!Objects.isNull(toAccountCode)) {
-                accountIds = accountDTOS.stream()
+                accountIds = ErpAccountDTOS.stream()
                         .filter(acc -> (fromAccountCode <= acc.getRefAccountCode()
                                 && acc.getRefAccountCode() <= toAccountCode))
-                        .map(AccountDTO::getId)
+                        .map(ErpAccountDTO::getId)
                         .collect(Collectors.toList());
             } else {
-                accountIds = accountDTOS.stream().filter(acc -> acc.getRefAccountCode().equals(fromAccountCode))
-                        .map(AccountDTO::getId)
+                accountIds = ErpAccountDTOS.stream().filter(acc -> acc.getRefAccountCode().equals(fromAccountCode))
+                        .map(ErpAccountDTO::getId)
                         .collect(Collectors.toList());
             }
             //Get List accountIds in range from - to
             List<Long> refAccountIds;
             if (!Objects.isNull(toRefAccountCode)) {
-                refAccountIds = accountDTOS.stream()
+                refAccountIds = ErpAccountDTOS.stream()
                         .filter(acc -> (fromRefAccountCode <= acc.getRefAccountCode()
                                 && acc.getRefAccountCode() <= toRefAccountCode))
-                        .map(AccountDTO::getId)
+                        .map(ErpAccountDTO::getId)
                         .collect(Collectors.toList());
             } else {
-                refAccountIds = accountDTOS.stream().filter(acc -> acc.getRefAccountCode().equals(fromRefAccountCode))
-                        .map(AccountDTO::getId)
+                refAccountIds = ErpAccountDTOS.stream().filter(acc -> acc.getRefAccountCode().equals(fromRefAccountCode))
+                        .map(ErpAccountDTO::getId)
                         .collect(Collectors.toList());
             }
 
@@ -366,7 +373,7 @@ public class ReportCashFlowService {
 
     private ReportCashFlowDTO getChildrenReportCashFlow(ReportCashFlowDTO reportCashFlowDTO,
                                                         List<AccountCriteriaDTO> accountCriteriaDTOS,
-                                                        Long cid, List<AccountDTO> accountDTOS,
+                                                        Long cid, List<ErpAccountDTO> ErpAccountDTOS,
                                                         List<PeriodDTO> listBeforeFromPeriodThisYear,
                                                         List<PeriodDTO> listBeforeToPeriodThisYear,
                                                         List<PeriodDTO> listBeforeFromPeriodPrevYear,
@@ -381,7 +388,7 @@ public class ReportCashFlowService {
                     .collect(Collectors.toList());
 
             //calculate totalThisYear
-            BigDecimal totalThisYear = calculateTotalAmountForCriteria(cid, accountDTOS,
+            BigDecimal totalThisYear = calculateTotalAmountForCriteria(cid, ErpAccountDTOS,
                     listBeforeFromPeriodThisYear, listBeforeToPeriodThisYear, accountCriteriaEachChild, offsettingAccountItemsThisYear);
             if (cf.getPnlType() != null && cf.getPnlType() == 2) {
                 totalThisYear = totalThisYear.negate();
@@ -389,12 +396,12 @@ public class ReportCashFlowService {
             cf.setTotalThisYear(totalThisYear);
 
             //calculate totalPrevYear
-            BigDecimal totalPrevYear = calculateTotalAmountForCriteria(cid, accountDTOS,
+            BigDecimal totalPrevYear = calculateTotalAmountForCriteria(cid, ErpAccountDTOS,
                     listBeforeFromPeriodPrevYear,
                     listBeforeToPeriodPrevYear, accountCriteriaEachChild, offsettingAccountItemsPrevYear);
             cf.setTotalPreviousYear(totalPrevYear);
 
-            getChildrenReportCashFlow(cf, accountCriteriaDTOS, cid, accountDTOS, listBeforeFromPeriodThisYear,
+            getChildrenReportCashFlow(cf, accountCriteriaDTOS, cid, ErpAccountDTOS, listBeforeFromPeriodThisYear,
                     listBeforeToPeriodThisYear, listBeforeFromPeriodPrevYear, listBeforeToPeriodPrevYear, offsettingAccountItemsThisYear, offsettingAccountItemsPrevYear);
         }
         return reportCashFlowDTO;

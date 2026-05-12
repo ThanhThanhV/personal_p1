@@ -5,7 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Data
@@ -14,10 +14,10 @@ import java.util.List;
 @AllArgsConstructor
 public class ProfitLossRequest {
     private Long companyId;
-    private Date currentFromDate;
-    private Date currentToDate;
-    private Date previousFromDate;
-    private Date previousToDate;
+    private Instant currentFromDate;
+    private Instant currentToDate;
+    private Instant previousFromDate;
+    private Instant previousToDate;
     // Thêm list accountIds nếu người dùng chọn lọc cụ thể
     private List<Long> accountIds;
     private Long sobId;

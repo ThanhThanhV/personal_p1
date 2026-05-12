@@ -3,7 +3,7 @@ package com.xdp.erp.accounting.dto.reportDetailAccount;
 import lombok.*;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Setter
 @Getter
@@ -12,8 +12,8 @@ import java.util.Date;
 public class DetailAccountDTO {
 
     private Long transHeaderId;
-    private Date postingDate;
-    private Date docDate;
+    private Instant postingDate;
+    private Instant docDate;
     private Long docTypeId;
     private String docTypeCode;
     private String docTypeName;
@@ -39,7 +39,7 @@ public class DetailAccountDTO {
     private Boolean arTransCustomerEqual = Boolean.FALSE;
     private Long offSettingAccountItemId;
 
-    public DetailAccountDTO(Long transHeaderId, Date postingDate, Date docDate,
+    public DetailAccountDTO(Long transHeaderId, Instant postingDate, Instant docDate,
                             Long docTypeId, String documentNumber, String description,
                             BigDecimal localAmount, Long creditAccountId, Long debitAccountId,
                             Integer postingType, Long referenceCreditId, Long referenceDebitId, Long funcId) {
@@ -58,7 +58,7 @@ public class DetailAccountDTO {
         this.funcId = funcId;
     }
 
-    public DetailAccountDTO(Long transHeaderId, Date postingDate, Date docDate,
+    public DetailAccountDTO(Long transHeaderId, Instant postingDate, Instant docDate,
                             Long docTypeId, String documentNumber, String description,
                             BigDecimal localAmount, BigDecimal exchangeRate, Long creditAccountId, Long debitAccountId,
                             Integer postingType, Long referenceCreditId, Long referenceDebitId, Long funcId) {
@@ -78,7 +78,7 @@ public class DetailAccountDTO {
         this.funcId = funcId;
     }
 
-    public DetailAccountDTO(Long transHeaderId, Date postingDate, Date docDate,
+    public DetailAccountDTO(Long transHeaderId, Instant postingDate, Instant docDate,
                             Long docTypeId, String documentNumber, String description,
                             BigDecimal localAmount, Long creditAccountId, Long debitAccountId,
                             Integer postingType, Long referenceCreditId, Long referenceDebitId, Long funcId, Long offSettingAccountItemId) {
@@ -98,7 +98,7 @@ public class DetailAccountDTO {
         this.offSettingAccountItemId = offSettingAccountItemId;
     }
 
-    public DetailAccountDTO(Long transHeaderId, Date postingDate, Date docDate,
+    public DetailAccountDTO(Long transHeaderId, Instant postingDate, Instant docDate,
                             Long docTypeId, String documentNumber, String description,
                             BigDecimal localAmount, Long creditAccountId, Long debitAccountId,
                             Integer postingType, Long referenceCreditId, Long referenceDebitId, Long funcId,Boolean apTransVendorEqual,

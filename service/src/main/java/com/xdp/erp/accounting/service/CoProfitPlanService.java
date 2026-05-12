@@ -14,7 +14,7 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeanUtils;
@@ -74,7 +74,7 @@ public class CoProfitPlanService {
             coProfitPlan.setCompanyId(cid);
             coProfitPlan.setCreateBy(uid);
             coProfitPlan.setUpdateBy(uid);
-            coProfitPlan.setStatus((request.getStatus() == null ? com.xdp.erp.md.share.utils.Constants.ENTITY_ACTIVE : request.getStatus()));
+            coProfitPlan.setStatus((request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus()));
             CoProfitPlan coProfitPlanSaved = repo.save(coProfitPlan);
 
 
@@ -111,7 +111,7 @@ public class CoProfitPlanService {
         }
         BeanUtils.copyProperties(request, coProfitPlan, "companyId", "createBy", "createDate", "modifiedDate", "version", "id");
         coProfitPlan.setUpdateBy(uid);
-        coProfitPlan.setStatus((request.getStatus() == null ? com.xdp.erp.md.share.utils.Constants.ENTITY_ACTIVE : request.getStatus()));
+        coProfitPlan.setStatus((request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus()));
         coProfitPlan = repo.save(coProfitPlan);
 
         CoProfitPlanDTO coProfitPlanDTO = MapperUtils.map(coProfitPlan, CoProfitPlanDTO.class);

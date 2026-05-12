@@ -1,6 +1,6 @@
 package com.xdp.erp.accounting.utils.bkav_helper.ehoadon;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.UUID;
 
 public class InvoiceWS

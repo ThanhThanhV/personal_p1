@@ -18,8 +18,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
-
+import static com.xdp.erp.accounting.utils.SqlUtil.processSearchString;
 
 @RestController
 @RequestMapping("asset-depr-header")

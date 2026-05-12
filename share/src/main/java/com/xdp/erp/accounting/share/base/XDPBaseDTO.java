@@ -8,7 +8,8 @@ import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
 import java.io.Serializable;
-import java.util.Date;
+import java.time.Instant;
+import java.time.Instant;
 
 @Setter
 @Getter
@@ -18,8 +19,8 @@ import java.util.Date;
 @MappedSuperclass
 public abstract class XDPBaseDTO implements Serializable  {
     public Long companyId;
-    private Date createDate;
-    private Date modifiedDate;
+    private Instant createDate;
+    private Instant modifiedDate;
     private Integer status;
     private String createBy;
     private String updateBy;

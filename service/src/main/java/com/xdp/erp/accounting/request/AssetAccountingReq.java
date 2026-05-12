@@ -6,7 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 import static com.xdp.erp.accounting.utils.ExcelCommon.parseLong;
 import static com.xdp.erp.accounting.utils.ExcelCommon.parseStringToDate;
@@ -19,12 +19,12 @@ public class AssetAccountingReq {
     private Long id;
     private Long assetId;
     private Integer assetStatus;
-    private Date startDeprDate;
+    private Instant startDeprDate;
     private Integer expiredUl;
     private BigDecimal initialValue;
     private BigDecimal currentValue;
     private BigDecimal accumulatedDepr;
-    private Date liquidatedDate;
+    private Instant liquidatedDate;
     private Integer liquidateValue;
     private String liquidateReason;
     // Phương thức setField để thiết lập trường theo chỉ số và giá trị

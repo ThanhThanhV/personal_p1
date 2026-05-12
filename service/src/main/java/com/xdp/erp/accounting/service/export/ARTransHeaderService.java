@@ -18,8 +18,7 @@ import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
-import com.xdp.erp.md.share.dto.*;
-import com.xdp.erp.md.share.dto.CustomerDTO;
+import com.xdp.md.sdk.dto.erp.*;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -48,6 +47,8 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
@@ -105,7 +106,7 @@ public class ARTransHeaderService {
         }
 
         // Lay du lieu Tai khoan Map theo ID
-        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
+        Map<Long, ErpAccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
 
         Map<Long, List<ArTrialBalanceDetailReportDTO>> groupedByCustomer =
                 reportDTOs.stream()
@@ -130,7 +131,7 @@ public class ARTransHeaderService {
             List<ArTrialBalanceDetailReportDTO> customerRows = entry.getValue();
             CustomerDTO customer = customerDTOMap.get(customerId);
             String customerDisplay = customer != null
-                    ? "(" + customer.getCustomerCode() + ") " + customer.getCustomerName().toUpperCase()
+                    ? "(" + customer.getAccountCode() + ") " + customer.getAccountName().toUpperCase()
                     : "KHÁCH HÀNG KHÔNG XÁC ĐỊNH";
             int rowIndex = 1;
             for (ArTrialBalanceDetailReportDTO dto : customerRows) {
@@ -144,12 +145,12 @@ public class ARTransHeaderService {
                         totalEndCredit = totalEndCredit.add(dto.getCreditAmount().abs());
                     }
                 }
-                AccountDTO account = accountDTOByMap.getOrDefault(dto.getAccountId(), new AccountDTO());
-                AccountDTO offsetAccount = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), new AccountDTO());
+                ErpAccountDTO account = accountDTOByMap.getOrDefault(dto.getAccountId(), new ErpAccountDTO());
+                ErpAccountDTO offsetAccount = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), new ErpAccountDTO());
                 Map<String, Object> row = new LinkedHashMap<>();
                 row.put("stt", rowIndex++);
-                row.put("customerCode", customer.getCustomerCode());
-                row.put("customerName", customer.getCustomerName());
+                row.put("customerCode", customer.getAccountCode());
+                row.put("customerName", customer.getAccountName());
                 row.put("documentNumber", dto.getDocumentNumber());
                 row.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
                 row.put("invoiceNumber", dto.getInvoiceNumber() != null ? dto.getInvoiceNumber() : "");
@@ -180,9 +181,9 @@ public class ARTransHeaderService {
 
         listResult.add(totalRow);
 
-        Map<Long, AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid)
+        Map<Long, ErpAccountDTO> ErpAccountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid)
                 .stream()
-                .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+                .collect(Collectors.toMap(ErpAccountDTO::getId, Function.identity()));
 
 
         List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
@@ -270,7 +271,7 @@ public class ARTransHeaderService {
         }
 
         // Lay du lieu Tai khoan Map theo ID
-        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
+        Map<Long, ErpAccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
 
         Map<Long, List<ArAccountsReceivablePaymentsReportDTO>> groupedReportDTOs = reportDTOs
                 .stream()
@@ -284,7 +285,7 @@ public class ARTransHeaderService {
 
         for (Map.Entry<Long, List<ArAccountsReceivablePaymentsReportDTO>> entry : groupedReportDTOs.entrySet()) {
             Long accountId = entry.getKey();
-            AccountDTO accountDTO = accountDTOByMap.getOrDefault(accountId, new AccountDTO());
+            ErpAccountDTO accountDTO = accountDTOByMap.getOrDefault(accountId, new ErpAccountDTO());
             String accountName = ObjectUtils.isNotEmpty(accountDTO)
                     ? (accountDTO.getAccountCode() + " - " + accountDTO.getAccountName())
                     : StringUtils.EMPTY;
@@ -299,7 +300,7 @@ public class ARTransHeaderService {
 
             int rowIndex = 1;
             for (ArAccountsReceivablePaymentsReportDTO dto : DTOs) {
-                AccountDTO offsetAccountDTO = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), new AccountDTO());
+                ErpAccountDTO offsetAccountDTO = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), new ErpAccountDTO());
 
                 Map<String, Object> rowData = new LinkedHashMap<>();
                 rowData.put("stt", rowIndex++);
@@ -344,9 +345,9 @@ public class ARTransHeaderService {
             }
         }
 
-        Map<Long, AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid)
+        Map<Long, ErpAccountDTO> ErpAccountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid)
                 .stream()
-                .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+                .collect(Collectors.toMap(ErpAccountDTO::getId, Function.identity()));
 
         List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
         String companyName = "";
@@ -429,10 +430,10 @@ public class ARTransHeaderService {
                 rowData.put("invoiceDate", ExcelUtils.getDateString(dto.getInvoiceDate()));
                 rowData.put("customerId", dto.getCustomerId());
                 rowData.put("customerCode", ObjectUtils.isNotEmpty(customerDTO)
-                        ? customerDTO.getCustomerCode()
+                        ? customerDTO.getAccountCode()
                         : StringUtils.EMPTY);
                 rowData.put("customerName", ObjectUtils.isNotEmpty(customerDTO)
-                        ? customerDTO.getCustomerName()
+                        ? customerDTO.getAccountName()
                         : StringUtils.EMPTY);
                 rowData.put("salesPersonName", dto.getSalesPersonName());
                 rowData.put("salesPersonTaxCode", dto.getSalesPersonTaxCode());
@@ -470,9 +471,9 @@ public class ARTransHeaderService {
         ExcelUtils.putAmountToRowData(totalSum, "totalAmount", sumTotalAmountAll);
         listResult.add(totalSum);
 
-        Map<Long, AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid)
+        Map<Long, ErpAccountDTO> ErpAccountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid)
                 .stream()
-                .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+                .collect(Collectors.toMap(ErpAccountDTO::getId, Function.identity()));
 
 
         List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
@@ -556,7 +557,7 @@ public class ARTransHeaderService {
             Long customerId = entry.getKey();
             CustomerDTO customerDTO = customerDTOByMap.getOrDefault(customerId, new CustomerDTO());
             String customerName = ObjectUtils.isNotEmpty(customerDTO)
-                    ? (customerDTO.getCustomerCode() + " - " + customerDTO.getCustomerName())
+                    ? (customerDTO.getAccountCode() + " - " + customerDTO.getAccountName())
                     : StringUtils.EMPTY;
 
             List<ArAgedTrialBalanceReportDTO> DTOs = entry.getValue();
@@ -599,8 +600,8 @@ public class ARTransHeaderService {
                     sumTotalDebitDueAmount = sumTotalDebitDueAmount.add(currentTotalDebitDueAmount);
                 } else {
                     rowData.put("customerId", dto.getCustomerId());
-                    rowData.put("customerCode", customerDTO.getCustomerCode());
-                    rowData.put("customerName", customerDTO.getCustomerName());
+                    rowData.put("customerCode", customerDTO.getAccountCode());
+                    rowData.put("customerName", customerDTO.getAccountName());
 
                     rowData.put("documentNumber", dto.getDocumentNumber());
                     rowData.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
@@ -633,9 +634,9 @@ public class ARTransHeaderService {
         sumRow.put( "totalDebitDueAmount", sumTotalDebitDueAmount);
         listResult.add(sumRow);
 
-        Map<Long, AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid)
+        Map<Long, ErpAccountDTO> ErpAccountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid)
                 .stream()
-                .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+                .collect(Collectors.toMap(ErpAccountDTO::getId, Function.identity()));
 
 
         List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
@@ -701,10 +702,10 @@ public class ARTransHeaderService {
                     rowData.put("stt", rowIndex.getAndIncrement());
                     rowData.put("taxCode", item.getTaxCode());
                     rowData.put("customerCode", ObjectUtils.isNotEmpty(customerDTO)
-                            ? customerDTO.getCustomerCode()
+                            ? customerDTO.getAccountCode()
                             : StringUtils.EMPTY);
                     rowData.put("customerName", ObjectUtils.isNotEmpty(customerDTO)
-                            ? customerDTO.getCustomerName()
+                            ? customerDTO.getAccountName()
                             : StringUtils.EMPTY);
                     rowData.put("address1", item.getAddress1());
                     rowData.put("contactName", item.getContactName());
@@ -787,10 +788,10 @@ public class ARTransHeaderService {
                     rowData.put("stt", rowIndex.getAndIncrement());
                     rowData.put("customerId", item.getCustomerId());
                     rowData.put("customerCode", ObjectUtils.isNotEmpty(customerDTO)
-                            ? customerDTO.getCustomerCode()
+                            ? customerDTO.getAccountCode()
                             : StringUtils.EMPTY);
                     rowData.put("customerName", ObjectUtils.isNotEmpty(customerDTO)
-                            ? customerDTO.getCustomerName()
+                            ? customerDTO.getAccountName()
                             : StringUtils.EMPTY);
                     rowData.put("transStageName", ExcelUtils.getStateName(item.getTransStage()));
                     rowData.put("transactionType",
@@ -863,10 +864,10 @@ public class ARTransHeaderService {
                     rowData.put("stt", rowIndex.getAndIncrement());
                     rowData.put("customerId", item.getCustomerId());
                     rowData.put("customerCode", ObjectUtils.isNotEmpty(customerDTO)
-                            ? customerDTO.getCustomerCode()
+                            ? customerDTO.getAccountCode()
                             : StringUtils.EMPTY);
                     rowData.put("customerName", ObjectUtils.isNotEmpty(customerDTO)
-                            ? customerDTO.getCustomerName()
+                            ? customerDTO.getAccountName()
                             : StringUtils.EMPTY);
                     rowData.put("transStageName", ExcelUtils.getStateName(item.getTransStage()));
                     rowData.put("transactionType", ObjectUtils.isNotEmpty(transactionTypeDTO)

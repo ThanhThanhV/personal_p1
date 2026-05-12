@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.service.export;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.document.utils.Constants;
 import com.xdp.erp.accounting.dto.ClearingDocDTO;
+import com.xdp.erp.accounting.dto.CustomerDTO;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.request.export.ARClearingHeaderRequest;
@@ -11,8 +12,7 @@ import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
-import com.xdp.erp.md.share.dto.AccountDTO;
-import com.xdp.erp.md.share.dto.CustomerDTO;
+import com.xdp.md.sdk.dto.erp.*;
 import com.xdp.fm.sdk.dto.other.UnitDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
@@ -28,6 +28,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
@@ -58,7 +60,7 @@ public class ARClearingHeaderService {
         Set<Long> currencyIds = CommonUtils.extractSetValues(reportDTOs, ClearingDocDTO::getFromCurrencyId);
 
         // Lay du lieu Tai khoan Map theo ID
-        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
+        Map<Long, ErpAccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
 
         // Lay du lieu Khach hang Map theo ID
         Map<Long, CustomerDTO> customerDTOMap = CommonDataUtils.getCustomerDTOByMap(cid, uid);
@@ -76,7 +78,7 @@ public class ARClearingHeaderService {
         List<ExcelRow> excelRows = reportDTOs
                 .stream()
                 .map(item -> {
-                    AccountDTO accountDTO = accountDTOByMap.getOrDefault(item.getAccountId(), null);
+                    ErpAccountDTO accountDTO = accountDTOByMap.getOrDefault(item.getAccountId(), null);
                     CustomerDTO customerDTO = customerDTOMap.getOrDefault(item.getCustomerId(), null);
                     UnitDTO currencyDTO = currencyDTOByMap.getOrDefault(item.getFromCurrencyId(), null);
 
@@ -90,7 +92,7 @@ public class ARClearingHeaderService {
                             : StringUtils.EMPTY);
                     rowData.put("documentNumberHeader", item.getDocumentNumberHeader());
                     rowData.put("customer", ObjectUtils.isNotEmpty(customerDTO)
-                            ? (customerDTO.getCustomerCode() + " - " + customerDTO.getCustomerName())
+                            ? (customerDTO.getAccountCode() + " - " + customerDTO.getAccountName())
                             : StringUtils.EMPTY);
                     rowData.put("dueDate", ExcelUtils.getDateString(item.getDueDate()));
                     rowData.put("description", item.getDescription());

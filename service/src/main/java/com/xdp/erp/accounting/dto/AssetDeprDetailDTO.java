@@ -1,20 +1,17 @@
 package com.xdp.erp.accounting.dto;
 
-import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
-import com.xdp.erp.md.share.base.XDPBaseDTO;
-import com.xdp.erp.md.share.dto.AssetDTO;
-import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.md.sdk.dto.erp.XDPBaseDTO;
+import com.xdp.md.sdk.dto.erp.AssetDTO;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
-import jakarta.persistence.Column;
 import java.math.BigDecimal;
-import java.math.BigInteger;
 import java.time.LocalDate;
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @SuperBuilder
@@ -37,7 +34,7 @@ public class AssetDeprDetailDTO extends XDPBaseDTO {
     private BigDecimal currentValue;
     private Integer usefulLife;
     private Integer expiredUl;
-    private Date startDeprDate;
+    private Instant startDeprDate;
     private Long valueAccount;
     private Long deprAccount;
     private Long expenseAccount;
@@ -50,7 +47,7 @@ public class AssetDeprDetailDTO extends XDPBaseDTO {
     private String expenseAccountCode;
     private String segmentValueName;
     private BigDecimal remainAmount;
-    private Date periodStartDate;
+    private Instant periodStartDate;
     private Long assetGroupId;
     private Integer assetType;
     private Long organizationId;
@@ -70,11 +67,11 @@ public class AssetDeprDetailDTO extends XDPBaseDTO {
     private Long segment08 = 0L;
     private Long segment09 = 0L;
     private Long segment10 = 0L;
-    private Date startDepreciationDate;
-    private Date endDepreciationDate;
+    private Instant startDepreciationDate;
+    private Instant endDepreciationDate;
 
 
-    public AssetDeprDetailDTO(Long assetId,BigDecimal deprAmount,String postingDateFormat,Date postingDateTrunc){
+    public AssetDeprDetailDTO(Long assetId,BigDecimal deprAmount,String postingDateFormat,Instant postingDateTrunc){
         this.assetId = assetId;
         this.deprAmount = deprAmount;
         this.postingDateFormat = postingDateFormat;

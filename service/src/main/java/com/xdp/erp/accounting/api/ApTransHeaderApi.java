@@ -9,7 +9,7 @@ import com.xdp.erp.accounting.service.ApTransHeaderService;
 import com.xdp.erp.accounting.service.CreateMultiApTransHeaderWfDTO;
 import com.xdp.erp.accounting.service.export.APTransHeaderService;
 import com.xdp.erp.accounting.service.print.TransHeaderPrintService;
-import com.xdp.erp.md.share.dto.DeleteDTO;
+import com.xdp.erp.accounting.share.dto.DeleteDTO;
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
@@ -27,15 +27,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeFromDate;
 import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeToDateExclusive;
-import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
-
+import static com.xdp.erp.accounting.utils.SqlUtil.processSearchString;
 @RestController
 @RequestMapping("ap-trans-header")
 @RequiredArgsConstructor
@@ -61,8 +60,8 @@ public class ApTransHeaderApi {
             , @RequestParam(value = "transactionTypeIds", defaultValue = "0") String transactionTypeIds
             , @RequestParam(value = "fromCurrencyIds", defaultValue = "0") String fromCurrencyIds
             , @RequestParam(value = "transactionStages", defaultValue = "0") String transactionStages
-            , @RequestParam(value = "fromDate", required = false) Date fromDate
-            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "fromDate", required = false) Instant fromDate
+            , @RequestParam(value = "toDate", required = false) Instant toDate
             , @RequestParam(value = "vendorId", defaultValue = "-1") Long vendorId
             , Pageable pageable) {
         try {
@@ -89,8 +88,8 @@ public class ApTransHeaderApi {
 
             , @RequestParam(value = "search", defaultValue = "#") String search
             , @RequestParam(value = "vendorId", defaultValue = "-1") Long vendorId
-            , @RequestParam(value = "fromDate", required = false) Date fromDate
-            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "fromDate", required = false) Instant fromDate
+            , @RequestParam(value = "toDate", required = false) Instant toDate
             , @RequestParam(value = "transStageIds", defaultValue = "0") String transStageIds
             , Pageable pageable) {
         try {
@@ -424,7 +423,7 @@ public class ApTransHeaderApi {
             , @Parameter(description = "Vendor Id") @RequestParam String vendorIds
             , @RequestParam(value = "accountIds", required = false) String accountIds
             , @RequestParam(value = "currencyId", defaultValue = "0") Long currencyId
-            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "toDate", required = false) Instant toDate
     ) {
         try {
             ;
@@ -546,7 +545,7 @@ public class ApTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @Parameter(description = "accountIds") @RequestParam String accountIds
             , @RequestParam(value = "vendorIds", required = false, defaultValue = "0") String vendorIds
-            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "toDate", required = false) Instant toDate
     ) {
         try {
             ;
@@ -567,10 +566,10 @@ public class ApTransHeaderApi {
     protected ResponseEntity listOfInvoiceDocuments(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestParam(value = "fromDate", required = false) Date fromDate
-            , @RequestParam(value = "toDate", required = false) Date toDate
-            , @RequestParam(value = "fromDateInvoice", required = false) Date fromDateInvoice
-            , @RequestParam(value = "toDateInvoice", required = false) Date toDateInvoice
+            , @RequestParam(value = "fromDate", required = false) Instant fromDate
+            , @RequestParam(value = "toDate", required = false) Instant toDate
+            , @RequestParam(value = "fromDateInvoice", required = false) Instant fromDateInvoice
+            , @RequestParam(value = "toDateInvoice", required = false) Instant toDateInvoice
     ) {
         try {
             ;
@@ -595,8 +594,8 @@ public class ApTransHeaderApi {
             , @Parameter(description = "accountIds") @RequestParam(value = "accountIds", defaultValue = "") String accountIds
             , @RequestParam(value = "vendorIds", required = false, defaultValue = "") String vendorIds
             , @RequestParam(value = "vendorId", required = false, defaultValue = "0") Long vendorId
-            , @RequestParam(value = "fromDate", required = false) Date fromDate
-            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "fromDate", required = false) Instant fromDate
+            , @RequestParam(value = "toDate", required = false) Instant toDate
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.trialBalanceReport(cid, uid, vendorIds, vendorId, accountIds,
@@ -619,8 +618,8 @@ public class ApTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @Parameter(description = "accountIds") @RequestParam String accountIds
             , @RequestParam(value = "vendorIds", required = false, defaultValue = "0") String vendorIds
-            , @RequestParam(value = "fromDate", required = false) Date fromDate
-            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "fromDate", required = false) Instant fromDate
+            , @RequestParam(value = "toDate", required = false) Instant toDate
     ) {
         try {
             ;
@@ -645,8 +644,8 @@ public class ApTransHeaderApi {
             , @Parameter(description = "accountIds") @RequestParam String accountIds
             , @RequestParam(value = "vendorIds", required = false, defaultValue = "0") String vendorIds
             , @RequestParam(value = "vendorId", required = false, defaultValue = "0") Long vendorId
-            , @RequestParam(value = "fromDate", required = false) Date fromDate
-            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "fromDate", required = false) Instant fromDate
+            , @RequestParam(value = "toDate", required = false) Instant toDate
     ) {
         try {
             ;

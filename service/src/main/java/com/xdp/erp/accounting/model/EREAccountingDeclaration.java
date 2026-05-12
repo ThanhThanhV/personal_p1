@@ -2,16 +2,15 @@ package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.accounting.dto.EREAccountingDeclarationDTO;
 import com.xdp.erp.accounting.request.CreateEREAccountingDeclarationDTO;
-import com.xdp.erp.md.share.base.XDPBasePersistModel;
+import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.GenericGenerator;
+import com.xdp.lib.annotation.IdSnowflake;
 
 import jakarta.persistence.*;
-import java.util.List;
 
 @Entity
 @Data
@@ -23,7 +22,7 @@ import java.util.List;
 
 public class EREAccountingDeclaration extends XDPBasePersistModel<Long> {
     @Id
-    @GenericGenerator(name = "id", strategy = "com.xdp.lib.generator.SnowflakeId")
+    @IdSnowflake
     @GeneratedValue(generator = "id")
     @Column
     private Long id;

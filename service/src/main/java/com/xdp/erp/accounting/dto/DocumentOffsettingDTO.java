@@ -1,11 +1,13 @@
 package com.xdp.erp.accounting.dto;
 
+
 import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.util.Date;
+import java.time.Instant;
+import java.time.Instant;
 import java.util.List;
 
 @AllArgsConstructor
@@ -16,7 +18,7 @@ public class DocumentOffsettingDTO {
     private String documentNumber;
     private Long fiscalYearId;
     private Long documentTypeId;
-    private Date postingDate;
+    private Instant postingDate;
 
     private Long periodId;
     private String createdBy;
@@ -35,9 +37,9 @@ public class DocumentOffsettingDTO {
 
     private List<OffsettingAccountItemDTO> offsettingAccountItemDTOS;
 
-    private Date createdDate;
+    private Instant createdDate;
 
-    private Date updateDate;
+    private Instant updateDate;
 
     private Integer cancelStatus;
 
@@ -46,9 +48,9 @@ public class DocumentOffsettingDTO {
     private String cancelFromDocNumber;
 
     public DocumentOffsettingDTO(Long transHeaderId, String documentNumber, Long fiscalYearId,
-                                 Long documentTypeId, Date postingDate, Long periodId,
+                                 Long documentTypeId, Instant postingDate, Long periodId,
                                  String description, Long exchangeRateId, Long currencyId,
-                                 String updateBy, Date updateDate, String createdBy, Date createdDate) {
+                                 String updateBy, Instant updateDate, String createdBy, Instant createdDate) {
         this.transHeaderId = transHeaderId;
         this.documentNumber = documentNumber;
         this.fiscalYearId = fiscalYearId;
@@ -65,9 +67,9 @@ public class DocumentOffsettingDTO {
     }
 
     public DocumentOffsettingDTO(Long transHeaderId, String documentNumber, Long fiscalYearId,
-                                 Long documentTypeId, Date postingDate, Long periodId,
+                                 Long documentTypeId, Instant postingDate, Long periodId,
                                  String description, Long exchangeRateId, Long currencyId,
-                                 String updateBy, Date updateDate, String createdBy, Date createdDate,
+                                 String updateBy, Instant updateDate, String createdBy, Instant createdDate,
                                  Integer cancelStatus, String editFromDocNumber, String cancelFromDocNumber) {
         this.transHeaderId = transHeaderId;
         this.documentNumber = documentNumber;
@@ -88,8 +90,8 @@ public class DocumentOffsettingDTO {
     }
 
     public DocumentOffsettingDTO(Long transHeaderId, String documentNumber, Long fiscalYearId, Long documentTypeId,
-                                 Date postingDate, Long periodId, String description, Long exchangeRateId, Long currencyId,
-                                 String updateBy, Date updateDate, String createdBy, Date createdDate, Integer statusOffsetting) {
+                                 Instant postingDate, Long periodId, String description, Long exchangeRateId, Long currencyId,
+                                 String updateBy, Instant updateDate, String createdBy, Instant createdDate, Integer statusOffsetting) {
         this.transHeaderId = transHeaderId;
         this.documentNumber = documentNumber;
         this.fiscalYearId = fiscalYearId;

@@ -5,7 +5,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
-import java.util.Date;
+import java.time.Instant;
 
 @Setter
 @Getter
@@ -18,7 +18,7 @@ public class ListTrialBalanceReq {
     private String accountIds;
     private String vendorIds;
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy/MM/dd")
-    private Date fromDate;
+    private Instant fromDate;
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy/MM/dd")
-    private Date toDate;
+    private Instant toDate;
 }

@@ -2,20 +2,20 @@ package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.accounting.dto.ClearingHeaderDTO;
 import com.xdp.erp.accounting.request.CreateClearingHeaderDTO;
-import com.xdp.erp.md.share.base.XDPBasePersistModel;
+import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.GenericGenerator;
+import com.xdp.lib.annotation.IdSnowflake;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Entity
 @Data
@@ -25,7 +25,7 @@ import java.util.Date;
 @EqualsAndHashCode(callSuper = false)
 public class ClearingHeader extends XDPBasePersistModel<Long> {
     @Id
-    @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
+    @IdSnowflake
     @GeneratedValue(generator = "id")
     private Long id;
 
@@ -41,13 +41,13 @@ public class ClearingHeader extends XDPBasePersistModel<Long> {
     private String documentNumber;
 
     @Column
-    private Date postingDate;
+    private Instant postingDate;
 
     @Column
     private Integer postingType;
 
     @Column
-    private Date docDate;
+    private Instant docDate;
 
     @Column
     private Long periodId;

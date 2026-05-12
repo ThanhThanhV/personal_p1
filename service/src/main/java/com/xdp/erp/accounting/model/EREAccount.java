@@ -1,15 +1,14 @@
 package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.accounting.dto.EREAccountDTO;
-import com.xdp.erp.md.share.base.XDPBasePersistModel;
+import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
+import com.xdp.lib.annotation.IdSnowflake;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.GenericGenerator;
-
-import jakarta.persistence.*;
 
 @Entity
 @Data
@@ -20,7 +19,7 @@ import jakarta.persistence.*;
 @Table(name = "ere_account")
 public class EREAccount extends XDPBasePersistModel<Long> {
     @Id
-    @GenericGenerator(name = "id", strategy = "com.xdp.lib.generator.SnowflakeId")
+    @IdSnowflake
     @GeneratedValue(generator = "id")
     private Long id;
 

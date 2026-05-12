@@ -5,12 +5,12 @@ package com.xdp.erp.accounting.job.service;
 import com.xdp.erp.accounting.repo.AccountHistoryRepo;
 import com.xdp.erp.accounting.service.AccountHistoryService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
-import com.xdp.erp.md.share.dto.AccountHistoryDTO;
-import com.xdp.erp.md.share.utils.Constants;
+
+
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 //@Service
 //public class HistoryBackdateJobService {
@@ -35,7 +35,7 @@ import java.util.Date;
 //    public void updateAccountHistory() {
 
 //        JobHistoryBackdateLog jobHistoryBackdateLog = new JobHistoryBackdateLog();
-//        jobHistoryBackdateLog.setTimeStart(new Date());
+//        jobHistoryBackdateLog.setTimeStart(Instant.now());
 //
 //        try {
 //
@@ -72,7 +72,7 @@ import java.util.Date;
 //
 //        }
 //
-//        jobHistoryBackdateLog.setTimeEnd(new Date());
+//        jobHistoryBackdateLog.setTimeEnd(Instant.now());
 //        jobHistoryBackdateLogRepo.save(jobHistoryBackdateLog);
 //
 //    }

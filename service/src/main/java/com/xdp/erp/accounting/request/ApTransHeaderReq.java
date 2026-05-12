@@ -1,14 +1,13 @@
 package com.xdp.erp.accounting.request;
 
-import com.xdp.erp.md.share.base.XDPBaseDTO;
+import com.xdp.md.sdk.dto.erp.XDPBaseDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 import static com.xdp.erp.accounting.utils.ExcelCommon.*;
 import static com.xdp.erp.accounting.utils.ExcelCommon.parseStringToDate;
@@ -52,15 +51,15 @@ public class ApTransHeaderReq extends XDPBaseDTO {
 
     private String rootDocumentNumber;
 
-    private Date docDate;
+    private Instant docDate;
 
-    private Date postingDate;
+    private Instant postingDate;
 
     private Long periodId;
 
     private String description;
 
-    private Date dueDate;
+    private Instant dueDate;
 
     private Long sobId;
 
@@ -92,11 +91,11 @@ public class ApTransHeaderReq extends XDPBaseDTO {
 
     private Long salePersonIdReceive;
 
-    private Date baseLineDate;
+    private Instant baseLineDate;
 
     private String approveBy;
 
-    private Date approveDate;
+    private Instant approveDate;
 
     private Long invoiceId;
 

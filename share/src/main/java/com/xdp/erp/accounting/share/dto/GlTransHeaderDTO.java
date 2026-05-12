@@ -7,7 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @SuperBuilder
@@ -35,9 +35,9 @@ public class GlTransHeaderDTO extends XDPBaseDTO {
     
     private String referenceDocument;
 
-    private Date docDate;
+    private Instant docDate;
     
-    private Date postingDate;
+    private Instant postingDate;
 
     private Long sobId;
 
@@ -61,7 +61,7 @@ public class GlTransHeaderDTO extends XDPBaseDTO {
 
     private String approvedBy;
 
-    private Date approvedDate;
+    private Instant approvedDate;
 
     private Long moduleId;
 
@@ -85,7 +85,7 @@ public class GlTransHeaderDTO extends XDPBaseDTO {
 
     private String url;
 
-    private Date invoiceDate;
+    private Instant invoiceDate;
 
     private Long partnerIssueId;
 

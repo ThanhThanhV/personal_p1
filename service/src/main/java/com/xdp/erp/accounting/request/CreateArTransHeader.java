@@ -7,7 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Data
@@ -29,7 +29,7 @@ public class CreateArTransHeader extends ArTransHeaderDTO {
 
     private String url;
 
-    private Date invoiceDate;
+    private Instant invoiceDate;
 
     private Long partnerIssueId;
 }

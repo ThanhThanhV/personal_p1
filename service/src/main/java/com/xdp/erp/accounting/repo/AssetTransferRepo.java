@@ -8,7 +8,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -49,8 +49,8 @@ public interface AssetTransferRepo extends BaseRepo<AssetTransfer, Long> {
             , @Param("search") String search
             , @Param("assetIds") List<Long> assetIds
             , @Param("assetGroupIds") List<Long> assetGroupIds
-            , @Param("fromTransferDate") Date fromTransferDate
-            , @Param("toTransferDate") Date toTransferDate
+            , @Param("fromTransferDate") Instant fromTransferDate
+            , @Param("toTransferDate") Instant toTransferDate
             , Pageable pageable
     );
 

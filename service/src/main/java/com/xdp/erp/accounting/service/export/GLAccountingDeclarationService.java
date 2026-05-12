@@ -13,8 +13,8 @@ import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
-import com.xdp.erp.md.share.dto.AccountChartDTO;
-import com.xdp.erp.md.share.dto.AccountDTO;
+import com.xdp.md.sdk.dto.erp.*;
+
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +27,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
@@ -61,12 +63,12 @@ public class GLAccountingDeclarationService {
         }
 
         // Lay du lieu Tai khoan Map theo ID
-        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid, uid);
-        Map<Long, AccountDTO> accountDTOByMap = CommonUtils.collectToMap(
-                accountDTOs,
-                AccountDTO::getId,
+        List<ErpAccountDTO> ErpAccountDTOs = erpMdModuleService.getAllAccountByCid(cid, uid);
+        Map<Long, ErpAccountDTO> ErpAccountDTOByMap = CommonUtils.collectToMap(
+                ErpAccountDTOs,
+                ErpAccountDTO::getId,
                 Function.identity(),
-                Comparator.comparing(AccountDTO::getCreateDate).reversed()
+                Comparator.comparing(ErpAccountDTO::getCreateDate).reversed()
         );
 
         // Lay du lieu Tai khoan Map theo ID
@@ -83,14 +85,14 @@ public class GLAccountingDeclarationService {
         List<ExcelRow> excelRows = listEntities
                 .stream()
                 .map(item -> {
-                    AccountDTO postingAccountDTO = accountDTOByMap.getOrDefault(item.getPostingAccountId(), null);
-                    AccountDTO reEvaluateAccountDTO = accountDTOByMap.getOrDefault(item.getReEvaluateAccountId(), null);
+                    ErpAccountDTO postingErpAccountDTO = ErpAccountDTOByMap.getOrDefault(item.getPostingAccountId(), null);
+                    ErpAccountDTO reEvaluateErpAccountDTO = ErpAccountDTOByMap.getOrDefault(item.getReEvaluateAccountId(), null);
 
                     List<EREAccount> ereAccounts = ereAccountsByMap.getOrDefault(item.getId(), null);
                     Set<Long> accountIds = CommonUtils.extractSetValues(ereAccounts, EREAccount::getAccountId);
-                    String accountCodes = accountDTOs.stream()
+                    String accountCodes = ErpAccountDTOs.stream()
                             .filter(o -> accountIds.contains(o.getId()))
-                            .map(AccountDTO::getAccountCode)
+                            .map(ErpAccountDTO::getAccountCode)
                             .collect(Collectors.joining(","));
 
                     AccountChartDTO accountChartDTO = accountChartDTOMap.getOrDefault(item.getCoaId(), null);
@@ -103,11 +105,11 @@ public class GLAccountingDeclarationService {
                             ? (accountChartDTO.getCoaCode() + " - " + accountChartDTO.getCoaName())
                             : StringUtils.EMPTY);
                     rowData.put("accountCode", ObjectUtils.isNotEmpty(accountCodes) ? accountCodes : StringUtils.EMPTY);
-                    rowData.put("postingAccountCode", ObjectUtils.isNotEmpty(postingAccountDTO)
-                            ? postingAccountDTO.getAccountCode()
+                    rowData.put("postingAccountCode", ObjectUtils.isNotEmpty(postingErpAccountDTO)
+                            ? postingErpAccountDTO.getAccountCode()
                             : StringUtils.EMPTY);
-                    rowData.put("reEvaluateAccountCode", ObjectUtils.isNotEmpty(reEvaluateAccountDTO)
-                            ? reEvaluateAccountDTO.getAccountCode()
+                    rowData.put("reEvaluateAccountCode", ObjectUtils.isNotEmpty(reEvaluateErpAccountDTO)
+                            ? reEvaluateErpAccountDTO.getAccountCode()
                             : StringUtils.EMPTY);
                     rowData.put("exchangeRateTypeName",
                             ExcelUtils.getExchangeRateTypeName(item.getExchangeRateTypeId().intValue()));

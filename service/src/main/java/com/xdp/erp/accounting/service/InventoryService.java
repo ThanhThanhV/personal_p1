@@ -7,7 +7,8 @@ import com.xdp.erp.accounting.model.InventoryDetails;
 import com.xdp.erp.accounting.repo.InventoryComitteeRepository;
 import com.xdp.erp.accounting.repo.InventoryDetailsRepository;
 import com.xdp.erp.accounting.repo.InventoryRepository;
-import com.xdp.erp.md.share.utils.Constants;
+
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -15,7 +16,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -174,7 +175,7 @@ public class InventoryService {
 
     public Page<Inventory> filterInventory(Long cid, String uid, InventoryFilterDTO request, Pageable pageable){
         String query = (request.getQuery() == null || "".equals(request.getQuery())) ? null : request.getQuery();
-        Date inventoryPeriod = (request.getInventoryPeriod() == null || "".equals(request.getInventoryPeriod())) ? null : request.getInventoryPeriod();
+        Instant inventoryPeriod = (request.getInventoryPeriod() == null || "".equals(request.getInventoryPeriod())) ? null : request.getInventoryPeriod();
 
         return inventoryRepository.filter(cid,query, inventoryPeriod, Constants.ENTITY_ACTIVE, pageable);
     }

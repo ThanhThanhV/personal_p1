@@ -9,6 +9,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 
 @Repository
@@ -46,8 +48,8 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             @Param("companyId") Long companyId
             , @Param("search") String search
             , @Param("exRateEvaluateStage") List<Integer> exRateEvaluateStage
-            , @Param("fromDate") Date fromDate
-            , @Param("toDate") Date toDate
+            , @Param("fromDate") Instant fromDate
+            , @Param("toDate") Instant toDate
             , Pageable pageable
     );
 

@@ -11,12 +11,10 @@ import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.AccountHistoryRepo;
 import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
-import com.xdp.erp.md.share.dto.AccountCriteriaDTO;
-import com.xdp.erp.md.share.dto.AccountDTO;
-import com.xdp.erp.md.share.dto.ExtendPeriodDTO;
-import com.xdp.erp.md.share.dto.ReportCriteriaDTO;
-import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.md.sdk.dto.erp.*;
+
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import org.apache.commons.lang3.ObjectUtils;
@@ -36,6 +34,8 @@ import java.math.BigDecimal;
 import java.text.Collator;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -60,8 +60,8 @@ public class StatementIncomeReportService {
                                                           Long thisFiscalYearId, Long fromPeriodThisYear, Long toPeriodThisYear,
                                                           Long prevFiscalYearId, Long fromPeriodPrevYear, Long toPeriodPrevYear) {
         //Get all account with cid
-        List<AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid);
-        if(ObjectUtils.isEmpty(accountDTOS)) {
+        List<ErpAccountDTO> ErpAccountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid);
+        if(ObjectUtils.isEmpty(ErpAccountDTOS)) {
             return new ArrayList<>();
         }
         //Get all report criteria by reportId and cid
@@ -95,12 +95,14 @@ public class StatementIncomeReportService {
             throw new BusinessException("Not-found-period-in-fiscal-year");
         }
         List<Long> periodIdsThisYear = periodsThisYear.stream()
-                .filter(p -> p.getStartDate().getTime() >= fromPeriodDTOThisYear.getStartDate().getTime() && p.getEndDate().getTime() <= toPeriodDTOThisYear.getEndDate().getTime())
-                .map(ExtendPeriodDTO::getId).collect(Collectors.toList());
+                .filter(p -> !p.getStartDate().isBefore(fromPeriodDTOThisYear.getStartDate()) && !p.getEndDate().isAfter(toPeriodDTOThisYear.getEndDate()))
+                .map(ExtendPeriodDTO::getId)
+                .collect(Collectors.toList());
 
         List<Long> periodIdsPrevYear = periodsPrevYear.stream()
-                .filter(p -> p.getStartDate().getTime() >= fromPeriodDTOPrevYear.getStartDate().getTime() && p.getEndDate().getTime() <= toPeriodDTOPrevYear.getEndDate().getTime())
-                .map(ExtendPeriodDTO::getId).collect(Collectors.toList());
+                .filter(p -> !p.getStartDate().isBefore(fromPeriodDTOPrevYear.getStartDate()) && !p.getEndDate().isAfter(toPeriodDTOPrevYear.getEndDate()))
+                .map(ExtendPeriodDTO::getId)
+                .collect(Collectors.toList());
 
         //Calculate criteria
         List<StatementIncomeDTO> statementIncomeDTOS = new ArrayList<>();
@@ -130,15 +132,15 @@ public class StatementIncomeReportService {
                         .filter(ac -> ac.getCriteriaId().equals(statementIncomeDTO.getCriteriaId()))
                         .collect(Collectors.toList());
                 //calculate totalThisYear
-                BigDecimal totalThisYear = calculateTotalAmountForCriteria(cid, accountDTOS, periodIdsThisYear, accountCriteria);
+                BigDecimal totalThisYear = calculateTotalAmountForCriteria(cid, ErpAccountDTOS, periodIdsThisYear, accountCriteria);
                 statementIncomeDTO.setTotalThisYear(totalThisYear);
 
                 //calculate totalPrevYear
-                BigDecimal totalPrevYear = calculateTotalAmountForCriteria(cid, accountDTOS, periodIdsPrevYear, accountCriteria);
+                BigDecimal totalPrevYear = calculateTotalAmountForCriteria(cid, ErpAccountDTOS, periodIdsPrevYear, accountCriteria);
                 statementIncomeDTO.setTotalPreviousYear(totalPrevYear);
             } else {
                 //have children -> calculate by child account criteria
-                getChildrenStatementIncome(statementIncomeDTO, accountCriteriaDTOS, cid, accountDTOS, periodIdsThisYear, periodIdsPrevYear);
+                getChildrenStatementIncome(statementIncomeDTO, accountCriteriaDTOS, cid, ErpAccountDTOS, periodIdsThisYear, periodIdsPrevYear);
                 statementIncomeDTO.calculateTotalThisYearRecursive();
                 statementIncomeDTO.calculateTotalPrevYearRecursive();
             }
@@ -230,7 +232,7 @@ public class StatementIncomeReportService {
 
 //    private BigDecimal calculateTotalAmountForCriteria(
 //            Long cid,
-//            List<AccountDTO> accountDTOS,
+//            List<ErpAccountDTO> ErpAccountDTOS,
 //            List<Long> periodIds,
 //            List<AccountCriteriaDTO> accountCriteria) {
 //
@@ -241,12 +243,12 @@ public class StatementIncomeReportService {
 //            List<Long> accountIds = resolveAccountRange(
 //                    c.getFromAccountId(),
 //                    c.getToAccountId(),
-//                    accountDTOS
+//                    ErpAccountDTOS
 //            );
 //            List<Long> refAccountIds = resolveAccountRange(
 //                    c.getFromRefaccountId(),
 //                    c.getToRefaccountId(),
-//                    accountDTOS
+//                    ErpAccountDTOS
 //            );
 //            List<GlTransDetails> gls =
 //                    glTransDetailsRepo.findByAccountAndCounter(
@@ -269,34 +271,34 @@ public class StatementIncomeReportService {
 //        return totalAmount;
 //    }
 
-    private BigDecimal calculateTotalAmountForCriteria(Long cid, List<AccountDTO> accountDTOS, List<Long> periodIds, List<AccountCriteriaDTO> accountCriteria) {
+    private BigDecimal calculateTotalAmountForCriteria(Long cid, List<ErpAccountDTO> ErpAccountDTOS, List<Long> periodIds, List<AccountCriteriaDTO> accountCriteria) {
         BigDecimal totalAmount = BigDecimal.ZERO;
         for (AccountCriteriaDTO accountCriteriaDTO : accountCriteria) {
             //get account code from list all account
-            Long fromAccountCode = accountDTOS.stream()
+            Long fromAccountCode = ErpAccountDTOS.stream()
                     .filter(acc -> Objects.nonNull(accountCriteriaDTO.getFromAccountId())
                             && acc.getId().equals(accountCriteriaDTO.getFromAccountId()))
-                    .findFirst().orElse(new AccountDTO()).getRefAccountCode();
+                    .findFirst().orElse(new ErpAccountDTO()).getRefAccountCode();
             if (fromAccountCode == null) {
                 throw new BusinessException("Not-found-from-account-code");
             }
-            Long toAccountCode = accountDTOS.stream()
+            Long toAccountCode = ErpAccountDTOS.stream()
                     .filter(acc -> Objects.nonNull(accountCriteriaDTO.getToAccountId())
                             && acc.getId().equals(accountCriteriaDTO.getToAccountId()))
-                    .findFirst().orElse(new AccountDTO()).getRefAccountCode();
+                    .findFirst().orElse(new ErpAccountDTO()).getRefAccountCode();
 
             //Get List accountIds in range from - to
             List<Long> accountIds;
             if (!Objects.isNull(toAccountCode)) {
-                accountIds = accountDTOS.stream()
+                accountIds = ErpAccountDTOS.stream()
                         .filter(acc -> (fromAccountCode <= acc.getRefAccountCode()
                                 && acc.getRefAccountCode() <= toAccountCode))
-                        .map(AccountDTO::getId)
+                        .map(ErpAccountDTO::getId)
                         .collect(Collectors.toList());
             } else {
-                accountIds = accountDTOS.stream()
+                accountIds = ErpAccountDTOS.stream()
                         .filter(acc -> fromAccountCode.equals(acc.getRefAccountCode()))
-                        .map(AccountDTO::getId)
+                        .map(ErpAccountDTO::getId)
                         .collect(Collectors.toList());
             }
             List<AccountHistory> accountHistories = accountHistoryRepo.getAccountHistoryInRangeIdsAndPeriodIds(cid, accountIds, periodIds);
@@ -309,22 +311,22 @@ public class StatementIncomeReportService {
     private List<Long> resolveAccountRange(
             Long fromId,
             Long toId,
-            List<AccountDTO> accountDTOS) {
+            List<ErpAccountDTO> ErpAccountDTOS) {
 
         if (fromId == null) return new ArrayList<>();
 
-        Long fromCode = accountDTOS.stream()
+        Long fromCode = ErpAccountDTOS.stream()
                 .filter(a -> a.getId().equals(fromId))
-                .map(AccountDTO::getRefAccountCode)
+                .map(ErpAccountDTO::getRefAccountCode)
                 .findFirst()
                 .orElseThrow(() ->
                         new BusinessException("Not-found-from-account-code"));
 
         Long toCode = null;
         if (toId != null) {
-            toCode = accountDTOS.stream()
+            toCode = ErpAccountDTOS.stream()
                     .filter(a -> a.getId().equals(toId))
-                    .map(AccountDTO::getRefAccountCode)
+                    .map(ErpAccountDTO::getRefAccountCode)
                     .findFirst()
                     .orElse(null);
         }
@@ -332,7 +334,7 @@ public class StatementIncomeReportService {
         final Long fCode = fromCode;
         final Long tCode = toCode;
 
-        return accountDTOS.stream()
+        return ErpAccountDTOS.stream()
                 .filter(acc -> {
                     if (tCode != null) {
                         return fCode <= acc.getRefAccountCode()
@@ -340,7 +342,7 @@ public class StatementIncomeReportService {
                     }
                     return fCode.equals(acc.getRefAccountCode());
                 })
-                .map(AccountDTO::getId)
+                .map(ErpAccountDTO::getId)
                 .toList();
     }
 
@@ -409,7 +411,7 @@ public class StatementIncomeReportService {
     }
 
     private StatementIncomeDTO getChildrenStatementIncome(StatementIncomeDTO statementIncomeDTO, List<AccountCriteriaDTO> accountCriteriaDTOS,
-                                                    Long cid, List<AccountDTO> accountDTOS,
+                                                    Long cid, List<ErpAccountDTO> ErpAccountDTOS,
                                                     List<Long> periodIdsThisYear, List<Long> periodIdsPrevYear) {
         List<StatementIncomeDTO> childStatementIncomeDTO = statementIncomeDTO.getChildStatementIncomeDTO();
         for (StatementIncomeDTO si : childStatementIncomeDTO) {
@@ -418,14 +420,14 @@ public class StatementIncomeReportService {
                     .collect(Collectors.toList());
 
             //calculate totalThisYear
-            BigDecimal totalThisYear = calculateTotalAmountForCriteria(cid, accountDTOS, periodIdsThisYear, accountCriteriaEachChild);
+            BigDecimal totalThisYear = calculateTotalAmountForCriteria(cid, ErpAccountDTOS, periodIdsThisYear, accountCriteriaEachChild);
             si.setTotalThisYear(totalThisYear);
 
             //calculate totalPrevYear
-            BigDecimal totalPrevYear = calculateTotalAmountForCriteria(cid, accountDTOS, periodIdsPrevYear, accountCriteriaEachChild);
+            BigDecimal totalPrevYear = calculateTotalAmountForCriteria(cid, ErpAccountDTOS, periodIdsPrevYear, accountCriteriaEachChild);
             si.setTotalPreviousYear(totalPrevYear);
 
-            getChildrenStatementIncome(si, accountCriteriaDTOS, cid, accountDTOS, periodIdsThisYear,
+            getChildrenStatementIncome(si, accountCriteriaDTOS, cid, ErpAccountDTOS, periodIdsThisYear,
                     periodIdsPrevYear);
         }
         return statementIncomeDTO;

@@ -2,16 +2,21 @@ package com.xdp.erp.accounting.service;
 
 import com.esotericsoftware.minlog.Log;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.xdp.erp.accounting.dto.ExtendAccountDTO;
-import com.xdp.erp.accounting.dto.ExtendTransCoaDTO;
-import com.xdp.erp.accounting.dto.CurrencyDetailDTO;
+import com.xdp.erp.accounting.dto.*;
+
+
 import com.xdp.erp.accounting.dto.ManagementAccountingDTO;
-import com.xdp.erp.md.share.dto.*;
-import com.xdp.erp.md.share.request.CreateAccountForward;
-import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.erp.accounting.share.dto.BankDTO;
+import com.xdp.erp.accounting.share.dto.CreateAccountForward;
+import com.xdp.erp.accounting.share.dto.ItemGroupDTO;
+import com.xdp.erp.accounting.share.dto.OrganizationDTO;
+import com.xdp.lib.utils.Constants;
+import com.xdp.md.sdk.dto.erp.*;
 import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.utils.MapperUtils;
 import com.xdp.fm.sdk.dto.other.UnitDTO;
+import com.xdp.md.sdk.dto.scm.ItemDTO;
+import com.xdp.erp.accounting.share.dto.VendorDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Value;
@@ -24,6 +29,9 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
 import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -82,7 +90,7 @@ public class ErpMdModuleService {
                 new HttpEntity<>(body, headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder
-                .fromHttpUrl(ErpMDServiceURL + "/erp/asset/get-asset-id-by-type");
+                .fromUriString(ErpMDServiceURL + "/erp/asset/get-asset-id-by-type");
 
         ParameterizedTypeReference<BaseResponse<List<Long>>> responseType =
                 new ParameterizedTypeReference<>() {};
@@ -430,7 +438,7 @@ public class ErpMdModuleService {
 
     //-------------------------------------------------Account-------------------------------------------------
 
-    public List<AccountDTO> getAllAccountByCid(Long cid, String uid) {
+    public List<ErpAccountDTO> getAllAccountByCid(Long cid, String uid) {
 
         RestTemplate restTemplate = new RestTemplate();
 
@@ -444,10 +452,10 @@ public class ErpMdModuleService {
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/account/getAllByCid");
-        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<ErpAccountDTO>>>() {
         };
 
-        List<AccountDTO> result = null;
+        List<ErpAccountDTO> result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
@@ -456,7 +464,7 @@ public class ErpMdModuleService {
         return result;
     }
 
-    public AccountDTO getAccountById(String uid, Long cid, Long id) {
+    public ErpAccountDTO getAccountById(String uid, Long cid, Long id) {
 
         RestTemplate restTemplate = new RestTemplate();
 
@@ -470,10 +478,10 @@ public class ErpMdModuleService {
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/account/" + id);
-        var responseType = new ParameterizedTypeReference<BaseResponse<AccountDTO>>() {
+        var responseType = new ParameterizedTypeReference<BaseResponse<ErpAccountDTO>>() {
         };
 
-        AccountDTO result = null;
+        ErpAccountDTO result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
@@ -482,7 +490,7 @@ public class ErpMdModuleService {
         return result;
     }
 
-    public List<AccountDTO> listAccountIds(Long cid, String uid, String accountTypeParam) {
+    public List<ErpAccountDTO> listAccountIds(Long cid, String uid, String accountTypeParam) {
         RestTemplate restTemplate = new RestTemplate();
 
         final HttpHeaders headers = new HttpHeaders();
@@ -495,10 +503,10 @@ public class ErpMdModuleService {
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/account/list-account-with-type").queryParam("accountType", accountTypeParam);
-        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<ErpAccountDTO>>>() {
         };
 
-        List<AccountDTO> result = null;
+        List<ErpAccountDTO> result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
@@ -507,7 +515,7 @@ public class ErpMdModuleService {
         return result;
     }
 
-    public List<AccountDTO> listByReconAccountType(Long cid, String uid, Integer reconAccountType) {
+    public List<ErpAccountDTO> listByReconAccountType(Long cid, String uid, Integer reconAccountType) {
 
         RestTemplate restTemplate = new RestTemplate();
 
@@ -521,11 +529,11 @@ public class ErpMdModuleService {
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/account/list-by-recon-type").queryParam("reconAccountType", reconAccountType);
-        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<ErpAccountDTO>>>() {
         };
 
 
-        List<AccountDTO> result = null;
+        List<ErpAccountDTO> result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
@@ -535,7 +543,7 @@ public class ErpMdModuleService {
         return result;
     }
 
-    public List<AccountDTO> listByReconAccountTypeWithoutCid(Integer reconAccountType) {
+    public List<ErpAccountDTO> listByReconAccountTypeWithoutCid(Integer reconAccountType) {
 
         RestTemplate restTemplate = new RestTemplate();
 
@@ -547,11 +555,11 @@ public class ErpMdModuleService {
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/account/list-by-recon-type-no-cid").queryParam("reconAccountType", reconAccountType);
-        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<ErpAccountDTO>>>() {
         };
 
 
-        List<AccountDTO> result = null;
+        List<ErpAccountDTO> result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
@@ -561,7 +569,7 @@ public class ErpMdModuleService {
         return result;
     }
 
-    public List<AccountDTO> listAccountByIds(Long cid, String uid, Set<Long> accountIds) {
+    public List<ErpAccountDTO> listAccountByIds(Long cid, String uid, Set<Long> accountIds) {
 
         var accountIdsParam = String.join(",", accountIds.stream().map(String::valueOf).toArray(String[]::new));
 
@@ -578,10 +586,10 @@ public class ErpMdModuleService {
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/account/search-by-ids").queryParam("ids", accountIdsParam);
-        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<ErpAccountDTO>>>() {
         };
 
-        List<AccountDTO> result = null;
+        List<ErpAccountDTO> result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
@@ -590,7 +598,7 @@ public class ErpMdModuleService {
         return result;
     }
 
-    public List<AccountDTO> accountByIds(Long cid, String uid, Set<Long> accountIds) {
+    public List<ErpAccountDTO> accountByIds(Long cid, String uid, Set<Long> accountIds) {
 
         RestTemplate restTemplate = new RestTemplate();
 
@@ -606,10 +614,10 @@ public class ErpMdModuleService {
         HttpEntity<List<Long>> requestHttp = new HttpEntity<>(accountIdsList, headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/account/get-by-ids");
-        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<ErpAccountDTO>>>() {
         };
 
-        List<AccountDTO> result = null;
+        List<ErpAccountDTO> result = null;
 
         try {
             var response = restTemplate.exchange(
@@ -629,7 +637,7 @@ public class ErpMdModuleService {
         return result;
     }
 
-    public List<AccountDTO> listByAccountCode(Long cid, String uid, String accountCode) {
+    public List<ErpAccountDTO> listByAccountCode(Long cid, String uid, String accountCode) {
 
         RestTemplate restTemplate = new RestTemplate();
 
@@ -643,11 +651,11 @@ public class ErpMdModuleService {
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/account/list-by-code").queryParam("accountCode", accountCode);
-        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<ErpAccountDTO>>>() {
         };
 
 
-        List<AccountDTO> result = null;
+        List<ErpAccountDTO> result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
@@ -657,54 +665,7 @@ public class ErpMdModuleService {
         return result;
     }
 
-    public List<OrganizationDTO> listAllOrganization(Long cid, String uid) {
-
-        RestTemplate restTemplate = new RestTemplate();
-
-        final HttpHeaders headers = new HttpHeaders();
-        headers.set("uid", uid);
-        headers.set("cid", String.valueOf(cid));
-        headers.set("key", ErpMDServiceKey);
-
-        Map<String, Object> map = new HashMap<>();
-
-        HttpEntity requestHttp = new HttpEntity<>(map, headers);
-
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/organization/get-all");
-        var responseType = new ParameterizedTypeReference<BaseResponse<List<OrganizationDTO>>>() {
-        };
-
-        List<OrganizationDTO> result = null;
-
-        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
-        var body = response.getBody();
-        result = body.getData();
-        return result;
-    }
-
-    public AccountDTO findAccountByCode(Long cid, String uid, String code) {
-
-        RestTemplate restTemplate = new RestTemplate();
-
-        final HttpHeaders headers = new HttpHeaders();
-        headers.set("uid", uid);
-        headers.set("cid", String.valueOf(cid));
-        headers.set("key", ErpMDServiceKey);
-
-        Map<String, Object> map = new HashMap<>();
-
-        HttpEntity requestHttp = new HttpEntity<>(map, headers);
-
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/account/find-by-code").queryParam("accountCode", code);
-        var responseType = new ParameterizedTypeReference<BaseResponse<AccountDTO>>() {
-        };
-
-        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
-        var body = response.getBody();
-        return body.getData();
-    }
-
-    public AccountDTO findByIntermediaryAccount(Long cid, String uid) {
+    public ErpAccountDTO findByIntermediaryAccount(Long cid, String uid) {
 
         RestTemplate restTemplate = new RestTemplate();
 
@@ -718,7 +679,7 @@ public class ErpMdModuleService {
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/account/find-by-intermediaryAccount");
-        var responseType = new ParameterizedTypeReference<BaseResponse<AccountDTO>>() {
+        var responseType = new ParameterizedTypeReference<BaseResponse<ErpAccountDTO>>() {
         };
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
@@ -771,7 +732,7 @@ public class ErpMdModuleService {
         return result;
     }
 
-    public List<AccountDTO> listAccountBySobId(Long cid, String uid, Long sobId) {
+    public List<ErpAccountDTO> listAccountBySobId(Long cid, String uid, Long sobId) {
 
         RestTemplate restTemplate = new RestTemplate();
 
@@ -786,11 +747,11 @@ public class ErpMdModuleService {
 
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/account/set-of-book").queryParam("sobId", sobId);
 
-        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<ErpAccountDTO>>>() {
         };
 
 
-        List<AccountDTO> result = null;
+        List<ErpAccountDTO> result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
@@ -884,8 +845,8 @@ public class ErpMdModuleService {
         List<CustomerDTO> customerDTOS = new ArrayList<>();
         for (Map<String, Object> rs : result) {
             CustomerDTO customerDTO = new CustomerDTO();
-            customerDTO.setCustomerCode((String) rs.get("accountCode"));
-            customerDTO.setCustomerName((String) rs.get("accountName"));
+            customerDTO.setAccountCode((String) rs.get("accountCode"));
+            customerDTO.setAccountName((String) rs.get("accountName"));
             customerDTO.setId(Long.parseLong(rs.get("id").toString()));
             customerDTO.setAddress1((String) rs.get("accountAddress"));
             customerDTO.setAddress2((String) rs.get("accountAddress"));
@@ -902,16 +863,13 @@ public class ErpMdModuleService {
 
     public CustomerDTO mapDataForCrmCustomer(Map<String, Object> rs) {
         CustomerDTO customerDTO = new CustomerDTO();
-        customerDTO.setCustomerCode((String) rs.get("accountCode"));
-        customerDTO.setCustomerName((String) rs.get("accountName"));
+        customerDTO.setAccountCode((String) rs.get("accountCode"));
+        customerDTO.setAccountName((String) rs.get("accountName"));
         customerDTO.setId(Long.parseLong(rs.get("id").toString()));
-        customerDTO.setAddress1((String) rs.get("accountAddress"));
-        customerDTO.setAddress2((String) rs.get("accountAddress"));
-        customerDTO.setContactName((String) rs.get("contactName"));
-        customerDTO.setContactPhone((String) rs.get("accountPhone"));
+        customerDTO.setAccountAddress((String) rs.get("accountAddress"));
+        customerDTO.setAccountPhone((String) rs.get("accountPhone"));
         customerDTO.setTaxCode((String) rs.get("taxCode"));
-        customerDTO.setBankAccount((String) rs.get("bankAccount"));
-        customerDTO.setInvoiceReceiveEmail((String) rs.get("invoiceReceiveEmail"));
+
         return customerDTO;
     }
 
@@ -1151,10 +1109,7 @@ public class ErpMdModuleService {
             vendorDTO.setId(Long.parseLong(rs.get("id").toString()));
             vendorDTO.setAddress1((String) rs.get("address1"));
             vendorDTO.setAddress2((String) rs.get("address2"));
-            vendorDTO.setContactName((String) rs.get("contactName"));
-            vendorDTO.setContactPhone((String) rs.get("contactPhone"));
             vendorDTO.setTaxCode((String) rs.get("taxCode"));
-            vendorDTO.setEmail((String) rs.get("email"));
             vendorDTOS.add(vendorDTO);
         }
         return vendorDTOS;
@@ -1167,10 +1122,7 @@ public class ErpMdModuleService {
         vendorDTO.setId(Long.parseLong(rs.get("id").toString()));
         vendorDTO.setAddress1((String) rs.get("address1"));
         vendorDTO.setAddress2((String) rs.get("address2"));
-        vendorDTO.setContactName((String) rs.get("contactName"));
-        vendorDTO.setContactPhone((String) rs.get("contactPhone"));
         vendorDTO.setTaxCode((String) rs.get("taxCode"));
-        vendorDTO.setEmail((String) rs.get("email"));
         return vendorDTO;
     }
 
@@ -1384,7 +1336,7 @@ public class ErpMdModuleService {
     }
 
 
-    public List<ExchangeRateDTO> getExchangeRateByDate(Long cid, String uid, Date postingDate, HashSet<Long> currencyIdList, Long exchangeRateTypeId) {
+    public List<ExchangeRateDTO> getExchangeRateByDate(Long cid, String uid, Instant postingDate, HashSet<Long> currencyIdList, Long exchangeRateTypeId) {
         SimpleDateFormat simpleDateFormat = new SimpleDateFormat("yyyy/MM/dd");
         String dateParam = simpleDateFormat.format(postingDate);
 
@@ -1500,7 +1452,7 @@ public class ErpMdModuleService {
                 new HttpEntity<>(body, headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder
-                .fromHttpUrl(ErpMDServiceURL + "/erp/period/get-by-period-number");
+                .fromUriString(ErpMDServiceURL + "/erp/period/get-by-period-number");
 
         ParameterizedTypeReference<BaseResponse<List<Map<String, Integer>>>> responseType =
                 new ParameterizedTypeReference<>() {};
@@ -1604,7 +1556,7 @@ public class ErpMdModuleService {
         return result;
     }
 
-    public List<PeriodDTO> getBetweenPeriod(Long cid, String uid, Date fromDate, Date toDate) {
+    public List<PeriodDTO> getBetweenPeriod(Long cid, String uid, Instant fromDate, Instant toDate) {
 
         SimpleDateFormat simpleDateFormat = new SimpleDateFormat("yyyy/MM/dd");
 
@@ -1663,7 +1615,7 @@ public class ErpMdModuleService {
     }
 
 
-    public PeriodDTO getPeriodByDate(Long cid, String uid, Date date) {
+    public PeriodDTO getPeriodByDate(Long cid, String uid, Instant date) {
 
         SimpleDateFormat simpleDateFormat = new SimpleDateFormat("yyyy/MM/dd");
 
@@ -1693,7 +1645,7 @@ public class ErpMdModuleService {
         return result;
     }
 
-    public List<PeriodDTO> getBeforePeriodByDate(Long cid, String uid, Date date) {
+    public List<PeriodDTO> getBeforePeriodByDate(Long cid, String uid, Instant date) {
 
         SimpleDateFormat simpleDateFormat = new SimpleDateFormat("yyyy/MM/dd");
 
@@ -2219,7 +2171,7 @@ public class ErpMdModuleService {
         return result;
     }
 
-    public List<AccountDTO> getAccountBySobIdAndTransTypeId(Long cid, String uid, Long sobId, Long transTypeId) {
+    public List<ErpAccountDTO> getAccountBySobIdAndTransTypeId(Long cid, String uid, Long sobId, Long transTypeId) {
 
         RestTemplate restTemplate = new RestTemplate();
 
@@ -2236,10 +2188,10 @@ public class ErpMdModuleService {
                 .fromUriString(ErpMDServiceURL + "/erp/account/get-by-sobId-and-trans-typeId")
                 .queryParam("sobId", sobId)
                 .queryParam("transTypeId", transTypeId);
-        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<ErpAccountDTO>>>() {
         };
 
-        List<AccountDTO> result = null;
+        List<ErpAccountDTO> result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();

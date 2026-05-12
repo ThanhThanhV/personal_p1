@@ -5,8 +5,10 @@ import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.*;
-
+import java.time.Instant;
+import java.util.*; 
+import java.time.*;
+import java.util.*; 
 public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
 
     Optional<ApTransDetails> findByCompanyIdAndId(long cid, Long id);
@@ -112,7 +114,7 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
     List<ApTransDetails> getByReport(
             @Param("cid") Long cid,
             @Param("accountIds") List<Long> accountIds,
-            @Param("docDate") List<Date> docDate);
+            @Param("docDate") List<Instant> docDate);
 
 
     @Query("select ad from ApTransDetails ad inner join ApTransHeader a on " +

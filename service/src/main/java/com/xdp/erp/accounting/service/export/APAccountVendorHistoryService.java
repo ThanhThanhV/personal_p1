@@ -14,8 +14,9 @@ import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
-import com.xdp.erp.md.share.dto.AccountDTO;
-import com.xdp.erp.md.share.dto.VendorDTO;
+
+import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
+import com.xdp.erp.accounting.share.dto.VendorDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapUtils;
 import lombok.AccessLevel;
@@ -34,6 +35,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -81,7 +84,7 @@ public class APAccountVendorHistoryService {
         }
 
         // Lay du lieu Tai khoan Map theo ID
-        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
+        Map<Long, ErpAccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
 
         // Lay du lieu Nha cung cap Map theo ID
         Map<Long, VendorDTO> vendorDTOByMap = CommonDataUtils.getVendorDTOByMap(cid, uid);
@@ -109,7 +112,7 @@ public class APAccountVendorHistoryService {
 
         for (Map.Entry<Long, List<APTrialBalanceReportDTO>> entry : groupedReportDTOs.entrySet()) {
             Long accountId = entry.getKey();
-            AccountDTO accountDTO = accountDTOByMap.getOrDefault(accountId, null);
+            ErpAccountDTO accountDTO = accountDTOByMap.getOrDefault(accountId, null);
             String accountName = ObjectUtils.isNotEmpty(accountDTO)
                     ? (accountDTO.getAccountCode() + " - " + accountDTO.getAccountName())
                     : StringUtils.EMPTY;
@@ -236,9 +239,9 @@ public class APAccountVendorHistoryService {
 
         List<ExcelHeader> excelHeaders = renderExcelHeader(styleWidthRow);
 
-        Map<Long, AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid)
+        Map<Long, ErpAccountDTO> ErpAccountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid)
                 .stream()
-                .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+                .collect(Collectors.toMap(ErpAccountDTO::getId, Function.identity()));
 
         List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
         String companyName = "";

@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Data
@@ -17,9 +17,9 @@ import java.util.List;
 @NoArgsConstructor
 public class CreateFaTransHeaderDTO {
     @NotNull
-    private Date docDate; // Ngày chứng từ
+    private Instant docDate; // Ngày chứng từ
     @NotNull
-    private Date postingDate; // Ngày hạch toán
+    private Instant postingDate; // Ngày hạch toán
 
     private Long documentTypeId; // loại chứng từ
     @NotNull

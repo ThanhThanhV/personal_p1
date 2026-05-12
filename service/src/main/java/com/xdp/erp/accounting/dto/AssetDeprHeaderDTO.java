@@ -1,27 +1,27 @@
 package com.xdp.erp.accounting.dto;
 
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
-import com.xdp.erp.md.share.base.XDPBaseDTO;
-import com.xdp.erp.md.share.dto.AssetDTO;
-import com.xdp.erp.md.share.utils.Constants;
-import lombok.AllArgsConstructor;
+import com.xdp.erp.accounting.utils.Constants;
+import com.xdp.md.sdk.dto.erp.XDPBaseDTO;
+import com.xdp.md.sdk.dto.erp.AssetDTO;
+
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
-import jakarta.persistence.Column;
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.*;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Data
 @SuperBuilder
 @NoArgsConstructor
 public class AssetDeprHeaderDTO extends XDPBaseDTO {
     private Long id;
-    private Date docDate;
-    private Date postingDate;
+    private Instant docDate;
+    private Instant postingDate;
     private String documentNumber;
     private Long periodId;
     private Long fiscalYearId;
@@ -40,7 +40,7 @@ public class AssetDeprHeaderDTO extends XDPBaseDTO {
     @Builder.Default
     private Map<String,Object> total = new HashMap<>();
 
-    public AssetDeprHeaderDTO(XDPBaseDTOBuilder<?, ?> b, Long id, Date docDate, Date postingDate, String documentNumber, Long periodId, Long fiscalYearId, String description, Integer deprType, Integer method, Long sobId, Long documentTypeId) {
+    public AssetDeprHeaderDTO(XDPBaseDTOBuilder<?, ?> b, Long id, Instant docDate, Instant postingDate, String documentNumber, Long periodId, Long fiscalYearId, String description, Integer deprType, Integer method, Long sobId, Long documentTypeId) {
         super(b);
         this.id = id;
         this.docDate = docDate;

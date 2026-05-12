@@ -1,13 +1,13 @@
 package com.xdp.erp.accounting.dto;
 
-import com.xdp.erp.md.share.dto.VendorDTO;
+import com.xdp.erp.accounting.share.dto.VendorDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @SuperBuilder
@@ -18,8 +18,8 @@ public class CreateApTransHeaderAutoDTO extends ApTransHeaderDTO{
     private VendorDTO vendorDTO;
     private Long vendorGroupId;
 
-    private Date docDate;
-    private Date postingDate;
+    private Instant docDate;
+    private Instant postingDate;
     private Long paymentMethod;
     private BigDecimal baseAmount;
     private String description;

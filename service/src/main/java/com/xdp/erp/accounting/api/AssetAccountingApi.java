@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.util.Date;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -89,7 +89,7 @@ public class AssetAccountingApi {
             , @RequestParam(value = "assetType", required = false) Integer assetType
             , @RequestParam(value = "sobId", required = false) Long sobId
             , @RequestParam(value = "depSituation", required = false) Boolean depSituation
-            , @RequestParam(value = "toStartDeprDate", required = false) Date toStartDeprDate
+            , @RequestParam(value = "toStartDeprDate", required = false) Instant toStartDeprDate
             , @RequestParam(value = "periodId", required = false) Long periodId
     ) {
         try {

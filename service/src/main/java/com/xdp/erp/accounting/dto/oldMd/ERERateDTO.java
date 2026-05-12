@@ -1,6 +1,6 @@
 package com.xdp.erp.accounting.dto.oldMd;
 
-import com.xdp.erp.md.share.base.XDPBaseDTO;
+import com.xdp.erp.accounting.share.dto.XDPBaseDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

@@ -54,7 +54,7 @@ subprojects {
             dependency "org.springdoc:springdoc-openapi-starter-webmvc-ui:${springdocVersion}"
             dependency "com.xdp:person-share:${personShareVersion}"
             dependency "com.xdp:ns-permission:${permissionVersion}"
-            dependency "com.xdp:config-share:${configShareVersion}"
+            dependency "com.xdp:notice-share:${configShareVersion}"
             dependency "com.xdp:user-share:${userShareVersion}"
             dependency "com.xdp:ns-cache:${cacheVersion}"
             dependency "com.xdp:ns-utils:${utilsVersion}"
@@ -62,8 +62,6 @@ subprojects {
             dependency "com.xdp:task-core:${taskCoreVersion}"
             dependency "com.xdp:ns-kafka:${kafkaVersion}"
             dependency "com.xdp:ns-cache:${cacheVersion}"
-            dependency "com.xdp.erp:inv-share-v2:${erpInvShareVersion}"
-            dependency "com.xdp.erp:md-share-v2:${erpShareVersion}"
             dependency "com.esotericsoftware:kryo:${kryoVersion}"
             dependency "com.xdp:ns-document:${docVersion}"
 

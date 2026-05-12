@@ -5,6 +5,9 @@ import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 
 public interface InvoiceRepo extends BaseRepo<Invoice, Long> {
@@ -35,10 +38,10 @@ public interface InvoiceRepo extends BaseRepo<Invoice, Long> {
     )
     List<Invoice> listByApListOfDocumentReport(
             @Param("companyId") Long cid
-            , @Param("fromDate") Date fromDate
-            , @Param("toDate") Date toDate
-            , @Param("fromDateInvoice") Date fromDateInvoice
-            , @Param("toDateInvoice") Date toDateInvoice
+            , @Param("fromDate") Instant fromDate
+            , @Param("toDate") Instant toDate
+            , @Param("fromDateInvoice") Instant fromDateInvoice
+            , @Param("toDateInvoice") Instant toDateInvoice
             , @Param("listTaxCategory") List<Integer> listTaxCategory
             , @Param("srcApp") List<Long> srcApp
     );
@@ -53,10 +56,10 @@ public interface InvoiceRepo extends BaseRepo<Invoice, Long> {
     )
     List<Invoice> listByArListOfDocumentReport(
             @Param("companyId") Long cid
-            , @Param("fromDate") Date fromDate
-            , @Param("toDate") Date toDate
-            , @Param("fromDateInvoice") Date fromDateInvoice
-            , @Param("toDateInvoice") Date toDateInvoice
+            , @Param("fromDate") Instant fromDate
+            , @Param("toDate") Instant toDate
+            , @Param("fromDateInvoice") Instant fromDateInvoice
+            , @Param("toDateInvoice") Instant toDateInvoice
             , @Param("srcApp") List<Long> srcApp
     );
 

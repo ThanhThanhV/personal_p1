@@ -1,11 +1,13 @@
 package com.xdp.erp.accounting.dto;
 
+
 import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
+import com.xdp.erp.accounting.share.dto.GlTransDetailsSegmentDTO;
 import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.CoElement;
-import com.xdp.erp.md.share.base.XDPBaseDTO;
-import com.xdp.erp.md.share.dto.GlTransDetailsSegmentDTO;
+
+import com.xdp.md.sdk.dto.erp.XDPBaseDTO;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -14,7 +16,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Data
@@ -60,7 +62,7 @@ public class ApTransDetailDTO extends XDPBaseDTO {
 
     private Long referenceItemId;
 
-    private Date dueDate;
+    private Instant dueDate;
 
     private Long customerId;
 

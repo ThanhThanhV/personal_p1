@@ -7,7 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @SuperBuilder
@@ -20,9 +20,9 @@ public class ApDocDTO {
 
     private String referenceDocument;
 
-    private Date docDate;
+    private Instant docDate;
 
-    private Date baseLineDate;
+    private Instant baseLineDate;
 
     private Long documentTypeId;
 
@@ -34,9 +34,9 @@ public class ApDocDTO {
 
     private String documentNumber;
 
-    private Date postingDate;
+    private Instant postingDate;
 
-    private Date dueDate;
+    private Instant dueDate;
 
     private Long vendorId;
 

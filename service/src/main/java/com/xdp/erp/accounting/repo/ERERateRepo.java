@@ -2,7 +2,7 @@ package com.xdp.erp.accounting.repo;
 
 
 import com.xdp.erp.accounting.model.ERERate;
-import com.xdp.erp.md.share.base.XDPBaseRepo;
+import com.xdp.erp.accounting.share.dto.XDPBaseRepo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 

@@ -9,7 +9,7 @@ import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.service.FaTransHeaderService;
 import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
 import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
-import com.xdp.erp.md.share.dto.DeleteDTO;
+import com.xdp.erp.accounting.share.dto.DeleteDTO;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
@@ -29,10 +29,11 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.Instant;
+import java.time.*;
 import java.util.*;
 
-import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
-
+import static com.xdp.erp.accounting.utils.SqlUtil.processSearchString;
 @RestController
 @RequestMapping("fa-trans-header")
 @RequiredArgsConstructor
@@ -57,10 +58,10 @@ public class FaTransHeaderApi {
             , @RequestParam(value = "search", defaultValue = "#") String search
             , @RequestParam(value = "transactionTypeIds", defaultValue = "0") String transactionTypeIds
             , @RequestParam(value = "transactionStages", defaultValue = "0") String transactionStages
-            , @RequestParam(value = "fromDocDate", required = false) Date fromDocDate
-            , @RequestParam(value = "toDocDate", required = false) Date toDocDate
-            , @RequestParam(value = "fromPostingDate", required = false) Date fromPostingDate
-            , @RequestParam(value = "toPostingDate", required = false) Date toPostingDate
+            , @RequestParam(value = "fromDocDate", required = false) Instant fromDocDate
+            , @RequestParam(value = "toDocDate", required = false) Instant toDocDate
+            , @RequestParam(value = "fromPostingDate", required = false) Instant fromPostingDate
+            , @RequestParam(value = "toPostingDate", required = false) Instant toPostingDate
             , @RequestParam(value = "statusWork", defaultValue = "-1") Integer statusWork
             , Pageable pageable) {
         try {
@@ -360,10 +361,10 @@ public class FaTransHeaderApi {
             , @RequestParam(value = "search", defaultValue = "#") String search
             , @RequestParam(value = "transactionTypeIds", defaultValue = "0") String transactionTypeIds
             , @RequestParam(value = "transactionStages", defaultValue = "0") String transactionStages
-            , @RequestParam(value = "fromDocDate", required = false) Date fromDocDate
-            , @RequestParam(value = "toDocDate", required = false) Date toDocDate
-            , @RequestParam(value = "fromPostingDate", required = false) Date fromPostingDate
-            , @RequestParam(value = "toPostingDate", required = false) Date toPostingDate
+            , @RequestParam(value = "fromDocDate", required = false) Instant fromDocDate
+            , @RequestParam(value = "toDocDate", required = false) Instant toDocDate
+            , @RequestParam(value = "fromPostingDate", required = false) Instant fromPostingDate
+            , @RequestParam(value = "toPostingDate", required = false) Instant toPostingDate
             , @RequestParam(value = "assetTypes", required = false, defaultValue = "0") String assetTypes
             , @RequestParam(value = "assetId", required = false) Long assetId
             , @RequestParam(value = "statusWork", defaultValue = "-1") Integer statusWork

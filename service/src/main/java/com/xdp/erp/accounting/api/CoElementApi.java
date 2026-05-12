@@ -1,7 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.service.CoElementService;
-import com.xdp.erp.md.share.dto.CoElementDTO;
+import com.xdp.erp.accounting.share.dto.CoElementDTO;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;

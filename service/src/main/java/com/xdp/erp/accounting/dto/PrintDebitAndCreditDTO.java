@@ -1,14 +1,14 @@
 package com.xdp.erp.accounting.dto;
 
-import com.xdp.erp.md.share.base.XDPBaseDTO;
-import com.xdp.erp.md.share.dto.CompanyCodeDTO;
+import com.xdp.md.sdk.dto.erp.XDPBaseDTO;
+import com.xdp.md.sdk.dto.erp.CompanyCodeDTO;
 import com.xdp.fm.sdk.dto.other.UnitDTO;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Setter
@@ -25,8 +25,8 @@ public class PrintDebitAndCreditDTO extends XDPBaseDTO {
     String description;
     String printFormatNumber;
     String documentNumber;
-    Date postingDate;
-    Date docDate;
+    Instant postingDate;
+    Instant docDate;
     Integer exchangeRate;
     Long accountId;
     String accountCode;

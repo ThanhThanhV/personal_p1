@@ -1,7 +1,7 @@
 package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.model.ArTransHeader;
-import com.xdp.erp.md.share.dto.InvoiceFormatLogDTO;
+import com.xdp.md.sdk.dto.erp.InvoiceFormatLogDTO;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;

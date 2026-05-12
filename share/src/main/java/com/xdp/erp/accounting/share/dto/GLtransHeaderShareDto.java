@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotEmpty;
 import lombok.*;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Builder
@@ -41,10 +41,10 @@ public class GLtransHeaderShareDto extends XDPBaseDTO {
     private String referenceDocument; // gencode
 
    
-    private Date docDate;
+    private Instant docDate;
 
    
-    private Date postingDate;
+    private Instant postingDate;
 
    
     private Long sobId;
@@ -74,7 +74,7 @@ public class GLtransHeaderShareDto extends XDPBaseDTO {
     private String approvedBy;
 
    
-    private Date approvedDate;
+    private Instant approvedDate;
 
    
     private Long moduleId;

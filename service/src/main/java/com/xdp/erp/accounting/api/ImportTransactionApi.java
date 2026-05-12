@@ -8,7 +8,7 @@ import com.xdp.erp.accounting.request.ApTransHeaderReq;
 import com.xdp.erp.accounting.service.ImportTransactionAPService;
 import com.xdp.erp.accounting.service.ImportTransactionARService;
 import com.xdp.erp.accounting.service.ImportTransactionGLService;
-import com.xdp.erp.md.share.dto.CompanyCodeDTO;
+import com.xdp.md.sdk.dto.erp.CompanyCodeDTO;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;

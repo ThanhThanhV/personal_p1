@@ -5,6 +5,8 @@ import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 
 public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {

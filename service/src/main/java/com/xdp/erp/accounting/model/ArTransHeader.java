@@ -2,22 +2,23 @@ package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
 import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
-import com.xdp.erp.md.share.base.XDPBasePersistModel;
-import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
+
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.workflow.sdk.model.WorkflowProcess;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.GenericGenerator;
+import com.xdp.lib.annotation.IdSnowflake;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Entity
 @Data
@@ -27,7 +28,7 @@ import java.util.Date;
 @EqualsAndHashCode(callSuper = false)
 public class ArTransHeader extends XDPBasePersistModel<Long> implements WorkflowProcess {
     @Id
-    @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
+    @IdSnowflake
     @GeneratedValue(generator = "id")
     private Long id;
     @Column
@@ -55,11 +56,11 @@ public class ArTransHeader extends XDPBasePersistModel<Long> implements Workflow
     @Column
     private String rootDocumentNumber;
     @Column
-    private Date docDate;
+    private Instant docDate;
 
-    private Date postingDate;
+    private Instant postingDate;
 
-    private Date baseLineDate;
+    private Instant baseLineDate;
     @Column
     private Long periodId;
 
@@ -67,7 +68,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> implements Workflow
     private String description;
 
     @Column
-    private Date dueDate;
+    private Instant dueDate;
 
     @Column
     private Long sobId;
@@ -101,7 +102,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> implements Workflow
     @Column
     private String approvedBy;
     @Column
-    private Date approvedDate;
+    private Instant approvedDate;
 
     @Column
     private Long taxId;

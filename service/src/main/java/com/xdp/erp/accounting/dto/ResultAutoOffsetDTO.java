@@ -4,7 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @AllArgsConstructor
@@ -14,7 +14,7 @@ public class ResultAutoOffsetDTO {
     private Long documentTypeId;
     private Long periodId;
     private Long fiscalYearId;
-    private Date postingDate;
+    private Instant postingDate;
     private String createdBy;
     private int offsetStatus;
     private String note;

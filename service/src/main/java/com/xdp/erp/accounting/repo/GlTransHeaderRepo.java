@@ -10,7 +10,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.*;
 import java.util.*;
+
+import java.util.*;
+
 
 public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
 
@@ -137,8 +141,8 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             , @Param("currencyIdsToQuery") List<Long> currencyIdsToQuery
             , @Param("transactionStagesToQuery") List<Integer> transactionStagesToQuery
             , @Param("cancelStatus") List<Integer> cancelStatusToQuery
-            , @Param("fromDate") Date fromDate
-            , @Param("toDate") Date toDate
+            , @Param("fromDate") Instant fromDate
+            , @Param("toDate") Instant toDate
             , @Param("statusWork") Integer statusWork
             , @Param("uid") String uid
             , Pageable pageable
@@ -241,8 +245,8 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             , @Param("transactionTypeIdsToQuery") List<Long> transactionTypeIdsToQuery
             , @Param("exchangeRateIdsToQuery") List<Long> exchangeRateIdsToQuery
             , @Param("transactionStagesToQuery") List<Integer> transactionStagesToQuery
-            , @Param("fromDate") Date fromDate
-            , @Param("toDate") Date toDate
+            , @Param("fromDate") Instant fromDate
+            , @Param("toDate") Instant toDate
             , @Param("funcType") Integer funcType
             , Pageable pageable
     );
@@ -334,8 +338,8 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
     List<GlTransHeader> getForGLGeneralLedger(@Param("cid") Long cid,
                                               @Param("listCancelStatus") List<Integer> listCancelStatus,
                                               @Param("sobId") Long sobId,
-                                              @Param("fromDate") Date fromDate,
-                                              @Param("toDate") Date toDate,
+                                              @Param("fromDate") Instant fromDate,
+                                              @Param("toDate") Instant toDate,
                                               @Param("valid") List<Integer> valid,
                                               @Param("search") String search);
 

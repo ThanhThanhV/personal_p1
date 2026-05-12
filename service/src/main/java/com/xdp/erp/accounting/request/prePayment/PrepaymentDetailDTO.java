@@ -5,7 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Data
@@ -19,8 +19,8 @@ public class PrepaymentDetailDTO {
     private Long transactionTypeId;
     private String description;
     private Integer prepaymentType;
-    private Date startDate;
-    private Date endDate;
+    private Instant startDate;
+    private Instant endDate;
     private Long exchangeRateId;
     private Integer prepaymentMethod;
     private PrepaymentAccountDTO prepaymentObject;

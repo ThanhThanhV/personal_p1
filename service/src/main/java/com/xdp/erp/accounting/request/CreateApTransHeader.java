@@ -9,7 +9,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Data
@@ -26,7 +26,7 @@ public class CreateApTransHeader extends ApTransHeaderDTO {
     private String invoiceNo;
     private String invoiceSign;
     private String url;
-    private Date invoiceDate;
+    private Instant invoiceDate;
     private String invoiceFormat;
     private Long partnerIssueId;
 }

@@ -3,7 +3,7 @@ package com.xdp.erp.accounting.model;
 import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
 import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
 import com.xdp.erp.accounting.dto.TreasuryHeaderDTO;
-import com.xdp.erp.md.share.base.XDPBasePersistModel;
+import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
 import com.xdp.workflow.sdk.model.WorkflowProcess;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -14,10 +14,11 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.GenericGenerator;
+import com.xdp.lib.annotation.IdSnowflake;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
+import java.time.Instant;
 
 @Entity
 @Data
@@ -28,7 +29,7 @@ import java.util.Date;
 @EqualsAndHashCode(callSuper = false)
 public class TreasuryHeader extends XDPBasePersistModel<Long> implements WorkflowProcess {
     @Id
-    @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
+    @IdSnowflake
     @GeneratedValue(generator = "id")
     private Long id;
     private Long transactionTypeId;  // loai giao dich
@@ -55,7 +56,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
     private Integer billType;
     private Integer apDocType;
     private String appRoot;
-    private Date postingDate;
+    private Instant postingDate;
 
     public static TreasuryHeader of (Long cid, String uid, TreasuryHeaderDTO request) {
         return TreasuryHeader.builder()
@@ -63,8 +64,8 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
                 .companyId(cid)
                 .createBy(uid)
                 .updateBy(uid)
-                .createDate(new Date())
-                .modifiedDate(new Date())
+                .createDate(Instant.now())
+                .modifiedDate(Instant.now())
                 .transactionTypeId(request.getTransactionTypeId())
                 .documentNumber(request.getDocumentNumber())
                 .fiscalYearId(request.getFiscalYearId())
@@ -94,7 +95,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
     public static TreasuryHeader updateForm(Long cid, String uid, TreasuryHeaderDTO dto) {
         return TreasuryHeader.builder()
                 .updateBy(uid)
-                .modifiedDate(new Date())
+                .modifiedDate(Instant.now())
                 .status(dto.getStatus())
 
                 .transactionTypeId(dto.getTransactionTypeId())
@@ -152,7 +153,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
 
     public void updateFromDTO (Long cid, String uid, TreasuryHeaderDTO dto) {
         this.setUpdateBy(uid);
-        this.setModifiedDate(new Date());
+        this.setModifiedDate(Instant.now());
         this.setStatus(dto.getStatus());
 
         this.setTransactionTypeId(dto.getTransactionTypeId());

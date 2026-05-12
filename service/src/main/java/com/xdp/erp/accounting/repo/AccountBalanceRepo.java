@@ -5,7 +5,7 @@ import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -31,8 +31,8 @@ public interface AccountBalanceRepo extends BaseRepo<AccountHistory, Long> {
             @Param("companyId") Long cid,
             @Param("listAccountId") List<Long> listAccountId,
             @Param("sobId") Long sobId,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate
     );
 }
 

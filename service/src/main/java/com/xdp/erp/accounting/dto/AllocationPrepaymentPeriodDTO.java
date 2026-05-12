@@ -4,7 +4,7 @@ import lombok.Data;
 
 import jakarta.persistence.Column;
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Data
@@ -19,9 +19,9 @@ public class AllocationPrepaymentPeriodDTO {
 
     private Integer prepaymentMethod;
 
-    private Date startDate;
+    private Instant startDate;
 
-    private Date endDate;
+    private Instant endDate;
 
     private Long exchangeRateId;
 
@@ -37,7 +37,7 @@ public class AllocationPrepaymentPeriodDTO {
 
     public AllocationPrepaymentPeriodDTO(Long prePaymentId, String prepaymentCode,
                                          String prepaymentName, Integer prepaymentType, Integer prepaymentMethod,
-                                         Date startDate, Date endDate, Long exchangeRateId, BigDecimal prepaymentSum,
+                                         Instant startDate, Instant endDate, Long exchangeRateId, BigDecimal prepaymentSum,
                                          Integer allowStatus, Integer numPeriodAllo, Long prepaymentAcct) {
         this.prePaymentId = prePaymentId;
         this.prepaymentCode = prepaymentCode;

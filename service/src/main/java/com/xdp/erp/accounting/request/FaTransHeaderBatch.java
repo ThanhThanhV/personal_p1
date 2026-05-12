@@ -9,7 +9,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Setter
@@ -31,10 +31,10 @@ public class FaTransHeaderBatch {
     Long editFromId;
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
-    Date docDate;
+    Instant docDate;
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
-    Date postingDate;
+    Instant postingDate;
     Long sobId;
     Long transactionTypeId;
     Integer funcType;
@@ -46,14 +46,14 @@ public class FaTransHeaderBatch {
     String approvedBy;
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
-    Date approvedDate;
+    Instant approvedDate;
     Long fiscalYearId;
     Long invoiceFormatId;
     Integer cancelStatus;
     Long cancelFromId;
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
-    Date startDeprDate;
+    Instant startDeprDate;
     Boolean positive;
     BigDecimal debitAmount;
     String printFormatNumber;

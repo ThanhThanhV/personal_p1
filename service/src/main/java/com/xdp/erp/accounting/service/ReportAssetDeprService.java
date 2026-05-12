@@ -17,20 +17,21 @@ import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.ReportAssetDeprReq;
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
-import com.xdp.erp.md.share.dto.AccountDTO;
-import com.xdp.erp.md.share.dto.AssetDTO;
-import com.xdp.erp.md.share.dto.AssetGroupDTO;
-import com.xdp.erp.md.share.dto.FiscalYearDTO;
-import com.xdp.erp.md.share.utils.Constants;
+
+import com.xdp.md.sdk.dto.erp.AssetDTO;
+import com.xdp.md.sdk.dto.erp.*;
+
+
 import com.xdp.lib.exceptions.BusinessException;
 //import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
 import io.vertx.core.json.JsonObject;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -47,6 +48,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
@@ -299,7 +303,7 @@ public class ReportAssetDeprService {
     public ReportFaTransDTO getReportFaTransByAssetIdAndCreateDate(Long cid, String uid, ReportAssetDeprReq req) {
         Long assetId = req.getAssetId();
         Integer funcType = req.getFuncType();
-        Date createDate = req.getCreateDate();
+        Instant createDate = req.getCreateDate();
         ReportFaTransDTO result = new ReportFaTransDTO();
         List<FaTransHeader> faHeaders = new ArrayList<>();
         if (funcType != 0) {
@@ -508,13 +512,5 @@ public class ReportAssetDeprService {
         }
         result.setFiscalYearAssetDepr(listReportFiscalYearAssetDepr);
         return result;
-    }
-
-
-    public static int getYear(Date date) {
-        Calendar cal = Calendar.getInstance();
-        cal.setTime(date);
-        cal.get(Calendar.YEAR);
-        return cal.get(Calendar.YEAR);
     }
 }

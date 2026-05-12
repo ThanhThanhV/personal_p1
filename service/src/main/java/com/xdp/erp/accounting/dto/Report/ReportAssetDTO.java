@@ -10,7 +10,7 @@ import java.math.BigDecimal;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -35,7 +35,7 @@ public class ReportAssetDTO {
     private BigDecimal remainAmount = BigDecimal.ZERO;
     @Builder.Default
     private BigDecimal quantity = BigDecimal.ZERO;
-    private Date startDeprDate;
+    private Instant startDeprDate;
     private Integer deprMethod;
     private Boolean deprSituation;
 
@@ -60,7 +60,7 @@ public class ReportAssetDTO {
                 item.setDeprMethod(obj.get("deprMethod") != null ? Integer.valueOf(String.valueOf(obj.get("deprMethod"))) : null);
                 item.setDeprSituation(obj.get("deprSituation") != null ? Boolean.valueOf(String.valueOf(obj.get("deprSituation"))) : null);
                 try {
-                    item.setStartDeprDate(obj.get("startDeprDate") != null ? df.parse(String.valueOf(obj.get("startDeprDate"))) : null);
+                    item.setStartDeprDate(obj.get("startDeprDate") != null ? df.parse(String.valueOf(obj.get("startDeprDate"))).toInstant() : null);
                 } catch (Exception ex) {
                 }
 

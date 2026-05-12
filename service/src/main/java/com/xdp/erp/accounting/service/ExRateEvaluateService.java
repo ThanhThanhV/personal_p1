@@ -5,7 +5,7 @@ import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.dto.EREItemDTO;
 import com.xdp.erp.accounting.dto.EREPostingDTO;
 import com.xdp.erp.accounting.dto.oldMd.ERERateDTO;
-import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
+
 import com.xdp.erp.accounting.model.*;
 
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
@@ -16,16 +16,18 @@ import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.request.oldMd.CreateExRateEvaluate;
 import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
+import com.xdp.erp.accounting.share.dto.ExRateEvaluateDTO;
+import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
-import com.xdp.erp.md.share.dto.AccountDTO;
-import com.xdp.erp.md.share.dto.ExRateEvaluateDTO;
-import com.xdp.erp.md.share.dto.ExchangeRateDTO;
-import com.xdp.erp.md.share.dto.PeriodDTO;
-import com.xdp.erp.md.share.utils.Constants;
+
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
+import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
+import com.xdp.md.sdk.dto.erp.ExchangeRateDTO;
+import com.xdp.md.sdk.dto.erp.PeriodDTO;
 import lombok.Data;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.jetbrains.annotations.NotNull;
@@ -45,10 +47,13 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.ParseException;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.time.*;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+
 
 @Service
 @Transactional
@@ -119,7 +124,7 @@ public class ExRateEvaluateService {
         if (obj.getExRateEvaluateStage() == Constants.EX_RATE_EVALUATE_STAGE.draft.v()) {
             var validERECreate = repo.validERECreate(cid, obj.getFiscalYearId(), obj.getAccountingDeclarationId(), obj.getPeriodId());
             if(!validERECreate.isEmpty()){
-                throw new BusinessException(errorMessage("ERE_existed"));
+                throw new BusinessException("ERE_existed");
             }
         }
 
@@ -168,7 +173,7 @@ public class ExRateEvaluateService {
                 createPosting(cid, uid, result , EREItems);
             }
         }else{
-            throw new BusinessException(errorMessage("ERE_account-not-found"));
+            throw new BusinessException("ERE_account-not-found");
         }
 
         return result;
@@ -222,7 +227,7 @@ public class ExRateEvaluateService {
             }
         }
         if (itemsData.isEmpty()) {
-            throw new BusinessException(errorMessage("no-transactions-found"));
+            throw new BusinessException("no-transactions-found");
         }else {
             for (var item : itemsData) {
                 var ereItem = new EREItem();
@@ -319,7 +324,7 @@ public class ExRateEvaluateService {
 
         var result = new ArrayList<EREPostingDTO>();
         var link = 0;
-        var postingAccount = new AccountDTO();
+        var postingAccount = new ErpAccountDTO();
 
         //postingAccount
         Optional<EREAccountingDeclaration> accountingDeclaration = ereAccountingDeclarationRepo.findByCompanyIdAndIdAndStatus(cid, EREHeader.getAccountingDeclarationId(), Constants.ENTITY_ACTIVE);
@@ -374,7 +379,7 @@ public class ExRateEvaluateService {
             }
 
             if (accountingDeclaration.get().getReEvaluateAccountId() == null) {
-                throw new BusinessException(errorMessage("re-evaluate-account-found"));
+                throw new BusinessException("re-evaluate-account-found");
             }
 
             posting.setExchangeRateEvaluateId(EREHeader.getId());
@@ -418,16 +423,13 @@ public class ExRateEvaluateService {
             cancelPosting.setTransactionAmount(BigDecimal.ZERO);
             cancelPosting.setLocalAmount(entry.getDiffExRate());
 
-            Calendar doc = Calendar.getInstance();
-            doc.setTime(EREHeader.getDocDate());
-            doc.add(Calendar.DATE, 1);
-            cancelPosting.setDocDate(doc.getTime());
-
-            Calendar pos = Calendar.getInstance();
-            pos.setTime(EREHeader.getPostingDate());
-            pos.add(Calendar.DATE, 1);
-            cancelPosting.setPostingDate(pos.getTime());
-
+            cancelPosting.setDocDate(
+                    EREHeader.getDocDate() != null ? EREHeader.getDocDate().plus(
+                            1, ChronoUnit.DAYS) : null
+            );
+            cancelPosting.setPostingDate(
+                    EREHeader.getPostingDate() != null ? EREHeader.getPostingDate().plus(1, ChronoUnit.DAYS) : null
+            );
             cancelPosting.setDescription(EREHeader.getDescription());
             cancelPosting.setReEvaluateAccountId(accountingDeclaration.get().getReEvaluateAccountId());
             cancelPosting.setCompanyId(cid);
@@ -476,15 +478,11 @@ public class ExRateEvaluateService {
             cancelOffSetPosting.setTransactionAmount(BigDecimal.ZERO);
             cancelOffSetPosting.setLocalAmount(entry.getDiffExRate());
 
-            Calendar doc1 = Calendar.getInstance();
-            doc1.setTime(EREHeader.getDocDate());
-            doc1.add(Calendar.DATE, 1);
-            cancelOffSetPosting.setDocDate(doc1.getTime());
-
-            Calendar pos1 = Calendar.getInstance();
-            pos1.setTime(EREHeader.getPostingDate());
-            pos1.add(Calendar.DATE, 1);
-            cancelOffSetPosting.setPostingDate(pos1.getTime());
+            cancelOffSetPosting.setDocDate(
+                    EREHeader.getDocDate() != null ? EREHeader.getDocDate().plus(1, ChronoUnit.DAYS) : null
+            );
+            cancelOffSetPosting.setPostingDate(EREHeader.getPostingDate() != null ? EREHeader.getPostingDate().plus(1, ChronoUnit.DAYS) : null
+            );
 
             cancelOffSetPosting.setDescription(EREHeader.getDescription());
             cancelOffSetPosting.setCompanyId(cid);
@@ -514,7 +512,7 @@ public class ExRateEvaluateService {
         ExRateEvaluate obj = repo.findByCompanyIdAndId(cid, id).orElse(new ExRateEvaluate());
 
         if (obj.isNew()) {
-            new BusinessException(errorMessage("Item-not-found"));
+            new BusinessException("Item-not-found");
         }
 
         var listEreCurrency = new ArrayList<ERERateDTO>();
@@ -538,7 +536,7 @@ public class ExRateEvaluateService {
         var ere = repo.findByCompanyIdAndId(cid, id).orElse(new ExRateEvaluate());
 
         if (ere.isNew()) {
-            new BusinessException(errorMessage("Item-not-found"));
+            new BusinessException("Item-not-found");
         }
 
         var ereItemList = ereItemRepo.findByCompanyIdAndExchangeRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
@@ -554,7 +552,7 @@ public class ExRateEvaluateService {
         var ere = repo.findByCompanyIdAndId(cid, id).orElse(new ExRateEvaluate());
 
         if (ere.isNew()) {
-            new BusinessException(errorMessage("Item-not-found"));
+            new BusinessException("Item-not-found");
         }
 
         var erePostingList = erePostingRepo.findByCompanyIdAndExchangeRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
@@ -565,7 +563,7 @@ public class ExRateEvaluateService {
     }
 
     public Page<List<Map<String, Object>>> search(Long cid, String search, String exRateEvaluateStage,
-                                                  Date fromDate, Date toDate, Pageable pageable) {
+                                                  Instant fromDate, Instant toDate, Pageable pageable) {
 
         List<Integer> exRateEvaluateStageToQuerys = new ArrayList<Integer>();
         if(exRateEvaluateStage != null) {
@@ -590,7 +588,7 @@ public class ExRateEvaluateService {
         obj.setUpdateBy(uid);
 
         if (obj.isNew()) {
-            new BusinessException(errorMessage("Item-not-found"));
+            new BusinessException("Item-not-found");
         }
 
         var listEreCurrency = new ArrayList<ERERateDTO>();
@@ -633,7 +631,7 @@ public class ExRateEvaluateService {
 
     public CreateExRateEvaluate update(Long cid, String uid, Long id, CreateExRateEvaluate request) {
 
-        ExRateEvaluate obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        ExRateEvaluate obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
 
 
         MapperUtils.copyWithoutAudit(request, obj);
@@ -705,7 +703,7 @@ public class ExRateEvaluateService {
                 createPosting(cid, uid, result , updateItems);
             }
         }else{
-            throw new BusinessException(errorMessage("ERE_account-not-found"));
+            throw new BusinessException("ERE_account-not-found");
         }
 
         return result;
@@ -735,7 +733,7 @@ public class ExRateEvaluateService {
                 //update exchange rate evaluate header
                 EREHeader.setUpdateBy(uid);
                 EREHeader.setApprovedBy(uid);
-                EREHeader.setApprovedDate(new Date());
+                EREHeader.setApprovedDate(Instant.now());
                 EREHeader.setExRateEvaluateStage(Constants.EX_RATE_EVALUATE_STAGE.approved.v());
 
                 //Update exchange rate
@@ -757,7 +755,7 @@ public class ExRateEvaluateService {
                         createGlTransHeader.setUpdateBy(uid);
                         createGlTransHeader.setStatus(Constants.ENTITY_ACTIVE);
                         createGlTransHeader.setApprovedBy(uid);
-                        createGlTransHeader.setApprovedDate(new Date());
+                        createGlTransHeader.setApprovedDate(Instant.now());
                         createGlTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
                         createGlTransHeader.setTransactionTypeId(EREHeader.getTransactionTypeId());
                         var exchangeRate = listERERate.stream().filter(x -> x.getCurrencyId().equals(currencyId)).findFirst().orElse(null);
@@ -779,7 +777,7 @@ public class ExRateEvaluateService {
                                 createGlTransHeader.setPeriodId(futurePeriod.getId());
                                 createGlTransHeader.setDescription(EREHeader.getDescription());
                             }else {
-                                throw new BusinessException(errorMessage("future-period-not-found"));
+                                throw new BusinessException("future-period-not-found");
                             }
                         }
                         createGlTransHeader.setSobId(EREHeader.getSobId());
@@ -789,7 +787,7 @@ public class ExRateEvaluateService {
                         createGlTransHeader.setFuncType(Constants.FUNC_TYPE.exchange_rate_evaluate.v());
                         createGlTransHeader.setFuncId(EREHeader.getId());
                         createGlTransHeader.setApprovedBy(uid);
-                        createGlTransHeader.setApprovedDate(new Date());
+                        createGlTransHeader.setApprovedDate(Instant.now());
                         createGlTransHeader.setModuleId(Constants.MODULE_ID.GL.v()); // module GL
                         createGlTransHeader.setCurrencyId(currencyId);
                         createGlTransHeader.setFiscalYearId(EREHeader.getFiscalYearId());

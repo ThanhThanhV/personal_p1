@@ -4,15 +4,16 @@ import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.ReportDetailAccountDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
-import com.xdp.erp.md.share.dto.AccountDTO;
-import com.xdp.erp.md.share.dto.PeriodDTO;
-import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
-import jakarta.xml.soap.Detail;
+import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
+import com.xdp.md.sdk.dto.erp.PeriodDTO;
 import org.springframework.stereotype.Service;
-
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -48,7 +49,7 @@ public class ReportDetailAccountService {
         this.glTransHeaderRepo = glTransHeaderRepo;
     }
 
-    public ReportDetailAccountDTO reportDetailAccount(Long cid, String uid, Date fromDate, Date toDate, Long accountId, Long accountIdOffset, String search) {
+    public ReportDetailAccountDTO reportDetailAccount(Long cid, String uid, Instant fromDate, Instant toDate, Long accountId, Long accountIdOffset, String search) {
         ReportDetailAccountDTO reportDetailAccountDTO = new ReportDetailAccountDTO();
         PeriodDTO fromPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
         if (fromPeriodDTO == null) {
@@ -65,7 +66,7 @@ public class ReportDetailAccountService {
         var listAllPeriod = erpMdModuleService.getAllPeriodDTO(cid, uid);
         Map<Long, PeriodDTO> listBeforeFromPeriodMap = listAllPeriod.stream().collect(Collectors.toMap(PeriodDTO::getId, Function.identity()));
 
-        AccountDTO accountDTO = erpMdModuleService.getAccountById(uid, cid, accountId);
+        ErpAccountDTO accountDTO = erpMdModuleService.getAccountById(uid, cid, accountId);
 
         AccountHistory accountHistory = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid, accountId, fromPeriodDTO.getId());
 

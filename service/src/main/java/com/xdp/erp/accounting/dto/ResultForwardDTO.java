@@ -1,8 +1,8 @@
 package com.xdp.erp.accounting.dto;
 
-import com.xdp.erp.md.share.base.XDPBaseDTO;
-import com.xdp.erp.md.share.dto.CarryForwardDTO;
-import com.xdp.erp.md.share.dto.CarryForwardItemDTO;
+import com.xdp.erp.accounting.share.dto.CarryForwardItemDTO;
+import com.xdp.md.sdk.dto.erp.XDPBaseDTO;
+import com.xdp.erp.accounting.share.dto.CarryForwardDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

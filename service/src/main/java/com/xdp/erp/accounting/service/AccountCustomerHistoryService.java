@@ -14,12 +14,15 @@ import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
-import com.xdp.erp.md.share.dto.AccountDTO;
-import com.xdp.erp.md.share.dto.PeriodDTO;
-import com.xdp.erp.md.share.utils.Constants;
+
+
+
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
+import com.xdp.md.sdk.dto.erp.PeriodDTO;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.http.HttpHeaders;
@@ -36,11 +39,14 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.time.Instant;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+
 
 @Service
 @Transactional
@@ -210,7 +216,7 @@ public class AccountCustomerHistoryService {
      **/
 
     public AccountCustomerHistoryDTO markDelete(Long cid, String uid, Long id) {
-        AccountCustomerHistory obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        AccountCustomerHistory obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
         obj.setStatus(Constants.ENTITY_ACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -234,7 +240,7 @@ public class AccountCustomerHistoryService {
             listAccountIds.add(account.getId());
         }
 
-        Date date = new Date();
+        Instant date = Instant.now();
 
         var periodDTO = erpMdModuleService.getPeriodByDate(cid, uid, date);
 
@@ -255,7 +261,7 @@ public class AccountCustomerHistoryService {
         return result;
     }
 
-    public List<ARTrialBalanceReportDTO> listTrialBalance(Long cid, String uid, String customerIds, String accountIds, Date fromDate, Date toDate) {
+    public List<ARTrialBalanceReportDTO> listTrialBalance(Long cid, String uid, String customerIds, String accountIds, Instant fromDate, Instant toDate) {
 
         List<ARTrialBalanceReportDTO> result = new ArrayList<ARTrialBalanceReportDTO>();
 
@@ -457,7 +463,7 @@ public class AccountCustomerHistoryService {
 
         if (listAccountIds.get(0) == 0) {
             listAccountIds.clear();
-            listAccountIds.addAll(listAccountCustomer.stream().map(AccountDTO::getId).collect(Collectors.toList()));
+            listAccountIds.addAll(listAccountCustomer.stream().map(ErpAccountDTO::getId).collect(Collectors.toList()));
         } else {
             //remove listAccountIds not in list account customer
             listAccountIds.removeIf(accountId -> listAccountCustomer.stream().noneMatch(account -> account.getId().equals(accountId)));
@@ -681,11 +687,11 @@ public class AccountCustomerHistoryService {
         return result;
     }
 
-    public List<ARTrialBalanceReportDTO> listTrialBalanceV2(Long cid, String uid, String customerIds, String accountIds, Date fromDate, Date toDate) {
+    public List<ARTrialBalanceReportDTO> listTrialBalanceV2(Long cid, String uid, String customerIds, String accountIds, Instant fromDate, Instant toDate) {
 
         List<ARTrialBalanceReportDTO> result = new ArrayList<ARTrialBalanceReportDTO>();
 
-        Date toDateFilter = DateTimeUtils.getLastDayOfMonth(toDate);
+        Instant toDateFilter = DateTimeUtils.getLastDayOfMonth(toDate);
 
         var listCustomerIds = new ArrayList<Long>();
         var listCustomerIdsTemp = new HashSet<Long>();
@@ -757,7 +763,7 @@ public class AccountCustomerHistoryService {
         }
 
         var listReport = offsettingItemRepo.getListReportAr(cid, listCustomerIdsTemp, new HashSet<>(listAccountIds), listBetweenFiscalYearIds, fromDate, toDateFilter);
-        List<Date> docDates = listReport.stream().map(OffSettingItemReportAr::getDocumentDate).distinct().sorted().toList();
+        List<Instant> docDates = listReport.stream().map(OffSettingItemReportAr::getDocumentDate).distinct().sorted().toList();
 
         Set<Long> referenceItemIds = new HashSet<>();
 
@@ -1029,7 +1035,7 @@ public class AccountCustomerHistoryService {
         return genKey.toString();
     }
 
-//    public Object ExportTrialBalance(Long cid, String uid, String customerIds, String accountIds, Date fromDate, Date toDate, MultipartFile file, String type) throws Exception {
+//    public Object ExportTrialBalance(Long cid, String uid, String customerIds, String accountIds, Instant fromDate, Instant toDate, MultipartFile file, String type) throws Exception {
 //        var result = listTrialBalanceV2(cid, uid, customerIds, accountIds, fromDate, toDate);
 //
 //        var listAccount = repo.findAllAccountByCompanyId(cid);

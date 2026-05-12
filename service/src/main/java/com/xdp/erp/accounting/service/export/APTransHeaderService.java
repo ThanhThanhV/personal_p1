@@ -21,11 +21,10 @@ import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
-import com.xdp.erp.md.share.dto.AccountDTO;
-import com.xdp.erp.md.share.dto.TermDTO;
-import com.xdp.erp.md.share.dto.TransactionTypeDTO;
-import com.xdp.erp.md.share.dto.VendorDTO;
+import com.xdp.erp.accounting.share.dto.VendorDTO;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
+import com.xdp.md.sdk.dto.erp.*;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -49,6 +48,8 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
@@ -104,7 +105,7 @@ public class APTransHeaderService {
         }
 
         // Lay du lieu Tai khoan Map theo ID
-        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
+        Map<Long, ErpAccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
 
         Map<Long, VendorDTO> vendorDTOMap =
                 erpMdModuleService.getAllVendorByCid(cid, uid)
@@ -154,8 +155,8 @@ public class APTransHeaderService {
                         totalEndCredit = totalEndCredit.add(dto.getCreditAmount().abs());
                     }
                 }
-                AccountDTO account = accountDTOByMap.getOrDefault(dto.getAccountId(), new AccountDTO());
-                AccountDTO offsetAccount = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), new AccountDTO());
+                ErpAccountDTO account = accountDTOByMap.getOrDefault(dto.getAccountId(), new ErpAccountDTO());
+                ErpAccountDTO offsetAccount = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), new ErpAccountDTO());
 
                 Map<String, Object> row = new LinkedHashMap<>();
                 row.put("stt", rowIndex++);
@@ -190,9 +191,9 @@ public class APTransHeaderService {
 
         listResult.add(totalRow);
 
-        Map<Long, AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid)
+        Map<Long, ErpAccountDTO> ErpAccountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid)
                 .stream()
-                .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+                .collect(Collectors.toMap(ErpAccountDTO::getId, Function.identity()));
 
 
         List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
@@ -280,7 +281,7 @@ public class APTransHeaderService {
         }
 
         // Lay du lieu Tai khoan Map theo ID
-        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
+        Map<Long, ErpAccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
 
         Map<Long, List<ApAccountsPayablePaymentsReportDTO>> groupedReportDTOs = reportDTOs
                 .stream()
@@ -294,7 +295,7 @@ public class APTransHeaderService {
 
         for (Map.Entry<Long, List<ApAccountsPayablePaymentsReportDTO>> entry : groupedReportDTOs.entrySet()) {
             Long accountId = entry.getKey();
-            AccountDTO accountDTO = accountDTOByMap.getOrDefault(accountId, new AccountDTO());
+            ErpAccountDTO accountDTO = accountDTOByMap.getOrDefault(accountId, new ErpAccountDTO());
             String accountName = ObjectUtils.isNotEmpty(accountDTO)
                     ? (accountDTO.getAccountCode() + " - " + accountDTO.getAccountName())
                     : StringUtils.EMPTY;
@@ -309,7 +310,7 @@ public class APTransHeaderService {
 
             int rowIndex = 1;
             for (ApAccountsPayablePaymentsReportDTO dto : DTOs) {
-                AccountDTO offsetAccountDTO = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), new AccountDTO());
+                ErpAccountDTO offsetAccountDTO = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), new ErpAccountDTO());
 
                 Map<String, Object> rowData = new LinkedHashMap<>();
                 rowData.put("stt", rowIndex++);
@@ -357,9 +358,9 @@ public class APTransHeaderService {
                 listResult.add(rowData);
             }
         }
-        Map<Long, AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid)
+        Map<Long, ErpAccountDTO> ErpAccountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid)
                 .stream()
-                .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+                .collect(Collectors.toMap(ErpAccountDTO::getId, Function.identity()));
 
 
         List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
@@ -490,9 +491,9 @@ public class APTransHeaderService {
         listResult.add(rowDataTotal);
 
 
-        Map<Long, AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid)
+        Map<Long, ErpAccountDTO> ErpAccountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid)
                 .stream()
-                .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+                .collect(Collectors.toMap(ErpAccountDTO::getId, Function.identity()));
         List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
         String companyName = "";
         String address = "";

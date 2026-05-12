@@ -1,4 +1,5 @@
 package com.xdp.erp.accounting.service;
+
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.dto.EREAccountDTO;
@@ -10,14 +11,11 @@ import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.EREAccountRepo;
 import com.xdp.erp.accounting.repo.EREAccountingDeclarationRepo;
 import com.xdp.erp.accounting.request.CreateEREAccountingDeclarationDTO;
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
-import com.xdp.erp.md.share.dto.AccountDTO;
-import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
-import lombok.extern.log4j.Log4j2;
-import org.apache.commons.lang.StringUtils;
+import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.data.domain.Page;
@@ -34,10 +32,11 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 
 @Service
 @Transactional
@@ -65,7 +64,7 @@ public class EREAccountingDeclarationService {
         Boolean existed = repo.findByCompanyIdAndAccDeclarationCodeIgnoreCaseAndStatus(cid, request.getAccDeclarationCode(), Constants.ENTITY_ACTIVE).isPresent();
 
         if (existed) {
-            throw new BusinessException(errorMessage("duplicate-data-with-this-code"));
+            throw new BusinessException("duplicate-data-with-this-code");
         }
 
         //validate account
@@ -73,9 +72,9 @@ public class EREAccountingDeclarationService {
         for (var account : request.getEREAccountDTOList()) {
             listRequestAccount.add(account.getAccountId());
         }
-        var validEREAccount = ereAccountRepo.validCreateEREAccount(cid , listRequestAccount);
+        var validEREAccount = ereAccountRepo.validCreateEREAccount(cid, listRequestAccount);
         if (validEREAccount.size() > 0) {
-            throw new BusinessException(errorMessage("ere-account-is-existed"));
+            throw new BusinessException("ere-account-is-existed");
         }
 
         obj.setCompanyId(cid);
@@ -110,18 +109,17 @@ public class EREAccountingDeclarationService {
 
         Optional<EREAccountingDeclaration> optional = repo.findByCompanyIdAndAccDeclarationCodeIgnoreCaseAndStatus(cid, request.getAccDeclarationCode(), Constants.ENTITY_ACTIVE);
         if (optional.isPresent() && !Objects.equals(id, optional.get().getId())) {
-            throw new BusinessException(errorMessage("duplicate-data-with-this-code"));
+            throw new BusinessException("duplicate-data-with-this-code");
         }
 
 
-
-        EREAccountingDeclaration obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        EREAccountingDeclaration obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
         MapperUtils.copyWithoutAudit(request, obj);
 
         if (request.getStatus().equals(Constants.ENTITY_INACTIVE)) {
             var validUsingExRateEvaluate = repo.validUsingExRateEvaluate(cid, id);
             if (validUsingExRateEvaluate.size() > 0) {
-                throw new BusinessException(errorMessage("ere-accounting-declaration-is-using"));
+                throw new BusinessException("ere-accounting-declaration-is-using");
             }
         }
 
@@ -130,9 +128,9 @@ public class EREAccountingDeclarationService {
         for (var account : request.getEREAccountDTOList()) {
             listUpdateAccount.add(account.getAccountId());
         }
-        var validEREAccount = ereAccountRepo.validUpdateEREAccount(cid,id,listUpdateAccount);
+        var validEREAccount = ereAccountRepo.validUpdateEREAccount(cid, id, listUpdateAccount);
         if (validEREAccount.size() > 0) {
-            throw new BusinessException(errorMessage("ere-account-is-existed"));
+            throw new BusinessException("ere-account-is-existed");
         }
 
         var result = CreateEREAccountingDeclarationDTO.ofFromEREAccountingDeclarationDTO(obj.toDTO());
@@ -198,11 +196,11 @@ public class EREAccountingDeclarationService {
     }
 
     public Page<Map<String, Object>> search(Long cid, String uid, String search, Pageable pageable) {
-        List<AccountDTO> accounts= new ArrayList<>();
+        List<ErpAccountDTO> accounts = new ArrayList<>();
         List<EREAccount> accountsId = new ArrayList<>();
         var result = repo.search(cid, search, pageable);
         List<Map<String, Object>> modifiedResult = new ArrayList<>();
-        for( Map<String, Object> item : result) {
+        for (Map<String, Object> item : result) {
             Long id = Long.parseLong(item.get("id").toString());
             accountsId = ereAccountRepo.getListEREAccount(cid, id);
             Set<Long> resultAccountsId = accountsId.stream()
@@ -210,7 +208,7 @@ public class EREAccountingDeclarationService {
                     .collect(Collectors.toSet());
             accounts = erpMdModuleService.listAccountByIds(cid, uid, resultAccountsId);
             String accountsCode = accounts.stream()
-                    .map(AccountDTO::getAccountCode)
+                    .map(ErpAccountDTO::getAccountCode)
                     .collect(Collectors.joining(","));
             Map<String, Object> copyItem = new HashMap<>(item);
             copyItem.put("accountsCode", accountsCode);
@@ -224,7 +222,7 @@ public class EREAccountingDeclarationService {
         EREAccountingDeclaration obj = repo.findByCompanyIdAndId(cid, id).orElse(new EREAccountingDeclaration());
 
         if (obj.isNew()) {
-            throw new BusinessException(errorMessage("Item-not-found"));
+            throw new BusinessException("Item-not-found");
 
         }
 
@@ -242,7 +240,7 @@ public class EREAccountingDeclarationService {
         return result;
     }
 
-    public Boolean existsByCoaId (Long cid, String uid, Long coaId){
+    public Boolean existsByCoaId(Long cid, String uid, Long coaId) {
         return repo.existsByCoaId(cid, coaId, Constants.ENTITY_ACTIVE);
     }
 
@@ -440,21 +438,18 @@ public class EREAccountingDeclarationService {
         ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
         ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
 
-        if(type.trim().equals("pdf")){
+        if (type.trim().equals("pdf")) {
             processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
-        }
-        else if(type.trim().equals("excel")){
+        } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
-        }
-        else {
-            throw  new BusinessException("type note found");
+        } else {
+            throw new BusinessException("type note found");
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-        if(type.trim().equals("pdf")){
+        if (type.trim().equals("pdf")) {
             headers.setContentDispositionFormData("attachment", "example.pdf");
-        }
-        else if(type.trim().equals("excel")){
+        } else if (type.trim().equals("excel")) {
             headers.setContentDispositionFormData("attachment", "example.xlsx");
         }
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);

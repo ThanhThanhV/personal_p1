@@ -1,7 +1,5 @@
 package com.xdp.erp.accounting.service;
-
-import com.xdp.erp.md.share.dto.SalePersonDTO;
-import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.md.sdk.dto.erp.*;
 import com.xdp.lib.dto.BaseResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;

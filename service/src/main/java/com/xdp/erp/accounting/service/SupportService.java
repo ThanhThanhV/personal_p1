@@ -13,7 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -30,10 +30,10 @@ public class SupportService {
     public String generateCode(
             Long cid, String uid,
             ConstantsAccounting.EntityType entityType,
-            Map<String, Object> dataReplace, Date date
+            Map<String, Object> dataReplace, Instant date
     ) {
         if (date == null) {
-            date = new Date();
+            date = Instant.now();
         }
         String dateStr = DateTimeUtils.formatDate(date, "yyyy-MM-dd'T'HH:mm:ssZ");
         Map<String, Object> payload = new HashMap<>();

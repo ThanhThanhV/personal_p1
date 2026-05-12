@@ -2,6 +2,8 @@ package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.AssetAccountingDTO;
 import com.xdp.erp.accounting.dto.AssetDeprDetailDTO;
+import com.xdp.erp.accounting.share.dto.OrganizationDTO;
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.fm.sdk.dto.other.UnitDTO;
 import com.xdp.erp.accounting.dto.Report.ReportAssetDeprDetailDTO;
 import com.xdp.erp.accounting.model.AssetAccounting;
@@ -20,9 +22,10 @@ import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.ENumberUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
-import com.xdp.erp.md.share.dto.*;
-import com.xdp.erp.md.share.utils.Constants;
+
+
 import com.xdp.lib.utils.MapperUtils;
+import com.xdp.md.sdk.dto.erp.*;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -32,8 +35,13 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.*; 
+import java.time.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -118,7 +126,7 @@ public class AssetAccountingService {
         return null;
     }
 
-    public List<AssetDeprDetailDTO> getAssetByStatus(Long cid, String uid, String assetStatus, Integer assetType, Long sobId, Boolean depSituation, Date toStartDeprDate, Long periodId) {
+    public List<AssetDeprDetailDTO> getAssetByStatus(Long cid, String uid, String assetStatus, Integer assetType, Long sobId, Boolean depSituation, Instant toStartDeprDate, Long periodId) {
         List<Integer> _assetStatus = new ArrayList<>();
         var _assetStatusArray = assetStatus.split(",");
 
@@ -134,13 +142,22 @@ public class AssetAccountingService {
         var assetAccountings = repo.findByCompanyIdAndAssetStatusInAndStatus(cid, _assetStatus, Constants.ENTITY_ACTIVE);
         List<Long> ids = new ArrayList<>();
         if (toStartDeprDate != null) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(toStartDeprDate);
-            c.add(Calendar.DATE, 1);
-            var nexDay = c.getTime();
-            ids = assetAccountings.stream().filter(o -> o.getStartDeprDate().before(nexDay)).map(o -> o.getAssetId()).collect(Collectors.toList());
+            Instant nextDay = toStartDeprDate.plus(
+                    1,
+                    ChronoUnit.DAYS
+            );
+            ids = assetAccountings.stream()
+                    .filter(o ->
+                            o.getStartDeprDate() != null
+                                    && o.getStartDeprDate().isBefore(nextDay)
+                    )
+                    .map(o -> o.getAssetId())
+                    .collect(Collectors.toList());
+
         } else {
-            ids = assetAccountings.stream().map(o -> o.getAssetId()).collect(Collectors.toList());
+            ids = assetAccountings.stream()
+                    .map(o -> o.getAssetId())
+                    .collect(Collectors.toList());
         }
 
         if (!ids.isEmpty()) {
@@ -185,10 +202,10 @@ public class AssetAccountingService {
                                         (toStartDeprDate != null
                                                 && o.getStartDepreciationDate() != null
                                                 && (
-                                                toStartDeprDate.before(o.getStartDepreciationDate())
+                                                toStartDeprDate.isBefore(o.getStartDepreciationDate())
                                                         || (
                                                         o.getEndDepreciationDate() != null
-                                                                && toStartDeprDate.after(o.getEndDepreciationDate())
+                                                                && toStartDeprDate.isAfter(o.getEndDepreciationDate())
                                                 )
                                         )
                                         )
@@ -215,7 +232,7 @@ public class AssetAccountingService {
 
             List<AssetDeprDetailDTO> list = new ArrayList<>();
             Set<Long> accountIds = new HashSet<Long>();
-            List<AccountDTO> mapAccounts = new ArrayList<>();
+            List<ErpAccountDTO> mapAccounts = new ArrayList<>();
             List<Long> segmentValueIds = new ArrayList<>();
             List<SegmentValueDTO> mapSegmentValues = new ArrayList<>();
             for (AssetDTO asset : assets) {
@@ -402,7 +419,7 @@ public class AssetAccountingService {
                 item.setAssetName(asset.getAssetName());
                 item.setAssetType(asset.getAssetType());
                 item.setOrganizationId(asset.getOrganizationId());
-                item.setQuantity(asset.getQuantity());
+                item.setQuantity(BigDecimal.valueOf(asset.getQuantity()));
 //                item.setSegmentValueId(asset.getSegment01() != null ? asset.getSegment01() : asset.getSegment02() != null ? asset.getSegment02() : asset.getSegment03() != null ? asset.getSegment03() : asset.getSegment04() != null ? asset.getSegment04() : asset.getSegment05() != null ? asset.getSegment05() : asset.getSegment06() != null ? asset.getSegment06() : asset.getSegment07());
                 item.setUnitId(asset.getUnitId());
                 item.setUsefulLife(asset.getUsefulLife());
@@ -519,8 +536,8 @@ public class AssetAccountingService {
 
     public List<Map<String, Object>> toolAllocationReport(Long cid, String uid, ToolAllocationReportRequest request) {
         validReportToolAllocation(request);
-        Date fromDate = DateTimeUtils.convertStringToDate(request.getFromDate(), "yyyy/MM/dd");
-        Date toDate = DateTimeUtils.convertStringToDate(request.getToDate(), "yyyy/MM/dd");
+        Instant fromDate = DateTimeUtils.convertStringToDate(request.getFromDate(), "yyyy/MM/dd");
+        Instant toDate = DateTimeUtils.convertStringToDate(request.getToDate(), "yyyy/MM/dd");
         fromDate = DateTimeUtils.truncMonth(fromDate);
         toDate = DateTimeUtils.getLastDayOfMonth(toDate);
         //assetType = 2 la CCDC
@@ -640,24 +657,32 @@ public class AssetAccountingService {
         //if(request.getToDate() == null) throw new BusinessException("to_date_is_null");
     }
 
-    public static List<String> getMonthsBetweenDates(Date startDate, Date endDate) {
-        //List<Map<String, Object>> months = new LinkedList<>();
+    public static List<String> getMonthsBetweenDates(
+            Instant startDate,
+            Instant endDate
+    ) {
         List<String> months = new LinkedList<>();
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM/YYYY");
-        LocalDate startDateLocal = DateTimeUtils.convertToLocalDate(startDate);
-        LocalDate endDateLocal = DateTimeUtils.convertToLocalDate(endDate);
-        //LocalDate date = startDate.withDayOfMonth(1); // Bắt đầu từ ngày đầu tiên của tháng
-        while (!startDateLocal.isAfter(endDateLocal)) {
-//            Map<String, Object> map = new HashMap<>();
-//            map.put("date", startDate);
-//            map.put("name", startDateLocal.format(formatter));
-            months.add(startDateLocal.format(formatter));
-            startDateLocal = startDateLocal.plusMonths(1); // Tăng tháng lên 1
-        }
 
+        DateTimeFormatter formatter =
+                DateTimeFormatter.ofPattern("MM/yyyy");
+
+        LocalDate startDateLocal = startDate
+                .atZone(ZoneId.systemDefault())
+                .toLocalDate()
+                .withDayOfMonth(1);
+        LocalDate endDateLocal = endDate
+                .atZone(ZoneId.systemDefault())
+                .toLocalDate()
+                .withDayOfMonth(1);
+
+        while (!startDateLocal.isAfter(endDateLocal)) {
+
+            months.add(startDateLocal.format(formatter));
+
+            startDateLocal = startDateLocal.plusMonths(1);
+        }
         return months;
     }
-
     public ResponseEntity export(Long cid, String uid, String request, MultipartFile file, String type) throws Exception {
 
         ToolAllocationReportRequest reportRequest = ExcelUtils.convertJsonToDTO(request, ToolAllocationReportRequest.class);
@@ -676,9 +701,9 @@ public class AssetAccountingService {
                 accountIds.add(Long.parseLong(row.get("deprAccount").toString()));
             }
         });
-        Map<Long, AccountDTO> accountDTOMap = erpMdModuleService.accountByIds(cid, uid, accountIds)
+        Map<Long, ErpAccountDTO> ErpAccountDTOMap = erpMdModuleService.accountByIds(cid, uid, accountIds)
                 .parallelStream()
-                .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+                .collect(Collectors.toMap(ErpAccountDTO::getId, Function.identity()));
 
         AtomicInteger rowIndex = new AtomicInteger(1);
         List<ExcelRow> excelRows = data.stream().map(dto -> {
@@ -704,7 +729,7 @@ public class AssetAccountingService {
                     ? (BigDecimal) dto.get("currentValue") //.abs()
                     : BigDecimal.ZERO);
 
-            rowData.put("startDeprDate", DateTimeUtils.convertDateToString((Date) dto.get("startDeprDate"), "dd/MM/yyyy"));
+            rowData.put("startDeprDate", DateTimeUtils.convertDateToString((Instant) dto.get("startDeprDate"), "dd/MM/yyyy"));
             rowData.put("usefulLife", dto.get("usefulLife"));
 
             rowData.put("beginingValue", ObjectUtils.isNotEmpty(dto.get("beginingValue"))
@@ -741,23 +766,23 @@ public class AssetAccountingService {
 
             Long valueAccount = dto.get("valueAccount") != null ? Long.parseLong(dto.get("valueAccount").toString()) : null;
             if (valueAccount != null) {
-                AccountDTO accountDTO = accountDTOMap.get(valueAccount);
-                rowData.put("valueAccount", accountDTO != null ? accountDTO.getAccountCode() + " - " + accountDTO.getAccountName() : "");
+                ErpAccountDTO ErpAccountDTO = ErpAccountDTOMap.get(valueAccount);
+                rowData.put("valueAccount", ErpAccountDTO != null ? ErpAccountDTO.getAccountCode() + " - " + ErpAccountDTO.getAccountName() : "");
             } else {
                 rowData.put("valueAccount", "");
             }
             Long expenseAccount = dto.get("expenseAccount") != null ? Long.parseLong(dto.get("expenseAccount").toString()) : null;
             if (expenseAccount != null) {
-                AccountDTO accountDTO = accountDTOMap.get(expenseAccount);
-                rowData.put("expenseAccount", accountDTO != null ? accountDTO.getAccountCode() + " - " + accountDTO.getAccountName() : "");
+                ErpAccountDTO ErpAccountDTO = ErpAccountDTOMap.get(expenseAccount);
+                rowData.put("expenseAccount", ErpAccountDTO != null ? ErpAccountDTO.getAccountCode() + " - " + ErpAccountDTO.getAccountName() : "");
             } else {
                 rowData.put("expenseAccount", "");
             }
 
             Long deprAccount = dto.get("deprAccount") != null ? Long.parseLong(dto.get("deprAccount").toString()) : null;
             if (deprAccount != null) {
-                AccountDTO accountDTO = accountDTOMap.get(deprAccount);
-                rowData.put("deprAccount", accountDTO != null ? accountDTO.getAccountCode() + " - " + accountDTO.getAccountName() : "");
+                ErpAccountDTO ErpAccountDTO = ErpAccountDTOMap.get(deprAccount);
+                rowData.put("deprAccount", ErpAccountDTO != null ? ErpAccountDTO.getAccountCode() + " - " + ErpAccountDTO.getAccountName() : "");
             } else {
                 rowData.put("deprAccount", "");
             }

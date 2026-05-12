@@ -4,7 +4,7 @@ import com.xdp.erp.accounting.share.base.XDPBaseDTO;
 import lombok.*;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Builder
@@ -41,11 +41,11 @@ public class ArTransHeaderShareDto extends XDPBaseDTO {
 
     private String rootDocumentNumber;
 
-    private Date docDate;
+    private Instant docDate;
 
-    private Date postingDate;
+    private Instant postingDate;
 
-    private Date baseLineDate;
+    private Instant baseLineDate;
 
     private Long periodId;
 
@@ -53,7 +53,7 @@ public class ArTransHeaderShareDto extends XDPBaseDTO {
     private String description;
 
 
-    private Date dueDate;
+    private Instant dueDate;
 
 
     private Long sobId;
@@ -87,7 +87,7 @@ public class ArTransHeaderShareDto extends XDPBaseDTO {
 
     private String approvedBy;
 
-    private Date approvedDate;
+    private Instant approvedDate;
 
     private Long salePersonIdReceive;
 
@@ -134,7 +134,7 @@ public class ArTransHeaderShareDto extends XDPBaseDTO {
 
     private String url;
 
-    private Date invoiceDate;
+    private Instant invoiceDate;
 
     private Long partnerIssueId;
 

@@ -1,13 +1,13 @@
 package com.xdp.erp.accounting.dto;
 
-import com.xdp.erp.md.share.base.XDPBaseDTO;
+import com.xdp.md.sdk.dto.erp.XDPBaseDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @SuperBuilder
@@ -27,11 +27,11 @@ public class ClearingHeaderDTO extends XDPBaseDTO {
 
     private String referenceDocument;
 
-    private Date postingDate;
+    private Instant postingDate;
 
     private Integer postingType;
     
-    private Date docDate;
+    private Instant docDate;
     
     private Long periodId;
     

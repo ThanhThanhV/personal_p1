@@ -1,7 +1,6 @@
 package com.xdp.erp.accounting.share.dto;
 
-import com.xdp.erp.md.share.base.XDPBaseDTO;
-import com.xdp.erp.md.share.dto.GlTransDetailsSegmentDTO;
+import com.xdp.erp.accounting.share.base.XDPBaseDTO;
 import lombok.*;
 
 import java.math.BigDecimal;

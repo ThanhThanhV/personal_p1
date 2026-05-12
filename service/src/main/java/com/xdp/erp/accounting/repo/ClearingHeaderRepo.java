@@ -9,7 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -65,8 +65,8 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             @Param("accountIds") List<Long> accountIds,
             @Param("clearingStatus") Integer clearingStatus,
             @Param("currencyId") Long currencyId,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
             @Param("recordType") Integer recordType
     );
 
@@ -117,8 +117,8 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             @Param("accountIds") List<Long> accountIds,
             @Param("clearingStatus") Integer clearingStatus,
             @Param("currencyId") Long currencyId,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
             @Param("recordType") Integer recordType
     );
 
@@ -177,8 +177,8 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             , @Param("accountIds") List<Long> accountIds
             , @Param("clearingStatus") Integer clearingStatus
             , @Param("currencyIds") List<Long> currencyIds
-            , @Param("fromDate") Date fromDate
-            , @Param("toDate") Date toDate
+            , @Param("fromDate") Instant fromDate
+            , @Param("toDate") Instant toDate
             , @Param("recordType") Integer recordType
     );
 
@@ -236,8 +236,8 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             , @Param("accountIds") List<Long> accountIds
             , @Param("clearingStatus") Integer clearingStatus
             , @Param("currencyIds") List<Long> currencyIds
-            , @Param("fromDate") Date fromDate
-            , @Param("toDate") Date toDate
+            , @Param("fromDate") Instant fromDate
+            , @Param("toDate") Instant toDate
             , @Param("recordType") Integer recordType
     );
 

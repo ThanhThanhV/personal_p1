@@ -4,10 +4,11 @@ import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.config.FmServiceProperties;
 import com.xdp.erp.accounting.dto.*;
+import com.xdp.erp.accounting.dto.ManagementAccountingDTO;
 import com.xdp.erp.accounting.repo.custom.RunningImportRepo;
 import com.xdp.erp.accounting.request.importExel.GlTransImport;
 import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
-import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
+import com.xdp.erp.accounting.share.dto.*;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
@@ -17,14 +18,15 @@ import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
-import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
-import com.xdp.erp.accounting.share.dto.GLTransDetailShareDto;
-import com.xdp.erp.accounting.share.dto.GLtransHeaderShareDto;
+import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.MapStateFM;
-import com.xdp.erp.md.share.dto.*;
-import com.xdp.erp.md.share.dto.CustomerDTO;
-import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.lib.utils.CompareUtil;
+import com.xdp.lib.utils.MapperUtils;
+import com.xdp.lib.utils.MessageContext;
+import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.md.sdk.dto.erp.*;
 import com.xdp.fm.sdk.api.ShareTransactionAPI;
 import com.xdp.fm.sdk.dto.BudgetTransactionDTO;
 import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
@@ -35,7 +37,6 @@ import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.lib.utils.*;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -55,8 +56,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
-
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -67,13 +66,17 @@ import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.time.*;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 
 @Service
 @Transactional
@@ -154,7 +157,7 @@ public class GlTransHeaderService {
 
     }
 
-    public String generateCode(Long cid, String uid, Date date) {
+    public String generateCode(Long cid, String uid, Instant date) {
         return supportService.generateCode(
                 cid, uid,
                 ConstantsAccounting.EntityType.gl_trans_header,
@@ -204,7 +207,7 @@ public class GlTransHeaderService {
         return obj.toDTO();
     }
 
-    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String currencyIds, String transactionStages, String cancelStatuses, Date fromDate, Date toDate, Integer statusWork, Pageable pageable) {
+    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String currencyIds, String transactionStages, String cancelStatuses, Instant fromDate, Instant toDate, Integer statusWork, Pageable pageable) {
 
         var transactionTypeIdsToQuery = new ArrayList<Long>();
         var currencyIdsToQuery = new ArrayList<Long>();
@@ -232,7 +235,7 @@ public class GlTransHeaderService {
         return result;
     }
 
-    public Page<Map<String, Object>> searchByType(Long cid, String uid, String search, String transactionTypeIds, String exchangeRateIds, String transactionStages, Date fromDate, Date toDate, Integer funcType, Pageable pageable) {
+    public Page<Map<String, Object>> searchByType(Long cid, String uid, String search, String transactionTypeIds, String exchangeRateIds, String transactionStages, Instant fromDate, Instant toDate, Integer funcType, Pageable pageable) {
 
         var transactionTypeIdsToQuery = new ArrayList<Long>();
         var exchangeRateIdsToQuery = new ArrayList<Long>();
@@ -251,10 +254,7 @@ public class GlTransHeaderService {
         }
 
         if (toDate != null) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(toDate);
-            c.add(Calendar.DATE, 1);
-            toDate = c.getTime();
+            toDate = toDate.plus(1, ChronoUnit.DAYS);
         }
 
         var result = repo.searchByType(cid, search, transactionTypeIdsToQuery, exchangeRateIdsToQuery, transactionStagesToQuery, fromDate, toDate, funcType, pageable);
@@ -503,7 +503,7 @@ public class GlTransHeaderService {
 
 
     public BudgetTransactionResponse checkValidIntegration(Long cid, String uid, IntegratedTransactionRequest integratedTransactionRequest) {
-        return shareTransactionAPI.checkData(cid, uid, integratedTransactionRequest);
+        return shareTransactionAPI.checkData(RequestContext.of(cid, uid), integratedTransactionRequest);
     }
 
     public BudgetTransactionResponse checkIntegration(Long cid, String uid, CreateGlTransHeader payload) {
@@ -516,15 +516,15 @@ public class GlTransHeaderService {
         try {
             var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, glTransHeaderId, Constants.ENTITY_ACTIVE);
             IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, glTransHeader, listTransactionItem, new HashSet<>());
-            return shareTransactionAPI.checkData(cid, uid, integratedTransactionRequest);
+            return shareTransactionAPI.checkData(RequestContext.of(cid, uid), integratedTransactionRequest);
         } catch (Exception e) {
             return new BudgetTransactionResponse();
         }
     }
 
 
-    public String randomCode(Long cid, Date date) {
-        date = date != null ? date : new Date();
+    public String randomCode(Long cid, Instant date) {
+        date = date != null ? date : Instant.now();
         SimpleDateFormat formatter = new SimpleDateFormat("yyyyMMdd");
         String formattedDate = formatter.format(date);
         String result;
@@ -565,17 +565,17 @@ public class GlTransHeaderService {
             return request;
         }
         Map<Long, String> mapIdNameSegment = erpMdModuleService.getAllSegmentValue(cid, uid).stream().collect(Collectors.toMap(SegmentValueDTO::getId, SegmentValueDTO::getSegmentValueCode));
-        Map<Long, AccountDTO> mapAccount = erpMdModuleService.listAccountByIds(cid, uid, payload.getItems().stream().map(a -> a.getAccountId()).collect(Collectors.toSet()))
+        Map<Long, ErpAccountDTO> mapAccount = erpMdModuleService.listAccountByIds(cid, uid, payload.getItems().stream().map(a -> a.getAccountId()).collect(Collectors.toSet()))
                 .stream()
                 .collect(Collectors.toMap(
-                        AccountDTO::getId,
+                        ErpAccountDTO::getId,
                         Function.identity()
                 ));
 
         Map<Long, TaxDTO> taxDTOMap = new HashMap<>();
         List<Long> taxtIds = payload.getItems().stream().filter(x -> x.getTaxId() != null).map(item -> item.getTaxId()).collect(Collectors.toList());
         if (!taxtIds.isEmpty()) {
-            taxDTOMap = erpMdModuleService.getListTaxByIds(cid, uid, taxtIds, com.xdp.erp.inv.share.utils.Constants.ENTITY_ACTIVE)
+            taxDTOMap = erpMdModuleService.getListTaxByIds(cid, uid, taxtIds, Constants.ENTITY_ACTIVE)
                     .stream()
                     .collect(Collectors.toMap(
                             TaxDTO::getId,
@@ -599,7 +599,7 @@ public class GlTransHeaderService {
 
 //            if (Objects.isNull(detailsDTO.getActivityCenterId())) continue;
             String accountCode = null;
-            AccountDTO accountDTO = mapAccount.get(detailsDTO.getAccountId());
+            ErpAccountDTO accountDTO = mapAccount.get(detailsDTO.getAccountId());
             if (accountDTO == null) continue;
             if (accountDTO.getAccountType() == null || accountDTO.getAccountType() != 1) continue;
 
@@ -664,17 +664,17 @@ public class GlTransHeaderService {
         List<Long> itemIds = items.stream().map(GlTransDetails::getId).toList();
         List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndTransactionItemIdIn(cid, itemIds).orElse(new ArrayList<>());
         Map<Long, String> mapIdNameSegment = erpMdModuleService.getAllSegmentValue(cid, uid).stream().collect(Collectors.toMap(SegmentValueDTO::getId, SegmentValueDTO::getSegmentValueCode));
-        Map<Long, AccountDTO> mapAccount = erpMdModuleService.listAccountByIds(cid, uid, items.stream().map(GlTransDetails::getAccountId).collect(Collectors.toSet()))
+        Map<Long, ErpAccountDTO> mapAccount = erpMdModuleService.listAccountByIds(cid, uid, items.stream().map(GlTransDetails::getAccountId).collect(Collectors.toSet()))
                 .stream()
                 .collect(Collectors.toMap(
-                        AccountDTO::getId,
+                        ErpAccountDTO::getId,
                         Function.identity()
                 ));
 
         Map<Long, TaxDTO> taxDTOMap = new HashMap<>();
         List<Long> taxtIds = items.stream().map(GlTransDetails::getTaxId).filter(Objects::nonNull).collect(Collectors.toList());
         if (!taxtIds.isEmpty()) {
-            taxDTOMap = erpMdModuleService.getListTaxByIds(cid, uid, taxtIds, com.xdp.erp.inv.share.utils.Constants.ENTITY_ACTIVE)
+            taxDTOMap = erpMdModuleService.getListTaxByIds(cid, uid, taxtIds, Constants.ENTITY_ACTIVE)
                     .stream()
                     .collect(Collectors.toMap(
                             TaxDTO::getId,
@@ -697,7 +697,7 @@ public class GlTransHeaderService {
             }
 
             String accountCode = null;
-            AccountDTO accountDTO = mapAccount.get(detailsDTO.getAccountId());
+            ErpAccountDTO accountDTO = mapAccount.get(detailsDTO.getAccountId());
             if (accountDTO == null) continue;
             if (accountDTO.getAccountType() == null || accountDTO.getAccountType() != 1) continue;
 
@@ -1080,7 +1080,7 @@ public class GlTransHeaderService {
         obj = repo.save(obj);
         try {
             if (cid.equals(properties.getCid())) {
-                shareTransactionAPI.deleteBy(cid, uid, SOURCE, "GL_" + obj.getDocumentNumber());
+                shareTransactionAPI.deleteBy(RequestContext.of(cid, uid), SOURCE, "GL_" + obj.getDocumentNumber());
             }
         } catch (Exception e) {
         }
@@ -1312,13 +1312,13 @@ public class GlTransHeaderService {
                 .map(Object::toString)
                 .collect(Collectors.joining(","));
 
-        List<AccountDTO> listAccountByType = erpMdModuleService.listAccountIds(cid, uid, accountTypeStr); //type of account
+        List<ErpAccountDTO> listAccountByType = erpMdModuleService.listAccountIds(cid, uid, accountTypeStr); //type of account
 
         List<Long> accountsRevenueCost = new ArrayList<>();
         List<Long> accountsBalanceSheet = new ArrayList<>();
         List<Long> accountsExpense = new ArrayList<>();
 
-        for (AccountDTO accountDTO : listAccountByType) {
+        for (ErpAccountDTO accountDTO : listAccountByType) {
             if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
                 accountsRevenueCost.add(accountDTO.getId());
             }
@@ -1401,13 +1401,13 @@ public class GlTransHeaderService {
                 .map(Object::toString)
                 .collect(Collectors.joining(","));
 
-        List<AccountDTO> listAccountByType = erpMdModuleService.listAccountIds(cid, uid, accountTypeStr); //type of account
+        List<ErpAccountDTO> listAccountByType = erpMdModuleService.listAccountIds(cid, uid, accountTypeStr); //type of account
 
         List<Long> accountsRevenueCost = new ArrayList<>();
         List<Long> accountsBalanceSheet = new ArrayList<>();
         List<Long> accountsExpense = new ArrayList<>();
 
-        for (AccountDTO accountDTO : listAccountByType) {
+        for (ErpAccountDTO accountDTO : listAccountByType) {
             if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
                 accountsRevenueCost.add(accountDTO.getId());
             }
@@ -1501,13 +1501,13 @@ public class GlTransHeaderService {
                 .map(Object::toString)
                 .collect(Collectors.joining(","));
 
-        List<AccountDTO> listAccountByType = erpMdModuleService.listAccountIds(cid, uid, accountTypeStr); //type of account
+        List<ErpAccountDTO> listAccountByType = erpMdModuleService.listAccountIds(cid, uid, accountTypeStr); //type of account
 
         List<Long> accountsRevenueCost = new ArrayList<>();
         List<Long> accountsBalanceSheet = new ArrayList<>();
         List<Long> accountsExpense = new ArrayList<>();
 
-        for (AccountDTO accountDTO : listAccountByType) {
+        for (ErpAccountDTO accountDTO : listAccountByType) {
             if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
                 accountsRevenueCost.add(accountDTO.getId());
             }
@@ -1900,7 +1900,7 @@ public class GlTransHeaderService {
                 throw new BusinessException(errorMessage("account_id_is_null"));
             }
         }
-        List<AccountDTO> accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds);
+        List<ErpAccountDTO> accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds);
 
         var exchangeRateIds = new HashSet<Long>();
         exchangeRateIds.add(request.getExchangeRateId());
@@ -2053,7 +2053,7 @@ public class GlTransHeaderService {
                 .map(ManagementAccountingDTO::getAccountId)
                 .filter(Objects::nonNull)
                 .toList();
-        List<AccountDTO> accountDTOList = erpMdModuleService.listAccountByIds(cid, uid, ListIds);
+        List<ErpAccountDTO> accountDTOList = erpMdModuleService.listAccountByIds(cid, uid, ListIds);
         for (CreateGlTransHeader request : requests) {
             boolean valid = true;
             List<String> fieldErrs = new ArrayList<>();
@@ -2169,7 +2169,7 @@ public class GlTransHeaderService {
                     break;
                 }
             }
-            List<AccountDTO> accountIds = accountDTOList.stream()
+            List<ErpAccountDTO> accountIds = accountDTOList.stream()
                     .filter(account -> listAccountIds.contains(account.getId()))
                     .toList();
 
@@ -2372,7 +2372,7 @@ public class GlTransHeaderService {
                 }
 
                 transactionHeader.setApprovedBy(uid);
-                transactionHeader.setApprovedDate(new Date());
+                transactionHeader.setApprovedDate(Instant.now());
 
                 transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
 
@@ -2426,7 +2426,7 @@ public class GlTransHeaderService {
                         if (valid == null || valid.getCountError() > 0) {
                             throw new BusinessException("Lỗi xử lý dữ liệu FM");
                         }
-                        shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+                        shareTransactionAPI.create(RequestContext.of(cid, uid), integratedTransactionRequest);
                     }
                 } catch (Exception e) {
                     log.error("Error integrating with FM Service: " + e.getMessage());
@@ -2441,7 +2441,7 @@ public class GlTransHeaderService {
                 if (cid.equals(properties.getCid()) && result.getDocumentNumber() != null) {
                     Integer fmSate = MapStateFM.mapPRState(result.getTransactionStage());
                     if (fmSate != null) {
-                        shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, "GL_" + result.getDocumentNumber(), fmSate);
+                        shareTransactionAPI.changeStatusBy(RequestContext.of(cid, uid), SOURCE, "GL_" + result.getDocumentNumber(), fmSate);
                     }
                 }
             } catch (Exception e) {
@@ -2559,8 +2559,8 @@ public class GlTransHeaderService {
 
         List<Long> accountIds = details.stream().map(ApTransDetails::getAccountId).filter(Objects::nonNull).distinct().collect(Collectors.toList());
 
-        List<AccountDTO> accountDTOS = erpMdModuleService.listAccountByIds(cid, uid, new HashSet<>(accountIds));
-        Map<Long, AccountDTO> accountDTOMap = accountDTOS.stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+        List<ErpAccountDTO> accountDTOS = erpMdModuleService.listAccountByIds(cid, uid, new HashSet<>(accountIds));
+        Map<Long, ErpAccountDTO> accountDTOMap = accountDTOS.stream().collect(Collectors.toMap(ErpAccountDTO::getId, Function.identity()));
 
         TransHeaderPrintDTO transHeaderPrintDTO = new TransHeaderPrintDTO();
 
@@ -2568,10 +2568,10 @@ public class GlTransHeaderService {
         transHeaderPrintDTO.setDocDate(Objects.requireNonNull(apTransHeader.getDocDate()));
 
         if (!detailsDebit.isEmpty()) {
-            List<AccountDTO> accountDTOList = detailsDebit.stream()
+            List<ErpAccountDTO> accountDTOList = detailsDebit.stream()
                     .filter(d -> d.getAccountId() != null)
                     .map(d -> {
-                        AccountDTO accountDTO = accountDTOMap.get(d.getAccountId());
+                        ErpAccountDTO accountDTO = accountDTOMap.get(d.getAccountId());
                         return accountDTO;
                     })
                     .collect(Collectors.toList());
@@ -2579,10 +2579,10 @@ public class GlTransHeaderService {
         }
 
         if (!detailsCredit.isEmpty()) {
-            List<AccountDTO> accountDTOList = detailsCredit.stream()
+            List<ErpAccountDTO> accountDTOList = detailsCredit.stream()
                     .filter(d -> d.getAccountId() != null)
                     .map(d -> {
-                        AccountDTO accountDTO = accountDTOMap.get(d.getAccountId());
+                        ErpAccountDTO accountDTO = accountDTOMap.get(d.getAccountId());
                         return accountDTO;
                     })
                     .collect(Collectors.toList());
@@ -2662,8 +2662,8 @@ public class GlTransHeaderService {
 
         List<Long> accountIds = details.stream().map(ArTransDetails::getAccountId).filter(Objects::nonNull).distinct().collect(Collectors.toList());
 
-        List<AccountDTO> accountDTOS = erpMdModuleService.listAccountByIds(cid, uid, new HashSet<>(accountIds));
-        Map<Long, AccountDTO> accountDTOMap = accountDTOS.stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+        List<ErpAccountDTO> accountDTOS = erpMdModuleService.listAccountByIds(cid, uid, new HashSet<>(accountIds));
+        Map<Long, ErpAccountDTO> accountDTOMap = accountDTOS.stream().collect(Collectors.toMap(ErpAccountDTO::getId, Function.identity()));
 
         TransHeaderPrintDTO transHeaderPrintDTO = new TransHeaderPrintDTO();
 
@@ -2671,10 +2671,10 @@ public class GlTransHeaderService {
         transHeaderPrintDTO.setDocDate(Objects.requireNonNull(arTransHeader.getDocDate()));
 
         if (!detailsDebit.isEmpty()) {
-            List<AccountDTO> accountDTOList = detailsDebit.stream()
+            List<ErpAccountDTO> accountDTOList = detailsDebit.stream()
                     .filter(d -> d.getAccountId() != null)
                     .map(d -> {
-                        AccountDTO accountDTO = accountDTOMap.get(d.getAccountId());
+                        ErpAccountDTO accountDTO = accountDTOMap.get(d.getAccountId());
                         return accountDTO;
                     })
                     .collect(Collectors.toList());
@@ -2682,10 +2682,10 @@ public class GlTransHeaderService {
         }
 
         if (!detailsCredit.isEmpty()) {
-            List<AccountDTO> accountDTOList = detailsCredit.stream()
+            List<ErpAccountDTO> accountDTOList = detailsCredit.stream()
                     .filter(d -> d.getAccountId() != null)
                     .map(d -> {
-                        AccountDTO accountDTO = accountDTOMap.get(d.getAccountId());
+                        ErpAccountDTO accountDTO = accountDTOMap.get(d.getAccountId());
                         return accountDTO;
                     })
                     .collect(Collectors.toList());
@@ -2698,7 +2698,7 @@ public class GlTransHeaderService {
 
             if (!customerDTOS.isEmpty()) {
                 CustomerDTO customerDTO = customerDTOS.get(0);
-                transHeaderPrintDTO.setVendorName(customerDTO.getCustomerName());
+                transHeaderPrintDTO.setVendorName(customerDTO.getAccountName());
                 transHeaderPrintDTO.setAddress(customerDTO.getAddress1());
             }
         }
@@ -2754,8 +2754,8 @@ public class GlTransHeaderService {
 
         List<Long> accountIds = details.stream().map(GlTransDetails::getAccountId).filter(Objects::nonNull).distinct().collect(Collectors.toList());
 
-        List<AccountDTO> accountDTOS = erpMdModuleService.listAccountByIds(cid, uid, new HashSet<>(accountIds));
-        Map<Long, AccountDTO> accountDTOMap = accountDTOS.stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+        List<ErpAccountDTO> accountDTOS = erpMdModuleService.listAccountByIds(cid, uid, new HashSet<>(accountIds));
+        Map<Long, ErpAccountDTO> accountDTOMap = accountDTOS.stream().collect(Collectors.toMap(ErpAccountDTO::getId, Function.identity()));
 
         TransHeaderPrintDTO transHeaderPrintDTO = new TransHeaderPrintDTO();
 
@@ -2763,10 +2763,10 @@ public class GlTransHeaderService {
         transHeaderPrintDTO.setDocDate(Objects.requireNonNull(glTransHeader.getDocDate()));
 
         if (!detailsDebit.isEmpty()) {
-            List<AccountDTO> accountDTOList = detailsDebit.stream()
+            List<ErpAccountDTO> accountDTOList = detailsDebit.stream()
                     .filter(d -> d.getAccountId() != null)
                     .map(d -> {
-                        AccountDTO accountDTO = accountDTOMap.get(d.getAccountId());
+                        ErpAccountDTO accountDTO = accountDTOMap.get(d.getAccountId());
                         return accountDTO;
                     })
                     .collect(Collectors.toList());
@@ -2774,10 +2774,10 @@ public class GlTransHeaderService {
         }
 
         if (!detailsCredit.isEmpty()) {
-            List<AccountDTO> accountDTOList = detailsCredit.stream()
+            List<ErpAccountDTO> accountDTOList = detailsCredit.stream()
                     .filter(d -> d.getAccountId() != null)
                     .map(d -> {
-                        AccountDTO accountDTO = accountDTOMap.get(d.getAccountId());
+                        ErpAccountDTO accountDTO = accountDTOMap.get(d.getAccountId());
                         return accountDTO;
                     })
                     .collect(Collectors.toList());
@@ -2838,7 +2838,7 @@ public class GlTransHeaderService {
         Map<Long, List<GlTransDetails>> localAmountOfAccount = glTransDetails.stream()
                 .collect(Collectors.groupingBy(GlTransDetails::getAccountId));
 
-        Map<Long, AccountDTO> accountDTOMap = accounts.stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+        Map<Long, ErpAccountDTO> accountDTOMap = accounts.stream().collect(Collectors.toMap(ErpAccountDTO::getId, Function.identity()));
 
         List<AccountHistory> accountHistories = accountHistoryService.getListAccountHistoryByAccountIds(cid, accountIds, periods);
 
@@ -2910,8 +2910,8 @@ public class GlTransHeaderService {
 //
 //
 //
-//        Date fromDate = req.getFromDate();
-//        Date toDate = req.getToDate();
+//        Instant fromDate = req.getFromDate();
+//        Instant toDate = req.getToDate();
 //        List<AccountDTO> listAccount = erpMdModuleService.getAllAccountByCid(cid, uid);
 //        Map<Long, AccountDTO> mapAccount = listAccount.stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
 //        List<Integer> listCancelStatus = new ArrayList<>(List.of(Constants.CANCEL_STATUS_NORMAL, Constants.CANCEL_STATUS_ADJUSTED));
@@ -3122,13 +3122,13 @@ public class GlTransHeaderService {
         Set<String> accountCodeSet = buildStringFilterSet(req.getAccountCodes(), ALL);
         Set<String> offsetAccountCodeSet = buildStringFilterSet(req.getAccountCodeOffsetS(), ALL);
 
-        Date fromDate = req.getFromDate();
-        Date toDate = req.getToDate();
+        Instant fromDate = req.getFromDate();
+        Instant toDate = req.getToDate();
         String search = req.getSearch() == null ? "#" : req.getSearch().toLowerCase();
 
-        List<AccountDTO> listAccount = erpMdModuleService.getAllAccountByCid(cid, uid);
-        Map<Long, AccountDTO> mapAccount = listAccount.stream()
-                .collect(Collectors.toMap(AccountDTO::getId, Function.identity(), (a, b) -> a));
+        List<ErpAccountDTO> listAccount = erpMdModuleService.getAllAccountByCid(cid, uid);
+        Map<Long, ErpAccountDTO> mapAccount = listAccount.stream()
+                .collect(Collectors.toMap(ErpAccountDTO::getId, Function.identity(), (a, b) -> a));
 
         List<Integer> cancelStatuses = buildCancelStatuses(req.getCancelDoc());
 
@@ -3294,8 +3294,8 @@ public class GlTransHeaderService {
                     continue;
                 }
 
-                AccountDTO debitAccount = mapAccount.get(detailAccountDTO.getDebitAccountId());
-                AccountDTO creditAccount = mapAccount.get(detailAccountDTO.getCreditAccountId());
+                ErpAccountDTO debitAccount = mapAccount.get(detailAccountDTO.getDebitAccountId());
+                ErpAccountDTO creditAccount = mapAccount.get(detailAccountDTO.getCreditAccountId());
 
                 String codeDebitAccount = debitAccount != null ? defaultString(debitAccount.getAccountCode()) : "";
                 String codeCreditAccount = creditAccount != null ? defaultString(creditAccount.getAccountCode()) : "";
@@ -3433,7 +3433,7 @@ public class GlTransHeaderService {
         return listCancelStatus;
     }
 
-    private boolean shouldSkipSameAccount(DetailAccountDTO detailAccountDTO, Map<Long, AccountDTO> mapAccount) {
+    private boolean shouldSkipSameAccount(DetailAccountDTO detailAccountDTO, Map<Long, ErpAccountDTO> mapAccount) {
         Long creditAccountId = detailAccountDTO.getCreditAccountId();
         Long debitAccountId = detailAccountDTO.getDebitAccountId();
 
@@ -3441,7 +3441,7 @@ public class GlTransHeaderService {
             return false;
         }
 
-        AccountDTO accountDTO = mapAccount.get(creditAccountId);
+        ErpAccountDTO accountDTO = mapAccount.get(creditAccountId);
         if (accountDTO == null) {
             throw new BusinessException("account-is-empty");
         }
@@ -3661,7 +3661,7 @@ public class GlTransHeaderService {
         printDebtDTO.setDescription((String) map.get("description"));
         printDebtDTO.setCurrencyId(((BigInteger) map.get("currency_id")).longValue());
         printDebtDTO.setPrintFormatNumber((String) map.get("print_format_number"));
-        printDebtDTO.setPostingDate((Date) map.get("posting_date"));
+        printDebtDTO.setPostingDate((Instant) map.get("posting_date"));
         printDebtDTO.setAccountCode((String) map.get("account_code"));
         printDebtDTO.setPayerName((String) map.get("payerName"));
         printDebtDTO.setPayerAddress((String) map.get("payerAddress"));
@@ -3816,8 +3816,8 @@ public class GlTransHeaderService {
         data.add(result);
 
         List<TransHeaderPrintDTO> flatList = new ArrayList<>();
-        List<AccountDTO> accountDebit = new ArrayList<>();
-        List<AccountDTO> accountCredit = new ArrayList<>();
+        List<ErpAccountDTO> accountDebit = new ArrayList<>();
+        List<ErpAccountDTO> accountCredit = new ArrayList<>();
 
 
         for (TransHeaderPrintDTO dto : data) {
@@ -3861,15 +3861,15 @@ public class GlTransHeaderService {
         return transPrintAPXport(cid, uid, file, resultMapList, listDataFieldsTemplate, type);
     }
 
-    private static void flattenReportCashFlowDTO(TransHeaderPrintDTO dto, List<TransHeaderPrintDTO> flatList, List<AccountDTO> accountDebit, List<AccountDTO> accountCredit) {
+    private static void flattenReportCashFlowDTO(TransHeaderPrintDTO dto, List<TransHeaderPrintDTO> flatList, List<ErpAccountDTO> accountDebit, List<ErpAccountDTO> accountCredit) {
         flatList.add(dto);
         if (dto.getAccountDebit() != null) {
-            for (AccountDTO child : dto.getAccountDebit()) {
+            for (ErpAccountDTO child : dto.getAccountDebit()) {
                 accountDebit.add(child);
             }
         }
         if (dto.getAccountCredit() != null) {
-            for (AccountDTO child : dto.getAccountCredit()) {
+            for (ErpAccountDTO child : dto.getAccountCredit()) {
                 accountCredit.add(child);
             }
         }
@@ -4433,7 +4433,7 @@ public class GlTransHeaderService {
                 if (valid == null || valid.getCountError() > 0) {
                     throw new BusinessException("Lỗi xử lý dữ liệu FM");
                 }
-                shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+                shareTransactionAPI.create(RequestContext.of(cid, uid), integratedTransactionRequest);
             }
         } catch (Exception e) {
             log.error("Error integrating with FM Service: " + e.getMessage());
@@ -4471,7 +4471,7 @@ public class GlTransHeaderService {
                             if (valid == null || valid.getCountError() > 0) {
                                 throw new BusinessException("Lỗi xử lý dữ liệu FM");
                             }
-                            shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+                            shareTransactionAPI.create(RequestContext.of(cid, uid), integratedTransactionRequest);
                         }
                     } catch (Exception e) {
                         log.error("Error integrating with FM Service: " + e.getMessage());
@@ -4490,7 +4490,7 @@ public class GlTransHeaderService {
         String workFlowCode = workflowConfig.getWorkflowCode();
         String requestCode = divingHour.getDocumentNumber();
         String customerName = divingHour.getType();
-        return (GlTransHeader) workflowService.start(divingHour, cid, uid, "gl_trans_header", divingHour.getType(), workFlowCode, requestCode, customerName , locale);
+        return (GlTransHeader) workflowService.startRequest(divingHour, cid, uid, "gl_trans_header", divingHour.getType(), workFlowCode, requestCode , locale);
     }
 
     @Transactional
@@ -4506,7 +4506,7 @@ public class GlTransHeaderService {
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
             try {
                 form.setApprovedBy(uid);
-                form.setApprovedDate(new Date());
+                form.setApprovedDate(Instant.now());
 
                 form.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
 
@@ -4548,7 +4548,7 @@ public class GlTransHeaderService {
             if (cid.equals(properties.getCid()) && form.getDocumentNumber() != null) {
                 Integer fmSate = MapStateFM.mapPRState(form.getTransactionStage());
                 if (fmSate != null) {
-                    shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, "GL_" + form.getDocumentNumber(), fmSate);
+                    shareTransactionAPI.changeStatusBy(RequestContext.of(cid, uid), SOURCE, "GL_" + form.getDocumentNumber(), fmSate);
                 }
             }
         } catch (Exception e) {

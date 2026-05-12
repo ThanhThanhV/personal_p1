@@ -4,22 +4,23 @@ package com.xdp.erp.accounting.model;
 import com.xdp.erp.accounting.dto.ExtendGlTransHeaderDTO;
 import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
 import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
-import com.xdp.erp.md.share.base.XDPBasePersistModel;
-import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
+
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.workflow.sdk.model.WorkflowProcess;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.GenericGenerator;
+import com.xdp.lib.annotation.IdSnowflake;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Entity
 @Data
@@ -29,7 +30,7 @@ import java.util.Date;
 @EqualsAndHashCode(callSuper = false)
 public class GlTransHeader extends XDPBasePersistModel<Long> implements WorkflowProcess {
     @Id
-    @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
+    @IdSnowflake
     @GeneratedValue(generator = "id")
     private Long id;
 
@@ -57,10 +58,10 @@ public class GlTransHeader extends XDPBasePersistModel<Long> implements Workflow
     private String referenceDocument; // gencode
 
     @Column
-    private Date docDate;
+    private Instant docDate;
 
     @Column
-    private Date postingDate;
+    private Instant postingDate;
 
     @Column
     private Long sobId;
@@ -90,7 +91,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> implements Workflow
     private String approvedBy;
 
     @Column
-    private Date approvedDate;
+    private Instant approvedDate;
 
     @Column
     private Long moduleId;

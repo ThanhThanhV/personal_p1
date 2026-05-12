@@ -3,7 +3,13 @@ package com.xdp.erp.accounting.service;
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.dto.ResultForwardDTO;
+import com.xdp.erp.accounting.share.dto.CarryForwardDTO;
+import com.xdp.erp.accounting.share.dto.CarryForwardItemDTO;
+import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
 import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
+import com.xdp.erp.accounting.utils.Constants;
+import com.xdp.md.sdk.dto.erp.ExchangeRateDTO;
+
 import com.xdp.erp.accounting.model.CarryForward;
 import com.xdp.erp.accounting.model.CarryForwardItem;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
@@ -17,12 +23,13 @@ import com.xdp.erp.accounting.request.CreateCarryForwardDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
-import com.xdp.erp.md.share.dto.CarryForwardDTO;
-import com.xdp.erp.md.share.dto.CarryForwardItemDTO;
-import com.xdp.erp.md.share.dto.ExchangeRateDTO;
-import com.xdp.erp.md.share.dto.TransactionTypeDTO;
-import com.xdp.erp.md.share.utils.Constants;
+
+import com.xdp.erp.accounting.share.dto.CarryForwardDTO;
+
+
+
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.md.sdk.dto.erp.TransactionTypeDTO;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.data.domain.Page;
@@ -39,10 +46,14 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.time.*;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+
 
 @Service
 @Transactional
@@ -138,7 +149,7 @@ public class CarryForwardService {
     private void validCarryForward(Long cid, String uid, CarryForwardDTO request) {
         List<TransactionTypeDTO> transactionTypeDTOS = erpMdModuleService.getAllTransactionType(cid, uid);
         if (transactionTypeDTOS.stream().noneMatch(t -> t.getId().equals(request.getTransactionTypeId()))) {
-            throw new BusinessException(errorMessage("transaction-type-not-found-in-sob"));
+            throw new BusinessException("transaction-type-not-found-in-sob");
         }
     }
 
@@ -160,7 +171,7 @@ public class CarryForwardService {
         var result = carryForward.toCreateCarryForward();
 
         if (carryForward.isNew()) {
-            throw new BusinessException(errorMessage("Item-not-found"));
+            throw new BusinessException("Item-not-found");
 
         }
 
@@ -193,7 +204,7 @@ public class CarryForwardService {
         var result = carryForward.toCreateCarryForward();
 
         if (carryForward.isNew()) {
-            throw new BusinessException(errorMessage("Item-not-found"));
+            throw new BusinessException("Item-not-found");
         }
 
         //get accF theo sob -> coa
@@ -247,7 +258,7 @@ public class CarryForwardService {
      **/
 
     public CarryForwardDTO markDelete(Long cid, String uid, Long id) {
-        CarryForward obj = repo.findByCompanyIdAndIdAndStatus(cid, id, Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        CarryForward obj = repo.findByCompanyIdAndIdAndStatus(cid, id, Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("Item-not-found"));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -267,7 +278,7 @@ public class CarryForwardService {
     }
 
     public CarryForwardDTO update(Long cid, String uid, Long id, CarryForwardDTO request) {
-        CarryForward obj = repo.findByCompanyIdAndIdAndStatus(cid, id, Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        CarryForward obj = repo.findByCompanyIdAndIdAndStatus(cid, id, Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("Item-not-found"));
         validCarryForward(cid, uid, request);
         if (obj.getCarryForwardStage().equals(Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
             obj.setSobId(request.getSobId());
@@ -303,7 +314,7 @@ public class CarryForwardService {
         var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
 
         CarryForward carryForward = repo.findByCompanyIdAndIdAndStatus(cid, request.getHeaderId(), Constants.ENTITY_ACTIVE)
-                .orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+                .orElseThrow(() -> new BusinessException("Item-not-found"));
 
         if (!request.getStage().equals(carryForward.getCarryForwardStage())) {
 
@@ -320,7 +331,7 @@ public class CarryForwardService {
                         listSequenceSet.add(item.getSequence());
                     }
                 } else {
-                    throw new BusinessException(errorMessage("carryforward-item-not-found"));
+                    throw new BusinessException("carryforward-item-not-found");
                 }
                 List<Integer> listSequence = new ArrayList<Integer>(listSequenceSet);
                 Collections.sort(listSequence);
@@ -338,7 +349,7 @@ public class CarryForwardService {
 
                         }
                     } else {
-                        throw new BusinessException(errorMessage("item-not-found"));
+                        throw new BusinessException("item-not-found");
                     }
 
                     if (totalLocalAmount.compareTo(BigDecimal.ZERO) == 0) {
@@ -350,7 +361,7 @@ public class CarryForwardService {
                     createGlTransHeader.setUpdateBy(uid);
                     createGlTransHeader.setStatus(Constants.ENTITY_ACTIVE);
                     createGlTransHeader.setApprovedBy(uid);
-                    createGlTransHeader.setApprovedDate(new Date());
+                    createGlTransHeader.setApprovedDate(Instant.now());
                     createGlTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
                     createGlTransHeader.setTransactionTypeId(carryForward.getTransactionTypeId());
                     createGlTransHeader.setCurrencyId(carryForward.getCurrencyId());
@@ -431,14 +442,14 @@ public class CarryForwardService {
             } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
                 var listItems = carryForwardItemRepo.findByCompanyIdAndCarryForwardIdAndStatus(cid, carryForward.getId(), Constants.ENTITY_ACTIVE);
                 if (listItems.isEmpty()) {
-                    throw new BusinessException(errorMessage("carryforward-item-not-found"));
+                    throw new BusinessException("carryforward-item-not-found");
                 }
                 carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
             }
 
             carryForward.setUpdateBy(uid);
             carryForward.setApprovedBy(uid);
-            carryForward.setApprovedDate(new Date());
+            carryForward.setApprovedDate(Instant.now());
             var result = repo.save(carryForward);
 
             return result.toDTO();
@@ -453,7 +464,7 @@ public class CarryForwardService {
         var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
 
         CarryForward carryForward = repo.findByCompanyIdAndIdAndStatus(cid, request.getHeaderId(), Constants.ENTITY_ACTIVE)
-                .orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+                .orElseThrow(() -> new BusinessException("Item-not-found"));
 
         if (!request.getStage().equals(carryForward.getCarryForwardStage())) {
 
@@ -528,7 +539,7 @@ public class CarryForwardService {
                             createGlTransHeader.setUpdateBy(uid);
                             createGlTransHeader.setStatus(Constants.ENTITY_ACTIVE);
                             createGlTransHeader.setApprovedBy(uid);
-                            createGlTransHeader.setApprovedDate(new Date());
+                            createGlTransHeader.setApprovedDate(Instant.now());
                             createGlTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
                             createGlTransHeader.setTransactionTypeId(carryForward.getTransactionTypeId());
                             createGlTransHeader.setCurrencyId(carryForward.getCurrencyId());
@@ -556,21 +567,21 @@ public class CarryForwardService {
                         }
 
                 } else {
-                    throw new BusinessException(errorMessage("carryforward-item-not-found"));
+                    throw new BusinessException("carryforward-item-not-found");
                 }
             } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
                 carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
             } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
                 var listItems = carryForwardItemRepo.findByCompanyIdAndCarryForwardIdAndStatus(cid, carryForward.getId(), Constants.ENTITY_ACTIVE);
                 if (listItems.isEmpty()) {
-                    throw new BusinessException(errorMessage("carryforward-item-not-found"));
+                    throw new BusinessException("carryforward-item-not-found");
                 }
                 carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
             }
 
             carryForward.setUpdateBy(uid);
             carryForward.setApprovedBy(uid);
-            carryForward.setApprovedDate(new Date());
+            carryForward.setApprovedDate(Instant.now());
             var result = repo.save(carryForward);
 
             return result.toDTO();
@@ -581,13 +592,10 @@ public class CarryForwardService {
     }
 
 
-    public Page<Map<String, Object>> search(Long cid, String uid, String search, String carryForwardStages, Date fromDate, Date toDate, Pageable pageable) {
+    public Page<Map<String, Object>> search(Long cid, String uid, String search, String carryForwardStages, Instant fromDate, Instant toDate, Pageable pageable) {
 
         if (toDate != null) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(toDate);
-            c.add(Calendar.DATE, 1);
-            toDate = c.getTime();
+            toDate = toDate.plus(1, ChronoUnit.DAYS);
         }
 
         List<Integer> carryForwardStageToQuerys = new ArrayList<Integer>();

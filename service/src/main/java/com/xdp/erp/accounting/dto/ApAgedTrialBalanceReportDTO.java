@@ -7,18 +7,18 @@ import lombok.experimental.SuperBuilder;
 
 import jakarta.persistence.Column;
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @SuperBuilder
 @AllArgsConstructor
 @NoArgsConstructor
 public class ApAgedTrialBalanceReportDTO {
-    private Date postingDate;
+    private Instant postingDate;
 
     private String documentNumber;
 
-    private Date billingDate;
+    private Instant billingDate;
 
     private String invoiceNumber;
 
@@ -34,7 +34,7 @@ public class ApAgedTrialBalanceReportDTO {
 
     private BigDecimal dueAmount = BigDecimal.ZERO;
 
-    private Date inDueDate;
+    private Instant inDueDate;
 
     private BigDecimal totalDebitAmount = BigDecimal.ZERO;
 
