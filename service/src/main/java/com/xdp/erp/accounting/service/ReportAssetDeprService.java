@@ -57,6 +57,7 @@ import java.util.stream.Collectors;
 
 import static com.xdp.erp.accounting.utils.ConstantsAccounting.DATE_IMPORT_FORMAT;
 import static com.xdp.erp.accounting.utils.DateTimeUtils.convertDateToString;
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 
 @Service
 public class ReportAssetDeprService {
@@ -442,7 +443,8 @@ public class ReportAssetDeprService {
                 .map(AssetGroupDTO::getValueAccount)
                 .filter(Objects::nonNull)
                 .toList();
-        if (assetDTO.getId() == null) throw new BusinessException("asset_id_is_null");
+        if (assetDTO.getId() == null)  throw new BusinessException(errorMessage("asset_id_is_null"));
+
         if (req.get("funcTypes") != null) {
             try {
                 funcTypes.addAll((List<Integer>) req.get("funcTypes"));

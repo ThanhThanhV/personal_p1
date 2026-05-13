@@ -773,16 +773,16 @@ public class AssetAccountingService {
             }
             Long expenseAccount = dto.get("expenseAccount") != null ? Long.parseLong(dto.get("expenseAccount").toString()) : null;
             if (expenseAccount != null) {
-                ErpAccountDTO ErpAccountDTO = ErpAccountDTOMap.get(expenseAccount);
-                rowData.put("expenseAccount", ErpAccountDTO != null ? ErpAccountDTO.getAccountCode() + " - " + ErpAccountDTO.getAccountName() : "");
+                ErpAccountDTO erpAccountDTO = ErpAccountDTOMap.get(expenseAccount);
+                rowData.put("expenseAccount", erpAccountDTO != null ? erpAccountDTO.getAccountCode() + " - " + erpAccountDTO.getAccountName() : "");
             } else {
                 rowData.put("expenseAccount", "");
             }
 
             Long deprAccount = dto.get("deprAccount") != null ? Long.parseLong(dto.get("deprAccount").toString()) : null;
             if (deprAccount != null) {
-                ErpAccountDTO ErpAccountDTO = ErpAccountDTOMap.get(deprAccount);
-                rowData.put("deprAccount", ErpAccountDTO != null ? ErpAccountDTO.getAccountCode() + " - " + ErpAccountDTO.getAccountName() : "");
+                ErpAccountDTO erpAccountDTO = ErpAccountDTOMap.get(deprAccount);
+                rowData.put("deprAccount", erpAccountDTO != null ? erpAccountDTO.getAccountCode() + " - " + erpAccountDTO.getAccountName() : "");
             } else {
                 rowData.put("deprAccount", "");
             }

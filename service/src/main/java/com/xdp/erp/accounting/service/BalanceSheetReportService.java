@@ -291,7 +291,7 @@ public class BalanceSheetReportService {
     }
 
     private BalanceSheetDTO getChildrenBalanceSheet(BalanceSheetDTO balanceSheetDTO, List<AccountCriteriaDTO> accountCriteriaDTOS,
-                                                    Long cid, List<ErpAccountDTO> ErpAccountDTOS,
+                                                    Long cid, List<ErpAccountDTO> erpAccountDTOS,
                                                     Long fromPeriodId,
                                                     Long toPeriodId,
                                                     List<PeriodDTO> listBeforeFromPeriod,
@@ -301,14 +301,14 @@ public class BalanceSheetReportService {
             List<AccountCriteriaDTO> accountCriteriaEachChild = accountCriteriaDTOS.stream()
                     .filter(ac -> ac.getCriteriaId().equals(child.getCriteriaId()))
                     .collect(Collectors.toList());
-            BigDecimal openBalance = calculateTotalAmountForCriteria(cid, ErpAccountDTOS, fromPeriodId,
+            BigDecimal openBalance = calculateTotalAmountForCriteria(cid, erpAccountDTOS, fromPeriodId,
                     accountCriteriaEachChild, Constants.TYPE.openingBalance.v(), listBeforeFromPeriod);
             child.setOpenBalance(openBalance);
-            BigDecimal endBalance = calculateTotalAmountForCriteria(cid, ErpAccountDTOS, toPeriodId,
+            BigDecimal endBalance = calculateTotalAmountForCriteria(cid, erpAccountDTOS, toPeriodId,
                     accountCriteriaEachChild, Constants.TYPE.closingBalance.v(), listBeforeToPeriod);
             child.setEndBalance(endBalance);
             mapBalanceSheetDTO.put(child.getCriteriaId(), child);
-            getChildrenBalanceSheet(child, accountCriteriaDTOS, cid, ErpAccountDTOS, fromPeriodId,
+            getChildrenBalanceSheet(child, accountCriteriaDTOS, cid, erpAccountDTOS, fromPeriodId,
                     toPeriodId, listBeforeFromPeriod, listBeforeToPeriod, mapBalanceSheetDTO);
         }
         return balanceSheetDTO;

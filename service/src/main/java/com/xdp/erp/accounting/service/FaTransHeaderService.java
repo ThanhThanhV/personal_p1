@@ -551,19 +551,19 @@ public class FaTransHeaderService {
 
         if (Objects.isNull(request.getAssetId())) {
             if (!Objects.equals(request.getFuncType(), Constants.FUNC_TYPE.asset_depreciation.v()) && !Objects.equals(request.getFuncType(), Constants.FUNC_TYPE.tool_allocation.v())) {
-                throw new BusinessException("asset_id_is_null");
+                 throw new BusinessException(errorMessage("asset_id_is_null"));
             }
         } else {
             List<FaTransHeader> existAssets = repo.findByCompanyIdAndAssetIdAndStatus(cid, request.getAssetId(), Constants.ENTITY_ACTIVE);
             var existAssetsWaitingApproveOrDraf = existAssets.stream().filter(o -> !Objects.equals(o.getId(), request.getId()) && (Objects.equals(o.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || Objects.equals(o.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.draft.v()))).collect(Collectors.toList());
             if (!existAssetsWaitingApproveOrDraf.isEmpty() && request.getId() == null) {
                 var documents = existAssetsWaitingApproveOrDraf.stream().map(o -> o.getDocumentNumber()).collect(Collectors.toList());
-                throw new BusinessException("approve_another_transaction_asset", String.join(", ", documents.stream().map(String::valueOf).toArray(String[]::new)));
+                throw new BusinessException(errorMessage("approve_another_transaction_asset", String.join(", ", documents.stream().map(String::valueOf).toArray(String[]::new))));
             }
             if (Objects.equals(request.getFuncType(), Constants.FUNC_TYPE.asset_acquisition.v())) {
                 var exitAssetAcquisition = existAssets.stream().filter(o -> (Objects.equals(o.getFuncType(), Constants.FUNC_TYPE.asset_retirement.v()) || Objects.equals(o.getFuncType(), Constants.FUNC_TYPE.asset_disposal.v())) && Objects.equals(o.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())).collect(Collectors.toList());
                 if (!exitAssetAcquisition.isEmpty()) {
-                    throw new BusinessException("retirement_disposal_another_transaction_asset");
+                    throw new BusinessException(errorMessage("retirement_disposal_another_transaction_asset"));
                 }
             }
         }
@@ -1092,18 +1092,18 @@ public class FaTransHeaderService {
         var listAccountIdType2 = new ArrayList<Long>();
         var listAccountIdType3 = new ArrayList<Long>();
 
-        for (var ErpAccountDTO : listAccountByType) {
+        for (var erpAccountDTO : listAccountByType) {
 
-            if (ErpAccountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
-                listAccountIdType1.add(ErpAccountDTO.getId());
+            if (erpAccountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
+                listAccountIdType1.add(erpAccountDTO.getId());
             }
 
-            if (ErpAccountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
-                listAccountIdType2.add(ErpAccountDTO.getId());
+            if (erpAccountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
+                listAccountIdType2.add(erpAccountDTO.getId());
             }
 
-            if (ErpAccountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
-                listAccountIdType3.add(ErpAccountDTO.getId());
+            if (erpAccountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
+                listAccountIdType3.add(erpAccountDTO.getId());
             }
 
         }
@@ -2046,8 +2046,8 @@ public class FaTransHeaderService {
 
         // ===== 7. Sort (ngày + tăng trước giảm) =====
         transList.sort((a, b) -> {
-            Instant d1 = (Instant) a.get("postingDate");
-            Instant d2 = (Instant) b.get("postingDate");
+            Instant d1 = ((Date) a.get("postingDate")).toInstant();
+            Instant d2 = ((Date) b.get("postingDate")).toInstant();
             int cmp = d1.compareTo(d2);
             if (cmp != 0) return cmp;
             Integer t1 = MapUtils.getInteger(a, "funcType");
@@ -2283,11 +2283,11 @@ public class FaTransHeaderService {
 
         listResult.sort(
                 Comparator.comparing(
-                                (Map<String, Object> map) -> (Instant) map.get("startDeprDate"),
+                                (Map<String, Object> map) -> ((Date) map.get("startDeprDate")).toInstant(),
                                 Comparator.nullsLast(Comparator.naturalOrder())
                         )
                         .thenComparing(
-                                (Map<String, Object> map) -> (Instant) map.get("docDate"),
+                                (Map<String, Object> map) -> ((Date) map.get("docDate")).toInstant(),
                                 Comparator.nullsLast(Comparator.naturalOrder())
                         )
                         .thenComparing(

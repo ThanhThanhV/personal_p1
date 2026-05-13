@@ -336,8 +336,8 @@ public class AccountHistoryService {
                                 glItem.getCompanyId(),
                                 glItem.getAccountId(),
                                 beforePeriod.getId(),
-                                Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
-                        if (lineAccountHistory.isNew() == false) {
+                                Constants.ENTITY_ACTIVE).orElse(null);
+                        if (lineAccountHistory != null) {
                             lastAccountHistory = lineAccountHistory;
                             break;
                         }

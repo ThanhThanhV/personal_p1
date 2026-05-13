@@ -451,7 +451,7 @@ public class ImportTransactionGLService {
             List<ExtendPeriodDTO> periodDTO = extendPeriodDTOS.stream().filter(p -> p.getId().equals(request.getPeriodId())).collect(Collectors.toList());
             for (var item : periodDTO) {
                 if (!item.getIsOpen()) {
-                    message.append("period_not_open").append(";");
+                    message.append(errorMessage("period_not_open")).append(";");
                 }
             }
         }

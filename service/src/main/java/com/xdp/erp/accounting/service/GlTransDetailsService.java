@@ -44,6 +44,7 @@ import java.time.*;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 
 
 @Service
@@ -90,7 +91,7 @@ public class GlTransDetailsService {
 
     public GlTransDetailsDTO update(Long cid, String uid, Long id, GlTransDetailsDTO request) {
 //        valid(cid, request);
-        GlTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        GlTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         MapperUtils.copyWithoutAudit(request, obj);
         obj.setCompanyId(cid);
         obj.setUpdateBy(uid);

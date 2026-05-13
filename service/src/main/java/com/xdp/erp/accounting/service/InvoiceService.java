@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 
 
 @Service
@@ -54,7 +55,7 @@ public class  InvoiceService {
 
     public InvoiceDTO update(Long cid, String uid, Long id, InvoiceDTO request) {
 //        valid(cid, request);
-        Invoice obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        Invoice obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         MapperUtils.copyWithoutAudit(request, obj);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
@@ -70,7 +71,7 @@ public class  InvoiceService {
      * **/
 
     public InvoiceDTO markDelete(Long cid, String uid, Long id) {
-        Invoice obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        Invoice obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
