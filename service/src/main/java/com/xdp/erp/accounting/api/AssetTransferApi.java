@@ -41,8 +41,8 @@ public class AssetTransferApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity search(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
 
             , @RequestParam(value = "search", defaultValue = "#") String search
             , @RequestParam(value = "assetIds", defaultValue = "0") String assetIds
@@ -67,8 +67,8 @@ public class AssetTransferApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity list(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid ){
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid ){
         try{
             List<Map<String, Object>> results = service.list(cid, uid);
             return ResponseUtils.handlerSuccess(results);
@@ -86,8 +86,8 @@ public class AssetTransferApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity create(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody AssetTransferDTO request) {
         try {
             return ResponseUtils.handlerSuccess(service.create(cid, uid, request));
@@ -105,8 +105,8 @@ public class AssetTransferApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity update(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
             , @RequestBody AssetTransferDTO dto) {
         try {
@@ -125,8 +125,8 @@ public class AssetTransferApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getById(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
         try {
             return ResponseUtils.handlerSuccess(service.findByCompanyIdAndId(cid, uid, id));
@@ -144,8 +144,8 @@ public class AssetTransferApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity deleteById(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
         try {
             return ResponseUtils.handlerSuccess(service.markDelete(cid, uid, id));
@@ -163,8 +163,8 @@ public class AssetTransferApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity approve(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody ApproveTransactionRequest request) {
         try {
             return ResponseUtils.handlerSuccess(service.changeStage(cid, uid, request));
@@ -182,8 +182,8 @@ public class AssetTransferApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity createHcm(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody AssetTransferDTO request) {
         try {
             return ResponseUtils.handlerSuccess(service.createHcm(cid, uid, request));

@@ -33,8 +33,8 @@ public class SaveViewFilterApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity create(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody SaveViewFilterDTO dto) {
         try {
             return ResponseUtils.handlerSuccess(service.create(cid, uid, dto));
@@ -52,8 +52,8 @@ public class SaveViewFilterApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity update(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody SaveViewFilterDTO dto) {
         try {
             return ResponseUtils.handlerSuccess(service.update(cid, uid, dto));
@@ -71,8 +71,8 @@ public class SaveViewFilterApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity update(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
         try {
             service.delete(cid, uid, id);
@@ -91,8 +91,8 @@ public class SaveViewFilterApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getById(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
         try {
             return ResponseUtils.handlerSuccess(service.getById(cid, uid, id));
@@ -110,8 +110,8 @@ public class SaveViewFilterApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getAll(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestParam(value = "moduleId", required = true) Long moduleId
             , @RequestParam(value = "screen", required = true) Integer screen){
         try {

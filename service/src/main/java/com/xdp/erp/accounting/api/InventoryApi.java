@@ -25,8 +25,8 @@ public class InventoryApi {
     @PostMapping()
     @ActionMapping(action = Permission.CREATE)
     protected ResponseEntity create(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody InventoryDTO request) {
         try {
             return ResponseUtils.handlerSuccess(inventoryService.create(cid, uid, request));
@@ -38,8 +38,8 @@ public class InventoryApi {
     @PostMapping("/create-hcm")
     @ActionMapping(action = Permission.CREATE)
     protected ResponseEntity createHcm(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody InventoryDTO request) {
         try {
             return ResponseUtils.handlerSuccess(inventoryService.createHcm(cid, uid, request));
@@ -51,8 +51,8 @@ public class InventoryApi {
     @PutMapping()
     @ActionMapping(action = Permission.UPDATE)
     protected ResponseEntity update(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody InventoryDTO request) {
         try {
             return ResponseUtils.handlerSuccess(inventoryService.update(cid, uid, request));
@@ -64,8 +64,8 @@ public class InventoryApi {
     @PostMapping("/filter")
     @ActionMapping(action = Permission.VIEW)
     protected ResponseEntity filterInventory(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody InventoryFilterDTO request
             , Pageable pageable) {
         try {
@@ -78,8 +78,8 @@ public class InventoryApi {
 //    @PostMapping("/filter-inventory-details")
 //    @ActionMapping(action = Permission.VIEW)
 //    protected ResponseEntity filterInventoryDetails(
-//            @Parameter(description = "Id of Company") @RequestHeader Long cid
-//            , @Parameter(description = "Id of User") @RequestHeader String uid
+//            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+//            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
 //            , @RequestBody InventoryDetailsFilterDTO request
 //            , Pageable pageable) {
 //        try {
@@ -92,8 +92,8 @@ public class InventoryApi {
     @PostMapping("/{id}")
     @ActionMapping(action = Permission.VIEW)
     protected ResponseEntity filterInventoryDetails(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody InventoryDetailsFilterDTO request
             , Pageable pageable
             , @PathVariable(value = "id") Long id) {
@@ -107,8 +107,8 @@ public class InventoryApi {
     @GetMapping("/get-all")
     @ActionMapping(action = Permission.VIEW)
     protected ResponseEntity getAll(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
     ) {
         try {
             return ResponseUtils.handlerSuccess(inventoryService.getAll(cid, uid));
@@ -120,8 +120,8 @@ public class InventoryApi {
     @DeleteMapping()
     @ActionMapping(action = Permission.DELETE)
     protected ResponseEntity detele(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestParam(required = true) List<Long> ids
     ) {
         try {

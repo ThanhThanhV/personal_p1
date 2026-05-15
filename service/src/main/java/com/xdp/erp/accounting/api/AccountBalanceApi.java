@@ -40,8 +40,8 @@ public class AccountBalanceApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity AccountBalance(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "from Date") @RequestParam Instant fromDate
             , @Parameter(description = "to Date") @RequestParam Instant toDate
             , @Parameter(description = "level") @RequestParam Integer level
@@ -65,8 +65,8 @@ public class AccountBalanceApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity CashBook(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "from Date") @RequestParam Instant fromDate
             , @Parameter(description = "to Date") @RequestParam Instant toDate
             , @Parameter(description = "Sob") @RequestParam(required = false) Long sobId
@@ -97,8 +97,8 @@ public class AccountBalanceApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity ExportAccountBalance(
-              @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+              @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "from Date") @RequestParam Instant fromDate
             , @Parameter(description = "to Date") @RequestParam Instant toDate
             , @Parameter(description = "Sob") @RequestParam(required = false) Long sobId
@@ -128,8 +128,8 @@ public class AccountBalanceApi {
             schema = @Schema(implementation = String.class)
     )
     ResponseEntity<?> exportDataReportAccountBalance(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {
@@ -153,8 +153,8 @@ public class AccountBalanceApi {
             schema = @Schema(implementation = String.class)
     )
     ResponseEntity<?> exportDataReportAccountBalanceDetail(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {
@@ -178,8 +178,8 @@ public class AccountBalanceApi {
             schema = @Schema(implementation = String.class)
     )
     ResponseEntity<?> exportDataReportDetailAccounts(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {

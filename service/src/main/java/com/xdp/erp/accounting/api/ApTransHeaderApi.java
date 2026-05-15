@@ -53,8 +53,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity search(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
 
             , @RequestParam(value = "search", defaultValue = "#") String search
             , @RequestParam(value = "transactionTypeIds", defaultValue = "0") String transactionTypeIds
@@ -83,8 +83,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity searchAllDocument(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
 
             , @RequestParam(value = "search", defaultValue = "#") String search
             , @RequestParam(value = "vendorId", defaultValue = "-1") Long vendorId
@@ -110,8 +110,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity filterDocument(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestParam(value = "statusWork", defaultValue = "-1") Integer statusWork
             , @RequestBody ApTransHeaderFilterReq request
             , Pageable pageable) {
@@ -132,8 +132,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity list(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "VendorId") @RequestParam(value = "vendorId", defaultValue = "0") Long vendorId) {
         try {
             List<Map<String, Object>> results = service.list(cid, uid, vendorId);
@@ -153,8 +153,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity create(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody CreateApTransHeaderDTO request) {
         try {
             return ResponseUtils.handlerSuccess(service.create(cid, uid, request));
@@ -172,8 +172,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity checkSyncFromScm(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody EventRequest<Map<String, Object>> request) {
         try {
             return ResponseUtils.handlerSuccess(service.checkSyncFromScm(cid, uid, request));
@@ -192,8 +192,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity updateAssetIdByIds(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody Map<String, Object> request) {
         try {
             return ResponseUtils.handlerSuccess(service.updateAssetIdByIds(cid, uid, request));
@@ -231,8 +231,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getByProcess(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestParam(value = "processId", required = true) Long processId
     ) {
         try {
@@ -253,8 +253,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity ProcessCreate(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody Map<String, Object> request) {
         try {
             service.processCreate(cid, uid, request);
@@ -279,8 +279,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity syncApprove(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody Map<String, Object> request) {
         try {
             service.syncApprove(cid, uid, request);
@@ -300,8 +300,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity syncReject(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody Map<String, Object> request) {
         try {
             service.syncReject(cid, uid, request);
@@ -321,8 +321,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity syncWaiting(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody Map<String, Object> request) {
         try {
             service.syncWaiting(cid, uid, request);
@@ -342,8 +342,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity createSingleHeader(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody ApTransHeaderDTO request) {
         try {
             return ResponseUtils.handlerSuccess(service.createSingleApTransHeader(cid, uid, request, null));
@@ -361,8 +361,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity createMulti(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody List<CreateApTransHeaderDTO> dto) {
         try {
             return ResponseUtils.handlerSuccess(service.createMulti(cid, uid, dto));
@@ -380,8 +380,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity approve(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody ApproveRequest request) {
         try {
             return ResponseUtils.handlerSuccess(service.changeStage(cid, uid, request));
@@ -399,8 +399,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity massChangeStage(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody List<ApproveRequest> request) {
         try {
             return ResponseUtils.handlerSuccess(service.massChangeStage(cid, uid, request));
@@ -418,8 +418,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity listByCustomerId(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Vendor Id") @RequestParam String vendorIds
             , @RequestParam(value = "accountIds", required = false) String accountIds
             , @RequestParam(value = "currencyId", defaultValue = "0") Long currencyId
@@ -443,8 +443,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity update(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
             , @RequestBody CreateApTransHeaderDTO dto) {
         try {
@@ -463,8 +463,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getById(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id) {
         try {
             return ResponseUtils.handlerSuccess(service.findByCompanyIdAndId(cid, uid, id));
@@ -482,8 +482,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity deleteById(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id) {
         try {
             return ResponseUtils.handlerSuccess(service.markDelete(cid, uid, id));
@@ -501,8 +501,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity deleteById(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody DeleteDTO dto) {
         try {
             return ResponseUtils.handlerSuccess(service.deleteMulti(cid, uid, dto));
@@ -520,8 +520,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity searchApVendor(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestParam(value = "search", defaultValue = "#", required = false) String search
             , @RequestParam(value = "vendorIds", required = false) String vendorIdStr
             , Pageable pageable) {
@@ -541,8 +541,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity listAgedTrialBalance(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "accountIds") @RequestParam String accountIds
             , @RequestParam(value = "vendorIds", required = false, defaultValue = "0") String vendorIds
             , @RequestParam(value = "toDate", required = false) Instant toDate
@@ -564,8 +564,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity listOfInvoiceDocuments(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestParam(value = "fromDate", required = false) Instant fromDate
             , @RequestParam(value = "toDate", required = false) Instant toDate
             , @RequestParam(value = "fromDateInvoice", required = false) Instant fromDateInvoice
@@ -589,8 +589,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity trialBalanceDetail(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "accountIds") @RequestParam(value = "accountIds", defaultValue = "") String accountIds
             , @RequestParam(value = "vendorIds", required = false, defaultValue = "") String vendorIds
             , @RequestParam(value = "vendorId", required = false, defaultValue = "0") Long vendorId
@@ -614,8 +614,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity accountsReceivablePayments(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "accountIds") @RequestParam String accountIds
             , @RequestParam(value = "vendorIds", required = false, defaultValue = "0") String vendorIds
             , @RequestParam(value = "fromDate", required = false) Instant fromDate
@@ -639,8 +639,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity accountsPayablePaymentsReportVer2(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "accountIds") @RequestParam String accountIds
             , @RequestParam(value = "vendorIds", required = false, defaultValue = "0") String vendorIds
             , @RequestParam(value = "vendorId", required = false, defaultValue = "0") Long vendorId
@@ -666,8 +666,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity existsByCoaId(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestParam(value = "sobId") Long sobId) {
         try {
             return ResponseUtils.handlerSuccess(service.existsByCoaId(cid, uid, sobId));
@@ -685,8 +685,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity checkAccountInTransaction(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody List<Long> ids
     ) {
         try {
@@ -710,8 +710,8 @@ public class ApTransHeaderApi {
             schema = @Schema(implementation = String.class)
     )
     ResponseEntity<?> exportDataTrialBalance(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData
     ) {
@@ -736,8 +736,8 @@ public class ApTransHeaderApi {
             schema = @Schema(implementation = String.class)
     )
     ResponseEntity<?> exportDataAccountPayablePaymentReport(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData
     ) {
@@ -762,8 +762,8 @@ public class ApTransHeaderApi {
             schema = @Schema(implementation = String.class)
     )
     ResponseEntity<?> exportDataInvoiceDocuments(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData
     ) {
@@ -788,8 +788,8 @@ public class ApTransHeaderApi {
             schema = @Schema(implementation = String.class)
     )
     ResponseEntity<?> exportDataAgedTrialBalance(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData
     ) {
@@ -814,8 +814,8 @@ public class ApTransHeaderApi {
             schema = @Schema(implementation = String.class)
     )
     ResponseEntity<?> exportDataVendors(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData,
             @Parameter(description = "Param Search") @RequestParam(value = "search", defaultValue = "#", required = false) String search,
@@ -842,8 +842,8 @@ public class ApTransHeaderApi {
             schema = @Schema(implementation = String.class)
     )
     ResponseEntity<?> exportDataVendorDetail(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData,
             @Parameter(description = "Param Search") @RequestParam(value = "search", defaultValue = "#", required = false) String search,
@@ -870,8 +870,8 @@ public class ApTransHeaderApi {
             schema = @Schema(implementation = String.class)
     )
     ResponseEntity<?> exportDataDocument(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData,
             @Parameter(description = "Pageable") Pageable pageable
@@ -897,8 +897,8 @@ public class ApTransHeaderApi {
             schema = @Schema(implementation = String.class)
     )
     ResponseEntity<?> printData(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
     ) {
         try {
@@ -922,8 +922,8 @@ public class ApTransHeaderApi {
             schema = @Schema(implementation = String.class)
     )
     ResponseEntity<?> printTrans(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
     ) {
         try {
@@ -936,8 +936,8 @@ public class ApTransHeaderApi {
     @PutMapping("/change-state/{id}/{status}")
     @ActionMapping(action = Permission.UPDATE)
     ResponseEntity<?> changeStatus(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Path Variable ID") @PathVariable("id") Long id,
             @Parameter(description = "Path Variable Status") @PathVariable("status") String state
     ) {
@@ -950,8 +950,8 @@ public class ApTransHeaderApi {
 
     @PutMapping("/send-request/{id}/{state}")
     @ActionMapping(action = Permission.VIEW)
-    public ResponseEntity<?> sendRequest(@RequestHeader Long cid,
-                                         @RequestHeader String uid,
+    public ResponseEntity<?> sendRequest(@RequestHeader(name = "cid") Long cid,
+                                         @RequestHeader(name = "uid") String uid,
                                          @RequestHeader(value = "Accept-Language",defaultValue = "") String locale,
                                          @PathVariable("id") Long id,
                                          @PathVariable("state") Integer state,
@@ -965,8 +965,8 @@ public class ApTransHeaderApi {
 
     @PutMapping("/send-request/create-multi")
     @ActionMapping(action = Permission.VIEW)
-    public ResponseEntity<?> sendRequest(@RequestHeader Long cid,
-                                         @RequestHeader String uid,
+    public ResponseEntity<?> sendRequest(@RequestHeader(name = "cid") Long cid,
+                                         @RequestHeader(name = "uid") String uid,
                                          @RequestHeader(value = "Accept-Language",defaultValue = "") String locale,
                                          @RequestBody List<CreateMultiApTransHeaderWfDTO> createMultiApTransHeaderWfDTOS) {
         try {
@@ -978,8 +978,8 @@ public class ApTransHeaderApi {
 
     @PostMapping("/finish-request")
     @ActionMapping(action = Permission.UPDATE)
-    protected ResponseEntity<?> finishRequest(@RequestHeader Long cid
-            , @RequestHeader String uid
+    protected ResponseEntity<?> finishRequest(@RequestHeader(name = "cid") Long cid
+            , @RequestHeader(name = "uid") String uid
             , @RequestParam(value = "state") int state
             , @RequestBody Map<String, Object> data) {
         try {
@@ -992,8 +992,8 @@ public class ApTransHeaderApi {
 
     @GetMapping("/byProcessInstance/{id}")
     @ActionMapping(action = Permission.VIEW)
-    protected ResponseEntity<?> get(@RequestHeader Long cid
-            , @RequestHeader String uid
+    protected ResponseEntity<?> get(@RequestHeader(name = "cid") Long cid
+            , @RequestHeader(name = "uid") String uid
             , @PathVariable(value = "id") Long id) {
         try {
             Long formId = service.getByProcessInstance(cid, uid, id);
@@ -1012,8 +1012,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity validateImport(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody List<CreateApTransHeader> dto) {
         try {
             return ResponseUtils.handlerSuccess(service.validateImport(cid, uid, dto));
@@ -1031,8 +1031,8 @@ public class ApTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity importAp(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody List<CreateApTransHeader> dto) {
         try {
             return ResponseUtils.handlerSuccess(service.importAp(cid, uid, dto));

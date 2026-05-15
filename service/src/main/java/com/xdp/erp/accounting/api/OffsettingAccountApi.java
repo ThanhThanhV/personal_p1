@@ -40,8 +40,8 @@ public class OffsettingAccountApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity getDocumentOffsetting(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                             @Parameter(description = "Id of User") @RequestHeader String uid,
+    protected ResponseEntity getDocumentOffsetting(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                             @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
                                              @RequestParam(value = "searchKey", defaultValue = "#") String key,
                                              @RequestParam(value = "fromDate", required = false) Instant fromDate,
                                              @RequestParam(value = "toDate", required = false) Instant toDate,
@@ -68,8 +68,8 @@ public class OffsettingAccountApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity getDocumentOffsettingDetail(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                         @Parameter(description = "Id of User") @RequestHeader String uid,
+    protected ResponseEntity getDocumentOffsettingDetail(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                                         @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
                                                          @RequestParam(value = "transHeaderId") Long transHeaderId) {
         try {
             return ResponseUtils.handlerSuccess(service.getDocumentOffsettingDetail(cid, uid, transHeaderId));
@@ -86,8 +86,8 @@ public class OffsettingAccountApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity offsettingDocument(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                @Parameter(description = "Id of User") @RequestHeader String uid,
+    protected ResponseEntity offsettingDocument(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                                @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
                                                 @RequestBody OffsettingDocumentRequest offsettingRequest) {
         try {
             return ResponseUtils.handlerSuccess(service.offsettingDocument(cid, uid, offsettingRequest));
@@ -104,8 +104,8 @@ public class OffsettingAccountApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity updateOffsetStatus(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                @Parameter(description = "Id of User") @RequestHeader String uid,
+    protected ResponseEntity updateOffsetStatus(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                                @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
                                                 @PathVariable(value = "transHeaderId") Long transHeaderId) {
         try {
             service.updateOffsetStatus(cid, uid, transHeaderId);
@@ -123,8 +123,8 @@ public class OffsettingAccountApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity autoOffsettingDocument(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                @Parameter(description = "Id of User") @RequestHeader String uid,
+    protected ResponseEntity autoOffsettingDocument(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                                @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
                                                 @RequestBody List<Long> transHeaderIds) {
         try {
             return ResponseUtils.handlerSuccess(service.autoOffsettingDocument(cid, uid, transHeaderIds));
@@ -141,8 +141,8 @@ public class OffsettingAccountApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity testAutoOffsettingDocument(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                    @Parameter(description = "Id of User") @RequestHeader String uid,
+    protected ResponseEntity testAutoOffsettingDocument(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                                    @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
                                                     @RequestBody List<Long> transHeaderIds) {
         try {
             return ResponseUtils.handlerSuccess(service.checkAndCreateOffsettingDocument(cid, uid, transHeaderIds));
@@ -159,8 +159,8 @@ public class OffsettingAccountApi {
 //    )
 //    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
 //            , schema = @Schema(implementation = String.class))
-//    protected ResponseEntity exportDocumentOffsetting(@Parameter(description = "Id of Company") @RequestHeader Long cid
-//                                                    ,  @Parameter(description = "Id of User") @RequestHeader String uid
+//    protected ResponseEntity exportDocumentOffsetting(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+//                                                    ,  @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
 //                                                    , @RequestParam(value = "attachment") String attachment
 //                                                    , @RequestParam(value = "file", required = false) MultipartFile file
 //                                                    , @RequestParam(value = "type") String type
@@ -186,8 +186,8 @@ public class OffsettingAccountApi {
             schema = @Schema(implementation = String.class)
     )
     ResponseEntity<?> exportDataDocumentOffsetting(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {

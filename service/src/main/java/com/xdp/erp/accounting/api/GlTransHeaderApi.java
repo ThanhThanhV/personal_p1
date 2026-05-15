@@ -49,8 +49,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity search(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
 
             , @RequestParam(value = "search", defaultValue = "#") String search
             , @RequestParam(value = "transactionTypeIds", defaultValue = "0") String transactionTypeIds
@@ -80,8 +80,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity searchByType(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
 
             , @RequestParam(value = "search", defaultValue = "#") String search
             , @RequestParam(value = "transactionTypeIds", defaultValue = "0") String transactionTypeIds
@@ -111,8 +111,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity create(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody CreateGlTransHeader request) {
         try {
             return ResponseUtils.handlerSuccess(service.create(cid, uid, request));
@@ -127,8 +127,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity createBytransHeader(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody GLtransHeaderShareDto request) {
         try {
             return ResponseUtils.handlerSuccess(service.createOrUpdateBytransHeader(cid, uid, request));
@@ -142,8 +142,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getDetail(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @PathVariable Long funcId) {
         try {
             return ResponseUtils.handlerSuccess(service.getDetail(cid, uid, funcId));
@@ -182,8 +182,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity integrate(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody CreateGlTransHeader request) {
         try {
             return ResponseUtils.handlerSuccess(service.createGeneralLedger(cid, uid, request, false));
@@ -201,8 +201,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity create(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody GlTransHeaderDTO request) {
         try {
             return ResponseUtils.handlerSuccess(service.createSingleTransactionHeader(cid, uid, request));
@@ -220,8 +220,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity createMulti(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody List<CreateGlTransHeader> dto) {
         try {
             return ResponseUtils.handlerSuccess(service.createMulti(cid, uid, dto));
@@ -232,8 +232,8 @@ public class GlTransHeaderApi {
 
     @PutMapping("/send-request/create-multi")
     @ActionMapping(action = Permission.VIEW)
-    public ResponseEntity<?> sendRequest(@RequestHeader Long cid,
-                                         @RequestHeader String uid,
+    public ResponseEntity<?> sendRequest(@RequestHeader(name = "cid") Long cid,
+                                         @RequestHeader(name = "uid") String uid,
                                          @RequestHeader(value = "Accept-Language",defaultValue = "") String locale,
                                          @RequestBody List<CreateMultiApTransHeaderWfDTO> createMultiApTransHeaderWfDTOS) {
         try {
@@ -252,8 +252,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity validateImport(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody List<CreateGlTransHeader> dto) {
         try {
             return ResponseUtils.handlerSuccess(service.validateImport(cid, uid, dto));
@@ -271,8 +271,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity importGl(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody List<CreateGlTransHeader> dto) {
         try {
             return ResponseUtils.handlerSuccess(service.importGl(cid, uid, dto));
@@ -290,8 +290,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity editFrom(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody CreateGlTransHeader request) {
         try {
             return ResponseUtils.handlerSuccess(service.editFrom(cid, uid, request));
@@ -309,8 +309,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity approve(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody ApproveTransactionRequest request) {
         try {
             return ResponseUtils.handlerSuccess(service.changeStage(cid, uid, request));
@@ -328,8 +328,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity massChangeStage(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody List<ApproveTransactionRequest> request) {
         try {
             return ResponseUtils.handlerSuccess(service.massChangeStage(cid, uid, request));
@@ -347,8 +347,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity update(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
             , @RequestBody CreateGlTransHeader dto) {
         try {
@@ -367,8 +367,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity cancel(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestParam(value = "id") Long id
             , @RequestParam(value = "postingTypeId") Integer postingTypeId
             , @RequestParam(value = "stageId") Integer stageId) {
@@ -388,8 +388,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getById(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id) {
         try {
             return ResponseUtils.handlerSuccess(service.findByCompanyIdAndId(cid, id));
@@ -407,8 +407,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity deleteById(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id) {
         try {
             return ResponseUtils.handlerSuccess(service.markDelete(cid, uid, id));
@@ -426,8 +426,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity deleteById(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody DeleteDTO dto) {
         try {
             return ResponseUtils.handlerSuccess(service.deleteMulti(cid, uid, dto));
@@ -445,8 +445,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getByReferenceId(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestParam(value = "referenceId") Long referenceId
             , @RequestParam(value = "transType") Integer transType) {
         try {
@@ -466,7 +466,7 @@ public class GlTransHeaderApi {
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getAll(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestParam(value = "status", defaultValue = "1") Integer status
     ) {
         try {
@@ -485,8 +485,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getTransGLPrepayment(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.getTransGLForPrepayment(cid, uid));
@@ -504,8 +504,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity transPrintAP(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
     ) {
         try {
@@ -524,8 +524,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity checkTaxInTransaction(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @PathVariable(value = "taxId") Long taxId
     ) {
         try {
@@ -544,8 +544,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity checkAccountInTransaction(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody List<Long> taxIds
             , @PathVariable("transactionId") Long transactionId
     ) {
@@ -565,8 +565,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity existsByCoaId(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestParam(value = "sobId") Long sobId) {
         try {
             return ResponseUtils.handlerSuccess(service.existsByCoaId(cid, uid, sobId));
@@ -578,8 +578,8 @@ public class GlTransHeaderApi {
     @PostMapping("/sync-cancel")
     @ActionMapping(action = Permission.UPDATE)
     protected ResponseEntity syncCancel(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody GLtransHeaderShareDto payload) {
         try {
             return ResponseUtils.handlerSuccess(service.syncCancel(cid, uid, payload));
@@ -598,8 +598,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity checkCancel(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestParam(value = "id") Long id) {
         try {
             return ResponseUtils.handlerSuccess(service.checkCancel(cid, id));
@@ -617,8 +617,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity checkAccountInTransaction(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody List<Long> ids
     ) {
         try {
@@ -631,8 +631,8 @@ public class GlTransHeaderApi {
     @PostMapping("/gl-general-ledger")
     @ActionMapping(action = Permission.VIEW)
     protected ResponseEntity GLGeneralLedger(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody GLGeneralLedgerReq req
     ) {
         try {
@@ -645,8 +645,8 @@ public class GlTransHeaderApi {
     @PostMapping("/test-scm-inv")
     @ActionMapping(action = Permission.VIEW)
     protected ResponseEntity TestScmInv(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody CreateGlTransHeader req
     ) {
         try {
@@ -667,8 +667,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity ExportGL(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestParam(value = "attachment") String attachment
             , @RequestParam(value = "file", required = false) MultipartFile file
             , @RequestParam(value = "type") String type
@@ -692,8 +692,8 @@ public class GlTransHeaderApi {
 //    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
 //            , schema = @Schema(implementation = String.class))
 //    protected ResponseEntity exportDebitAndCredit(
-//            @Parameter(description = "Id of Company") @RequestHeader Long cid
-//            , @Parameter(description = "Id of User") @RequestHeader String uid
+//            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+//            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
 //            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
 //            , @RequestParam(value = "file", required = false) MultipartFile file
 //            , @RequestParam(value = "type") String type
@@ -714,8 +714,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected void updateCancelImportExport(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Path Variable") @RequestBody Map<String, Object> request
     ) {
         Long cancelId = (Long) request.get("cancelId");
@@ -732,8 +732,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity exportTransPrintAP(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
             , @RequestParam(value = "file", required = false) MultipartFile file
             , @RequestParam(value = "type") String type
@@ -754,8 +754,8 @@ public class GlTransHeaderApi {
 //    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
 //            , schema = @Schema(implementation = String.class))
 //    protected ResponseEntity ExportListGL(
-//            @Parameter(description = "Id of Company") @RequestHeader Long cid
-//            , @Parameter(description = "Id of User") @RequestHeader String uid
+//            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+//            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
 //            , @RequestParam(value = "attachment") String attachment
 //            , @RequestParam(value = "file", required = false) MultipartFile file
 //            , @RequestParam(value = "type") String type
@@ -781,8 +781,8 @@ public class GlTransHeaderApi {
             schema = @Schema(implementation = String.class)
     )
     ResponseEntity<?> exportDataReportGeneralLedger(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {
@@ -806,8 +806,8 @@ public class GlTransHeaderApi {
             schema = @Schema(implementation = String.class)
     )
     ResponseEntity<?> exportDataTransactionHeader(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {
@@ -831,8 +831,8 @@ public class GlTransHeaderApi {
             schema = @Schema(implementation = String.class)
     )
     ResponseEntity<?> exportDataTransactionHeaderV2(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {
@@ -851,8 +851,8 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected List<GlTransHeaderDTO> findAll(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
     ) {
         return service.findAll(cid);
     }
@@ -860,8 +860,8 @@ public class GlTransHeaderApi {
     @PutMapping("/change-state/{id}/{status}")
     @ActionMapping(action = Permission.UPDATE)
     ResponseEntity<?> changeStatus(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Path Variable ID") @PathVariable("id") Long id,
             @Parameter(description = "Path Variable Status") @PathVariable("status") String state
     ) {
@@ -874,8 +874,8 @@ public class GlTransHeaderApi {
 
     @PutMapping("/send-request/{id}/{state}")
     @ActionMapping(action = Permission.VIEW)
-    public ResponseEntity<?> sendRequest(@RequestHeader Long cid,
-                                         @RequestHeader String uid,
+    public ResponseEntity<?> sendRequest(@RequestHeader(name = "cid") Long cid,
+                                         @RequestHeader(name = "uid") String uid,
                                          @RequestHeader(value = "Accept-Language",defaultValue = "") String locale,
                                          @PathVariable("id") Long id,
                                          @PathVariable("state") Integer state,
@@ -891,8 +891,8 @@ public class GlTransHeaderApi {
 
     @PostMapping("/finish-request")
     @ActionMapping(action = Permission.UPDATE)
-    protected ResponseEntity<?> finishRequest(@RequestHeader Long cid
-            , @RequestHeader String uid
+    protected ResponseEntity<?> finishRequest(@RequestHeader(name = "cid") Long cid
+            , @RequestHeader(name = "uid") String uid
             , @RequestParam(value = "state") int state
             , @RequestBody Map<String, Object> data) {
         try {
@@ -905,8 +905,8 @@ public class GlTransHeaderApi {
 
     @GetMapping("/byProcessInstance/{id}")
     @ActionMapping(action = Permission.VIEW)
-    protected ResponseEntity<?> get(@RequestHeader Long cid
-            , @RequestHeader String uid
+    protected ResponseEntity<?> get(@RequestHeader(name = "cid") Long cid
+            , @RequestHeader(name = "uid") String uid
             , @PathVariable(value = "id") Long id) {
         try {
             Long formId = service.getByProcessInstance(cid, uid, id);
@@ -918,9 +918,9 @@ public class GlTransHeaderApi {
 
     @PostMapping("/byAccountPrepayment")
     @ActionMapping(action = Permission.UPDATE)
-    protected ResponseEntity<?> byAccountPrepayment(@RequestHeader Long cid
+    protected ResponseEntity<?> byAccountPrepayment(@RequestHeader(name = "cid") Long cid
             , @RequestParam(value = "search", defaultValue = "#") String search
-            , @RequestHeader String uid
+            , @RequestHeader(name = "uid") String uid
             , @RequestBody GlTransDetailsDTO data) {
         try {
             return ResponseUtils.handlerSuccess(service.findByAccountPrepayment(cid,uid,data, search));

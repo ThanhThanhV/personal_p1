@@ -27,8 +27,8 @@ public class ReportApiV2 {
     @Operation(summary = "Báo cáo tài sản cố định"
             , tags = {"FixedAssetsReport"}
     )
-    public ResponseEntity<?> getFixedAssetsReport(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                  @Parameter(description = "Id of User") @RequestHeader String uid,
+    public ResponseEntity<?> getFixedAssetsReport(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                                  @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
                                                   @RequestBody FixedAssetsReportRequest request) {
         try {
             return ResponseUtils.handlerSuccess(fixedAssetsReportService.getFixedAssetsReport(cid, uid, request));

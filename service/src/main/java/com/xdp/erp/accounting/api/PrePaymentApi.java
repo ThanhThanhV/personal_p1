@@ -43,8 +43,8 @@ public class PrePaymentApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity createPrePayment(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody PrePaymentRequest request){
         try {
             return ResponseUtils.handlerSuccess(service.createPrepayment(cid, uid, request));
@@ -62,8 +62,8 @@ public class PrePaymentApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity validateImport(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody List<PrePaymentRequest> dto) {
         try {
             return ResponseUtils.handlerSuccess(service.validateImport(cid, uid, dto));
@@ -81,8 +81,8 @@ public class PrePaymentApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity importPre(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody List<PrePaymentRequest> dto) {
         try {
             return ResponseUtils.handlerSuccess(service.importPre(cid, uid, dto));
@@ -100,8 +100,8 @@ public class PrePaymentApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity sync(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid){
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid){
         try {
             service.sync(cid, uid);
             return ResponseUtils.handlerSuccess();
@@ -119,8 +119,8 @@ public class PrePaymentApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity syncAloo(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid){
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid){
         try {
             service.syncAloo(cid, uid);
             return ResponseUtils.handlerSuccess();
@@ -138,8 +138,8 @@ public class PrePaymentApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getList(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @RequestParam(value = "searchKey", defaultValue = "#") String searchKey,
             @RequestParam(value = "toDate", required = false) Instant toDate,
             @RequestParam(value = "prepaymentTypes", defaultValue = "-1") List<Integer> prepaymentTypes,
@@ -161,8 +161,8 @@ public class PrePaymentApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity allocatePeriod(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @RequestBody AllocatePeriodRequest request){
         try {
             return ResponseUtils.handlerSuccess(service.viewAllocationPeriod(cid, uid, request));
@@ -180,8 +180,8 @@ public class PrePaymentApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity writeAllocatePeriod(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @RequestBody AllocatePeriodRequest request){
         try {
             service.writeAllocationPeriod(cid, uid, request);
@@ -200,8 +200,8 @@ public class PrePaymentApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity delete(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @PathVariable(value = "prepaymentId") Long prepaymentId){
         try {
             service.deletePrepayment(cid, uid, prepaymentId);
@@ -220,8 +220,8 @@ public class PrePaymentApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity changeAllowStatus(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @RequestParam(value = "status", defaultValue = "0") Integer status,
             @PathVariable(value = "prepaymentId") Long prepaymentId){
         try {
@@ -241,8 +241,8 @@ public class PrePaymentApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity updatePrepayment(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody PrePaymentRequest request){
         try {
             return ResponseUtils.handlerSuccess(service.updatePrepayment(cid, uid, request));
@@ -260,8 +260,8 @@ public class PrePaymentApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getDetail(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @PathVariable(value = "prepaymentId") Long prepaymentId){
         try {
             return ResponseUtils.handlerSuccess(service.getDetail(cid, uid, prepaymentId));
@@ -279,8 +279,8 @@ public class PrePaymentApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity existsByCoaId(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestParam(value = "coaId") Long coaId){
         try {
             return ResponseUtils.handlerSuccess(service.existsByCoaId(cid, uid, coaId));
@@ -292,8 +292,8 @@ public class PrePaymentApi {
     @PostMapping("/prepaid-allocation-report")
     @ActionMapping(action = Permission.VIEW)
     protected ResponseEntity prepaidExpenseAllocationReport(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody PrepaidExpenseAllocationReportRequest request){
         try {
             return ResponseUtils.handlerSuccess(service.prepaidExpenseAllocationReport(cid, uid, request));
@@ -305,8 +305,8 @@ public class PrePaymentApi {
     @PostMapping("/prepaid-allocation-report/export")
     @ActionMapping(action = Permission.VIEW)
     protected ResponseEntity exportPrepaidExpenseAllocationReport(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestParam(value = "file", required = false) MultipartFile file
             , @RequestParam(value = "type") String type
             , @RequestParam(value = "attachment") String attachment
@@ -323,8 +323,8 @@ public class PrePaymentApi {
 //    @PostMapping("/list/export")
 //    @ActionMapping(action = Permission.VIEW)
 //    protected ResponseEntity exportListPrepaymen(
-//            @Parameter(description = "Id of Company") @RequestHeader Long cid
-//            , @Parameter(description = "Id of User") @RequestHeader String uid
+//            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+//            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
 //            , @RequestParam(value = "file", required = false) MultipartFile file
 //            , @RequestParam(value = "type") String type
 //            , @RequestParam(value = "attachment") String attachment
@@ -350,8 +350,8 @@ public class PrePaymentApi {
             schema = @Schema(implementation = String.class)
     )
     ResponseEntity<?> exportDataReportPrepaidAllocation(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {
@@ -375,8 +375,8 @@ public class PrePaymentApi {
             schema = @Schema(implementation = String.class)
     )
     ResponseEntity<?> exportDataPrepaidAllocation(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {

@@ -41,8 +41,8 @@ public class ExchangeRateEvaluateApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity create(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody CreateExRateEvaluate request) {
         try {
             return ResponseUtils.handlerSuccess(service.create(cid, uid, request));
@@ -60,8 +60,8 @@ public class ExchangeRateEvaluateApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity update(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
             , @RequestBody CreateExRateEvaluate dto) {
         try {
@@ -80,8 +80,8 @@ public class ExchangeRateEvaluateApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getById(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
         try {
             return ResponseUtils.handlerSuccess(service.findByCompanyIdAndId(cid, id));
@@ -99,8 +99,8 @@ public class ExchangeRateEvaluateApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getItemsById(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
         try {
             return ResponseUtils.handlerSuccess(service.listByExchangeRateEvaluateId(cid, id));
@@ -117,8 +117,8 @@ public class ExchangeRateEvaluateApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity deleteById(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
         try {
             return ResponseUtils.handlerSuccess(service.markDelete(cid, uid, id));
@@ -136,8 +136,8 @@ public class ExchangeRateEvaluateApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getByReferenceId(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestParam(value = "search", defaultValue = "#") String search
             , @RequestParam(value = "exRateEvaluateStage", required = false) String exRateEvaluateStage
             , @RequestParam(value = "fromDate", required = false) Instant fromDate
@@ -160,8 +160,8 @@ public class ExchangeRateEvaluateApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity approve(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody ApproveRequest request) {
         try {
             return ResponseUtils.handlerSuccess(service.changeStage(cid, uid, request));
@@ -179,8 +179,8 @@ public class ExchangeRateEvaluateApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity massChangeStage(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody List<ApproveRequest> request) {
         try {
             return ResponseUtils.handlerSuccess(service.massChangeStage(cid, uid, request));
@@ -198,8 +198,8 @@ public class ExchangeRateEvaluateApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getPostingById(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
         try {
             return ResponseUtils.handlerSuccess(service.listEREPostingById(cid, id));
@@ -217,8 +217,8 @@ public class ExchangeRateEvaluateApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity existsByCoaId(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestParam(value = "sobId") Long sobId){
         try {
             return ResponseUtils.handlerSuccess(service.existsByCoaId(cid, uid, sobId));
@@ -236,8 +236,8 @@ public class ExchangeRateEvaluateApi {
 //    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
 //            , schema = @Schema(implementation = String.class))
 //    protected ResponseEntity ExportListERE(
-//            @Parameter(description = "Id of Company") @RequestHeader Long cid
-//            , @Parameter(description = "Id of User") @RequestHeader String uid
+//            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+//            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
 //            , @RequestParam(value = "attachment") String attachment
 //            , @RequestParam(value = "file", required = false) MultipartFile file
 //            ,@RequestParam(value = "type") String type
@@ -263,8 +263,8 @@ public class ExchangeRateEvaluateApi {
             schema = @Schema(implementation = String.class)
     )
     ResponseEntity<?> exportDataExchangeRateEvaluate(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {

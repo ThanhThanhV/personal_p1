@@ -42,8 +42,8 @@ public class AssetAccountingApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getAssetByIdAndPeriod(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long assetId
             , @Parameter(description = "Path Variable") @PathVariable(value = "periodId") Long periodId
     ) {
@@ -63,8 +63,8 @@ public class AssetAccountingApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getAsset(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long assetId
     ) {
         try {
@@ -83,8 +83,8 @@ public class AssetAccountingApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getAssetByStatus(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestParam(value = "assetStatus", required = false) String assetStatus
             , @RequestParam(value = "assetType", required = false) Integer assetType
             , @RequestParam(value = "sobId", required = false) Long sobId
@@ -108,8 +108,8 @@ public class AssetAccountingApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getReportDepr(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestParam(value = "sobId", required = false) Long sobId
             , @RequestParam(value = "periodIds", required = false) List<Long> periodIds
             , @RequestParam(value = "assetType") Integer assetType
@@ -133,8 +133,8 @@ public class AssetAccountingApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     public ResponseEntity importTransactionAP2(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @RequestPart(value = "file") MultipartFile file) throws IOException {
         try {
             Class<AssetAccounting> model = AssetAccounting.class;
@@ -151,8 +151,8 @@ public class AssetAccountingApi {
     @PostMapping(value = "/report-allocation")
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity toolAllocationReport(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @RequestBody ToolAllocationReportRequest request) {
         try {
             return ResponseUtils.handlerSuccess(service.toolAllocationReport(cid, uid, request));
@@ -164,8 +164,8 @@ public class AssetAccountingApi {
     @PostMapping(value = "/report-allocation/print")
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity printAllocationSheet(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @RequestPart(value = "request") String request,
             @RequestPart(value = "file", required = false) MultipartFile file) {
         try {
@@ -178,8 +178,8 @@ public class AssetAccountingApi {
     @PostMapping(value = "/report-allocation/export-data")
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity exportAllocationSheet(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @RequestPart(value = "request") String request,
             @RequestPart(value = "file", required = false) MultipartFile file) {
         try {
@@ -192,8 +192,8 @@ public class AssetAccountingApi {
     @PostMapping(value = "/report-depr/print")
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity printDeprStatic(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @RequestPart(value = "request") String request,
             @RequestPart(value = "file", required = false) MultipartFile file) {
         try {
@@ -206,8 +206,8 @@ public class AssetAccountingApi {
     @PostMapping(value = "/report-depr/export-data")
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity exportDeprStatic(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @RequestPart(value = "request") String request,
             @RequestPart(value = "file", required = false) MultipartFile file) {
         try {
@@ -220,8 +220,8 @@ public class AssetAccountingApi {
     @GetMapping(value = "/get-all")
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity getAll(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid) {
         try {
             return ResponseUtils.handlerSuccess(service.getByStatus(cid, uid));
         } catch (Exception exception) {

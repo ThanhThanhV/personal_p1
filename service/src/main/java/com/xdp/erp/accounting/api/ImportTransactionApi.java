@@ -50,8 +50,8 @@ public class ImportTransactionApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     public ResponseEntity importTransactionGL(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @RequestPart(value = "file") MultipartFile file) throws IOException, ExecutionException, InterruptedException {
         importTransactionGLService.handleImportGlTrans(cid, uid, file);
         return ResponseUtils.handlerSuccess();
@@ -67,8 +67,8 @@ public class ImportTransactionApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     public ResponseEntity importTransactionAR(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @RequestPart(value = "file") MultipartFile file) throws IOException {
         importTransactionARService.handleImportARTrans(cid, uid, file);
         return ResponseUtils.handlerSuccess();
@@ -85,8 +85,8 @@ public class ImportTransactionApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     public ResponseEntity importTransactionAP(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @RequestPart(value = "file") MultipartFile file) throws IOException {
         importTransactionAPService.handleImportAPTrans(cid, uid, file);
         return ResponseUtils.handlerSuccess();
@@ -99,8 +99,8 @@ public class ImportTransactionApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     public ResponseEntity<ByteArrayResource> getTemplateGL(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid) throws IOException {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid) throws IOException {
         return importTransactionGLService.getTemplateGL(cid, uid);
     }
 
@@ -111,8 +111,8 @@ public class ImportTransactionApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     public ResponseEntity<ByteArrayResource> getTemplateAR(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid) throws IOException {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid) throws IOException {
         return importTransactionARService.getTemplateAR(cid, uid);
     }
 
@@ -123,8 +123,8 @@ public class ImportTransactionApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     public ResponseEntity<ByteArrayResource> getTemplateAP(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid) throws IOException {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid) throws IOException {
         return importTransactionAPService.getTemplateAP(cid, uid);
     }
 

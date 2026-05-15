@@ -24,8 +24,8 @@ public class AssetDeprHistoryApi {
     @GetMapping("/get-all")
     @ActionMapping(action = Permission.VIEW)
     protected ResponseEntity getAll(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
     ) {
         try {
             return ResponseUtils.handlerSuccess(assetDeprHistoryService.getAll(cid, uid));

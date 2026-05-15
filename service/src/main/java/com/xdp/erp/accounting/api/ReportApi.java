@@ -56,8 +56,8 @@ public class ReportApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity getTrialBalance(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                             @Parameter(description = "Id of User") @RequestHeader String uid,
+    protected ResponseEntity getTrialBalance(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                             @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
                                              @RequestParam Long fiscalYearId,
                                              @RequestParam(value = "fromPeriod") Long fromPeriod,
                                              @RequestParam(value = "toPeriod") Long toPeriod,
@@ -81,8 +81,8 @@ public class ReportApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity reconcileToolAllocationWithLedger(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                             @Parameter(description = "Id of User") @RequestHeader String uid,
+    protected ResponseEntity reconcileToolAllocationWithLedger(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                             @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
                                              @RequestBody ToolAllocationReportRequest request
     ) {
         try {
@@ -100,8 +100,8 @@ public class ReportApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity getBalanceSheetReport(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                   @Parameter(description = "Id of User") @RequestHeader String uid,
+    protected ResponseEntity getBalanceSheetReport(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                                   @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
                                                    @RequestParam Long fiscalYearId,
                                                    @RequestParam(value = "fromPeriod") Long fromPeriod,
                                                    @RequestParam(value = "toPeriod") Long toPeriod,
@@ -122,8 +122,8 @@ public class ReportApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity getStatementIncomeReport(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                      @Parameter(description = "Id of User") @RequestHeader String uid,
+    protected ResponseEntity getStatementIncomeReport(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                                      @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
                                                       @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
                                                       @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
                                                       @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
@@ -149,8 +149,8 @@ public class ReportApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity getDetailReportAccount(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                    @Parameter(description = "Id of User") @RequestHeader String uid,
+    protected ResponseEntity getDetailReportAccount(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                                    @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
                                                     @RequestParam(value = "fromDate") Instant fromDate,
                                                     @RequestParam(value = "toDate") Instant toDate,
                                                     @RequestParam(value = "accountId") Long accountId,
@@ -178,8 +178,8 @@ public class ReportApi {
             schema = @Schema(implementation = String.class)
     )
     ResponseEntity<?> getDetailReportAccounts(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Payload Request") @RequestBody ReportRequest request) {
         try {
             return ResponseUtils.handlerSuccess(reportDetailAccountServiceV2.reportDetailAccounts(cid, uid, request));
@@ -196,8 +196,8 @@ public class ReportApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity getCashFlow(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                         @Parameter(description = "Id of User") @RequestHeader String uid,
+    protected ResponseEntity getCashFlow(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                         @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
                                          @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
                                          @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
                                          @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
@@ -223,8 +223,8 @@ public class ReportApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity getCashFlowIndirect(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                 @Parameter(description = "Id of User") @RequestHeader String uid,
+    protected ResponseEntity getCashFlowIndirect(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                                 @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
                                                  @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
                                                  @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
                                                  @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
@@ -250,8 +250,8 @@ public class ReportApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity getReportAssetDepr(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                @Parameter(description = "Id of User") @RequestHeader String uid,
+    protected ResponseEntity getReportAssetDepr(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                                @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
                                                 @RequestParam(value = "search", defaultValue = "#") String search,
                                                 @RequestParam(value = "branchIds", defaultValue = "") String branchIds,
                                                 @RequestParam(value = "organizationIds", defaultValue = "") String organizationIds,
@@ -275,8 +275,8 @@ public class ReportApi {
             , tags = {"Asset report detail account"})
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity<?> printReportAssetDepr(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                     @Parameter(description = "Id of User") @RequestHeader String uid,
+    protected ResponseEntity<?> printReportAssetDepr(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                                     @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
                                                      @RequestParam(value = "search", defaultValue = "#") String search,
                                                      @RequestParam(value = "branchIds", defaultValue = "") String branchIds,
                                                      @RequestParam(value = "organizationIds", defaultValue = "") String organizationIds,
@@ -299,8 +299,8 @@ public class ReportApi {
             , tags = {"Asset report detail account"})
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity<?> exportDataReportAssetDepr(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                          @Parameter(description = "Id of User") @RequestHeader String uid,
+    protected ResponseEntity<?> exportDataReportAssetDepr(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                                          @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
                                                           @RequestParam(value = "search", defaultValue = "#") String search,
                                                           @RequestParam(value = "branchIds", defaultValue = "") String branchIds,
                                                           @RequestParam(value = "organizationIds", defaultValue = "") String organizationIds,
@@ -323,8 +323,8 @@ public class ReportApi {
             , tags = {"Asset report detail account"})
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity<?> exportDataReportAllocation(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                           @Parameter(description = "Id of User") @RequestHeader String uid,
+    protected ResponseEntity<?> exportDataReportAllocation(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                                           @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
                                                            @RequestParam(value = "search", defaultValue = "#") String search,
                                                            @RequestParam(value = "branchIds", defaultValue = "") String branchIds,
                                                            @RequestParam(value = "organizationIds", defaultValue = "") String organizationIds,
@@ -348,8 +348,8 @@ public class ReportApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity getReportAssetDepr(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                @Parameter(description = "Id of User") @RequestHeader String uid,
+    protected ResponseEntity getReportAssetDepr(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                                @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
                                                 @Parameter(description = "Path Variable") @PathVariable(value = "id") Long assetId,
                                                 @RequestParam(value = "funcType", defaultValue = "0") Integer funcType
     ) {
@@ -368,8 +368,8 @@ public class ReportApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity getReportAssetDepr(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                @Parameter(description = "Id of User") @RequestHeader String uid,
+    protected ResponseEntity getReportAssetDepr(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                                @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
                                                 @Parameter(description = "Path Variable") @PathVariable(value = "id") Long assetId,
                                                 @RequestBody Map<String, Object> req
     ) {
@@ -388,8 +388,8 @@ public class ReportApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity getReportAssetDepr(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                @Parameter(description = "Id of User") @RequestHeader String uid,
+    protected ResponseEntity getReportAssetDepr(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                                @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
                                                 @RequestBody ReportAssetDeprReq req
     ) {
         try {
@@ -408,8 +408,8 @@ public class ReportApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity ExportTrialBalance(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                @Parameter(description = "Id of User") @RequestHeader String uid,
+    protected ResponseEntity ExportTrialBalance(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                                @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
                                                 @RequestParam Long fiscalYearId,
                                                 @RequestParam(value = "fromPeriod") Long fromPeriod,
                                                 @RequestParam(value = "toPeriod") Long toPeriod,
@@ -436,8 +436,8 @@ public class ReportApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity exportBalanceSheetReport(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                      @Parameter(description = "Id of User") @RequestHeader String uid,
+    protected ResponseEntity exportBalanceSheetReport(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                                      @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
                                                       @RequestParam Long fiscalYearId,
                                                       @RequestParam(value = "fromPeriod") Long fromPeriod,
                                                       @RequestParam(value = "toPeriod") Long toPeriod,
@@ -462,8 +462,8 @@ public class ReportApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity exportStatementIncomeReport(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                         @Parameter(description = "Id of User") @RequestHeader String uid,
+    protected ResponseEntity exportStatementIncomeReport(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                                         @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
                                                          @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
                                                          @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
                                                          @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
@@ -491,8 +491,8 @@ public class ReportApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity exportCashFlowIndirect(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                    @Parameter(description = "Id of User") @RequestHeader String uid,
+    protected ResponseEntity exportCashFlowIndirect(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                                    @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
                                                     @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
                                                     @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
                                                     @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
@@ -520,8 +520,8 @@ public class ReportApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity exportCashFlowDirect(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                  @Parameter(description = "Id of User") @RequestHeader String uid,
+    protected ResponseEntity exportCashFlowDirect(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                                  @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
                                                   @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
                                                   @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
                                                   @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
@@ -555,8 +555,8 @@ public class ReportApi {
             schema = @Schema(implementation = String.class)
     )
     ResponseEntity<?> exportDataReportTrialBalance(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {
@@ -580,8 +580,8 @@ public class ReportApi {
             schema = @Schema(implementation = String.class)
     )
     ResponseEntity<?> exportDataReportBalanceSheet(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {
@@ -605,8 +605,8 @@ public class ReportApi {
             schema = @Schema(implementation = String.class)
     )
     ResponseEntity<?> exportDataReportStatementIncome(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {
@@ -630,8 +630,8 @@ public class ReportApi {
             schema = @Schema(implementation = String.class)
     )
     ResponseEntity<?> exportDataReportCashFlow(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {
@@ -649,8 +649,8 @@ public class ReportApi {
 //    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
 //            , schema = @Schema(implementation = String.class))
 //    public ResponseEntity reportProfitAnalysis(
-//            @Parameter(description = "Id of Company") @RequestHeader Long cid
-//            , @Parameter(description = "Id of User") @RequestHeader String uid
+//            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+//            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
 //            , @RequestBody ReportProfitAnalysisReqDTO payload) {
 //        try {
 //            return ResponseUtils.handlerSuccess(glCashFlowService.reportProfitAnalysis(cid, uid, payload));
@@ -667,8 +667,8 @@ public class ReportApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     public ResponseEntity<?> reportProfitLoss(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody ProfitLossRequest payload) {
         try {
             return ResponseUtils.handlerSuccess(service.generateReport(cid, uid, payload));

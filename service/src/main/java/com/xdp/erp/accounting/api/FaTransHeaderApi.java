@@ -52,8 +52,8 @@ public class FaTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity search(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
 
             , @RequestParam(value = "search", defaultValue = "#") String search
             , @RequestParam(value = "transactionTypeIds", defaultValue = "0") String transactionTypeIds
@@ -81,8 +81,8 @@ public class FaTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity cancel(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestParam(value = "id") Long id
             , @RequestParam(value = "postingTypeId") Integer postingTypeId
             , @RequestParam(value = "stageId") Integer stageId
@@ -103,8 +103,8 @@ public class FaTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity checkCancel(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestParam(value = "id") Long id) {
         try {
             return ResponseUtils.handlerSuccess(service.checkCancel(cid, id));
@@ -122,8 +122,8 @@ public class FaTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity list(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid) {
         try {
             List<Map<String, Object>> results = service.list(cid, uid);
             return ResponseUtils.handlerSuccess(results);
@@ -141,8 +141,8 @@ public class FaTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity create(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody CreateFaTransHeader request) {
         try {
             return ResponseUtils.handlerSuccess(service.create(cid, uid, request));
@@ -160,8 +160,8 @@ public class FaTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity validateImport(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody List<CreateFaTransHeader> dto) {
         try {
             return ResponseUtils.handlerSuccess(service.validateImport(cid, uid, dto));
@@ -179,8 +179,8 @@ public class FaTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity importGl(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody List<CreateFaTransHeader> dto) {
         try {
             return ResponseUtils.handlerSuccess(service.importFa(cid, uid, dto));
@@ -199,8 +199,8 @@ public class FaTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity createMulti(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody List<CreateFaTransHeader> dto) {
         try {
             return ResponseUtils.handlerSuccess(service.createMulti(cid, uid, dto));
@@ -218,8 +218,8 @@ public class FaTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity approve(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody ApproveRequest request) {
         try {
             return ResponseUtils.handlerSuccess(service.changeStage(cid, uid, request));
@@ -237,8 +237,8 @@ public class FaTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity massChangeStage(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody List<ApproveRequest> request) {
         try {
             return ResponseUtils.handlerSuccess(service.massChangeStage(cid, uid, request));
@@ -256,8 +256,8 @@ public class FaTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity update(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
             , @RequestBody CreateFaTransHeader dto) {
         try {
@@ -276,8 +276,8 @@ public class FaTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getById(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id) {
         try {
             return ResponseUtils.handlerSuccess(service.findByCompanyIdAndId(cid, id));
@@ -295,8 +295,8 @@ public class FaTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity deleteById(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id) {
         try {
             return ResponseUtils.handlerSuccess(service.markDelete(cid, uid, id));
@@ -314,8 +314,8 @@ public class FaTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity deleteById(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody DeleteDTO dto) {
         try {
             return ResponseUtils.handlerSuccess(service.deleteMulti(cid, uid, dto));
@@ -333,8 +333,8 @@ public class FaTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getAssetApprove(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
 
             , @RequestParam(value = "assetId") Long assetId
             , @RequestParam(value = "funcType") Integer funcType
@@ -355,8 +355,8 @@ public class FaTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity searchAllDocument(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
 
             , @RequestParam(value = "search", defaultValue = "#") String search
             , @RequestParam(value = "transactionTypeIds", defaultValue = "0") String transactionTypeIds
@@ -386,8 +386,8 @@ public class FaTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity checkAccountInTransaction(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody List<Long> ids
     ) {
         try {
@@ -409,8 +409,8 @@ public class FaTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     public ResponseEntity importFaTrans(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @RequestPart(value = "file") MultipartFile file) throws IOException {
         try {
             Class<FaTransHeader> model = FaTransHeader.class;
@@ -440,8 +440,8 @@ public class FaTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity checkPeriod(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             ,@RequestBody Map<String, Object> payload
     ) {
         try {
@@ -455,8 +455,8 @@ public class FaTransHeaderApi {
     @PostMapping(value = "/report-fixed-assets")  // bao cao tang giam TSCD
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity fixedAssetsReport(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @RequestBody ToolAllocationReportRequest request) {
         try {
             return ResponseUtils.handlerSuccess(service.fixedAssetsReport(cid, uid, request));
@@ -469,8 +469,8 @@ public class FaTransHeaderApi {
     @PostMapping("/asset-tracking-report")
     @ActionMapping(action = Permission.VIEW)
     protected ResponseEntity assetTrackingReport(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody AssetTrackingReportRequest request) {
         try {
             return ResponseUtils.handlerSuccess(service.assetTrackingReport(cid, uid, request));
@@ -482,8 +482,8 @@ public class FaTransHeaderApi {
     @PostMapping("/asset-tracking-report/print")
     @ActionMapping(action = Permission.VIEW)
     protected ResponseEntity printAssetTrackingReport(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestPart(value = "request") String request
             , @RequestPart(value = "file", required = false) MultipartFile file) {
         try {
@@ -496,8 +496,8 @@ public class FaTransHeaderApi {
     @PostMapping("/asset-tracking-report/export")
     @ActionMapping(action = Permission.VIEW)
     protected ResponseEntity exportAssetTrackingReport(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestPart(value = "request") String request
             , @RequestPart(value = "file", required = false) MultipartFile file) {
         try {
@@ -516,8 +516,8 @@ public class FaTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity createHcm(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody CreateFaTransHeader request) {
         try {
             return ResponseUtils.handlerSuccess(service.createHcm(cid, uid, request));
@@ -529,8 +529,8 @@ public class FaTransHeaderApi {
     @PostMapping("/create-multi-by-asset")
     @ActionMapping(action = Permission.CREATE)
     protected ResponseEntity createMultiByAsset(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody @Valid CreateFaTransHeaderDTO request) {
         try {
             return ResponseUtils.handlerSuccess(service.createMulrequesttiByAsset(cid, uid, request));
@@ -549,7 +549,7 @@ public class FaTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     public ResponseEntity getByAssetIds(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(required = false) String uid,
             @RequestBody List<Long> assetIds) {
         try {
@@ -588,8 +588,8 @@ public class FaTransHeaderApi {
     @PutMapping("/change-state/{id}/{status}")
     @ActionMapping(action = Permission.UPDATE)
     ResponseEntity<?> changeStatus(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Path Variable ID") @PathVariable("id") Long id,
             @Parameter(description = "Path Variable Status") @PathVariable("status") String state
     ) {
@@ -602,8 +602,8 @@ public class FaTransHeaderApi {
 
     @PutMapping("/send-request/{id}/{state}")
     @ActionMapping(action = Permission.VIEW)
-    public ResponseEntity<?> sendRequest(@RequestHeader Long cid,
-                                         @RequestHeader String uid,
+    public ResponseEntity<?> sendRequest(@RequestHeader(name = "cid") Long cid,
+                                         @RequestHeader(name = "uid") String uid,
                                          @RequestHeader(value = "Accept-Language",defaultValue = "") String locale,
                                          @PathVariable("id") Long id,
                                          @PathVariable("state") Integer state,
@@ -619,8 +619,8 @@ public class FaTransHeaderApi {
 
     @PostMapping("/finish-request")
     @ActionMapping(action = Permission.UPDATE)
-    protected ResponseEntity<?> finishRequest(@RequestHeader Long cid
-            , @RequestHeader String uid
+    protected ResponseEntity<?> finishRequest(@RequestHeader(name = "cid") Long cid
+            , @RequestHeader(name = "uid") String uid
             , @RequestParam(value = "state") int state
             , @RequestBody Map<String, Object> data) {
         try {
@@ -633,8 +633,8 @@ public class FaTransHeaderApi {
 
     @GetMapping("/byProcessInstance/{id}")
     @ActionMapping(action = Permission.VIEW)
-    protected ResponseEntity<?> get(@RequestHeader Long cid
-            , @RequestHeader String uid
+    protected ResponseEntity<?> get(@RequestHeader(name = "cid") Long cid
+            , @RequestHeader(name = "uid") String uid
             , @PathVariable(value = "id") Long id) {
         try {
             Long formId = service.getByProcessInstance(cid, uid, id);

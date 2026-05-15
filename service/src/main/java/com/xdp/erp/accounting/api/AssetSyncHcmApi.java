@@ -29,8 +29,8 @@ public class AssetSyncHcmApi {
     @PostMapping("/create")
     @ActionMapping(action = Permission.CREATE)
     protected ResponseEntity create(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody AssetSyncHcmDto payload) {
         try {
             return ResponseUtils.handlerSuccess(service.create(payload, cid, uid));
@@ -43,8 +43,8 @@ public class AssetSyncHcmApi {
     @ActionMapping(action = Permission.CREATE)
     protected ResponseEntity findOne(
             @PathVariable(value = "id") Long id,
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid) {
         try {
             return ResponseUtils.handlerSuccess(service.findOne(id, cid, uid));
         } catch (Exception ex) {
@@ -61,8 +61,8 @@ public class AssetSyncHcmApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity search(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of Company") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of Company") @RequestHeader(name = "uid") String uid
             , @RequestBody Map<String, Object> payload
             , Pageable pageable
             ) {

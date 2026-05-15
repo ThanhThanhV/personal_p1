@@ -33,8 +33,8 @@ public class TreasuryHeaderApi {
 
     @PostMapping("/create")
     public ResponseEntity<?> create(
-            @RequestHeader Long cid,
-            @RequestHeader String uid,
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
             @RequestBody TreasuryHeaderDTO headerDTO
     ) {
         try {
@@ -47,8 +47,8 @@ public class TreasuryHeaderApi {
 
     @PutMapping("/update")
     public ResponseEntity<?> update(
-            @RequestHeader Long cid,
-            @RequestHeader String uid,
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
             @RequestBody TreasuryHeaderDTO headerDTO
     ) {
         try {
@@ -61,8 +61,8 @@ public class TreasuryHeaderApi {
 
     @GetMapping("/detail/{id}")
     public ResponseEntity<?> getDetail(
-            @RequestHeader Long cid,
-            @RequestHeader String uid,
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
             @PathVariable("id") Long id
     ) {
         try {
@@ -82,8 +82,8 @@ public class TreasuryHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity search(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
 
             , @RequestParam(value = "search", defaultValue = "#") String search
             , @RequestParam(value = "transactionTypeIds", defaultValue = "0") String transactionTypeIds
@@ -101,8 +101,8 @@ public class TreasuryHeaderApi {
 
     @PutMapping("/send-request/{id}/{state}")
     @ActionMapping(action = Permission.VIEW)
-    public ResponseEntity<?> sendRequest(@RequestHeader Long cid,
-                                         @RequestHeader String uid,
+    public ResponseEntity<?> sendRequest(@RequestHeader(name = "cid") Long cid,
+                                         @RequestHeader(name = "uid") String uid,
                                          @RequestHeader(value = "Accept-Language",defaultValue = "") String locale,
                                          @PathVariable("id") Long id,
                                          @PathVariable("state") Integer state,
@@ -118,8 +118,8 @@ public class TreasuryHeaderApi {
 
     @PostMapping("/finish-request")
     @ActionMapping(action = Permission.UPDATE)
-    protected ResponseEntity<?> finishRequest(@RequestHeader Long cid
-            , @RequestHeader String uid
+    protected ResponseEntity<?> finishRequest(@RequestHeader(name = "cid") Long cid
+            , @RequestHeader(name = "uid") String uid
             , @RequestParam(value = "state") int state
             , @RequestBody Map<String, Object> data) {
         try {
@@ -132,8 +132,8 @@ public class TreasuryHeaderApi {
 
     @GetMapping("/byProcessInstance/{id}")
     @ActionMapping(action = Permission.VIEW)
-    protected ResponseEntity<?> get(@RequestHeader Long cid
-            , @RequestHeader String uid
+    protected ResponseEntity<?> get(@RequestHeader(name = "cid") Long cid
+            , @RequestHeader(name = "uid") String uid
             , @PathVariable(value = "id") Long id) {
         try {
             Long formId = treasuryHeaderService.getByProcessInstance(cid, uid, id);

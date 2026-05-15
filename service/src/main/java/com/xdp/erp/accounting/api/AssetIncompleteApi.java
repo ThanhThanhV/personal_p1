@@ -25,8 +25,8 @@ public class AssetIncompleteApi {
     @PostMapping("/create")
     @ActionMapping(action = Permission.CREATE)
     protected ResponseEntity create(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody AssetIncompleteDTO request) {
         try {
             return ResponseUtils.handlerSuccess(service.create(cid, uid, request));
@@ -38,8 +38,8 @@ public class AssetIncompleteApi {
     @PutMapping("/update")
     @ActionMapping(action = Permission.CREATE)
     protected ResponseEntity update(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody AssetIncompleteDTO request) {
         try {
             return ResponseUtils.handlerSuccess(service.update(cid, uid, request));
@@ -51,8 +51,8 @@ public class AssetIncompleteApi {
     @DeleteMapping("/delete/{id}")
     @ActionMapping(action = Permission.VIEW)
     protected ResponseEntity detele(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @PathVariable(value = "id") Long id
     ) {
         try {
@@ -71,7 +71,7 @@ public class AssetIncompleteApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity filter(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
             , @RequestBody AssetIncompleteFilterDTO request
     ) {
         try {
