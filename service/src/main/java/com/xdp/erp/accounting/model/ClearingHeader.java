@@ -14,6 +14,8 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
+import org.springframework.data.annotation.LastModifiedDate;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 
@@ -40,13 +42,15 @@ public class ClearingHeader extends XDPBasePersistModel<Long> {
     @Column
     private String documentNumber;
 
-    @Column
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant postingDate;
 
     @Column
     private Integer postingType;
 
-    @Column
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant docDate;
 
     @Column

@@ -17,6 +17,8 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
+import org.springframework.data.annotation.LastModifiedDate;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 
@@ -51,9 +53,11 @@ public class FaTransHeader extends XDPBasePersistModel<Long> implements Workflow
     private Integer postingType;
     @Column
     private Long editFromId;
-    @Column
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant docDate;
-    @Column
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant postingDate;
     @Column
     private Long sobId;
@@ -73,7 +77,8 @@ public class FaTransHeader extends XDPBasePersistModel<Long> implements Workflow
     private Long salePersonId;
     @Column
     private String approvedBy;
-    @Column
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant approvedDate;
     @Column
     private Long fiscalYearId;
@@ -83,7 +88,8 @@ public class FaTransHeader extends XDPBasePersistModel<Long> implements Workflow
     private Integer cancelStatus;
     @Column
     private Long cancelFromId;
-    @Column
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant startDeprDate;
     @Column
     private Boolean positive;

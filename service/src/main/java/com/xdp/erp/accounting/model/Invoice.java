@@ -13,6 +13,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
+import org.springframework.data.annotation.LastModifiedDate;
 
 import java.time.Instant;
 
@@ -43,13 +44,15 @@ public class Invoice extends XDPBasePersistModel<Long> {
     private String type;
     @Column
     private Integer taxType;
-    @Column
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant postingDate;
     @Column
     private Long srcApp;
     @Column
     private String url;
-    @Column
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant invoiceDate;
     @Column
     private String invoiceAdjustmentUrl;

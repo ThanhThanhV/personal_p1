@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.accounting.dto.InventoryDTO;
 import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
@@ -11,6 +12,7 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import com.xdp.lib.annotation.IdSnowflake;
+import org.springframework.data.annotation.LastModifiedDate;
 
 import java.time.Instant;
 
@@ -27,6 +29,8 @@ public class Inventory extends XDPBasePersistModel<Long> {
     private Long id;
 
     private String name;
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant inventoryPeriod;
     private String application;
 

@@ -5,16 +5,14 @@ import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
 import com.xdp.erp.accounting.dto.TreasuryHeaderDTO;
 import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
 import com.xdp.workflow.sdk.model.WorkflowProcess;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import com.xdp.lib.annotation.IdSnowflake;
+import org.springframework.data.annotation.LastModifiedDate;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -56,6 +54,8 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
     private Integer billType;
     private Integer apDocType;
     private String appRoot;
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant postingDate;
 
     public static TreasuryHeader of (Long cid, String uid, TreasuryHeaderDTO request) {

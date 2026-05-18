@@ -13,6 +13,8 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
+import org.springframework.data.annotation.LastModifiedDate;
+
 import java.time.Instant;
 
 @Entity
@@ -30,7 +32,8 @@ public class AssetTransfer extends XDPBasePersistModel<Long> {
     @Column
     private String documentNumber;
 
-    @Column
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant transferDate;
 
     @Column
