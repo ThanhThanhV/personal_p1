@@ -7,7 +7,6 @@ import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.FormulaSymbol;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.md.sdk.dto.crm.AccountDTO;
 import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
 import com.xdp.md.sdk.dto.erp.ExtendPeriodDTO;
 import com.xdp.md.sdk.dto.erp.PeriodDTO;
@@ -18,6 +17,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -28,8 +28,8 @@ public class TaxObligationReportService {
     private static final String CHI_TIET = "CHITIET";
 
     private static final String COL_BEGINNING = "BEGINNING_BALANCE";
-    private static final String COL_PAYABLE   = "INCURRED_PAYABLE";
-    private static final String COL_PAID      = "INCURRED_PAID";
+    private static final String COL_PAYABLE = "INCURRED_PAYABLE";
+    private static final String COL_PAID = "INCURRED_PAID";
 
     private final TaxReportItemRepo taxReportItemRepo;
     private final TaxReportFormulaRepo taxReportFormulaRepo;
@@ -93,7 +93,7 @@ public class TaxObligationReportService {
         if (fromPeriod == null) throw new BusinessException("Không tìm thấy kỳ kế toán cho fromDate");
 
         // YTD start = ngày đầu của kỳ đầu tiên trong năm tài chính chứa fromDate
-        Date ytdStart = getYtdStartDate(cid, uid, fromPeriod.getFiscalYearId());
+        Instant ytdStart = getYtdStartDate(cid, uid, fromPeriod.getFiscalYearId());
 
         // ── 4. Opening balance (AccountHistory của kỳ fromDate) ───────────────
         List<AccountHistory> openingHistories = accountHistoryRepo
@@ -162,10 +162,10 @@ public class TaxObligationReportService {
                 Map<String, TaxReportFormula> colMap = formulaByItemCol.getOrDefault(item.getId(), Collections.emptyMap());
 
                 BigDecimal beginning = evalFormula(colMap.get(COL_BEGINNING), linesByFormulaId, openingMap, currentDetails, codeToIdMap);
-                BigDecimal payable   = evalFormula(colMap.get(COL_PAYABLE),   linesByFormulaId, openingMap, currentDetails, codeToIdMap);
-                BigDecimal paid      = evalFormula(colMap.get(COL_PAID),      linesByFormulaId, openingMap, currentDetails, codeToIdMap);
-                BigDecimal ytdPay    = evalFormula(colMap.get(COL_PAYABLE),   linesByFormulaId, openingMap, ytdDetails,     codeToIdMap);
-                BigDecimal ytdPaid   = evalFormula(colMap.get(COL_PAID),      linesByFormulaId, openingMap, ytdDetails,     codeToIdMap);
+                BigDecimal payable = evalFormula(colMap.get(COL_PAYABLE), linesByFormulaId, openingMap, currentDetails, codeToIdMap);
+                BigDecimal paid = evalFormula(colMap.get(COL_PAID), linesByFormulaId, openingMap, currentDetails, codeToIdMap);
+                BigDecimal ytdPay = evalFormula(colMap.get(COL_PAYABLE), linesByFormulaId, openingMap, ytdDetails, codeToIdMap);
+                BigDecimal ytdPaid = evalFormula(colMap.get(COL_PAID), linesByFormulaId, openingMap, ytdDetails, codeToIdMap);
 
                 row.setBeginningPayable(beginning);
                 row.setIncurredPayable(payable);
@@ -186,10 +186,10 @@ public class TaxObligationReportService {
             TaxObligationRowDTO row = resultMap.get(item.getItemCode());
 
             row.setBeginningPayable(sumRefItems(colMap.get(COL_BEGINNING), linesByFormulaId, resultMap, r -> r.getBeginningPayable()));
-            row.setIncurredPayable(sumRefItems(colMap.get(COL_PAYABLE),    linesByFormulaId, resultMap, r -> r.getIncurredPayable()));
-            row.setIncurredPaid(sumRefItems(colMap.get(COL_PAID),         linesByFormulaId, resultMap, r -> r.getIncurredPaid()));
-            row.setYtdPayable(sumRefItems(colMap.get(COL_PAYABLE),         linesByFormulaId, resultMap, r -> r.getYtdPayable()));
-            row.setYtdPaid(sumRefItems(colMap.get(COL_PAID),              linesByFormulaId, resultMap, r -> r.getYtdPaid()));
+            row.setIncurredPayable(sumRefItems(colMap.get(COL_PAYABLE), linesByFormulaId, resultMap, r -> r.getIncurredPayable()));
+            row.setIncurredPaid(sumRefItems(colMap.get(COL_PAID), linesByFormulaId, resultMap, r -> r.getIncurredPaid()));
+            row.setYtdPayable(sumRefItems(colMap.get(COL_PAYABLE), linesByFormulaId, resultMap, r -> r.getYtdPayable()));
+            row.setYtdPaid(sumRefItems(colMap.get(COL_PAID), linesByFormulaId, resultMap, r -> r.getYtdPaid()));
             row.setEndingPayable(row.getBeginningPayable().add(row.getIncurredPayable()).subtract(row.getIncurredPaid()));
         }
 
@@ -299,7 +299,7 @@ public class TaxObligationReportService {
             TaxReportFormula formula,
             Map<Long, List<TaxReportFormulaLine>> linesByFormulaId,
             Map<Integer, TaxObligationRowDTO> resultMap,
-            java.util.function.Function<TaxObligationRowDTO, BigDecimal> getter) {
+            Function<TaxObligationRowDTO, BigDecimal> getter) {
 
         if (formula == null) return BigDecimal.ZERO;
         List<TaxReportFormulaLine> fLines = linesByFormulaId.getOrDefault(formula.getId(), Collections.emptyList());
@@ -314,15 +314,17 @@ public class TaxObligationReportService {
                 BigDecimal val = getter.apply(refRow);
                 if (val == null) val = BigDecimal.ZERO;
                 total = "+".equals(fl.getOperation()) ? total.add(val) : total.subtract(val);
-            } catch (NumberFormatException ignored) { }
+            } catch (NumberFormatException ignored) {
+            }
         }
         return total;
     }
 
     // ── Helper: lấy ngày đầu năm tài chính ───────────────────────────────────
-    private Date getYtdStartDate(Long cid, String uid, Long fiscalYearId) {
+    private Instant getYtdStartDate(Long cid, String uid, Long fiscalYearId) {
         List<ExtendPeriodDTO> fiscalPeriods = erpMdModuleService.getPeriodByFiscalYearId(cid, uid, fiscalYearId);
-        if (CollectionUtils.isEmpty(fiscalPeriods)) throw new BusinessException("Không tìm thấy kỳ trong năm tài chính");
+        if (CollectionUtils.isEmpty(fiscalPeriods))
+            throw new BusinessException("Không tìm thấy kỳ trong năm tài chính");
         return fiscalPeriods.stream()
                 .min(Comparator.comparing(ExtendPeriodDTO::getStartDate))
                 .map(ExtendPeriodDTO::getStartDate)
@@ -330,10 +332,10 @@ public class TaxObligationReportService {
     }
 
     // ── Helper: tìm period chứa date ─────────────────────────────────────────
-    private ExtendPeriodDTO findPeriodByDate(Long cid, String uid, Date date) {
+    private ExtendPeriodDTO findPeriodByDate(Long cid, String uid, Instant instant) {
         return erpMdModuleService.getAllPeriod(cid, uid).stream()
                 .filter(p -> p.getStartDate() != null && p.getEndDate() != null
-                        && !date.before(p.getStartDate()) && !date.after(p.getEndDate()))
+                        && !instant.isBefore(p.getStartDate()) && !instant.isAfter(p.getEndDate()))
                 .findFirst()
                 .orElse(null);
     }
