@@ -17,6 +17,8 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
+import org.springframework.data.annotation.LastModifiedDate;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 
@@ -55,11 +57,14 @@ public class ArTransHeader extends XDPBasePersistModel<Long> implements Workflow
     private Integer cancelStatus;
     @Column
     private String rootDocumentNumber;
-    @Column
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant docDate;
-
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant postingDate;
-
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant baseLineDate;
     @Column
     private Long periodId;
@@ -67,7 +72,8 @@ public class ArTransHeader extends XDPBasePersistModel<Long> implements Workflow
     @Column
     private String description;
 
-    @Column
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant dueDate;
 
     @Column
@@ -101,7 +107,8 @@ public class ArTransHeader extends XDPBasePersistModel<Long> implements Workflow
     private Long internalUnit;
     @Column
     private String approvedBy;
-    @Column
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant approvedDate;
 
     @Column

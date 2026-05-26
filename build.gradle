@@ -48,20 +48,21 @@ subprojects {
     dependencyManagement {
         imports { mavenBom "org.springframework.boot:spring-boot-dependencies:${springBootVersion}" }
         imports { mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}" }
+        imports { mavenBom "com.xdp:core-bom:${coreVersion}" }
 
         dependencies {
 
             dependency "org.springdoc:springdoc-openapi-starter-webmvc-ui:${springdocVersion}"
             dependency "com.xdp:person-share:${personShareVersion}"
-            dependency "com.xdp:ns-permission:${permissionVersion}"
+//            dependency "com.xdp:ns-permission:${permissionVersion}"
             dependency "com.xdp:notice-share:${configShareVersion}"
             dependency "com.xdp:user-share:${userShareVersion}"
-            dependency "com.xdp:ns-cache:${cacheVersion}"
-            dependency "com.xdp:ns-utils:${utilsVersion}"
-            dependency "com.xdp:ns-lib:${libVersion}"
+//            dependency "com.xdp:ns-cache:${cacheVersion}"
+//            dependency "com.xdp:ns-utils:${utilsVersion}"
+//            dependency "com.xdp:ns-lib:${libVersion}"
             dependency "com.xdp:task-core:${taskCoreVersion}"
-            dependency "com.xdp:ns-kafka:${kafkaVersion}"
-            dependency "com.xdp:ns-cache:${cacheVersion}"
+//            dependency "com.xdp:ns-kafka:${kafkaVersion}"
+//            dependency "com.xdp:ns-cache:${cacheVersion}"
             dependency "com.esotericsoftware:kryo:${kryoVersion}"
             dependency "com.xdp:ns-document:${docVersion}"
 
@@ -76,7 +77,7 @@ subprojects {
             dependency "org.hibernate:hibernate-envers:${hibernateEnvers}"
             dependency "org.springframework.boot:spring-boot-starter-quartz:${springBootVersion}"
             dependency "com.xdp:fm-sdk:${fmSdkVersion}"
-            dependency "com.xdp:workflow-sdk:${workflowSDKVersion}"
+//            dependency "com.xdp:workflow-sdk:${workflowSDKVersion}"
             dependency "com.xdp:storage-share:${storageShareVersion}"
             dependency "com.xdp:md-sdk:${mdSdkVersion}"
 

@@ -10,6 +10,8 @@ import lombok.experimental.SuperBuilder;
 import com.xdp.lib.annotation.IdSnowflake;
 
 import jakarta.persistence.*;
+import org.springframework.data.annotation.LastModifiedDate;
+
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.time.Instant;
@@ -40,8 +42,12 @@ public class EREPosting extends XDPBasePersistModel<Long> {
 
     private BigDecimal localAmount;
 
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant docDate;
 
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant postingDate;
 
     private String description;

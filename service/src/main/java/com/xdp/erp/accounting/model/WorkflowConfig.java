@@ -13,7 +13,6 @@ import lombok.experimental.SuperBuilder;
 import com.xdp.lib.annotation.IdSnowflake;
 
 import java.time.Instant;
-import java.time.Instant;
 
 @EqualsAndHashCode(callSuper = false)
 @Entity

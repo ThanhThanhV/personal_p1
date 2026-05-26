@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.accounting.dto.ClearingDetailsDTO;
 import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
+import jakarta.persistence.Column;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -12,6 +13,8 @@ import com.xdp.lib.annotation.IdSnowflake;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
+import org.springframework.data.annotation.LastModifiedDate;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 
@@ -42,7 +45,8 @@ public class ClearingDetails extends XDPBasePersistModel<Long> {
     private String description;
 
     private Long referenceItemId;
-
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant dueDate;
 
     private Integer clearingStatus;

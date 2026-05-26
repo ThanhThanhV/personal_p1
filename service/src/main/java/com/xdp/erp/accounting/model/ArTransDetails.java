@@ -12,6 +12,7 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import com.xdp.lib.annotation.IdSnowflake;
+import org.springframework.data.annotation.LastModifiedDate;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -72,7 +73,8 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
     @Column
     private Boolean isExchangeRateDiff;
 
-    @Column
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant dueDate;
 
     @Column

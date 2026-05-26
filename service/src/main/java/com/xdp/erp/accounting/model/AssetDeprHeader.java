@@ -13,6 +13,8 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
+import org.springframework.data.annotation.LastModifiedDate;
+
 import java.time.Instant;
 
 @Entity
@@ -27,9 +29,11 @@ public class AssetDeprHeader extends XDPBasePersistModel<Long> {
     @IdSnowflake
     @GeneratedValue(generator = "id")
     private Long id;
-    @Column
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant docDate;
-    @Column
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant postingDate;
     @Column
     private String documentNumber;

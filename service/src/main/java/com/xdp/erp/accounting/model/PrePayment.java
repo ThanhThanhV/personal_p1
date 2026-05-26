@@ -9,6 +9,8 @@ import lombok.experimental.SuperBuilder;
 import com.xdp.lib.annotation.IdSnowflake;
 
 import jakarta.persistence.*;
+import org.springframework.data.annotation.LastModifiedDate;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 
@@ -34,9 +36,11 @@ public class PrePayment extends XDPBasePersistModel<Long> {
     private Long transactionTypeId;
     @Column
     private Long documentTypeId;
-    @Column
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant startDate;
-    @Column
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant endDate;
     @Column
     private Long currencyId;

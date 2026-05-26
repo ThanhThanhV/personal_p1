@@ -65,12 +65,6 @@ public abstract class XDPBaseService<E extends XDPBasePersistModel, DTO extends 
     public void updateCache(Long cid, ID id, DTO dto){
         getCache().put(buildCacheKey(cid, id), JsonObject.mapFrom(dto).getMap());
     }
-
-    public void releaseCache(Long cid, ID id){
-        XdpCacheManager.clearCache(getCacheIdentity(), buildCacheKey(cid, id));
-    }
-
-
     public void valid(Long cid, String uid, DTO dto, String action) throws Exception {
 
     }
@@ -184,37 +178,6 @@ public abstract class XDPBaseService<E extends XDPBasePersistModel, DTO extends 
         }
         return results;
     }
-
-    public E delete(Long cid, String uid, @NotNull ID id) throws Exception{
-        valid(cid, uid, Constants.CMD_STATUS);
-
-        E entity = getById(cid, id);
-        entity.setStatus(Constants.ENTITY_INACTIVE);
-        entity.setUpdateBy(uid);
-        entity.setCompanyId(cid);
-
-        beforeDelete(cid, uid, entity);
-
-        entity = (E) repository.save(entity);
-
-        releaseCache(cid, id);
-
-        afterDelete(cid, uid, entity);
-
-        return entity;
-    }
-
-    public DTO deleteToDTO(Long cid, String uid, @NotNull ID id) throws Exception{
-        return toDTO(delete(cid, uid, id));
-    }
-    protected void afterDelete(Long cid, String uid, E entity) {
-    }
-
-    protected void beforeDelete(Long cid, String uid, E entity) {
-
-    }
-
-
     @Transactional
     public E update(Long cid, String uid, @NotNull ID id, DTO dto) throws Exception {
         valid(cid, uid, dto, Constants.CMD_UPDATE);

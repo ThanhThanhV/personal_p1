@@ -13,6 +13,8 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
+import org.springframework.data.annotation.LastModifiedDate;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 
@@ -81,10 +83,12 @@ public class ApTransHeader extends XDPBasePersistModel<Long> implements Workflow
     @Column
     private String rootDocumentNumber;
 
-    @Column
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant docDate;
 
-    @Column
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant postingDate;
 
     @Column
@@ -93,7 +97,8 @@ public class ApTransHeader extends XDPBasePersistModel<Long> implements Workflow
     @Column
     private String description;
 
-    @Column
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant dueDate;
 
     @Column
@@ -141,13 +146,15 @@ public class ApTransHeader extends XDPBasePersistModel<Long> implements Workflow
     @Column
     private Long salePersonIdReceive; // 1 - Tien mat | 2 - Chuyen khoan
 
-    @Column
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant baseLineDate;
 
     @Column
     private String approveBy;
 
-    @Column
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant approveDate;
 
     @Column
