@@ -1,9 +1,7 @@
-package com.xdp.erp.accounting.repo;
+package com.xdp.erp.accounting.new_feature.repo;
 
 import com.xdp.erp.accounting.dto.TaskCountResponse;
-import com.xdp.erp.accounting.model.GlTransHeader;
-import com.xdp.erp.accounting.model.Invoice;
-import com.xdp.erp.accounting.model.TreasuryHeader;
+import com.xdp.erp.accounting.new_feature.model.TreasuryHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

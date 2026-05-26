@@ -1,4 +1,4 @@
-package com.xdp.erp.accounting.dto.filter;
+package com.xdp.erp.accounting.new_feature.dto.filter;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -13,7 +13,7 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class LoanProfileHeaderFilter {
+public class TreasuryProfileFilter {
     // Mã hồ sơ vay/tiền gửi
     private String code;
     // Mã hợp đồng vay/tiền gửi

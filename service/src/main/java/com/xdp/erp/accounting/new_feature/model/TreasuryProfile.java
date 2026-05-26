@@ -1,8 +1,9 @@
-package com.xdp.erp.accounting.model;
+package com.xdp.erp.accounting.new_feature.model;
 
 import com.xdp.erp.accounting.XDPBasePersistModel;
-import com.xdp.erp.accounting.dto.LoanProfileDetailsDTO;
+import com.xdp.erp.accounting.new_feature.dto.TreasuryProfileDTO;
 import com.xdp.lib.annotation.IdSnowflake;
+import com.xdp.workflow.sdk.model.WorkflowProcess;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
@@ -12,26 +13,21 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.List;
 
 @Entity
 @Data
 @SuperBuilder
 @AllArgsConstructor
 @NoArgsConstructor
-@Table(name = "loan_profile_details")
+@Table(name = "treasury_profile")
 @EqualsAndHashCode(callSuper = false)
-public class LoanProfileDetails extends XDPBasePersistModel<Long> {
-
+public class TreasuryProfile extends XDPBasePersistModel<Long> implements WorkflowProcess {
     @Id
     @IdSnowflake
     @GeneratedValue(generator = "id")
     private Long id;
-    private Long loanProfileHeaderId;
-
     // --------------Thong tin chung------------
     // Mã hồ sơ vay/tiền gửi
     private String code;
@@ -51,6 +47,8 @@ public class LoanProfileDetails extends XDPBasePersistModel<Long> {
     private Integer term;
     // Đơn vị thời gian
     private String termUnit;
+    // 360/365
+    private Integer baseDays;
     // Mô tả
     private String description;
     // Phương thức giải ngân
@@ -63,6 +61,13 @@ public class LoanProfileDetails extends XDPBasePersistModel<Long> {
     private BigDecimal exchangeRate;
     // Giá trị khoản vay
     private BigDecimal amount;
+    // Trạng thái
+    private String state;
+    // Workflow
+    private String type;
+    private String documentNumber;
+    private Integer treasuryProfileState;
+    private Long processInstanceId;
 
     // --------------Thong tin cac ben lien quan-----------
     // Bên cho vay
@@ -110,10 +115,9 @@ public class LoanProfileDetails extends XDPBasePersistModel<Long> {
     // Tổng tiền lãi đã trả (nguyên tệ)
     private BigDecimal totalInterestPaidFcy;
 
-    public static LoanProfileDetails of(Long cid, String uid, LoanProfileDetailsDTO dto) {
-        return LoanProfileDetails.builder()
+    public static TreasuryProfile of(Long cid, String uid, TreasuryProfileDTO dto) {
+        return TreasuryProfile.builder()
                 .id(dto.getId())
-                .loanProfileHeaderId(dto.getLoanProfileHeaderId())
                 .code(dto.getCode())
                 .name(dto.getName())
                 .contractCode(dto.getContractCode())
@@ -155,9 +159,8 @@ public class LoanProfileDetails extends XDPBasePersistModel<Long> {
                 .build();
     }
 
-    public static LoanProfileDetails updateForm(Long cid, String uid, LoanProfileDetailsDTO dto) {
-        return LoanProfileDetails.builder()
-                .loanProfileHeaderId(dto.getLoanProfileHeaderId())
+    public static TreasuryProfile updateForm(Long cid, String uid, TreasuryProfileDTO dto) {
+        return TreasuryProfile.builder()
                 .code(dto.getCode())
                 .name(dto.getName())
                 .contractCode(dto.getContractCode())
@@ -198,10 +201,9 @@ public class LoanProfileDetails extends XDPBasePersistModel<Long> {
                 .build();
     }
 
-    public static LoanProfileDetailsDTO toDTO(LoanProfileDetails entity) {
-        return LoanProfileDetailsDTO.builder()
+    public static TreasuryProfileDTO toDTO(TreasuryProfile entity) {
+        return TreasuryProfileDTO.builder()
                 .id(entity.getId())
-                .loanProfileHeaderId(entity.getLoanProfileHeaderId())
                 .code(entity.getCode())
                 .name(entity.getName())
                 .contractCode(entity.getContractCode())
@@ -240,8 +242,7 @@ public class LoanProfileDetails extends XDPBasePersistModel<Long> {
                 .build();
     }
 
-    public void updateFromDTO(Long cid, String uid, LoanProfileDetailsDTO dto) {
-        this.setLoanProfileHeaderId(dto.getLoanProfileHeaderId());
+    public void updateFromDTO(Long cid, String uid, TreasuryProfileDTO dto) {
         this.setCode(dto.getCode());
         this.setName(dto.getName());
         this.setContractCode(dto.getContractCode());
@@ -283,7 +284,4 @@ public class LoanProfileDetails extends XDPBasePersistModel<Long> {
         this.setModifiedDate(Instant.now());
     }
 
-    public static List<LoanProfileDetailsDTO> toDTOList(List<LoanProfileDetails> entities) {
-        return entities.stream().map(LoanProfileDetails::toDTO).toList();
-    }
 }

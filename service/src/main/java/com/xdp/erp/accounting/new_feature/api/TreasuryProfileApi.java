@@ -1,0 +1,168 @@
+package com.xdp.erp.accounting.new_feature.api;
+
+import com.xdp.erp.accounting.new_feature.dto.TreasuryProfileDTO;
+import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryProfileFilter;
+import com.xdp.erp.accounting.new_feature.service.TreasuryProfileService;
+import com.xdp.erp.accounting.new_feature.service.TreasuryRepaymentScheduleService;
+import com.xdp.lib.annotation.ActionMapping;
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.utils.ResponseUtils;
+import com.xdp.policy.utils.Permission;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import java.util.Map;
+import java.util.Set;
+
+
+@RestController
+@RequestMapping("/treasury-profile")
+@RequiredArgsConstructor
+@Tag(name = "Treasury Profile", description = "Treasury Profile Api")
+public class TreasuryProfileApi {
+
+    private final TreasuryProfileService treasuryProfileService;
+    private final TreasuryRepaymentScheduleService generatorService;
+
+    @PostMapping("/create")
+    @ActionMapping(action = Permission.CREATE)
+    public ResponseEntity<?> create(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @Valid @RequestBody TreasuryProfileDTO headerDTO
+    ) {
+        try {
+            TreasuryProfileDTO result = treasuryProfileService.create(cid, uid, headerDTO);
+            return ResponseUtils.handlerSuccess(result);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PutMapping("/update")
+    @ActionMapping(action = Permission.UPDATE)
+    public ResponseEntity<?> update(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @RequestBody TreasuryProfileDTO headerDTO
+    ) {
+        try {
+            TreasuryProfileDTO result = treasuryProfileService.update(cid, uid, headerDTO);
+            return ResponseUtils.handlerSuccess(result);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/search")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> search(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @RequestBody TreasuryProfileFilter filter,
+            Pageable pageable) {
+        try {
+            filter.setCid(cid);
+            filter.setUid(uid);
+            Page<Map<String, Object>> results = treasuryProfileService.search(filter, pageable);
+            return ResponseUtils.handlerSuccess(results);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/detail/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> getDetail(@PathVariable("id") Long id) {
+        try {
+            TreasuryProfileDTO result = treasuryProfileService.getDetail(id);
+            return ResponseUtils.handlerSuccess(result);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @DeleteMapping("{id}")
+    @ActionMapping(action = Permission.DELETE)
+    public ResponseEntity<?> deleteById(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id) {
+        try {
+            return ResponseUtils.handlerSuccess(treasuryProfileService.delete(cid, uid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PutMapping("/send-request/{id}/{state}")
+    @ActionMapping(action = Permission.UPDATE)
+    public ResponseEntity<?> sendRequest(@RequestHeader(name = "cid") Long cid,
+                                         @RequestHeader(name = "uid") String uid,
+                                         @RequestHeader(value = "Accept-Language",defaultValue = "") String locale,
+                                         @PathVariable("id") Long id,
+                                         @PathVariable("state") Integer state,
+                                         @RequestParam(value = "include",defaultValue = "") Set<String> include,
+                                         @RequestBody TreasuryProfileDTO req) {
+        try {
+            req.setLocale(locale);
+            return ResponseUtils.handlerSuccess(treasuryProfileService.sendRequest(cid, id, uid, state, req, include));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/finish-request")
+    @ActionMapping(action = Permission.UPDATE)
+    protected ResponseEntity<?> finishRequest(@RequestHeader(name = "cid") Long cid
+            , @RequestHeader(name = "uid") String uid
+            , @RequestParam(value = "state") int state
+            , @RequestBody Map<String, Object> data) {
+        try {
+            treasuryProfileService.finishRequest(cid,uid,data,state);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/byProcessInstance/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    protected ResponseEntity<?> get(@RequestHeader(name = "cid") Long cid
+            , @RequestHeader(name = "uid") String uid
+            , @PathVariable(value = "id") Long id) {
+        try {
+            Long formId = treasuryProfileService.getByProcessInstance(cid, uid, id);
+            return ResponseUtils.handlerSuccess(formId);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/count-task")
+    protected ResponseEntity<?> countTask(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(treasuryProfileService.countTask(RequestContext.of(cid, uid)));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @GetMapping("/generate/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    public Object generate(@PathVariable("id") Long id) {
+        try {
+            return generatorService.generate(id);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+}

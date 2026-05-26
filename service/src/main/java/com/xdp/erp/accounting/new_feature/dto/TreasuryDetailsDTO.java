@@ -1,4 +1,4 @@
-package com.xdp.erp.accounting.dto;
+package com.xdp.erp.accounting.new_feature.dto;
 
 import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.ArTransDetails;
@@ -27,6 +27,8 @@ public class TreasuryDetailsDTO extends XDPBaseDTO {
     private Boolean isAuto;
     private Integer indexItem;
     private Long referenceItemId; // id tham chiếu đến bảng khác (nếu có)
+    private String exchangeRateType;  // loai ty gia
+    private BigDecimal exchangeRate;  // ty gia
 
     public static TreasuryDetailsDTO toThTransDetailsDTO(ApTransDetails request,
                                                         TreasuryHeaderDTO treasuryHeaderDTO) {

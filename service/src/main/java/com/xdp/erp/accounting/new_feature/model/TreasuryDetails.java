@@ -1,6 +1,6 @@
-package com.xdp.erp.accounting.model;
+package com.xdp.erp.accounting.new_feature.model;
 
-import com.xdp.erp.accounting.dto.TreasuryDetailsDTO;
+import com.xdp.erp.accounting.new_feature.dto.TreasuryDetailsDTO;
 import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -11,7 +11,6 @@ import lombok.experimental.SuperBuilder;
 import com.xdp.lib.annotation.IdSnowflake;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.Instant;
 import java.util.List;
 
@@ -37,6 +36,8 @@ public class TreasuryDetails extends XDPBasePersistModel<Long> {
     private Long referenceItemId; // id tham chiếu đến bảng khác (nếu có)
     private Boolean isAuto;
     private Integer indexItem;
+    private String exchangeRateType;  // loai ty gia
+    private BigDecimal exchangeRate;  // ty gia
 
     public static TreasuryDetails of (Long cid, String uid, TreasuryDetailsDTO request) {
         return TreasuryDetails.builder()
@@ -56,6 +57,8 @@ public class TreasuryDetails extends XDPBasePersistModel<Long> {
                 .isAuto(request.getIsAuto())
                 .indexItem(request.getIndexItem())
                 .referenceItemId(request.getReferenceItemId())
+                .exchangeRateType(request.getExchangeRateType())
+                .exchangeRate(request.getExchangeRate())
                 .build();
     }
 
@@ -72,10 +75,28 @@ public class TreasuryDetails extends XDPBasePersistModel<Long> {
                 .isAuto(entity.getIsAuto())
                 .indexItem(entity.getIndexItem())
                 .referenceItemId(entity.getReferenceItemId())
+                .exchangeRateType(entity.getExchangeRateType())
+                .exchangeRate(entity.getExchangeRate())
                 .build();
     }
 
     public static List<TreasuryDetailsDTO> toDTOList(List<TreasuryDetails> entities) {
         return entities.stream().map(TreasuryDetails::toDTO).toList();
     }
+
+    public void     updateFromDTO(Long cid, String uid, TreasuryDetailsDTO dto) {
+        this.setAccountId(dto.getAccountId());
+        this.setDescription(dto.getDescription());
+        this.setRecordType(dto.getRecordType());
+        this.setTransactionAmount(dto.getTransactionAmount());
+        this.setBaseAmount(dto.getBaseAmount());
+        this.setLocalAmount(dto.getLocalAmount());
+        this.setIsAuto(dto.getIsAuto());
+        this.setIndexItem(dto.getIndexItem());
+        this.setExchangeRateType(dto.getExchangeRateType());
+        this.setExchangeRate(dto.getExchangeRate());
+        this.setUpdateBy(uid);
+        this.setModifiedDate(Instant.now());
+    }
+
 }
