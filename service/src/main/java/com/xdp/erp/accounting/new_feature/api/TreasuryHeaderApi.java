@@ -1,9 +1,7 @@
-package com.xdp.erp.accounting.api;
+package com.xdp.erp.accounting.new_feature.api;
 
-import com.xdp.erp.accounting.dto.TreasuryHeaderDTO;
-import com.xdp.erp.accounting.service.TreasuryHeaderService;
-
-import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
+import com.xdp.erp.accounting.new_feature.dto.TreasuryHeaderDTO;
+import com.xdp.erp.accounting.new_feature.service.TreasuryHeaderService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
@@ -23,6 +21,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static com.xdp.erp.accounting.utils.SqlUtil.processSearchString;
+
 @RestController
 @RequestMapping("/treasury-header")
 @RequiredArgsConstructor
@@ -81,7 +80,7 @@ public class TreasuryHeaderApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity search(
+    protected ResponseEntity<?> search(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
             , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
 

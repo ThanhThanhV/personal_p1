@@ -478,4 +478,24 @@ public class Constants extends com.xdp.lib.utils.Constants {
         ITEM_TYPE_PRICE(Integer v) { this.value = v; }
         public Integer v(){return value;}
     }
+
+    public enum PROFILE_TYPE {
+        LENDING(1L)  // LENDING
+        ,BORROWING(2L); // BORROWING
+        Long value;
+        PROFILE_TYPE(Long v) { this.value = v; }
+        public Long v(){return value;}
+    }
+
+    public enum WORKFLOW_STATUS {
+        draft(1)
+        , waiting (2)
+        , approved(3)
+        , reject(4);
+        Integer value;
+        WORKFLOW_STATUS(Integer v){
+            this.value = v;
+        }
+        public Integer v(){return value;}
+    }
 }

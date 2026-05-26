@@ -1,6 +1,6 @@
-package com.xdp.erp.accounting.repo;
+package com.xdp.erp.accounting.new_feature.repo;
 
-import com.xdp.erp.accounting.model.TreasuryDetails;
+import com.xdp.erp.accounting.new_feature.model.TreasuryDetails;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.stereotype.Repository;
 

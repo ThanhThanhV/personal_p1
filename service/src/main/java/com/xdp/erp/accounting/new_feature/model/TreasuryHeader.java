@@ -1,8 +1,8 @@
-package com.xdp.erp.accounting.model;
+package com.xdp.erp.accounting.new_feature.model;
 
 import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
 import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
-import com.xdp.erp.accounting.dto.TreasuryHeaderDTO;
+import com.xdp.erp.accounting.new_feature.dto.TreasuryHeaderDTO;
 import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
 import com.xdp.workflow.sdk.model.WorkflowProcess;
 import jakarta.persistence.*;
@@ -15,7 +15,6 @@ import com.xdp.lib.annotation.IdSnowflake;
 import org.springframework.data.annotation.LastModifiedDate;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.Instant;
 
 @Entity
@@ -30,22 +29,53 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
     @IdSnowflake
     @GeneratedValue(generator = "id")
     private Long id;
-    private Long transactionTypeId;  // loai giao dich
-    private String documentNumber;  // so chung tu
+    // Loại sản phẩm tài chính
+    private Long productTypeId;
+    // so chung tu
+    private String documentNumber;
+    // Ngày chung tu
+    private Instant docDate;
+    // Ngày hạch toán
+    @LastModifiedDate
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
+    private Instant postingDate;
+    // Kỳ hạch toán
+    private Long periodId;
+    // khach hang
+    private Long customerId;
+    // nha cung cap
+    private Long vendorId;
+    // Mo ta
+    private String description;
+    // Loại thu/chi   (thu:1/chi:2)
+    private Integer treasuryType;
+    // loai giao dich
+    private Long transactionTypeId;
+    // loai tien
+    private Long currencyId;
+    // Phương thức thanh toan
+    private Long paymentMethod;
+    // Stk chi
+    // Ngan hang chi
+    // Stk nhan
+    // Ngan hang nhan
+    // tong so tien
+    private BigDecimal totalAmount;
+
+    // nam tai chinh
     private Long fiscalYearId;  // nam tai chinh
-    private Long periodId;  // ky
-    private String exchangeRateType;  // loai ty gia
-    private BigDecimal exchangeRate;  // ty gia
+    // loai ty gia
+    private String exchangeRateType;
+    // ty gia
+    private BigDecimal exchangeRate;
     private Long exchangeRateId;
-    private Long currencyId;  // loai tien
+
     private Long bankProductTypeId;  //ma loai dau tu tai chinh
     private Long houseBankId;  // ngan hang
     private Long accountBankId;  // tai khoan ngan hang
-    private Long customerId;  // khach hang
-    private Long vendorId;  // nha cung cap
-    private BigDecimal totalAmount;  // tong so tien
+
     private BigDecimal transactionAmount;  // so tien giao dich
-    private String description;  // mo ta
+
     private Integer transactionStage;
     private Long processInstanceId;
     private String type;
@@ -54,9 +84,6 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
     private Integer billType;
     private Integer apDocType;
     private String appRoot;
-    @LastModifiedDate
-    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
-    private Instant postingDate;
 
     public static TreasuryHeader of (Long cid, String uid, TreasuryHeaderDTO request) {
         return TreasuryHeader.builder()
