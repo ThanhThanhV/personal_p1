@@ -39,8 +39,8 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
             " where c.status = 1 " +
             " and c.companyId = :companyId" +
             " and (c.carryForwardStage in (:carryForwardStages) or 0 in (:carryForwardStages))"+
-            " and ((COALESCE(:fromDate, '#') = '#') or (c.postingDate >= :fromDate))" +
-            " and ((COALESCE(:toDate, '#') = '#') or (c.postingDate < :toDate))" +
+            " and (cast(:fromDate as timestamp) is null or c.postingDate >= :fromDate)" +
+            " and (cast(:toDate as timestamp) is null or c.postingDate < :toDate)" +
             " and (lower(concat('%',coalesce(c.carryForwardNumber, ''),'%')) " +
             " like lower(concat('%',:search,'%')) or (coalesce(:search, '#') = '#')) "
     )

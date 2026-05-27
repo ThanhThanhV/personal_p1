@@ -38,3 +38,7 @@ dependencies {
 
     runtimeOnly "org.postgresql:postgresql"
 }
+
+tasks.withType(JavaCompile) {
+    options.compilerArgs << "-parameters"
+}

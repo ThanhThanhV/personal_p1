@@ -39,8 +39,8 @@ public interface AssetTransferRepo extends BaseRepo<AssetTransfer, Long> {
             " and ath.companyId = :companyId" +
             " and (ath.assetId in (:assetIds) or 0 in (:assetIds)) " +
             " and (ath.assetGroupId in (:assetGroupIds) or 0 in (:assetGroupIds)) " +
-            " and ((COALESCE(:fromTransferDate, '#') = '#') or (ath.transferDate >= :fromTransferDate))" +
-            " and ((COALESCE(:toTransferDate, '#') = '#') or (ath.transferDate < :toTransferDate))" +
+            " and (cast(:fromTransferDate as timestamp) is null or ath.transferDate >= :fromTransferDate)" +
+            " and (cast(:toTransferDate as timestamp) is null or ath.transferDate < :toTransferDate)" +
             " and (lower(concat(coalesce(ath.documentNumber,''), coalesce(ath.reason,'')))" +
             " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')"
     )

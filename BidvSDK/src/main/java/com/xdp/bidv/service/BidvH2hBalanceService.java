@@ -78,12 +78,13 @@ public class BidvH2hBalanceService {
             logRepo.save(h2hInboundLog);
             Map<String, Object> dataSync = new HashMap<>();
             dataSync.put("transactions", transactions); // Ma Kho
+            dataSync.put("event", "BIDV");
             eventPublish.publish(
                     "erp-accounting-service-v2", // scm-inv-service-sync-gl
                     companyId,
                     EventRequest.builder()
                             .companyId(companyId)
-                            .event("BIDV-SYNC")
+                            .event("BANK-SYNC")
                             .payload(dataSync)
                             .build());
             return BidvBalanceResponse.success();

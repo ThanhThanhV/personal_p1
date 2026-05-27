@@ -96,3 +96,7 @@ publishing {
         }
     }
 }
+
+tasks.withType(JavaCompile) {
+    options.compilerArgs << "-parameters"
+}

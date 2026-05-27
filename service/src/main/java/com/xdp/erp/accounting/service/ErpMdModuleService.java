@@ -1619,7 +1619,7 @@ public class ErpMdModuleService {
 
         SimpleDateFormat simpleDateFormat = new SimpleDateFormat("yyyy/MM/dd");
 
-        String dateParam = simpleDateFormat.format(date);
+        String dateParam = simpleDateFormat.format(Date.from(date));
 
         RestTemplate restTemplate = new RestTemplate();
 
@@ -1649,7 +1649,7 @@ public class ErpMdModuleService {
 
         SimpleDateFormat simpleDateFormat = new SimpleDateFormat("yyyy/MM/dd");
 
-        String dateParam = simpleDateFormat.format(date);
+        String dateParam = simpleDateFormat.format(Date.from(date));
 
         RestTemplate restTemplate = new RestTemplate();
 

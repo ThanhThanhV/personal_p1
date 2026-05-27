@@ -39,8 +39,8 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             " from ExRateEvaluate e " +
             " where e.companyId = :companyId" +
             " and (e.exRateEvaluateStage in (:exRateEvaluateStage) or 0 in (:exRateEvaluateStage))" +
-            " and (coalesce(:fromDate, null) is null or e.postingDate >= :fromDate) " +
-            " and (coalesce(:toDate, null) is null or e.postingDate <= :toDate)" +
+            "and (cast(:fromDate as timestamp) is null or e.postingDate >= :fromDate) " +
+            "and (cast(:toDate as timestamp) is null or e.postingDate <= :toDate) " +
             " and ((coalesce(:search, '#') = '#') or lower(coalesce(e.exRateEvaluateNumber, ''))" +
             " like lower(concat('%',:search,'%')))" +
             " and e.status = 1 ")

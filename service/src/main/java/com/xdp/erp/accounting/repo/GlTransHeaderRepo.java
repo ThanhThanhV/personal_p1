@@ -106,8 +106,8 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             " and (th.transactionStage in (:transactionStagesToQuery) or 0 in (:transactionStagesToQuery)) " +
 //            " and (th.cancelStatus in (:cancelStatus) or 4 in (:cancelStatus)) " +
             " and (th.cancelStatus in (:cancelStatus)) " +
-            " and ((COALESCE(:fromDate, '#') = '#') or (th.postingDate >= :fromDate))" +
-            " and ((COALESCE(:toDate, '#') = '#') or (th.postingDate < :toDate))" +
+            " and (cast(:fromDate as timestamp) is null or th.postingDate >= :fromDate)" +
+            " and (cast(:toDate as timestamp) is null or th.postingDate < :toDate)" +
             " and (lower(concat(coalesce(th.documentNumber, ''), coalesce(th.printFormatNumber,''), coalesce(th.description, ''), coalesce(th.referenceDocument, '')))" +
             " like lower(concat('%',:search,'%')) or (coalesce(:search, '#') = '#') )" +
             "              AND (\n" +
@@ -232,8 +232,8 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             " and (th.transactionTypeId in (:transactionTypeIdsToQuery) or 0 in (:transactionTypeIdsToQuery)) " +
             " and (th.exchangeRateId in (:exchangeRateIdsToQuery) or 0 in (:exchangeRateIdsToQuery)) " +
             " and (th.transactionStage in (:transactionStagesToQuery) or 0 in (:transactionStagesToQuery)) " +
-            " and ((COALESCE(:fromDate, '#') = '#') or (th.postingDate >= :fromDate))" +
-            " and ((COALESCE(:toDate, '#') = '#') or (th.postingDate < :toDate))" +
+            " and (cast(:fromDate as timestamp) is null or th.postingDate >= :fromDate)" +
+            " and (cast(:toDate as timestamp) is null or th.postingDate < :toDate)" +
             " and (lower(concat(coalesce(th.documentNumber, ''), coalesce(thp.documentNumber, '')))" +
             " like lower(concat('%',:search,'%'))) " +
             " or (coalesce(:search, '#') = '#') "

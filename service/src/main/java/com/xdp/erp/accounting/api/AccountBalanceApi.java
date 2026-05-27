@@ -19,6 +19,10 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @RestController
@@ -42,14 +46,24 @@ public class AccountBalanceApi {
     protected ResponseEntity AccountBalance(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
             , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
-            , @Parameter(description = "from Date") @RequestParam Instant fromDate
-            , @Parameter(description = "to Date") @RequestParam Instant toDate
+            , @Parameter(description = "from Date") @RequestParam String fromDate
+            , @Parameter(description = "to Date") @RequestParam String toDate
             , @Parameter(description = "level") @RequestParam Integer level
             , @Parameter(description = "Sob") @RequestParam(required = false) Long sobId
             , @Parameter(description = "search") @RequestParam(required = false, defaultValue = "") String search
     ) {
         try {
-            List<AccountBalanceDTO> results = service.getDataAccountBalance(cid, uid, fromDate,toDate, sobId, search, level);
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
+            ZoneId zoneId = ZoneId.of("Asia/Ho_Chi_Minh");
+            Instant fromDateInstant = LocalDate.parse(fromDate, formatter)
+                    .atStartOfDay(zoneId)
+                    .toInstant();
+
+            Instant toDateInstant = LocalDate.parse(toDate, formatter)
+                    .atTime(LocalTime.MAX)
+                    .atZone(zoneId)
+                    .toInstant();
+            List<AccountBalanceDTO> results = service.getDataAccountBalance(cid, uid, fromDateInstant,toDateInstant, sobId, search, level);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -67,8 +81,8 @@ public class AccountBalanceApi {
     protected ResponseEntity CashBook(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
             , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
-            , @Parameter(description = "from Date") @RequestParam Instant fromDate
-            , @Parameter(description = "to Date") @RequestParam Instant toDate
+            , @Parameter(description = "from Date") @RequestParam String fromDate
+            , @Parameter(description = "to Date") @RequestParam String toDate
             , @Parameter(description = "Sob") @RequestParam(required = false) Long sobId
             , @Parameter(description = "accountIds") @RequestParam(required = false) List<Long> accountIds
             , @Parameter(description = "accountIdOffsetS") @RequestParam(required = false) List<Long> accountIdOffsetS
@@ -79,8 +93,18 @@ public class AccountBalanceApi {
             , @Parameter(description = "reportMoneyType") @RequestParam(required = false) Long reportMoneyType
     ) {
         try {
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
+            ZoneId zoneId = ZoneId.of("Asia/Ho_Chi_Minh");
+            Instant fromDateInstant = LocalDate.parse(fromDate, formatter)
+                    .atStartOfDay(zoneId)
+                    .toInstant();
+
+            Instant toDateInstant = LocalDate.parse(toDate, formatter)
+                    .atTime(LocalTime.MAX)
+                    .atZone(zoneId)
+                    .toInstant();
             List<CashBookDTO> results = service.getDataCashBook(
-                    cid, uid, fromDate,toDate, sobId, search, accountIds, accountIdOffsetS, level, type, currencyId, reportMoneyType
+                    cid, uid, fromDateInstant,toDateInstant, sobId, search, accountIds, accountIdOffsetS, level, type, currencyId, reportMoneyType
             );
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
@@ -99,8 +123,8 @@ public class AccountBalanceApi {
     protected ResponseEntity ExportAccountBalance(
               @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
             , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
-            , @Parameter(description = "from Date") @RequestParam Instant fromDate
-            , @Parameter(description = "to Date") @RequestParam Instant toDate
+            , @Parameter(description = "from Date") @RequestParam String fromDate
+            , @Parameter(description = "to Date") @RequestParam String toDate
             , @Parameter(description = "Sob") @RequestParam(required = false) Long sobId
             , @Parameter(description = "search") @RequestParam(required = false, defaultValue = "") String search
             , @RequestParam(value = "file", required = false) MultipartFile file
@@ -108,7 +132,17 @@ public class AccountBalanceApi {
             , @RequestParam(value = "level") Integer level
     ) {
         try {
-            return (ResponseEntity) service.ExportAccountBalance(cid, uid, fromDate,toDate, sobId, search, file,type, level);
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
+            ZoneId zoneId = ZoneId.of("Asia/Ho_Chi_Minh");
+            Instant fromDateInstant = LocalDate.parse(fromDate, formatter)
+                    .atStartOfDay(zoneId)
+                    .toInstant();
+
+            Instant toDateInstant = LocalDate.parse(toDate, formatter)
+                    .atTime(LocalTime.MAX)
+                    .atZone(zoneId)
+                    .toInstant();
+            return (ResponseEntity) service.ExportAccountBalance(cid, uid, fromDateInstant, toDateInstant, sobId, search, file,type, level);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
