@@ -19,8 +19,8 @@ public interface AccountBalanceRepo extends BaseRepo<AccountHistory, Long> {
                     " where exists (select th.id from GlTransHeader th " +
                     " where th.id = gtd.glTransHeaderId " +
                     " and th.transactionStage = 3 " +
-                    " and ((COALESCE(:fromDate, '#') = '#') or (th.postingDate >= :fromDate))" +
-                    " and ((COALESCE(:toDate, '#') = '#') or (cast(th.postingDate as date) <= :toDate))" +
+                    " and (cast(:fromDate as timestamp) is null or th.postingDate >= :fromDate)" +
+                    " and (cast(:toDate as timestamp) is null or th.postingDate < :toDate)" +
                     " and th.companyId = :companyId" +
                     " and th.sobId = :sobId)" +
                     " and gtd.status = 1" +

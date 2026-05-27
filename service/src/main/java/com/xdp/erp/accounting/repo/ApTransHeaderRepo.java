@@ -61,8 +61,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
                     "where (ap.companyId = :companyId) " +
                     "and (ap.vendorId = :vendorId) " +
                     "and (ap.transStage in :transStage or 0 in :transStage) " +
-                    "and ((COALESCE(:fromDate, '#') = '#') or (ap.postingDate >= :fromDate)) " +
-                    "and ((COALESCE(:toDate, '#') = '#') or (ap.postingDate < :toDate)) " +
+                    " and (cast(:fromDate as timestamp) is null or ap.postingDate >= :fromDate)" +
+                    " and (cast(:toDate as timestamp) is null or ap.postingDate < :toDate)" +
                     "and (lower(concat(coalesce(ap.documentNumber, ''), ' ', coalesce(ap.printFormatNumber, ''), ' ', coalesce(ap.description, ''))) " +
                     "like lower(concat('%', :search, '%')) " +
                     "or COALESCE(:search, '#') = '#') " +
@@ -86,8 +86,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
                     "and (ap.transStage in :transStage or (COALESCE(:transStage, '1') = '1') ) " +
                     "and (:cancelStatusEmpty = true or ap.cancelStatus in :cancelStatus) " +
                     "and (:apDocType IS NULL OR ap.apDocType = :apDocType) " +
-                    "and ((COALESCE(:fromDate, '#') = '#') or (ap.postingDate >= :fromDate)) " +
-                    "and ((COALESCE(:toDate, '#') = '#') or (ap.postingDate <= :toDate)) " +
+                    " and (cast(:fromDate as timestamp) is null or ap.postingDate >= :fromDate)" +
+                    " and (cast(:toDate as timestamp) is null or ap.postingDate < :toDate)" +
                     "and ( lower(concat( " +
                     "       coalesce(ap.documentNumber, ''), " +
                     "       coalesce(ap.printFormatNumber,''), " +
@@ -137,8 +137,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
                     "where (ap.companyId = :companyId) " +
                     "and (ap.vendorId in :vendorIds or (COALESCE(:vendorIds, '1') = '1') ) " +
                     "and (ap.transStage in :transStage or (COALESCE(:transStage, '1') = '1') ) " +
-                    "and ((COALESCE(:fromDate, '#') = '#') or (ap.postingDate >= :fromDate)) " +
-                    "and ((COALESCE(:toDate, '#') = '#') or (ap.postingDate < :toDate)) " +
+                    " and (cast(:fromDate as timestamp) is null or ap.postingDate >= :fromDate)" +
+                    " and (cast(:toDate as timestamp) is null or ap.postingDate < :toDate)" +
                     "and (lower(concat(coalesce(ap.documentNumber, ''), ' ', coalesce(ap.printFormatNumber, ''), ' ', coalesce(ap.description, ''))) " +
                     "like lower(concat('%', :search, '%')) " +
                     "or COALESCE(:search, '#') = '#') " +
@@ -165,8 +165,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             " and a.transStage = 3" +
             " and a.isPaymentBlock = false" +
             " and (a.fromCurrencyId = :currencyId or 0 = :currencyId) " +
-            " and ((COALESCE(:toDate, '#') = '#') or (a.postingDate < :toDate))"
-    )
+            " and (cast(:toDate as timestamp) is null or a.postingDate < :toDate)"    )
     List<ApTransHeader> listByVendorId(
             @Param("companyId") Long cid
             , @Param("vendorIds") List<Long> vendorId
@@ -239,8 +238,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             " and (a.fromCurrencyId in (:fromCurrencyIdsToQuery) or 0 in (:fromCurrencyIdsToQuery)) " +
             " and (a.transStage in (:transactionStagesToQuery) or 0 in (:transactionStagesToQuery)) " +
             " and (a.vendorId = :vendorId or 0 = :vendorId) " +
-            " and ((COALESCE(:fromDate, '#') = '#') or (a.postingDate >= :fromDate))" +
-            " and ((COALESCE(:toDate, '#') = '#') or (a.postingDate < :toDate))" +
+            " and (cast(:fromDate as timestamp) is null or a.postingDate >= :fromDate)" +
+            " and (cast(:toDate as timestamp) is null or a.postingDate < :toDate)" +
             " and (lower(concat(coalesce(a.documentNumber,''), coalesce(a.printFormatNumber,''),coalesce(a.description,''), coalesce(a.referenceDocument, '') ))" +
             " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')"
     )
@@ -376,7 +375,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             " and ath.transStage = 3" +
             " and ath.cancelStatus = 0" +
 //            " and (ath.id in :ids or 0 in :ids) " +
-            " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))"
+            " and (cast(:toDate as timestamp) is null or ath.postingDate < :toDate)"
     )
     List<ApTransHeader> listByApReport(
             @Param("companyId") Long cid
@@ -393,8 +392,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             " and ath.status = 1" +
             " and ath.transStage = 3" +
             " and ath.cancelStatus = 0" +
-            " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
-            " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))"
+            " and (cast(:fromDate as timestamp) is null or ath.postingDate >= :fromDate)" +
+            " and (cast(:toDate as timestamp) is null or ath.postingDate < :toDate)"
     )
     List<ApTransHeader> listByApHeaderReport(
             @Param("companyId") Long cid
@@ -418,8 +417,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             " and ath.cancelStatus = 0" +
             " and ath.apDocType = 1" +
             " and (i.taxCategory in :listTaxCategory or 0 in :listTaxCategory) " +
-            " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
-            " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))"
+            " and (cast(:fromDate as timestamp) is null or ath.postingDate >= :fromDate)" +
+            " and (cast(:toDate as timestamp) is null or ath.postingDate < :toDate)"
     )
 
     List<Map<String, Object>> listByApListOfDocumentReport(

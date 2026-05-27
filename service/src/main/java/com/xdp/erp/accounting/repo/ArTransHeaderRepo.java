@@ -52,8 +52,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             "where ath.companyId = :companyId " +
             "and ath.customerId = :customerId " +
             "and (ath.transStage in :transStage or 0 in :transStage) " +
-            "and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate)) " +
-            "and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate)) " +
+            " and (cast(:fromDate as timestamp) is null or ath.postingDate >= :fromDate)" +
+            " and (cast(:toDate as timestamp) is null or ath.postingDate < :toDate)" +
             "and (lower(concat(coalesce(ath.documentNumber, ''), ' ', coalesce(ath.printFormatNumber, ''), ' ', coalesce(ath.description, ''))) " +
             "like lower(concat('%', :search, '%')) " +
             "or COALESCE(:search, '#') = '#') " +
@@ -76,8 +76,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
                     "and (ath.transStage in :transStage or (COALESCE(:transStage, '1') = '1') ) " +
                     "and (:cancelStatusEmpty = true or ath.cancelStatus in :cancelStatus) " +
                     "and (:arDocType IS NULL OR ath.arDocType = :arDocType) " +
-                    "and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate)) " +
-                    "and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate)) " +
+                    " and (cast(:fromDate as timestamp) is null or ath.postingDate >= :fromDate)" +
+                    " and (cast(:toDate as timestamp) is null or ath.postingDate < :toDate)" +
                     "and ( lower(concat( " +
                     "       coalesce(ath.documentNumber, ''), " +
                     "       coalesce(ath.printFormatNumber,''), " +
@@ -127,8 +127,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             "where ath.companyId = :companyId " +
             "and (ath.customerId in :customerIds or (COALESCE(:customerIds, '1') = '1') ) " +
             "and (ath.transStage in :transStage or (COALESCE(:transStage, '1') = '1') ) " +
-            "and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate)) " +
-            "and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate)) " +
+            " and (cast(:fromDate as timestamp) is null or ath.postingDate >= :fromDate)" +
+            " and (cast(:toDate as timestamp) is null or ath.postingDate < :toDate)" +
             "and (lower(concat(coalesce(ath.documentNumber, ''), ' ', coalesce(ath.printFormatNumber, ''), ' ', coalesce(ath.description, ''))) " +
             "like lower(concat('%', :search, '%')) " +
             "or COALESCE(:search, '#') = '#') " +
@@ -153,7 +153,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             " and ath.transStage = 3" +
             " and ath.status = 1" +
             " and (ath.fromCurrencyId = :currencyId or 0 = :currencyId) " +
-            " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))"
+            " and (cast(:toDate as timestamp) is null or ath.postingDate < :toDate)"
     )
     List<ArTransHeader> listByCustomerId(
             @Param("companyId") Long cid
@@ -218,8 +218,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             " and (ath.transactionTypeId in (:transactionTypeIdsToQuery) or 0 in (:transactionTypeIdsToQuery)) " +
             " and (ath.fromCurrencyId in (:fromCurrencyIdsToQuery) or 0 in (:fromCurrencyIdsToQuery)) " +
             " and (ath.transStage in (:transactionStagesToQuery) or 0 in (:transactionStagesToQuery)) " +
-            " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
-            " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))" +
+            " and (cast(:fromDate as timestamp) is null or ath.postingDate >= :fromDate)" +
+            " and (cast(:toDate as timestamp) is null or ath.postingDate < :toDate)" +
             " and (lower(concat(coalesce(ath.documentNumber,''), coalesce(ath.printFormatNumber,''),coalesce(ath.description,''), coalesce(ath.referenceDocument, '')))" +
             " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')"
     )
@@ -348,7 +348,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             " and ath.transStage = 3" +
             " and ath.cancelStatus = 0" +
 //            " and (ath.id in :ids or 0 in :ids) " +
-            " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))"
+            " and (cast(:toDate as timestamp) is null or ath.postingDate < :toDate)"
     )
     List<ArTransHeader> listByArReport(
             @Param("companyId") Long cid
@@ -366,8 +366,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             " and ath.status = 1" +
             " and ath.transStage = 3" +
             " and ath.cancelStatus = 0" +
-            " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
-            " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))"
+            " and (cast(:fromDate as timestamp) is null or ath.postingDate >= :fromDate)" +
+            " and (cast(:toDate as timestamp) is null or ath.postingDate < :toDate)"
     )
     List<ArTransHeader> listByArHeaderReport(
             @Param("companyId") Long cid
@@ -394,8 +394,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             " and ath.cancelStatus = 0" +
             " and ath.arDocType = 1" +
             " and (ath.taxId in :listTaxIds or 0 in :listTaxIds) " +
-            " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
-            " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))"
+            " and (cast(:fromDate as timestamp) is null or ath.postingDate >= :fromDate)" +
+            " and (cast(:toDate as timestamp) is null or ath.postingDate < :toDate)"
     )
 
     List<Map<String, Object>> SalesInvoiceListReport(
@@ -471,8 +471,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             " and ath.transStage = 3 " +
             " and ath.arDocType in (1, 5) " +
             " and ath.status = 1 " +
-            " and ((COALESCE(:fromDate, '#') = '#') or (cast(ath.postingDate as date) >= cast(:fromDate as date)))" +
-            " and ((COALESCE(:toDate, '#') = '#') or (cast(ath.postingDate as date) <= cast(:toDate as date)))" +
+            " and (cast(:fromDate as timestamp) is null or ath.postingDate >= :fromDate)" +
+            " and (cast(:toDate as timestamp) is null or ath.postingDate < :toDate)" +
             " order by ath.createDate desc"
     )
     List<ArTransHeader> listApproveByCustomerIdsAndDateRange(@Param("cid") Long cid,

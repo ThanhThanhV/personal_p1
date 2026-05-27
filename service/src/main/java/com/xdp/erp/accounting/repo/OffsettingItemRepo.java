@@ -111,8 +111,8 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "(ad.vendorId in :vendorIds or 0 in :vendorIds) and " +
             "ap.transStage = 3 and " +
             "ap.cancelStatus = 0 and " +
-            "((COALESCE(:fromDate, '#') = '#') or (ap.postingDate >= :fromDate)) and " +
-            "((COALESCE(:toDate, '#') = '#') or (ap.postingDate <= :toDate)) and " +
+            "(cast(:fromDate as timestamp) is null or ap.postingDate >= :fromDate) and " +
+            "(cast(:toDate as timestamp) is null or ap.postingDate < :toDate) and " +
             "(ad.accountId in :accountIds or 0 in :accountIds) " +
             "group by oi.id, oi.offsetHeaderId, oi.debitAcct, oi.creditAcct, oi.localAmount, oi.transactionAmount, oi.postingType, oi.referenceDebitId, oi.referenceCreditId, ap.documentNumber, ad.accountId, ad.vendorId  ,ap.description, ap.postingDate, ap.docDate,i.invoiceNumber " +
             "order by ap.postingDate, ap.documentNumber ")
@@ -155,8 +155,8 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "(ar.fiscalYearId in :fiscalYearIds or 0 in :fiscalYearIds) and " +
             "ar.transStage = 3 and " +
             "ar.cancelStatus = 0 and " +
-            "((COALESCE(:fromDate, '#') = '#') or (ar.postingDate >= :fromDate)) and " +
-            "((COALESCE(:toDate, '#') = '#') or (ar.postingDate < :toDate)) and " +
+            "(cast(:fromDate as timestamp) is null or ar.postingDate >= :fromDate) and" +
+            "(cast(:toDate as timestamp) is null or ar.postingDate < :toDate) and " +
             "(ad.accountId in :accountIds or 0 in :accountIds) " +
             "group by oi.id, oi.offsetHeaderId, oi.debitAcct, oi.creditAcct, oi.localAmount, oi.transactionAmount, oi.postingType, oi.referenceDebitId, oi.referenceCreditId, ar.documentNumber, ad.accountId, ad.customerId  ,ar.description, ar.postingDate, ar.docDate,i.invoiceNumber " +
             "order by ar.postingDate, ar.documentNumber ")

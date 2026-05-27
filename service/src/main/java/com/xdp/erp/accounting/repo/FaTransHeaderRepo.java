@@ -121,10 +121,10 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             " and ath.companyId = :companyId" +
             " and (ath.transactionTypeId in (:transactionTypeIdsToQuery) or 0 in (:transactionTypeIdsToQuery)) " +
             " and (ath.transactionStage in (:transactionStagesToQuery) or 0 in (:transactionStagesToQuery)) " +
-            " and ((COALESCE(:fromDocDate, '#') = '#') or (ath.docDate >= :fromDocDate))" +
-            " and ((COALESCE(:toDocDate, '#') = '#') or (ath.docDate < :toDocDate))" +
-            " and ((COALESCE(:fromPostingDate, '#') = '#') or (ath.postingDate >= :fromPostingDate))" +
-            " and ((COALESCE(:toPostingDate, '#') = '#') or (ath.postingDate < :toPostingDate))" +
+            " and (cast(:fromDocDate as timestamp) is null or ath.docDate >= :fromDocDate)" +
+            " and (cast(:toDocDate as timestamp) is null or ath.docDate < :toDocDate)" +
+            " and (cast(:fromPostingDate as timestamp) is null or ath.postingDate >= :fromPostingDate)" +
+            " and (cast(:toPostingDate as timestamp) is null or ath.postingDate < :toPostingDate)" +
             " and (lower(concat(coalesce(ath.documentNumber,''), coalesce(ath.printFormatNumber,'') , coalesce(ath.description,''), coalesce(ath.referenceDocument, '')))" +
             " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')" +
             "              AND (\n" +

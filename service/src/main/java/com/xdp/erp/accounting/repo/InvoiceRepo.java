@@ -31,10 +31,10 @@ public interface InvoiceRepo extends BaseRepo<Invoice, Long> {
             " where i.companyId = :companyId " +
             " and (i.taxCategory in :listTaxCategory or 0 in :listTaxCategory) " +
             " and (i.srcApp in :srcApp or 0 in :srcApp) " +
-            " and ((COALESCE(:fromDate, '#') = '#') or (i.postingDate >= :fromDate))" +
-            " and ((COALESCE(:toDate, '#') = '#') or (i.postingDate < :toDate))" +
-            " and ((COALESCE(:fromDateInvoice, '#') = '#') or (i.invoiceDate >= :fromDateInvoice))" +
-            " and ((COALESCE(:toDateInvoice, '#') = '#') or (i.invoiceDate < :toDateInvoice))"
+            " and (cast(:fromDate as timestamp) is null or i.postingDate >= :fromDate)" +
+            " and (cast(:toDate as timestamp) is null or i.postingDate < :toDate)" +
+            " and (cast(:fromDateInvoice as timestamp) is null or i.invoiceDate >= :fromDateInvoice)" +
+            " and (cast(:toDateInvoice as timestamp) is null or i.invoiceDate < :toDateInvoice)"
     )
     List<Invoice> listByApListOfDocumentReport(
             @Param("companyId") Long cid
@@ -49,10 +49,10 @@ public interface InvoiceRepo extends BaseRepo<Invoice, Long> {
     @Query("select i from Invoice i " +
             " where i.companyId = :companyId " +
             " and (i.srcApp in :srcApp or 0 in :srcApp) " +
-            " and ((COALESCE(:fromDate, '#') = '#') or (i.postingDate >= :fromDate))" +
-            " and ((COALESCE(:toDate, '#') = '#') or (i.postingDate < :toDate))" +
-            " and ((COALESCE(:fromDateInvoice, '#') = '#') or (i.invoiceDate >= :fromDateInvoice))" +
-            " and ((COALESCE(:toDateInvoice, '#') = '#') or (i.invoiceDate < :toDateInvoice))"
+            " and (cast(:fromDate as timestamp) is null or i.postingDate >= :fromDate)" +
+            " and (cast(:toDate as timestamp) is null or i.postingDate < :toDate)" +
+            " and (cast(:fromDateInvoice as timestamp) is null or i.invoiceDate >= :fromDateInvoice)" +
+            " and (cast(:toDateInvoice as timestamp) is null or i.invoiceDate < :toDateInvoice)"
     )
     List<Invoice> listByArListOfDocumentReport(
             @Param("companyId") Long cid
