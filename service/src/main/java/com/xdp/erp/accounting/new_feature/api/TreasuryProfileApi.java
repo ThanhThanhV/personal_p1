@@ -2,8 +2,8 @@ package com.xdp.erp.accounting.new_feature.api;
 
 import com.xdp.erp.accounting.new_feature.dto.TreasuryProfileDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryProfileFilter;
+import com.xdp.erp.accounting.new_feature.service.TreasuryForecastService;
 import com.xdp.erp.accounting.new_feature.service.TreasuryProfileService;
-import com.xdp.erp.accounting.new_feature.service.TreasuryRepaymentScheduleService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
@@ -27,7 +27,7 @@ import java.util.Set;
 public class TreasuryProfileApi {
 
     private final TreasuryProfileService treasuryProfileService;
-    private final TreasuryRepaymentScheduleService generatorService;
+    private final TreasuryForecastService generatorService;
 
     @PostMapping("/create")
     @ActionMapping(action = Permission.CREATE)

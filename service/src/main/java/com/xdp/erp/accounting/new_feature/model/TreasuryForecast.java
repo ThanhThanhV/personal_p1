@@ -19,9 +19,9 @@ import java.time.Instant;
 @SuperBuilder
 @AllArgsConstructor
 @NoArgsConstructor
-@Table(name = "treasury_repayment_schedule")
+@Table(name = "treasury_forecast")
 @EqualsAndHashCode(callSuper = false)
-public class TreasuryRepaymentSchedule extends XDPBasePersistModel<Long> {
+public class TreasuryForecast extends XDPBasePersistModel<Long> {
     @Id
     @IdSnowflake
     @GeneratedValue(generator = "id")

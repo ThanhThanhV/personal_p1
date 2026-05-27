@@ -84,7 +84,7 @@ public class TreasuryDetails extends XDPBasePersistModel<Long> {
         return entities.stream().map(TreasuryDetails::toDTO).toList();
     }
 
-    public void     updateFromDTO(Long cid, String uid, TreasuryDetailsDTO dto) {
+    public void updateFromDTO(Long cid, String uid, TreasuryDetailsDTO dto) {
         this.setAccountId(dto.getAccountId());
         this.setDescription(dto.getDescription());
         this.setRecordType(dto.getRecordType());
