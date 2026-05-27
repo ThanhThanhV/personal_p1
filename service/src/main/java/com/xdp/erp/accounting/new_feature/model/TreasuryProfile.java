@@ -83,15 +83,15 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
     // Ngân hàng Bên đi vay
     private String borrowerBank;
 
-    // --------------Thong tin lai suat-----------
-    // Loại lãi suất
-    private Long interestType;
-    // Lãi suất
-    private BigDecimal interestRate;
-    // Phương pháp tính lãi
-    private String interestCalculationMethod;
-    // Ngày tính lãi
-    private Instant interestEffectDate;
+    // --------------Thong tin thanh toan-----------
+    // Chu ky tra goc
+    private Long principalRepaymentCycle;
+    // Ngay thanh toan goc dau tien
+    private Instant firstPrincipalPaymentDate;
+    // Chu ky tra lai
+    private Long interestRepaymentCycle;
+    // Ngay thanh toan lai dau tien
+    private Instant firstInterestPaymentDate;
 
     // --------------Tong tien-----------
     // Giá trị khoản vay (bản tệ)
@@ -139,10 +139,6 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
                 .borrower(dto.getBorrower())
                 .borrowerBankAccount(dto.getBorrowerBankAccount())
                 .borrowerBank(dto.getBorrowerBank())
-                .interestType(dto.getInterestType())
-                .interestRate(dto.getInterestRate())
-                .interestCalculationMethod(dto.getInterestCalculationMethod())
-                .interestEffectDate(dto.getInterestEffectDate())
                 .loanAmountLcy(dto.getLoanAmountLcy())
                 .loanAmountFcy(dto.getLoanAmountFcy())
                 .totalPrincipalPaidLcy(dto.getTotalPrincipalPaidLcy())
@@ -182,10 +178,6 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
                 .borrower(dto.getBorrower())
                 .borrowerBankAccount(dto.getBorrowerBankAccount())
                 .borrowerBank(dto.getBorrowerBank())
-                .interestType(dto.getInterestType())
-                .interestRate(dto.getInterestRate())
-                .interestCalculationMethod(dto.getInterestCalculationMethod())
-                .interestEffectDate(dto.getInterestEffectDate())
                 .loanAmountLcy(dto.getLoanAmountLcy())
                 .loanAmountFcy(dto.getLoanAmountFcy())
                 .totalPrincipalPaidLcy(dto.getTotalPrincipalPaidLcy())
@@ -225,10 +217,6 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
                 .borrower(entity.getBorrower())
                 .borrowerBankAccount(entity.getBorrowerBankAccount())
                 .borrowerBank(entity.getBorrowerBank())
-                .interestType(entity.getInterestType())
-                .interestRate(entity.getInterestRate())
-                .interestCalculationMethod(entity.getInterestCalculationMethod())
-                .interestEffectDate(entity.getInterestEffectDate())
                 .loanAmountLcy(entity.getLoanAmountLcy())
                 .loanAmountFcy(entity.getLoanAmountFcy())
                 .totalPrincipalPaidLcy(entity.getTotalPrincipalPaidLcy())
@@ -264,10 +252,6 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
         this.setBorrower(dto.getBorrower());
         this.setBorrowerBankAccount(dto.getBorrowerBankAccount());
         this.setBorrowerBank(dto.getBorrowerBank());
-        this.setInterestType(dto.getInterestType());
-        this.setInterestRate(dto.getInterestRate());
-        this.setInterestCalculationMethod(dto.getInterestCalculationMethod());
-        this.setInterestEffectDate(dto.getInterestEffectDate());
         this.setLoanAmountLcy(dto.getLoanAmountLcy());
         this.setLoanAmountFcy(dto.getLoanAmountFcy());
         this.setTotalPrincipalPaidLcy(dto.getTotalPrincipalPaidLcy());

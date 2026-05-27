@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.new_feature.dto;
 
 import com.xdp.md.sdk.dto.erp.XDPBaseDTO;
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -9,7 +10,7 @@ import lombok.experimental.SuperBuilder;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.time.Instant;
-
+import java.util.List;
 
 
 @Data
@@ -117,20 +118,9 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
 
     // --------------------Thông tin lãi suất
 
-    // Loại lãi suất
-    @NotNull(message = "Loại lãi suất không được để trống")
-    private Long interestType;
-
-    // Lãi suất
-    @DecimalMin(value = "0", inclusive = false,
-            message = "Lãi suất phải lớn hơn 0")
-    private BigDecimal interestRate;
-
-    // Phương pháp tính lãi
-    private String interestCalculationMethod;
-
-    // Ngày tính lãi
-    private Instant interestEffectDate;
+    @NotEmpty(message = "Danh sách cấu hình lãi suất không được để trống")
+    @Valid
+    private List<TreasuryInterestDTO> treasuryInterests;
 
     // --------------------Tổng tiền
 

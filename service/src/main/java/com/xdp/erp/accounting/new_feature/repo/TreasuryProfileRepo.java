@@ -42,10 +42,6 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
                     lp.borrower as borrower,
                     lp.borrowerBankAccount as borrowerBankAccount,
                     lp.borrowerBank as borrowerBank,
-                    lp.interestType as interestType,
-                    lp.interestRate as interestRate,
-                    lp.interestCalculationMethod as interestCalculationMethod,
-                    lp.interestEffectDate as interestEffectDate,
                     lp.loanAmountLcy as loanAmountLcy,
                     lp.loanAmountFcy as loanAmountFcy,
                     lp.totalPrincipalPaidLcy as totalPrincipalPaidLcy,
@@ -81,11 +77,6 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
         )
 
         and (
-            :#{#filter.interestType} is null
-            or lp.interestType = :#{#filter.interestType}
-        )
-
-        and (
             :#{#filter.currencyIds} is null
             or lp.currencyId in :#{#filter.currencyIds}
         )
@@ -96,12 +87,12 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
         )
 
         and (
-            :#{#filter.startDate} is null
+            :#{#filter.startDate == null} = true
             or lp.disbursementDate >= :#{#filter.startDate}
         )
 
         and (
-            :#{#filter.endDate} is null
+            :#{#filter.endDate == null} = true
             or lp.disbursementDate <= :#{#filter.endDate}
         )
 
