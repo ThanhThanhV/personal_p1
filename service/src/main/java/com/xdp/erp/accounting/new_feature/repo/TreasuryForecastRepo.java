@@ -1,7 +1,7 @@
 package com.xdp.erp.accounting.new_feature.repo;
 
-import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryRepaymentScheduleFilter;
-import com.xdp.erp.accounting.new_feature.model.TreasuryRepaymentSchedule;
+import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryForecastFilter;
+import com.xdp.erp.accounting.new_feature.model.TreasuryForecast;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -10,7 +10,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.Map;
 
-public interface TreasuryRepaymentScheduleRepo extends BaseRepo<TreasuryRepaymentSchedule, Long> {
+public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
 
     void deleteByTreasuryProfileId(Long profileId);
 
@@ -40,12 +40,20 @@ public interface TreasuryRepaymentScheduleRepo extends BaseRepo<TreasuryRepaymen
            tr.documentNumbers as documentNumbers,
            tr.state as state,
            tr.description as description
-       from TreasuryRepaymentSchedule tr
+       from TreasuryForecast tr
        where tr.status = 1
        and (
             :#{#filter.treasuryProfileIds} is null
             or tr.treasuryProfileId in :#{#filter.treasuryProfileIds}
        )
+       and (
+            :#{#filter.periodFrom == null} = true
+            or tr.periodFrom >= :#{#filter.periodFrom}
+       )
+       and (
+            :#{#filter.periodTo == null} = true
+            or tr.periodTo <= :#{#filter.periodTo}
+       )
     """)
-    Page<Map<String, Object>> search(@Param("filter") TreasuryRepaymentScheduleFilter filter, Pageable pageable);
+    Page<Map<String, Object>> search(@Param("filter") TreasuryForecastFilter filter, Pageable pageable);
 }

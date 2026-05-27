@@ -6,15 +6,18 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.apache.commons.collections.CollectionUtils;
 
+import java.time.Instant;
 import java.util.List;
 
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class TreasuryRepaymentScheduleFilter {
+public class TreasuryForecastFilter {
 
     private List<Long> treasuryProfileIds;
+    private Instant periodFrom;
+    private Instant periodTo;
     private Long cid;
     private String uid;
 

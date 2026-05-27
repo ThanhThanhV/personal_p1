@@ -2,11 +2,14 @@ package com.xdp.erp.accounting.new_feature.service;
 
 import com.xdp.erp.accounting.XDPBasePersistModel;
 import com.xdp.erp.accounting.dto.TaskCountResponse;
+import com.xdp.erp.accounting.new_feature.dto.TreasuryInterestDTO;
 import com.xdp.erp.accounting.new_feature.model.TreasuryHeader;
 import com.xdp.erp.accounting.model.WorkflowConfig;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryProfileDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryProfileFilter;
+import com.xdp.erp.accounting.new_feature.model.TreasuryInterest;
 import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
+import com.xdp.erp.accounting.new_feature.repo.TreasuryInterestRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
 import com.xdp.erp.accounting.repo.WorkflowConfigRepo;
 import com.xdp.erp.accounting.utils.Constants;
@@ -36,12 +39,16 @@ public class TreasuryProfileService {
     private final TreasuryProfileRepo treasuryProfileRepo;
     private final WorkflowService<TreasuryProfile> workflowService;
     private final WorkflowConfigRepo workflowConfigRepo;
+    private final TreasuryInterestRepo treasuryInterestRepo;
 
     @Transactional
     public TreasuryProfileDTO create(Long cid, String uid, TreasuryProfileDTO headerDTO) {
         validateCreateRequest(headerDTO);
         TreasuryProfile header = createHeader(cid, uid, headerDTO);
-        return TreasuryProfile.toDTO(header);
+        List<TreasuryInterest> interests = processInterest(cid, uid, headerDTO);
+        TreasuryProfileDTO result = TreasuryProfile.toDTO(header);
+        result.setTreasuryInterests(TreasuryInterest.toDTOList(interests));
+        return result;
     }
 
     @Transactional
@@ -49,7 +56,10 @@ public class TreasuryProfileService {
         validateUpdateRequest(headerDTO);
         TreasuryProfile header = getHeader(headerDTO.getId());
         updateHeader(cid, uid, header, headerDTO);
-        return TreasuryProfile.toDTO(header);
+        List<TreasuryInterest> interests = processInterest(cid, uid, headerDTO);
+        TreasuryProfileDTO result = TreasuryProfile.toDTO(header);
+        result.setTreasuryInterests(TreasuryInterest.toDTOList(interests));
+        return result;
     }
 
     public Page<Map<String, Object>> search(TreasuryProfileFilter filter, Pageable pageable){
@@ -59,7 +69,10 @@ public class TreasuryProfileService {
 
     public TreasuryProfileDTO getDetail(Long id) {
         TreasuryProfile header = getHeader(id);
-        return TreasuryProfile.toDTO(header);
+        List<TreasuryInterest> interest = getInterestsByProfileId(id);
+        TreasuryProfileDTO result = TreasuryProfile.toDTO(header);
+        result.setTreasuryInterests(TreasuryInterest.toDTOList(interest));
+        return result;
     }
 
     @Transactional
@@ -140,11 +153,18 @@ public class TreasuryProfileService {
             throw new BusinessException("TreasuryProfileHeader id is required");
         }
 
+        if (headerDTO.getTreasuryInterests() == null || headerDTO.getTreasuryInterests().isEmpty()) {
+            throw new BusinessException("TreasuryInterests is required");
+        }
+
     }
 
     private void validateCreateRequest(TreasuryProfileDTO headerDTO) {
         if (headerDTO == null) {
             throw new BusinessException("TreasuryProfileHeader is required");
+        }
+        if (headerDTO.getTreasuryInterests() == null || headerDTO.getTreasuryInterests().isEmpty()) {
+            throw new BusinessException("TreasuryInterests is required");
         }
     }
 
@@ -170,6 +190,42 @@ public class TreasuryProfileService {
         TreasuryProfile header = TreasuryProfile.of(cid, uid, headerDTO);
         header.setType("TREASURY_PROFILE");
         return treasuryProfileRepo.save(header);
+    }
+
+    private List<TreasuryInterest> processInterest(Long cid, String uid, TreasuryProfileDTO headerDTO) {
+        // Lấy danh sách interest cũ
+        List<TreasuryInterest> oldInterests = treasuryInterestRepo
+                .findByTreasuryProfileIdOrderByEffectiveDateAsc(headerDTO.getId());
+        // Map id -> TreasuryInterest
+        Map<Long, TreasuryInterest> oldDetailsMap = new java.util.HashMap<>();
+        for (TreasuryInterest t : oldInterests) {
+            oldDetailsMap.put(t.getId(), t);
+        }
+        List<TreasuryInterestDTO> treasuryInterests = headerDTO.getTreasuryInterests();
+        List<TreasuryInterest> detailsListSave = new ArrayList<>();
+        for (TreasuryInterestDTO interestDTO : treasuryInterests) {
+            if (interestDTO.getId() != null && oldDetailsMap.containsKey(interestDTO.getId())) {
+                // Update bản ghi cũ
+                TreasuryInterest interest = oldDetailsMap.get(interestDTO.getId());
+                interest.updateFromDTO(cid, uid, interestDTO);
+                detailsListSave.add(interest);
+            }else {
+                // Thêm mới
+                TreasuryInterest interest = TreasuryInterest.of(cid, uid, interestDTO);
+                interest.setTreasuryProfileId(headerDTO.getId());
+                detailsListSave.add(interest);
+            }
+        }
+
+        return treasuryInterestRepo.saveAll(detailsListSave);
+    }
+
+    private List<TreasuryInterest> getInterestsByProfileId(Long id) {
+        List<TreasuryInterest> interests = treasuryInterestRepo.findByTreasuryProfileIdOrderByEffectiveDateAsc(id);
+        if (interests == null || interests.isEmpty()) {
+            throw new EntityNotFoundException(TreasuryInterest.class, id);
+        }
+        return interests;
     }
 
 }
