@@ -114,6 +114,11 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> implements Workfl
                 .accountBankId(request.getAccountBankId())
                 .treasuryProfileId(request.getTreasuryProfileId())
                 .referenceNumber(request.getReferenceNumber())
+                .productTypeId(request.getProductTypeId())
+                .paymentMethod(request.getPaymentMethod())
+                .docDate(request.getDocDate())
+                .postingDate(request.getPostingDate())
+                .exchangeRateType(request.getExchangeRateType())
                 .build();
     }
 
@@ -144,6 +149,11 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> implements Workfl
                 .accountBankId(dto.getAccountBankId())
                 .treasuryProfileId(dto.getTreasuryProfileId())
                 .referenceNumber(dto.getReferenceNumber())
+                .productTypeId(dto.getProductTypeId())
+                .paymentMethod(dto.getPaymentMethod())
+                .docDate(dto.getDocDate())
+                .postingDate(dto.getPostingDate())
+                .exchangeRateType(dto.getExchangeRateType())
                 .build();
     }
 
@@ -170,6 +180,11 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> implements Workfl
                 .houseBankId(entity.getHouseBankId())
                 .accountBankId(entity.getAccountBankId())
                 .treasuryProfileId(entity.getTreasuryProfileId())
+                .productTypeId(entity.getProductTypeId())
+                .paymentMethod(entity.getPaymentMethod())
+                .docDate(entity.getDocDate())
+                .postingDate(entity.getPostingDate())
+                .exchangeRateType(entity.getExchangeRateType())
                 .build();
     }
 
@@ -200,6 +215,11 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> implements Workfl
         this.setAccountBankId(dto.getAccountBankId());
         this.setTreasuryProfileId(dto.getTreasuryProfileId());
         this.setReferenceNumber(dto.getReferenceNumber());
+        this.setProductTypeId(dto.getProductTypeId());
+        this.setPaymentMethod(dto.getPaymentMethod());
+        this.setDocDate(dto.getDocDate());
+        this.setPostingDate(dto.getPostingDate());
+        this.setExchangeRateType(dto.getExchangeRateType());
     }
 
     public static TreasuryPaymentDTO toTreasuryHeaderDTO(ApTransHeaderDTO request) {
