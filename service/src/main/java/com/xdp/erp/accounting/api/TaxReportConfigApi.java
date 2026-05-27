@@ -12,6 +12,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Date;
 
 @RestController
@@ -64,11 +67,21 @@ public class TaxReportConfigApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
             @PathVariable String reportCode,
-            @Parameter(description = "from Date") @RequestParam Instant fromDate,
-            @Parameter(description = "to Date") @RequestParam Instant toDate,
+            @Parameter(description = "from Date") @RequestParam String fromDateStr,
+            @Parameter(description = "to Date") @RequestParam String toDateStr,
             @Parameter(description = "Sob") @RequestParam(required = false) Long sobId,
             @Parameter(description = "search") @RequestParam(required = false, defaultValue = "") String search) {
         try {
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
+
+            Instant fromDate = LocalDate.parse(fromDateStr, formatter)
+                    .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
+                    .toInstant();
+
+            Instant toDate = LocalDate.parse(toDateStr, formatter)
+                    .plusDays(1)
+                    .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
+                    .toInstant();
             return ResponseUtils.handlerSuccess(
                     taxObligationReportService.getReport(cid, uid, reportCode, fromDate, toDate, sobId));
         } catch (Exception ex) {

@@ -1619,7 +1619,7 @@ public class ErpMdModuleService {
 
         SimpleDateFormat simpleDateFormat = new SimpleDateFormat("yyyy/MM/dd");
 
-        String dateParam = simpleDateFormat.format(date);
+        String dateParam = simpleDateFormat.format(Date.from(date));
 
         RestTemplate restTemplate = new RestTemplate();
 
@@ -1632,7 +1632,7 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/period/get-by-date").queryParam("date", dateParam);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString("http://localhost:8080" + "/erp/period/get-by-date").queryParam("date", dateParam);
         var responseType = new ParameterizedTypeReference<BaseResponse<PeriodDTO>>() {
         };
 
@@ -1649,7 +1649,7 @@ public class ErpMdModuleService {
 
         SimpleDateFormat simpleDateFormat = new SimpleDateFormat("yyyy/MM/dd");
 
-        String dateParam = simpleDateFormat.format(date);
+        String dateParam = simpleDateFormat.format(Date.from(date));
 
         RestTemplate restTemplate = new RestTemplate();
 

@@ -38,8 +38,8 @@ public interface OffsettingHeaderRepo extends JpaRepository<OffsettingAccountHea
             "and ((:key = '#' or lower(th.documentNumber) like lower(concat('%',:key,'%')))or:key = '#' " +
             "or lower(th.description) like lower(concat('%',:key,'%'))) " +
             "and (coalesce(:documentNumber, null) is null or th.documentNumber = :documentNumber) " +
-            "and (coalesce(:fromDate, null) is null or th.postingDate >= :fromDate) " +
-            "and (coalesce(:toDate, null) is null or th.postingDate <= :toDate) " +
+            "and (cast(:fromDate as timestamp) is null or th.postingDate >= :fromDate) " +
+            "and (cast(:toDate as timestamp) is null or th.postingDate <= :toDate) " +
             "order by th.createDate desc")
     Page<DocumentOffsettingDTO> getDocumentOffsetting(
             @Param("cid")  Long cid,
