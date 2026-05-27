@@ -1632,7 +1632,7 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString("http://localhost:8080" + "/erp/period/get-by-date").queryParam("date", dateParam);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/period/get-by-date").queryParam("date", dateParam);
         var responseType = new ParameterizedTypeReference<BaseResponse<PeriodDTO>>() {
         };
 
