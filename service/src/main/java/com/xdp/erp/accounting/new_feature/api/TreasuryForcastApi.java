@@ -34,6 +34,17 @@ public class TreasuryForcastApi {
         }
     }
 
+    @PostMapping("/{id}/regenerate")
+    @ActionMapping(action = Permission.CREATE)
+    public ResponseEntity<?> reGenerate(@PathVariable("id") Long id) {
+        try {
+            TreasuryRepaymentScheduleGenerateResponse result = treasuryForecastService.reGenerate(id);
+            return ResponseUtils.handlerSuccess(result);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @PostMapping("/search")
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity<?> search(
