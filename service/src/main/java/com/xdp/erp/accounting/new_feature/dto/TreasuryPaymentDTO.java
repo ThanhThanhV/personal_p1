@@ -56,6 +56,8 @@ public class TreasuryPaymentDTO extends XDPBaseDTO {
     private Long accountBankId;  // tai khoan ngan hang
     private Long treasuryProfileId;
     private String referenceNumber;
+    private Integer typeCreate;
+    private Long referenceTransactionId; // id tham chieu den ap/ar/vay
 
     private BigDecimal transactionAmount;  // so tien giao dich
 

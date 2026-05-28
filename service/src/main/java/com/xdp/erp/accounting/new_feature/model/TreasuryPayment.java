@@ -75,6 +75,8 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> implements Workfl
     private Long accountBankId;  // tai khoan ngan hang
     private Long treasuryProfileId;
     private String referenceNumber;
+    private Integer typeCreate;
+    private Long referenceTransactionId; // id tham chieu den ap/ar/vay
 
 
     private BigDecimal transactionAmount;  // so tien giao dich
@@ -119,6 +121,9 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> implements Workfl
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
                 .exchangeRateType(request.getExchangeRateType())
+                .treasuryType(request.getTreasuryType())
+                .typeCreate(request.getTypeCreate())
+                .referenceTransactionId(request.getReferenceTransactionId())
                 .build();
     }
 
@@ -154,6 +159,9 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> implements Workfl
                 .docDate(dto.getDocDate())
                 .postingDate(dto.getPostingDate())
                 .exchangeRateType(dto.getExchangeRateType())
+                .treasuryType(dto.getTreasuryType())
+                .typeCreate(dto.getTypeCreate())
+                .referenceTransactionId(dto.getReferenceTransactionId())
                 .build();
     }
 
@@ -185,6 +193,9 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> implements Workfl
                 .docDate(entity.getDocDate())
                 .postingDate(entity.getPostingDate())
                 .exchangeRateType(entity.getExchangeRateType())
+                .treasuryType(entity.getTreasuryType())
+                .typeCreate(entity.getTypeCreate())
+                .referenceTransactionId(entity.getReferenceTransactionId())
                 .build();
     }
 
@@ -220,6 +231,9 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> implements Workfl
         this.setDocDate(dto.getDocDate());
         this.setPostingDate(dto.getPostingDate());
         this.setExchangeRateType(dto.getExchangeRateType());
+        this.setTreasuryType(dto.getTreasuryType());
+        this.setTypeCreate(dto.getTypeCreate());
+        this.setReferenceTransactionId(dto.getReferenceTransactionId());
     }
 
     public static TreasuryPaymentDTO toTreasuryHeaderDTO(ApTransHeaderDTO request) {
