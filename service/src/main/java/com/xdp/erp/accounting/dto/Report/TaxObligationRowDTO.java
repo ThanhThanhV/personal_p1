@@ -13,7 +13,7 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 public class TaxObligationRowDTO {
 
-    private Integer itemCode;
+    private String itemCode;
     private String itemName;
     private Boolean bold;
 

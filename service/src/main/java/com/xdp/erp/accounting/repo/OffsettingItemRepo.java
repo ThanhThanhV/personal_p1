@@ -274,4 +274,89 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             @Param("toDate") Instant toDate,
             @Param("accountIds") List<Long> accountIds
     );
+
+
+    // --- Queries bổ sung cho luồng tổng hợp số dư ---
+
+    List<OffsettingAccountItem> findByCompanyIdAndPeriodIdAndFiscalYearIdAndStatus(
+            Long companyId, Long periodId, Long fiscalYearId, Integer status);
+
+    /**
+     * Lấy các OffsettingAccountItem hợp lệ để tổng hợp vào history:
+     *   - oah.offsetStatus = 1  : đã tách đối ứng (bỏ qua gỡ tách = 0)
+     *   - th.cancelStatus = 0   : chứng từ bình thường (bỏ qua hủy = 1, bị hủy = 2)
+     */
+    @Query("SELECT oai FROM OffsettingAccountItem oai " +
+            "JOIN OffsettingAccountHeader oah ON oai.offsetHeaderId = oah.id " +
+            "JOIN GlTransHeader th ON oah.transHeaderId = th.id " +
+            "WHERE oai.companyId = :cid " +
+            "AND oai.periodId = :periodId " +
+            "AND oai.fiscalYearId = :fiscalYearId " +
+            "AND oai.status = :status " +
+            "AND oah.offsetStatus = 1 " +
+            "AND th.cancelStatus = 0")
+    List<OffsettingAccountItem> findValidItemsForHistory(
+            @Param("cid") Long cid,
+            @Param("periodId") Long periodId,
+            @Param("fiscalYearId") Long fiscalYearId,
+            @Param("status") Integer status);
+
+    @Query("SELECT DISTINCT o.companyId FROM OffsettingAccountItem o " +
+            "WHERE o.status = :status AND o.periodId IS NOT NULL AND o.fiscalYearId IS NOT NULL")
+    List<Long> findDistinctCompanyIds(@Param("status") Integer status);
+
+    @Query("SELECT DISTINCT o.companyId FROM OffsettingAccountItem o " +
+            "WHERE o.status = :status AND o.periodId IS NULL AND o.fiscalYearId IS NULL")
+    List<Long> findDistinctCompanyIdsV2(@Param("status") Integer status);
+
+    @Query("SELECT DISTINCT o.fiscalYearId, o.periodId FROM OffsettingAccountItem o " +
+            "WHERE o.companyId = :cid AND o.status = :status " +
+            "AND o.periodId IS NOT NULL AND o.fiscalYearId IS NOT NULL")
+    List<Object[]> findDistinctFiscalYearAndPeriodByCompanyId(
+            @Param("cid") Long cid, @Param("status") Integer status);
+
+    /**
+     * Tìm các nhóm (companyId, fiscalYearId, periodId) có postingDate trong khoảng [startDate, endDate).
+     * Dùng cho Job chỉ xử lý tháng trước.
+     */
+    @Query("SELECT DISTINCT o.companyId, o.fiscalYearId, o.periodId FROM OffsettingAccountItem o " +
+            "WHERE o.status = :status " +
+            "AND o.periodId IS NOT NULL AND o.fiscalYearId IS NOT NULL " +
+            "AND o.postingDate >= :startDate AND o.postingDate < :endDate")
+    List<Object[]> findDistinctGroupsByPostingDateRange(
+            @Param("status") Integer status,
+            @Param("startDate") Date startDate,
+            @Param("endDate") Date endDate);
+
+    /**
+     * Lấy các OffsettingAccountItem chưa được map các trường mới (periodId, fiscalYearId,
+     * postingDate, partnerType, partnerId) cùng với GlTransHeader tương ứng.
+     * Dùng cho Backfill Job.
+     */
+    @Query("SELECT oai, gl FROM OffsettingAccountItem oai " +
+            "JOIN OffsettingAccountHeader oah ON oai.offsetHeaderId = oah.id " +
+            "JOIN GlTransHeader gl ON oah.transHeaderId = gl.id " +
+            "WHERE oai.companyId = :cid AND oai.status = :status " +
+            "AND (oai.periodId IS NULL OR oai.fiscalYearId IS NULL OR oai.postingDate IS NULL)")
+    List<Object[]> findItemsWithGlNeedingBackfill(
+            @Param("cid") Long cid, @Param("status") Integer status);
+
+    /**
+     * Dùng cho getBalanceByDateRange:
+     * Lấy các item có debitAcct hoặc creditAcct nằm trong accountIds,
+     * thuộc kỳ chỉ định và postingDate trong [fromDate, toDate].
+     */
+    @Query("SELECT o FROM OffsettingAccountItem o " +
+            "WHERE o.companyId = :cid " +
+            "AND o.periodId = :periodId " +
+            "AND (o.debitAcct IN :accountIds OR o.creditAcct IN :accountIds) " +
+            "AND o.postingDate >= :fromDate AND o.postingDate <= :toDate " +
+            "AND o.status = :status")
+    List<OffsettingAccountItem> findByCompanyIdAndPeriodIdAndAccountIdsInAndDateRange(
+            @Param("cid") Long cid,
+            @Param("periodId") Long periodId,
+            @Param("accountIds") List<Long> accountIds,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate,
+            @Param("status") Integer status);
 }

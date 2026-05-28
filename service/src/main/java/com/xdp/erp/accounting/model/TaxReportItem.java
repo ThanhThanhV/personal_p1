@@ -29,7 +29,7 @@ public class TaxReportItem extends XDPBasePersistModel<Long> {
     private String reportCode;
     // Mã chỉ tiêu là số
     @Column
-    private Integer itemCode;
+    private String itemCode;
 
     @Column
     private String itemName;
@@ -52,4 +52,10 @@ public class TaxReportItem extends XDPBasePersistModel<Long> {
 
     @Column(name = "is_formula_modified")
     private Boolean formulaModified;
+
+    @Column
+    private String disclosure;
+
+    @Column
+    private String tabCode;
 }

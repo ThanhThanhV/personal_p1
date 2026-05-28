@@ -20,11 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.xdp.lib.exceptions.BusinessException;
 
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -74,6 +70,8 @@ public class TaxReportConfigService {
                     .italic(itemDTO.getItalic())
                     .hidden(itemDTO.getHidden())
                     .formulaModified(itemDTO.getFormulaModified())
+                    .disclosure(itemDTO.getDisclosure())
+                    .tabCode(itemDTO.getTabCode())
                     .createBy(uid)
                     .companyId(cid)
                     .updateBy(uid)
@@ -106,7 +104,7 @@ public class TaxReportConfigService {
                                 .formulaSymbol(lineDTO.getFormulaSymbol())
                                 .description(lineDTO.getDescription())
                                 .accountCodes(lineDTO.getAccountCodes())
-                                .offsetAccountCode(lineDTO.getOffsetAccountCode())
+                                .offsetAccountCodes(lineDTO.getOffsetAccountCodes())
                                 .transactionTypeIds(lineDTO.getTransactionTypeIds())
                                 .customerIds(lineDTO.getCustomerIds())
                                 .vendorIds(lineDTO.getVendorIds())
@@ -163,7 +161,7 @@ public class TaxReportConfigService {
                                                 .formulaSymbol(line.getFormulaSymbol())
                                                 .description(line.getDescription())
                                                 .accountCodes(line.getAccountCodes())
-                                                .offsetAccountCode(line.getOffsetAccountCode())
+                                                .offsetAccountCodes(line.getOffsetAccountCodes())
                                                 .transactionTypeIds(line.getTransactionTypeIds())
                                                 .customerIds(line.getCustomerIds())
                                                 .vendorIds(line.getVendorIds())
@@ -187,6 +185,8 @@ public class TaxReportConfigService {
                             .italic(item.getItalic())
                             .hidden(item.getHidden())
                             .formulaModified(item.getFormulaModified())
+                            .disclosure(item.getDisclosure())
+                            .tabCode(item.getTabCode())
                             .formulas(formulaDTOs)
                             .build();
                 })
@@ -203,21 +203,43 @@ public class TaxReportConfigService {
     private void validate(List<TaxConfigItemDTO> items) {
         if (CollectionUtils.isEmpty(items)) return;
 
-        // Mã chỉ tiêu không được trùng nhau trong cùng 1 request
-        Set<Integer> seenCodes = new HashSet<>();
+        // Map lưu vết các mã chỉ tiêu đã xuất hiện theo từng tabCode
+        Map<String, Set<String>> tabToSeenCodes = new HashMap<>();
+
         for (TaxConfigItemDTO item : items) {
-            if (!seenCodes.add(item.getItemCode())) {
-                throw new BusinessException("Mã chỉ tiêu [" + item.getItemCode() + "] bị trùng lặp");
+            // itemName bắt buộc (thay itemCode)
+            if (item.getItemName() == null || item.getItemName().isBlank())
+                throw new BusinessException("Tên chỉ tiêu (itemName) không được để trống");
+
+            // itemCode có thể null — chỉ check trùng khi có giá trị
+            if (item.getItemCode() != null) {
+                String currentTab = (item.getTabCode() == null || item.getTabCode().trim().isEmpty())
+                        ? "DEFAULT_TAB"
+                        : item.getTabCode().trim();
+
+                Set<String> seenCodesInTab = tabToSeenCodes.computeIfAbsent(currentTab, k -> new HashSet<>());
+                if (!seenCodesInTab.add(String.valueOf(item.getItemCode()))) {
+                    String groupName = "DEFAULT_TAB".equals(currentTab)
+                            ? "nhóm không có mã tab"
+                            : "mã tab [" + currentTab + "]";
+                    throw new BusinessException("Mã chỉ tiêu [" + item.getItemCode() + "] bị trùng lặp trong " + groupName);
+                }
             }
         }
 
-        // Tập hợp tất cả itemCode hợp lệ trong request — dùng để validate refItemCode
+        // Tập hợp itemCode hợp lệ (chỉ lấy non-null) — dùng để validate refItemCode
         Set<String> validItemCodes = items.stream()
+                .filter(i -> i.getItemCode() != null)
                 .map(i -> String.valueOf(i.getItemCode()))
                 .collect(Collectors.toSet());
 
         for (TaxConfigItemDTO item : items) {
             if (CollectionUtils.isEmpty(item.getFormulas())) continue;
+
+            // Dùng itemName để hiển thị trong error message khi itemCode null
+            String itemLabel = item.getItemCode() != null
+                    ? "Chỉ tiêu [" + item.getItemCode() + "]"
+                    : "Chỉ tiêu '" + item.getItemName() + "'";
 
             for (TaxConfigFormulaDTO formula : item.getFormulas()) {
                 if (CollectionUtils.isEmpty(formula.getLines())) continue;
@@ -225,19 +247,17 @@ public class TaxReportConfigService {
                 for (TaxConfigFormulaLineDTO line : formula.getLines()) {
                     if (TONG_HOP.equals(item.getItemType())) {
                         if (line.getRefItemCode() == null || line.getRefItemCode().isBlank())
-                            throw new BusinessException("Chỉ tiêu [" + item.getItemCode() + "] loại Tổng hợp: refItemCode không được để trống");
+                            throw new BusinessException(itemLabel + " loại Tổng hợp: refItemCode không được để trống");
                         if (!validItemCodes.contains(line.getRefItemCode()))
-                            throw new BusinessException("Chỉ tiêu [" + item.getItemCode() + "] loại Tổng hợp: refItemCode [" + line.getRefItemCode() + "] không tồn tại trong danh sách chỉ tiêu");
+                            throw new BusinessException(itemLabel + " loại Tổng hợp: refItemCode [" + line.getRefItemCode() + "] không tồn tại trong danh sách chỉ tiêu");
                         if (line.getOperation() == null || line.getOperation().isBlank())
-                            throw new BusinessException("Chỉ tiêu [" + item.getItemCode() + "] loại Tổng hợp: operation không được để trống");
+                            throw new BusinessException(itemLabel + " loại Tổng hợp: operation không được để trống");
 
                     } else if (CHI_TIET.equals(item.getItemType())) {
                         if (line.getFormulaSymbol() == null || line.getFormulaSymbol().isBlank())
-                            throw new BusinessException("Chỉ tiêu [" + item.getItemCode() + "] loại Chi tiết: formulaSymbol không được để trống");
+                            throw new BusinessException(itemLabel + " loại Chi tiết: formulaSymbol không được để trống");
                         if (CollectionUtils.isEmpty(line.getAccountCodes()))
-                            throw new BusinessException("Chỉ tiêu [" + item.getItemCode() + "] loại Chi tiết: accountCodes không được để trống");
-//                        if (CollectionUtils.isEmpty(line.getTransactionTypeIds()))
-//                            throw new BusinessException("Chỉ tiêu [" + item.getItemCode() + "] loại Chi tiết: transactionTypeIds không được để trống");
+                            throw new BusinessException(itemLabel + " loại Chi tiết: accountCodes không được để trống");
                     }
                 }
             }

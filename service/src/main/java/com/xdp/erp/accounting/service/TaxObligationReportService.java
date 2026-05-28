@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.dto.OffsettingAccountBalanceSummaryDTO;
 import com.xdp.erp.accounting.dto.Report.TaxObligationRowDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.model.*;
@@ -9,7 +10,6 @@ import com.xdp.erp.accounting.utils.FormulaSymbol;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
 import com.xdp.md.sdk.dto.erp.ExtendPeriodDTO;
-import com.xdp.md.sdk.dto.erp.PeriodDTO;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.collections.CollectionUtils;
 import org.springframework.stereotype.Service;
@@ -17,7 +17,6 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -28,15 +27,17 @@ public class TaxObligationReportService {
     private static final String CHI_TIET = "CHITIET";
 
     private static final String COL_BEGINNING = "BEGINNING_BALANCE";
-    private static final String COL_PAYABLE = "INCURRED_PAYABLE";
-    private static final String COL_PAID = "INCURRED_PAID";
+    private static final String COL_PAYABLE   = "INCURRED_PAYABLE";
+    private static final String COL_PAID      = "INCURRED_PAID";
 
     private final TaxReportItemRepo taxReportItemRepo;
     private final TaxReportFormulaRepo taxReportFormulaRepo;
     private final TaxReportFormulaLineRepo taxReportFormulaLineRepo;
-    private final AccountHistoryRepo accountHistoryRepo;
+    private final OffsettingHistoryQueryService historyQueryService;
     private final OffsettingItemRepo offsettingItemRepo;
     private final GlTransHeaderRepo glTransHeaderRepo;
+    private final ArTransHeaderRepo arTransHeaderRepo;
+    private final ApTransHeaderRepo apTransHeaderRepo;
     private final ErpMdModuleService erpMdModuleService;
 
     public List<TaxObligationRowDTO> getReport(
@@ -67,11 +68,15 @@ public class TaxObligationReportService {
                     .put(f.getColumnType(), f);
         }
 
-        // ── 2. Accounts — build map code → id ────────────────────────────────
+        // ── 2. Accounts — build map code → id và id → code ───────────────────
         List<ErpAccountDTO> allAccounts = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
         Map<String, Long> codeToIdMap = allAccounts.stream()
                 .filter(a -> a.getAccountCode() != null)
                 .collect(Collectors.toMap(ErpAccountDTO::getAccountCode, ErpAccountDTO::getId, (a, b) -> a));
+        // id → accountCode: dùng để xác định tính chất tài khoản khi hiển thị số dư
+        Map<Long, String> idToCodeMap = allAccounts.stream()
+                .filter(a -> a.getId() != null && a.getAccountCode() != null)
+                .collect(Collectors.toMap(ErpAccountDTO::getId, ErpAccountDTO::getAccountCode, (a, b) -> a));
 
         // Collect all account codes từ CHI_TIET formula lines → convert sang ID
         Set<String> allAccountCodes = lines.stream()
@@ -92,48 +97,39 @@ public class TaxObligationReportService {
         ExtendPeriodDTO fromPeriod = findPeriodByDate(cid, uid, fromDate);
         if (fromPeriod == null) throw new BusinessException("Không tìm thấy kỳ kế toán cho fromDate");
 
+        ExtendPeriodDTO toPeriod = findPeriodByDate(cid, uid, toDate);
+        if (toPeriod == null) throw new BusinessException("Không tìm thấy kỳ kế toán cho toDate");
+
         // YTD start = ngày đầu của kỳ đầu tiên trong năm tài chính chứa fromDate
         Instant ytdStart = getYtdStartDate(cid, uid, fromPeriod.getFiscalYearId());
 
-        // ── 4. Opening balance (AccountHistory của kỳ fromDate) ───────────────
-        List<AccountHistory> openingHistories = accountHistoryRepo
-                .findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(
-                        cid, accountIdList,
-                        Collections.singletonList(fromPeriod.getId()),
-                        Constants.ENTITY_ACTIVE);
+        // ── 4 + 5. Opening + Closing balance từ OffsettingAccountHistory ────────
+        // getBalanceByPeriodRange trả về opening của kỳ đầu và closing của kỳ cuối
+        // trong khoảng [fromPeriodId, toPeriodId]. Không có fallback — nếu chưa có
+        // dữ liệu trong history thì mặc định = 0.
+        List<OffsettingAccountBalanceSummaryDTO> balanceSummaries = historyQueryService
+                .getBalanceByPeriodRange(cid, uid, accountIdList,
+                        fromPeriod.getId(), toPeriod.getId());
 
-        // Nếu chưa có history kỳ hiện tại, lấy endBalance kỳ gần nhất trước đó
-        Map<Long, BigDecimal> openingMap = openingHistories.stream()
+        // Hiển thị số dư theo tính chất tài khoản (đồng nhất với computeClosing() ở job):
+        //   đầu '1','2','6','8' (Nợ) → debit - credit;  đầu '3','4','5','7' (Có) → credit - debit
+        Map<Long, BigDecimal> openingMap = balanceSummaries.stream()
                 .collect(Collectors.toMap(
-                        AccountHistory::getAccountId,
-                        h -> safeAdd(h.getPtdDebitBalance(), h.getPtdCreditBalance()),
+                        OffsettingAccountBalanceSummaryDTO::getAccountId,
+                        b -> displayBalance(
+                                resolveNature(b.getAccountId(), idToCodeMap),
+                                b.getOpeningDebitBalance(), b.getOpeningCreditBalance()),
                         (a, b) -> a));
 
-        List<Long> missingIds = accountIdList.stream()
-                .filter(id -> !openingMap.containsKey(id))
-                .toList();
-        if (!missingIds.isEmpty()) {
-            List<PeriodDTO> beforePeriods = erpMdModuleService
-                    .getBeforePeriod(cid, uid, fromPeriod.getId());
-            List<Long> beforePeriodIds = beforePeriods.stream()
-                    .map(PeriodDTO::getId).toList();
-            if (!beforePeriodIds.isEmpty()) {
-                List<AccountHistory> prevHistories = accountHistoryRepo
-                        .findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(
-                                cid, missingIds, beforePeriodIds, Constants.ENTITY_ACTIVE);
-                // lấy kỳ gần nhất (endBalance của kỳ có startDate lớn nhất)
-                Map<Long, AccountHistory> latestPrev = new HashMap<>();
-                for (AccountHistory h : prevHistories) {
-                    latestPrev.merge(h.getAccountId(), h, (existing, candidate) ->
-                            candidate.getPeriodId().compareTo(existing.getPeriodId()) > 0 ? candidate : existing);
-                }
-                latestPrev.forEach((accId, h) ->
-                        openingMap.put(accId, h.getEndBalance() != null ? h.getEndBalance() : BigDecimal.ZERO));
-            }
-            missingIds.forEach(id -> openingMap.putIfAbsent(id, BigDecimal.ZERO));
-        }
+        Map<Long, BigDecimal> closingMap = balanceSummaries.stream()
+                .collect(Collectors.toMap(
+                        OffsettingAccountBalanceSummaryDTO::getAccountId,
+                        b -> displayBalance(
+                                resolveNature(b.getAccountId(), idToCodeMap),
+                                b.getClosingDebitBalance(), b.getClosingCreditBalance()),
+                        (a, b) -> a));
 
-        // ── 5. Transaction details ────────────────────────────────────────────
+        // ── 6. Transaction details ────────────────────────────────────────────
         List<DetailAccountDTO> currentDetails = filterValidHeaders(cid,
                 offsettingItemRepo.findForReportDetailInAccount(cid, fromDate, toDate, accountIdList));
 
@@ -142,7 +138,7 @@ public class TaxObligationReportService {
 
         // ── 6. Compute rows ───────────────────────────────────────────────────
         // itemCode → row (dùng LinkedHashMap để giữ thứ tự sortOrder)
-        Map<Integer, TaxObligationRowDTO> resultMap = new LinkedHashMap<>();
+        Map<String, TaxObligationRowDTO> resultMap = new LinkedHashMap<>();
 
         // Pass 1: tính CHI_TIET trước
         for (TaxReportItem item : items) {
@@ -161,11 +157,11 @@ public class TaxObligationReportService {
             if (CHI_TIET.equals(item.getItemType())) {
                 Map<String, TaxReportFormula> colMap = formulaByItemCol.getOrDefault(item.getId(), Collections.emptyMap());
 
-                BigDecimal beginning = evalFormula(colMap.get(COL_BEGINNING), linesByFormulaId, openingMap, currentDetails, codeToIdMap);
-                BigDecimal payable = evalFormula(colMap.get(COL_PAYABLE), linesByFormulaId, openingMap, currentDetails, codeToIdMap);
-                BigDecimal paid = evalFormula(colMap.get(COL_PAID), linesByFormulaId, openingMap, currentDetails, codeToIdMap);
-                BigDecimal ytdPay = evalFormula(colMap.get(COL_PAYABLE), linesByFormulaId, openingMap, ytdDetails, codeToIdMap);
-                BigDecimal ytdPaid = evalFormula(colMap.get(COL_PAID), linesByFormulaId, openingMap, ytdDetails, codeToIdMap);
+                BigDecimal beginning = evalFormula(colMap.get(COL_BEGINNING), linesByFormulaId, openingMap, closingMap, currentDetails, codeToIdMap);
+                BigDecimal payable   = evalFormula(colMap.get(COL_PAYABLE),   linesByFormulaId, openingMap, closingMap, currentDetails, codeToIdMap);
+                BigDecimal paid      = evalFormula(colMap.get(COL_PAID),      linesByFormulaId, openingMap, closingMap, currentDetails, codeToIdMap);
+                BigDecimal ytdPay    = evalFormula(colMap.get(COL_PAYABLE),   linesByFormulaId, openingMap, closingMap, ytdDetails,     codeToIdMap);
+                BigDecimal ytdPaid   = evalFormula(colMap.get(COL_PAID),      linesByFormulaId, openingMap, closingMap, ytdDetails,     codeToIdMap);
 
                 row.setBeginningPayable(beginning);
                 row.setIncurredPayable(payable);
@@ -175,21 +171,20 @@ public class TaxObligationReportService {
                 row.setEndingPayable(beginning.add(payable).subtract(paid));
             }
 
-            resultMap.put(item.getItemCode(), row);
+            resultMap.put(rowKey(item), row);
         }
 
-        // Pass 2: tính TONG_HOP (theo thứ tự sortOrder, đảm bảo child đã tính xong)
-        for (TaxReportItem item : items) {
-            if (!TONG_HOP.equals(item.getItemType())) continue;
-
+        // Pass 2: TONG_HOP — topological sort để xử lý đúng thứ tự phụ thuộc
+        for (TaxReportItem item : topoSortTonghop(items, formulaByItemCol, linesByFormulaId)) {
             Map<String, TaxReportFormula> colMap = formulaByItemCol.getOrDefault(item.getId(), Collections.emptyMap());
-            TaxObligationRowDTO row = resultMap.get(item.getItemCode());
+            TaxObligationRowDTO row = resultMap.get(rowKey(item));
+            if (row == null) continue;
 
             row.setBeginningPayable(sumRefItems(colMap.get(COL_BEGINNING), linesByFormulaId, resultMap, r -> r.getBeginningPayable()));
-            row.setIncurredPayable(sumRefItems(colMap.get(COL_PAYABLE), linesByFormulaId, resultMap, r -> r.getIncurredPayable()));
-            row.setIncurredPaid(sumRefItems(colMap.get(COL_PAID), linesByFormulaId, resultMap, r -> r.getIncurredPaid()));
-            row.setYtdPayable(sumRefItems(colMap.get(COL_PAYABLE), linesByFormulaId, resultMap, r -> r.getYtdPayable()));
-            row.setYtdPaid(sumRefItems(colMap.get(COL_PAID), linesByFormulaId, resultMap, r -> r.getYtdPaid()));
+            row.setIncurredPayable(sumRefItems(colMap.get(COL_PAYABLE),    linesByFormulaId, resultMap, r -> r.getIncurredPayable()));
+            row.setIncurredPaid(sumRefItems(colMap.get(COL_PAID),          linesByFormulaId, resultMap, r -> r.getIncurredPaid()));
+            row.setYtdPayable(sumRefItems(colMap.get(COL_PAYABLE),         linesByFormulaId, resultMap, r -> r.getYtdPayable()));
+            row.setYtdPaid(sumRefItems(colMap.get(COL_PAID),               linesByFormulaId, resultMap, r -> r.getYtdPaid()));
             row.setEndingPayable(row.getBeginningPayable().add(row.getIncurredPayable()).subtract(row.getIncurredPaid()));
         }
 
@@ -201,6 +196,7 @@ public class TaxObligationReportService {
             TaxReportFormula formula,
             Map<Long, List<TaxReportFormulaLine>> linesByFormulaId,
             Map<Long, BigDecimal> openingMap,
+            Map<Long, BigDecimal> closingMap,
             List<DetailAccountDTO> details,
             Map<String, Long> codeToIdMap) {
 
@@ -212,9 +208,12 @@ public class TaxObligationReportService {
         for (TaxReportFormulaLine fl : fLines) {
             if (CollectionUtils.isEmpty(fl.getAccountCodes())) continue;
 
-            // Resolve offsetAccountCode → ID một lần cho cả dòng
-            Long offsetAccountId = fl.getOffsetAccountCode() != null
-                    ? codeToIdMap.get(fl.getOffsetAccountCode()) : null;
+            List<Long> offsetAccountIds = CollectionUtils.isEmpty(fl.getOffsetAccountCodes())
+                    ? Collections.emptyList()
+                    : fl.getOffsetAccountCodes().stream()
+                    .map(codeToIdMap::get)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toList());
 
             BigDecimal lineValue = BigDecimal.ZERO;
             for (String code : fl.getAccountCodes()) {
@@ -222,8 +221,8 @@ public class TaxObligationReportService {
                 if (accountId == null) continue;
                 BigDecimal val = computeSymbol(
                         fl.getFormulaSymbol(), accountId,
-                        offsetAccountId, fl.getTransactionTypeIds(),
-                        openingMap, details);
+                        offsetAccountIds, fl.getTransactionTypeIds(),
+                        openingMap, closingMap, details);
                 lineValue = lineValue.add(val);
             }
 
@@ -235,10 +234,12 @@ public class TaxObligationReportService {
     }
 
     // ── Tính giá trị theo ký hiệu công thức ──────────────────────────────────
+    // SDCK: đọc AccountHistory.endBalance trực tiếp (giống BalanceSheetReportService)
     private BigDecimal computeSymbol(
             String symbol, Long accountId,
-            Long offsetAccountId, List<Long> transactionTypeIds,
+            List<Long> offsetAccountIds, List<Long> transactionTypeIds,
             Map<Long, BigDecimal> openingMap,
+            Map<Long, BigDecimal> closingMap,
             List<DetailAccountDTO> details) {
 
         if (FormulaSymbol.SDDK.getCode().equals(symbol)) {
@@ -246,18 +247,16 @@ public class TaxObligationReportService {
         }
 
         if (FormulaSymbol.SDCK.getCode().equals(symbol)) {
-            BigDecimal opening = openingMap.getOrDefault(accountId, BigDecimal.ZERO);
-            BigDecimal psno = sumDetails(details, accountId, offsetAccountId, transactionTypeIds, true);
-            BigDecimal psco = sumDetails(details, accountId, offsetAccountId, transactionTypeIds, false);
-            return opening.add(psno).subtract(psco);
+            // Đọc endBalance từ AccountHistory — giống BalanceSheetReportService
+            return closingMap.getOrDefault(accountId, BigDecimal.ZERO);
         }
 
         if (FormulaSymbol.PSNO.getCode().equals(symbol)) {
-            return sumDetails(details, accountId, offsetAccountId, transactionTypeIds, true);
+            return sumDetails(details, accountId, offsetAccountIds, transactionTypeIds, true);
         }
 
         if (FormulaSymbol.PSCO.getCode().equals(symbol)) {
-            return sumDetails(details, accountId, offsetAccountId, transactionTypeIds, false);
+            return sumDetails(details, accountId, offsetAccountIds, transactionTypeIds, false);
         }
 
         return BigDecimal.ZERO;
@@ -266,7 +265,7 @@ public class TaxObligationReportService {
     // ── Cộng phát sinh từ danh sách detail ───────────────────────────────────
     private BigDecimal sumDetails(
             List<DetailAccountDTO> details,
-            Long accountId, Long offsetAccountId, List<Long> transactionTypeIds,
+            Long accountId, List<Long> offsetAccountIds, List<Long> transactionTypeIds,
             boolean isDebitSide) {
 
         BigDecimal sum = BigDecimal.ZERO;
@@ -276,9 +275,9 @@ public class TaxObligationReportService {
                     : accountId.equals(d.getCreditAccountId());
             if (!match) continue;
 
-            if (offsetAccountId != null) {
+            if (!CollectionUtils.isEmpty(offsetAccountIds)) {
                 Long otherSide = isDebitSide ? d.getCreditAccountId() : d.getDebitAccountId();
-                if (!offsetAccountId.equals(otherSide)) continue;
+                if (!offsetAccountIds.contains(otherSide)) continue;
             }
 
             if (!CollectionUtils.isEmpty(transactionTypeIds)) {
@@ -294,12 +293,71 @@ public class TaxObligationReportService {
         return sum;
     }
 
+    // ── Key dùng cho resultMap: String.valueOf(itemCode) hoặc "__NULL__<id>" ──
+    private String rowKey(TaxReportItem item) {
+        return item.getItemCode() != null
+                ? item.getItemCode()
+                : "__NULL__" + item.getId();
+    }
+
+    // ── Topological sort TONG_HOP để tính đúng thứ tự phụ thuộc ─────────────
+    private List<TaxReportItem> topoSortTonghop(
+            List<TaxReportItem> items,
+            Map<Long, Map<String, TaxReportFormula>> formulaByItemCol,
+            Map<Long, List<TaxReportFormulaLine>> linesByFormulaId) {
+
+        Map<String, TaxReportItem> itemByCode = new LinkedHashMap<>();
+        for (TaxReportItem item : items) {
+            // TONG_HOP không nên có itemCode null (không có refItemCode nào trỏ tới)
+            if (TONG_HOP.equals(item.getItemType()) && item.getItemCode() != null)
+                itemByCode.put(String.valueOf(item.getItemCode()), item);
+        }
+        Set<String> tonghopCodes = itemByCode.keySet();
+
+        Map<String, List<String>> dependents = new HashMap<>();
+        Map<String, Integer> inDegree = new HashMap<>();
+        for (String code : tonghopCodes) {
+            dependents.put(code, new ArrayList<>());
+            inDegree.put(code, 0);
+        }
+
+        for (Map.Entry<String, TaxReportItem> entry : itemByCode.entrySet()) {
+            String code = entry.getKey();
+            Map<String, TaxReportFormula> colMap = formulaByItemCol.getOrDefault(entry.getValue().getId(), Collections.emptyMap());
+            Set<String> deps = new HashSet<>();
+            for (TaxReportFormula formula : colMap.values()) {
+                for (TaxReportFormulaLine fl : linesByFormulaId.getOrDefault(formula.getId(), Collections.emptyList())) {
+                    if (fl.getRefItemCode() != null && tonghopCodes.contains(fl.getRefItemCode())) {
+                        deps.add(fl.getRefItemCode());
+                    }
+                }
+            }
+            for (String dep : deps) {
+                dependents.get(dep).add(code);
+                inDegree.merge(code, 1, Integer::sum);
+            }
+        }
+
+        Queue<String> queue = new ArrayDeque<>();
+        inDegree.forEach((code, deg) -> { if (deg == 0) queue.offer(code); });
+
+        List<TaxReportItem> sorted = new ArrayList<>();
+        while (!queue.isEmpty()) {
+            String code = queue.poll();
+            sorted.add(itemByCode.get(code));
+            dependents.get(code).forEach(dep -> {
+                if (inDegree.merge(dep, -1, Integer::sum) == 0) queue.offer(dep);
+            });
+        }
+        return sorted;
+    }
+
     // ── Tổng hợp: cộng giá trị các dòng refItemCode ──────────────────────────
     private BigDecimal sumRefItems(
             TaxReportFormula formula,
             Map<Long, List<TaxReportFormulaLine>> linesByFormulaId,
-            Map<Integer, TaxObligationRowDTO> resultMap,
-            Function<TaxObligationRowDTO, BigDecimal> getter) {
+            Map<String, TaxObligationRowDTO> resultMap,
+            java.util.function.Function<TaxObligationRowDTO, BigDecimal> getter) {
 
         if (formula == null) return BigDecimal.ZERO;
         List<TaxReportFormulaLine> fLines = linesByFormulaId.getOrDefault(formula.getId(), Collections.emptyList());
@@ -308,23 +366,22 @@ public class TaxObligationReportService {
         for (TaxReportFormulaLine fl : fLines) {
             if (fl.getRefItemCode() == null) continue;
             try {
-                Integer refCode = Integer.valueOf(fl.getRefItemCode());
+                String refCode = fl.getRefItemCode();
                 TaxObligationRowDTO refRow = resultMap.get(refCode);
                 if (refRow == null) continue;
                 BigDecimal val = getter.apply(refRow);
                 if (val == null) val = BigDecimal.ZERO;
                 total = "+".equals(fl.getOperation()) ? total.add(val) : total.subtract(val);
-            } catch (NumberFormatException ignored) {
-            }
+            } catch (NumberFormatException ignored) { }
         }
         return total;
     }
 
+    // ── Xây dựng closing map: OffsettingAccountHistory.closing tại toPeriod ──
     // ── Helper: lấy ngày đầu năm tài chính ───────────────────────────────────
     private Instant getYtdStartDate(Long cid, String uid, Long fiscalYearId) {
         List<ExtendPeriodDTO> fiscalPeriods = erpMdModuleService.getPeriodByFiscalYearId(cid, uid, fiscalYearId);
-        if (CollectionUtils.isEmpty(fiscalPeriods))
-            throw new BusinessException("Không tìm thấy kỳ trong năm tài chính");
+        if (CollectionUtils.isEmpty(fiscalPeriods)) throw new BusinessException("Không tìm thấy kỳ trong năm tài chính");
         return fiscalPeriods.stream()
                 .min(Comparator.comparing(ExtendPeriodDTO::getStartDate))
                 .map(ExtendPeriodDTO::getStartDate)
@@ -332,10 +389,12 @@ public class TaxObligationReportService {
     }
 
     // ── Helper: tìm period chứa date ─────────────────────────────────────────
-    private ExtendPeriodDTO findPeriodByDate(Long cid, String uid, Instant instant) {
+    private ExtendPeriodDTO findPeriodByDate(Long cid, String uid, Instant date) {
         return erpMdModuleService.getAllPeriod(cid, uid).stream()
-                .filter(p -> p.getStartDate() != null && p.getEndDate() != null
-                        && !instant.isBefore(p.getStartDate()) && !instant.isAfter(p.getEndDate()))
+                .filter(p -> p.getStartDate() != null
+                        && p.getEndDate() != null
+                        && !date.isBefore(p.getStartDate())
+                        && !date.isAfter(p.getEndDate()))
                 .findFirst()
                 .orElse(null);
     }
@@ -343,20 +402,41 @@ public class TaxObligationReportService {
     // ── Helper: filter bỏ chứng từ đã hủy ───────────────────────────────────
     private List<DetailAccountDTO> filterValidHeaders(Long cid, List<DetailAccountDTO> details) {
         if (CollectionUtils.isEmpty(details)) return Collections.emptyList();
+
+        // 1. Lọc GL header
         List<Long> headerIds = details.stream()
                 .map(DetailAccountDTO::getTransHeaderId)
                 .distinct().toList();
-        Set<Long> validIds = glTransHeaderRepo
+        Set<Long> canCancelIds = glTransHeaderRepo
                 .findByIdInAndCancelStatusInAndStatus(
                         headerIds,
-                        List.of(Constants.CANCEL_STATUS_NORMAL, Constants.CANCEL_STATUS_ADJUSTED),
+                        List.of(Constants.CANCEL_STATUS_OPEN,Constants.CANCEL_STATUS_CANCEL),
                         Constants.STATUS_ACTIVE)
                 .stream().map(GlTransHeader::getId)
                 .collect(Collectors.toSet());
-        return details.stream().filter(d -> validIds.contains(d.getTransHeaderId())).toList();
+        return details.stream()
+                .filter(d -> !canCancelIds.contains(d.getTransHeaderId()))
+                .toList();
     }
 
-    private BigDecimal safeAdd(BigDecimal a, BigDecimal b) {
-        return (a != null ? a : BigDecimal.ZERO).add(b != null ? b : BigDecimal.ZERO);
+
+    /**
+     * Tính số dư hiển thị theo tính chất gốc của tài khoản — đồng nhất với computeClosing() ở job.
+     * Nhóm Nợ (1,2,6,8): debit - credit  → dương = số dư Nợ, âm = số dư Có.
+     * Nhóm Có (3,4,5,7): credit - debit  → dương = số dư Có, âm = số dư Nợ.
+     */
+    private BigDecimal displayBalance(char nature, BigDecimal debit, BigDecimal credit) {
+        BigDecimal d = debit  != null ? debit  : BigDecimal.ZERO;
+        BigDecimal c = credit != null ? credit : BigDecimal.ZERO;
+        return switch (nature) {
+            case '1', '2', '6', '8' -> d.subtract(c);
+            default                  -> c.subtract(d);   // 3,4,5,7 và fallback
+        };
+    }
+
+    /** Lấy ký tự đầu của số hiệu tài khoản để xác định tính chất gốc. */
+    private char resolveNature(Long accountId, Map<Long, String> idToCodeMap) {
+        String code = idToCodeMap.get(accountId);
+        return (code != null && !code.isEmpty()) ? code.charAt(0) : '3'; // fallback: Có
     }
 }

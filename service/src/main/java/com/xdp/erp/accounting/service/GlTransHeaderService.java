@@ -5,28 +5,24 @@ import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.config.FmServiceProperties;
 import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.dto.ManagementAccountingDTO;
-import com.xdp.erp.accounting.repo.custom.RunningImportRepo;
-import com.xdp.erp.accounting.request.importExel.GlTransImport;
-import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
-import com.xdp.erp.accounting.share.dto.*;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
+import com.xdp.erp.accounting.job.service.OffsettingAccountHistoryJobService;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
+import com.xdp.erp.accounting.repo.custom.RunningImportRepo;
 import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
+import com.xdp.erp.accounting.request.importExel.GlTransImport;
+import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
+import com.xdp.erp.accounting.share.dto.*;
 import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.MapStateFM;
-import com.xdp.lib.utils.CompareUtil;
-import com.xdp.lib.utils.MapperUtils;
-import com.xdp.lib.utils.MessageContext;
-import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.md.sdk.dto.erp.*;
 import com.xdp.fm.sdk.api.ShareTransactionAPI;
 import com.xdp.fm.sdk.dto.BudgetTransactionDTO;
 import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
@@ -37,11 +33,15 @@ import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.CompareUtil;
+import com.xdp.lib.utils.MapperUtils;
+import com.xdp.lib.utils.MessageContext;
+import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.md.sdk.dto.erp.*;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.MapUtils;
-import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -61,15 +61,12 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.BigInteger;
-import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.*;
-import java.time.*;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
@@ -129,7 +126,7 @@ public class GlTransHeaderService {
     private final RunningImportRepo runningImportRepo;
     private SupportService supportService;
     private static final String ALL = "#";
-
+    private final OffsettingAccountHistoryJobService offsettingHistoryJobService;
 
     private final FmServiceProperties properties;
     @Autowired
@@ -286,6 +283,7 @@ public class GlTransHeaderService {
      * request: payload update
      **/
 
+    @Transactional
     public GlTransHeader cancel(Long cid, String uid, Long id, Integer postingType, Integer stageId) {
         GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         var cloneGlTransHeader = new GlTransHeader();
@@ -327,6 +325,12 @@ public class GlTransHeaderService {
         obj.setCancelStatus(CANCELED);
         obj.setCancelFromId(glth.getId());
         repo.save(obj);
+
+        // Rollback realtime OffsettingAccountHistory:
+        // 1. Chứng từ bị hủy (obj → cancelStatus = CANCELED = 2)
+        offsettingHistoryJobService.rollbackHistoryForTransHeader(cid, uid, obj.getId());
+        // 2. Chứng từ hủy (glth → cancelStatus = CANCEL = 1) — trường hợp glth đã từng được tách đối ứng
+        offsettingHistoryJobService.rollbackHistoryForTransHeader(cid, uid, glth.getId());
         return glth;
     }
 
@@ -469,7 +473,7 @@ public class GlTransHeaderService {
                     newDetail.setCreateBy(uid);
                     newDetail.setUpdateBy(uid);
 //                    detailsToSave.add(newDetail);
-                    createTransDetail(cid,uid,request.getPostingType(),MapperUtils.map(newDetail,GlTransDetailsDTO.class),glTransHeader);
+                    createTransDetail(cid, uid, request.getPostingType(), MapperUtils.map(newDetail, GlTransDetailsDTO.class), glTransHeader);
                 }
             }
 
@@ -950,18 +954,18 @@ public class GlTransHeaderService {
         obj.setCompanyId(cid);
         obj = repo.save(obj);
 
-            Set<Long> requestIdSet = request.getItems()
-                    .parallelStream()
-                    .filter(x -> x.getId() != null)
-                    .map(x -> x.getId())
-                    .collect(Collectors.toSet());
-            Set<String> deleteIds = listItem
-                    .parallelStream()
-                    .map(x -> x.getId())
-                    .filter(Objects::nonNull)
-                    .filter(existId -> !requestIdSet.contains(existId))
-                    .map(x -> x.toString())
-                    .collect(Collectors.toSet());
+        Set<Long> requestIdSet = request.getItems()
+                .parallelStream()
+                .filter(x -> x.getId() != null)
+                .map(x -> x.getId())
+                .collect(Collectors.toSet());
+        Set<String> deleteIds = listItem
+                .parallelStream()
+                .map(x -> x.getId())
+                .filter(Objects::nonNull)
+                .filter(existId -> !requestIdSet.contains(existId))
+                .map(x -> x.toString())
+                .collect(Collectors.toSet());
 //            //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
 //            try {
 //                IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, deleteIds);
@@ -1171,7 +1175,7 @@ public class GlTransHeaderService {
         }
         request.getItems().forEach(item -> {
             if (item.getTransactionAmount() != null) {
-               item.setLocalAmount(item.getTransactionAmount().multiply(request.getExchangeRate()));
+                item.setLocalAmount(item.getTransactionAmount().multiply(request.getExchangeRate()));
             }
         });
 
@@ -1678,7 +1682,7 @@ public class GlTransHeaderService {
     }
 
     private GlTransDetails createTransDetailImport(Long cid, String uid, Integer postingType,
-                                             GlTransDetailsDTO item, GlTransHeader glTransHeader) {
+                                                   GlTransDetailsDTO item, GlTransHeader glTransHeader) {
         GlTransDetails glTransDetails = GlTransDetails.of(cid, uid, item);
 
         if ((postingType == null || postingType.equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) && glTransHeader.getModuleId().equals(Constants.MODULE_ID.GL.v())) {
@@ -2039,7 +2043,7 @@ public class GlTransHeaderService {
         //getBaseCurrency
         ExchangeRateDTO baseExchangeRate = erpMdModuleService.getBaseExchangeRate(cid, uid);
         Set<Long> ListIds = new HashSet<>();
-        requests.forEach(request ->{
+        requests.forEach(request -> {
             if (request.getItems() != null && !request.getItems().isEmpty()) {
                 for (var item : request.getItems()) {
                     if (item.getAccountId() != null) {
@@ -4490,7 +4494,7 @@ public class GlTransHeaderService {
         String workFlowCode = workflowConfig.getWorkflowCode();
         String requestCode = divingHour.getDocumentNumber();
         String customerName = divingHour.getType();
-        return (GlTransHeader) workflowService.startRequest(divingHour, cid, uid, "gl_trans_header", divingHour.getType(), workFlowCode, requestCode , locale);
+        return (GlTransHeader) workflowService.startRequest(divingHour, cid, uid, "gl_trans_header", divingHour.getType(), workFlowCode, requestCode, locale);
     }
 
     @Transactional
