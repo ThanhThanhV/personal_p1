@@ -1,13 +1,16 @@
 package com.xdp.erp.accounting.new_feature.service;
 
+import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryForecastFilter;
 import com.xdp.erp.accounting.new_feature.dto.response.TreasuryRepaymentScheduleGenerateResponse;
 import com.xdp.erp.accounting.new_feature.model.TreasuryInterest;
 import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
 import com.xdp.erp.accounting.new_feature.model.TreasuryForecast;
+import com.xdp.erp.accounting.new_feature.model.TreasuryTransaction;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryForecastRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryInterestRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
+import com.xdp.erp.accounting.new_feature.repo.TreasuryTransactionRepo;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,10 +37,21 @@ public class TreasuryForecastService {
     private final TreasuryProfileRepo treasuryProfileRepo;
     private final TreasuryInterestRepo treasuryInterestRepo;
     private final TreasuryForecastRepo treasuryForecastRepo;
+    private final TreasuryTransactionRepo treasuryTransactionRepo;
 
     public Page<Map<String, Object>> search(TreasuryForecastFilter filter, Pageable pageable) {
         filter.normalize();
         return treasuryForecastRepo.search(filter, pageable);
+    }
+
+    @Transactional
+    public TreasuryTransactionDTO createTreasuryTransaction(Long cid, String uid, Long treasuryForecastId){
+        TreasuryForecast forecast = treasuryForecastRepo.findById(treasuryForecastId)
+                .orElseThrow(() -> new BusinessException("Treasury forecast not found"));
+        TreasuryProfile profile = treasuryProfileRepo.findById(forecast.getTreasuryProfileId())
+                .orElseThrow(() -> new BusinessException("Treasury profile not found"));
+        TreasuryTransaction transaction = createFromForecastAndProfile(cid, uid, forecast, profile);
+        return TreasuryTransaction.toDTO(treasuryTransactionRepo.save(transaction));
     }
 
     @Transactional
@@ -897,4 +911,38 @@ public class TreasuryForecastService {
 
         return remainingPrincipal;
     }
+
+    private TreasuryTransaction createFromForecastAndProfile(Long cid, String uid, TreasuryForecast forecast, TreasuryProfile profile) {
+        return TreasuryTransaction.builder()
+                .forecastId(forecast.getId())
+                .treasuryProfileCode(profile.getCode())
+                .description(forecast.getDescription())
+                .productType(profile.getProductType())
+                .currencyId(profile.getCurrencyId())
+                .exchangeRateType(profile.getExchangeRateType())
+                .exchangeRate(profile.getExchangeRate())
+                .treasuryType(2) //TODO
+                .customer("Customer") // TODO
+                .bankAccount("bankAccount") // TODO
+                .bank("bank") //TODO
+                .periodFrom(forecast.getPeriodFrom())
+                .periodTo(forecast.getPeriodTo())
+                .paymentMethod(profile.getPaymentMethod())
+                .profileAmount(profile.getAmount())
+                .principalDue(forecast.getPrincipalDue())
+                .interestDue(forecast.getInterestDue())
+                .totalDue(forecast.getTotalDue())
+                .feeDue(forecast.getFeeDue())
+                .documentNumber(profile.getDocumentNumber())
+                .transactionTypeId(5L) // TODO
+                //.docDate() TODO
+                //.postingDate() TODO
+                .paidAmount(BigDecimal.ZERO) // TODO
+                .createBy(uid)
+                .companyId(cid)
+                .updateBy(uid)
+                .state("DRAFT")
+                .build();
+    }
+
 }

@@ -1,0 +1,69 @@
+package com.xdp.erp.accounting.new_feature.api;
+
+import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
+import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryTransactionFilter;
+import com.xdp.erp.accounting.new_feature.service.TreasuryTransactionService;
+import com.xdp.lib.annotation.ActionMapping;
+import com.xdp.lib.utils.ResponseUtils;
+import com.xdp.policy.utils.Permission;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
+
+@RestController
+@RequestMapping("/treasury-transaction")
+@RequiredArgsConstructor
+@Tag(name = "Treasury Transaction", description = "Treasury Transaction Api")
+public class TreasuryTransactionApi{
+
+    private final TreasuryTransactionService treasuryTransactionService;
+
+    @PostMapping("/search")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> search(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @RequestBody TreasuryTransactionFilter filter,
+            Pageable pageable) {
+        try {
+            filter.setCid(cid);
+            filter.setUid(uid);
+            Page<Map<String, Object>> results = treasuryTransactionService.search(filter, pageable);
+            return ResponseUtils.handlerSuccess(results);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/create")
+    @ActionMapping(action = Permission.CREATE)
+    public ResponseEntity<?> create(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @Valid @RequestBody TreasuryTransactionDTO dto
+    ) {
+        try {
+            TreasuryTransactionDTO result = treasuryTransactionService.create(cid, uid, dto);
+            return ResponseUtils.handlerSuccess(result);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/detail/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> getDetail(@PathVariable("id") Long id) {
+        try {
+            TreasuryTransactionDTO result = treasuryTransactionService.getDetail(id);
+            return ResponseUtils.handlerSuccess(result);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+}

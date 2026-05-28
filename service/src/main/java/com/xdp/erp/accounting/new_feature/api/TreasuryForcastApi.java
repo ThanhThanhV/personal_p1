@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.new_feature.api;
 
+import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryForecastFilter;
 import com.xdp.erp.accounting.new_feature.dto.response.TreasuryRepaymentScheduleGenerateResponse;
 import com.xdp.erp.accounting.new_feature.service.TreasuryForecastService;
@@ -57,6 +58,20 @@ public class TreasuryForcastApi {
             filter.setUid(uid);
             Page<Map<String, Object>> results = treasuryForecastService.search(filter, pageable);
             return ResponseUtils.handlerSuccess(results);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/{id}/create-transaction")
+    @ActionMapping(action = Permission.CREATE)
+    public ResponseEntity<?> createTransaction(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @PathVariable("id") Long id) {
+        try {
+            TreasuryTransactionDTO result = treasuryForecastService.createTreasuryTransaction(cid, uid, id);
+            return ResponseUtils.handlerSuccess(result);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
