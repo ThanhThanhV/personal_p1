@@ -30,8 +30,8 @@ public class TaxConfigFormulaLineDTO {
     /** Danh sách mã tài khoản (chọn nhiều), VD: ["33311", "33312"] */
     private List<String> accountCodes;
 
-    /** Mã TK đối ứng (chỉ chọn 1), VD: "112" */
-    private String offsetAccountCode;
+    /** Mã TK đối ứng (chọn nhiều), VD: "112" */
+    private List<String> offsetAccountCodes;
 
     private List<Long> transactionTypeIds;
 

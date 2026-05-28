@@ -2,16 +2,6 @@ package com.xdp.erp.accounting.job.service;
 
 //import com.xdp.erp.accounting.job.model.JobHistoryBackdateLog;
 //import com.xdp.erp.accounting.job.repo.JobHistoryBackdateLogRepo;
-import com.xdp.erp.accounting.repo.AccountHistoryRepo;
-import com.xdp.erp.accounting.service.AccountHistoryService;
-import com.xdp.erp.accounting.service.ErpMdModuleService;
-
-
-import org.springframework.stereotype.Service;
-
-import java.math.BigDecimal;
-import java.time.Instant;
-
 //@Service
 //public class HistoryBackdateJobService {
 //    private final JobHistoryBackdateLogRepo jobHistoryBackdateLogRepo;
@@ -35,7 +25,7 @@ import java.time.Instant;
 //    public void updateAccountHistory() {
 
 //        JobHistoryBackdateLog jobHistoryBackdateLog = new JobHistoryBackdateLog();
-//        jobHistoryBackdateLog.setTimeStart(Instant.now());
+//        jobHistoryBackdateLog.setTimeStart(new Date());
 //
 //        try {
 //
@@ -72,7 +62,7 @@ import java.time.Instant;
 //
 //        }
 //
-//        jobHistoryBackdateLog.setTimeEnd(Instant.now());
+//        jobHistoryBackdateLog.setTimeEnd(new Date());
 //        jobHistoryBackdateLogRepo.save(jobHistoryBackdateLog);
 //
 //    }

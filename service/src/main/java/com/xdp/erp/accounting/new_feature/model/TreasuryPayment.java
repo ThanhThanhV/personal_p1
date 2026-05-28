@@ -75,6 +75,8 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> implements Workfl
     private Long accountBankId;  // tai khoan ngan hang
     private Long treasuryProfileId;
     private String referenceNumber;
+    private Integer typeCreate;
+    private Long referenceTransactionId; // id tham chieu den ap/ar/vay
 
 
     private BigDecimal transactionAmount;  // so tien giao dich
@@ -114,6 +116,14 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> implements Workfl
                 .accountBankId(request.getAccountBankId())
                 .treasuryProfileId(request.getTreasuryProfileId())
                 .referenceNumber(request.getReferenceNumber())
+                .productTypeId(request.getProductTypeId())
+                .paymentMethod(request.getPaymentMethod())
+                .docDate(request.getDocDate())
+                .postingDate(request.getPostingDate())
+                .exchangeRateType(request.getExchangeRateType())
+                .treasuryType(request.getTreasuryType())
+                .typeCreate(request.getTypeCreate())
+                .referenceTransactionId(request.getReferenceTransactionId())
                 .build();
     }
 
@@ -144,6 +154,14 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> implements Workfl
                 .accountBankId(dto.getAccountBankId())
                 .treasuryProfileId(dto.getTreasuryProfileId())
                 .referenceNumber(dto.getReferenceNumber())
+                .productTypeId(dto.getProductTypeId())
+                .paymentMethod(dto.getPaymentMethod())
+                .docDate(dto.getDocDate())
+                .postingDate(dto.getPostingDate())
+                .exchangeRateType(dto.getExchangeRateType())
+                .treasuryType(dto.getTreasuryType())
+                .typeCreate(dto.getTypeCreate())
+                .referenceTransactionId(dto.getReferenceTransactionId())
                 .build();
     }
 
@@ -170,6 +188,14 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> implements Workfl
                 .houseBankId(entity.getHouseBankId())
                 .accountBankId(entity.getAccountBankId())
                 .treasuryProfileId(entity.getTreasuryProfileId())
+                .productTypeId(entity.getProductTypeId())
+                .paymentMethod(entity.getPaymentMethod())
+                .docDate(entity.getDocDate())
+                .postingDate(entity.getPostingDate())
+                .exchangeRateType(entity.getExchangeRateType())
+                .treasuryType(entity.getTreasuryType())
+                .typeCreate(entity.getTypeCreate())
+                .referenceTransactionId(entity.getReferenceTransactionId())
                 .build();
     }
 
@@ -200,6 +226,14 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> implements Workfl
         this.setAccountBankId(dto.getAccountBankId());
         this.setTreasuryProfileId(dto.getTreasuryProfileId());
         this.setReferenceNumber(dto.getReferenceNumber());
+        this.setProductTypeId(dto.getProductTypeId());
+        this.setPaymentMethod(dto.getPaymentMethod());
+        this.setDocDate(dto.getDocDate());
+        this.setPostingDate(dto.getPostingDate());
+        this.setExchangeRateType(dto.getExchangeRateType());
+        this.setTreasuryType(dto.getTreasuryType());
+        this.setTypeCreate(dto.getTypeCreate());
+        this.setReferenceTransactionId(dto.getReferenceTransactionId());
     }
 
     public static TreasuryPaymentDTO toTreasuryHeaderDTO(ApTransHeaderDTO request) {

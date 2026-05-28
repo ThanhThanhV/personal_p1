@@ -63,8 +63,9 @@ public class TaxReportFormulaLine extends XDPBasePersistModel<Long> {
     List<String> accountCodes;
 
     /** Mã TK đối ứng — chỉ chọn 1 */
-    @Column
-    String offsetAccountCode;
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(columnDefinition = "text[]")
+    List<String> offsetAccountCodes;
 
     @JdbcTypeCode(SqlTypes.ARRAY)
     @Column(columnDefinition = "bigint[]")

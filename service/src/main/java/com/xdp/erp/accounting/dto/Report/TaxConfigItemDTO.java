@@ -15,7 +15,7 @@ public class TaxConfigItemDTO {
 
     private Long id;
 
-    private Integer itemCode;
+    private String itemCode;
 
     private String itemName;
 
@@ -33,6 +33,11 @@ public class TaxConfigItemDTO {
     private Boolean hidden;
 
     private Boolean formulaModified;
+
+    private String disclosure;
+
+    private String tabCode;
+
 
     /**
      * Tối đa 3 phần tử: BEGINNING_BALANCE, INCURRED_PAYABLE, INCURRED_PAID
