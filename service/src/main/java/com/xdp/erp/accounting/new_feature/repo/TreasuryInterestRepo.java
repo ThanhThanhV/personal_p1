@@ -11,4 +11,6 @@ public interface TreasuryInterestRepo extends BaseRepo<TreasuryInterest, Long> {
 
     List<TreasuryInterest> findByTreasuryProfileIdOrderByEffectiveDateAsc(Long profileId);
 
+    List<TreasuryInterest> findByTreasuryProfileIdAndStateOrderByEffectiveDateAsc(Long profileId, String state);
+
 }

@@ -1,13 +1,16 @@
 package com.xdp.erp.accounting.new_feature.service;
 
+import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryForecastFilter;
 import com.xdp.erp.accounting.new_feature.dto.response.TreasuryRepaymentScheduleGenerateResponse;
 import com.xdp.erp.accounting.new_feature.model.TreasuryInterest;
 import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
 import com.xdp.erp.accounting.new_feature.model.TreasuryForecast;
+import com.xdp.erp.accounting.new_feature.model.TreasuryTransaction;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryForecastRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryInterestRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
+import com.xdp.erp.accounting.new_feature.repo.TreasuryTransactionRepo;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,10 +37,21 @@ public class TreasuryForecastService {
     private final TreasuryProfileRepo treasuryProfileRepo;
     private final TreasuryInterestRepo treasuryInterestRepo;
     private final TreasuryForecastRepo treasuryForecastRepo;
+    private final TreasuryTransactionRepo treasuryTransactionRepo;
 
     public Page<Map<String, Object>> search(TreasuryForecastFilter filter, Pageable pageable) {
         filter.normalize();
         return treasuryForecastRepo.search(filter, pageable);
+    }
+
+    @Transactional
+    public TreasuryTransactionDTO createTreasuryTransaction(Long cid, String uid, Long treasuryForecastId){
+        TreasuryForecast forecast = treasuryForecastRepo.findById(treasuryForecastId)
+                .orElseThrow(() -> new BusinessException("Treasury forecast not found"));
+        TreasuryProfile profile = treasuryProfileRepo.findById(forecast.getTreasuryProfileId())
+                .orElseThrow(() -> new BusinessException("Treasury profile not found"));
+        TreasuryTransaction transaction = createFromForecastAndProfile(cid, uid, forecast, profile);
+        return TreasuryTransaction.toDTO(treasuryTransactionRepo.save(transaction));
     }
 
     @Transactional
@@ -49,7 +63,7 @@ public class TreasuryForecastService {
 
         // Lấy cấu hình lãi suất
         List<TreasuryInterest> interests = treasuryInterestRepo
-                .findByTreasuryProfileIdOrderByEffectiveDateAsc(treasuryProfileId);
+                .findByTreasuryProfileIdAndStateOrderByEffectiveDateAsc(treasuryProfileId, "ACTIVE");
 
         if (CollectionUtils.isEmpty(interests)) {
             throw new BusinessException("Interest config not found");
@@ -61,12 +75,10 @@ public class TreasuryForecastService {
         );
 
         // Generate ngày trả gốc
-        List<Instant> principalDates =
-                generatePrincipalDates(profile);
+        List<Instant> principalDates = generatePrincipalDates(profile);
 
         // Generate ngày trả lãi
-        List<Instant> interestDates =
-                generateInterestDates(profile);
+        List<Instant> interestDates = generateInterestDates(profile);
 
         // Merge toàn bộ payment date để build timeline repayment
         SortedSet<Instant> paymentDates = new TreeSet<>();
@@ -98,20 +110,20 @@ public class TreasuryForecastService {
             boolean isInterestPayment = containsDate(interestDates, paymentDate);
 
             // Trả gốc
-            BigDecimal principalDue =
-                    isPrincipalPayment
+            BigDecimal principalDue = isPrincipalPayment
                             ? calculatePrincipalDue(
                             profile,
                             paymentDate,
                             principalDates,
-                            remainingPrincipal
-                    )
+                            remainingPrincipal)
                             : BigDecimal.ZERO;
 
 
             // Trả lãi
             BigDecimal interestDue = BigDecimal.ZERO;
 
+            // Interest rate
+            TreasuryInterest appliedInterest = resolveInterestConfig(interests, paymentDate);
 
             int interestDays = 0;
 
@@ -145,6 +157,7 @@ public class TreasuryForecastService {
                             .periodTo(rowPeriodTo)
                             .effectiveDate(rowPeriodFrom)
                             .paymentDate(paymentDate)
+                            .interestRate(appliedInterest.getInterestRate())
                             .openingPrincipalBalance(remainingPrincipal)
                             .interestDays(interestDays)
                             .principalDue(principalDue)
@@ -158,6 +171,181 @@ public class TreasuryForecastService {
             forecasts.add(forecast);
 
             // Sau khi trả gốc mới giảm dư nợ
+            remainingPrincipal = remainingPrincipal.subtract(principalDue);
+            totalInterest = totalInterest.add(interestDue);
+            totalPayment = totalPayment.add(totalDue);
+            rowPeriodFrom = rowPeriodTo;
+        }
+
+        treasuryForecastRepo.saveAll(forecasts);
+
+        return TreasuryRepaymentScheduleGenerateResponse
+                .builder()
+                .treasuryProfileId(profile.getId())
+                .generatedSchedules(forecasts.size())
+                .totalPrincipal(profile.getAmount())
+                .totalInterest(totalInterest)
+                .totalPayment(totalPayment)
+                .regenerated(true)
+                .build();
+    }
+
+    @Transactional
+    public TreasuryRepaymentScheduleGenerateResponse reGenerate(Long treasuryProfileId) {
+
+        TreasuryProfile profile = treasuryProfileRepo.findById(treasuryProfileId)
+                .orElseThrow(() -> new BusinessException("Treasury profile not found"));
+
+        List<TreasuryInterest> interests = treasuryInterestRepo
+                        .findByTreasuryProfileIdAndStateOrderByEffectiveDateAsc(treasuryProfileId, "ACTIVE");
+
+        if (CollectionUtils.isEmpty(interests)) {
+            throw new BusinessException("Interest config not found");
+        }
+
+        List<TreasuryForecast> existingForecasts = treasuryForecastRepo
+                        .findByTreasuryProfileIdOrderByPaymentDateAsc(treasuryProfileId);
+
+        if (CollectionUtils.isEmpty(existingForecasts)) {
+            throw new BusinessException("Forecast not found");
+        }
+
+        List<TreasuryForecast> paidForecasts = existingForecasts.stream()
+                .filter(f -> "PAID".equals(f.getState()))
+                .toList();
+
+        List<TreasuryForecast> pendingForecasts = existingForecasts.stream()
+                .filter(f -> "PENDING".equals(f.getState()))
+                .toList();
+
+        // Không còn forecast pending => không regenerate
+        if (CollectionUtils.isEmpty(pendingForecasts)) {
+            return TreasuryRepaymentScheduleGenerateResponse
+                    .builder()
+                    .treasuryProfileId(profile.getId())
+                    .generatedSchedules(0)
+                    .totalPrincipal(profile.getAmount())
+                    .totalInterest(BigDecimal.ZERO)
+                    .totalPayment(BigDecimal.ZERO)
+                    .regenerated(false)
+                    .build();
+        }
+
+        // Xóa toàn bộ forecast PENDING
+        treasuryForecastRepo.deleteAll(pendingForecasts);
+
+        // Generate repayment dates
+        List<Instant> principalDates = generatePrincipalDates(profile);
+        List<Instant> interestDates = generateInterestDates(profile);
+
+        // Merge repayment timeline
+        SortedSet<Instant> paymentDates = new TreeSet<>();
+        paymentDates.addAll(principalDates);
+        paymentDates.addAll(interestDates);
+
+        // Timeline accrual bắt đầu từ periodFrom
+        Instant regeneratePeriodFrom = pendingForecasts.getFirst().getPeriodFrom();
+
+        // Payment timeline bắt đầu từ paymentDate
+        Instant regeneratePaymentFrom = pendingForecasts.getFirst().getPaymentDate();
+
+        // =====================================================
+        // Chỉ generate future payment dates
+        // =====================================================
+        List<Instant> futurePaymentDates = paymentDates.stream()
+                .filter(d -> !d.isBefore(regeneratePaymentFrom))
+                .toList();
+
+        // dư nợ còn lại sau toàn bộ PAID forecast
+        BigDecimal remainingPrincipal = profile.getAmount();
+        for (TreasuryForecast paid : paidForecasts) {
+            remainingPrincipal = remainingPrincipal.subtract(paid.getPrincipalDue());
+        }
+
+        // InstallmentNo tiếp tục sau forecast PAID cuối cùng
+        int installmentNo = paidForecasts.isEmpty()
+                ? 1
+                : paidForecasts.getLast().getInstallmentNo() + 1;
+
+        BigDecimal totalInterest = BigDecimal.ZERO;
+
+        BigDecimal totalPayment = BigDecimal.ZERO;
+
+        // Timeline row period
+        Instant rowPeriodFrom = regeneratePeriodFrom;
+
+        // Interest accrual timeline: reset từ regenerate point
+        Instant interestAccrualFrom = regeneratePeriodFrom;
+
+        List<TreasuryForecast> forecasts = new ArrayList<>();
+
+        // Generate future repayment forecasts
+        for (Instant paymentDate : futurePaymentDates) {
+
+            Instant rowPeriodTo = paymentDate;
+
+            boolean isPrincipalPayment = containsDate(principalDates, paymentDate);
+            boolean isInterestPayment = containsDate(interestDates, paymentDate);
+
+            // Principal due
+            BigDecimal principalDue = isPrincipalPayment
+                            ? calculatePrincipalDue(
+                            profile,
+                            paymentDate,
+                            principalDates,
+                            remainingPrincipal)
+                            : BigDecimal.ZERO;
+
+            // Applied interest config
+            TreasuryInterest appliedInterest = resolveInterestConfig(interests, paymentDate);
+
+            // Interest due
+            BigDecimal interestDue = BigDecimal.ZERO;
+
+            int interestDays = 0;
+
+            if (isInterestPayment) {
+                // Accrual days cộng dồn
+                interestDays = (int) ChronoUnit.DAYS.between(interestAccrualFrom, paymentDate);
+
+                // Segmented accrual engine
+                interestDue = calculateInterestDue(
+                                profile,
+                                interestAccrualFrom,
+                                paymentDate,
+                                interests,
+                                principalDates,
+                                profile.getBaseDays());
+
+                // Reset accrual timeline
+                interestAccrualFrom = paymentDate;
+            }
+
+            BigDecimal totalDue = principalDue.add(interestDue);
+
+            // Build forecast row
+            TreasuryForecast forecast =
+                    TreasuryForecast.builder()
+                            .treasuryProfileId(profile.getId())
+                            .installmentNo(installmentNo++)
+                            .periodFrom(rowPeriodFrom)
+                            .periodTo(rowPeriodTo)
+                            .effectiveDate(rowPeriodFrom)
+                            .paymentDate(paymentDate)
+                            .openingPrincipalBalance(remainingPrincipal)
+                            .interestRate(appliedInterest.getInterestRate())
+                            .interestDays(interestDays)
+                            .principalDue(principalDue)
+                            .interestDue(interestDue)
+                            .totalDue(totalDue)
+                            .paidAmount(BigDecimal.ZERO)
+                            .remainingAmount(totalDue)
+                            .state("PENDING")
+                            .build();
+
+            forecasts.add(forecast);
+
+            // Reduce remaining principal sau khi trả gốc
             remainingPrincipal = remainingPrincipal.subtract(principalDue);
             totalInterest = totalInterest.add(interestDue);
             totalPayment = totalPayment.add(totalDue);
@@ -235,23 +423,20 @@ public class TreasuryForecastService {
 
         BigDecimal totalInterest = BigDecimal.ZERO;
 
-        // Merge toàn bộ break points:
-        // - periodFrom
-        // - principal payment dates
-        // - interest config dates
-        // - periodTo
+        // những điểm cần phải cắt nhỏ kỳ tính lãi
         SortedSet<Instant> breakPoints = new TreeSet<>();
+
         breakPoints.add(periodFrom);
         breakPoints.add(periodTo);
 
-        // principal repayment dates
+        // Split theo ngày trả gốc
         for (Instant principalDate : principalDates) {
             if (principalDate.isAfter(periodFrom) && principalDate.isBefore(periodTo)) {
                 breakPoints.add(principalDate);
             }
         }
 
-        // interest repricing dates
+        // Split theo ngày đổi lãi suất
         for (TreasuryInterest interest : interests) {
             Instant effectiveDate = interest.getEffectiveDate();
             if (effectiveDate.isAfter(periodFrom) && effectiveDate.isBefore(periodTo)) {
@@ -261,61 +446,50 @@ public class TreasuryForecastService {
 
         List<Instant> timeline = new ArrayList<>(breakPoints);
 
-        BigDecimal currentPrincipal = profile.getAmount();
+        // Dư nợ đầu kỳ accrual
+        BigDecimal currentPrincipal = calculateOpeningPrincipal(profile, principalDates, periodFrom);
 
-        // Reduce principal trước periodFrom
-        for (Instant principalDate : principalDates) {
-            if (principalDate.isBefore(periodFrom) || principalDate.equals(periodFrom)) {
-
-                BigDecimal principalDue =
-                        calculatePrincipalDue(
-                                profile,
-                                principalDate,
-                                principalDates,
-                                currentPrincipal
-                        );
-
-                currentPrincipal = currentPrincipal.subtract(principalDue);
-            }
-        }
-
-        // Split accrual
+        // Chạy từng segment accrual
         for (int i = 0; i < timeline.size() - 1; i++) {
+
             Instant from = timeline.get(i);
             Instant to = timeline.get(i + 1);
+
+            // Skip invalid segment
             if (!to.isAfter(from)) {
                 continue;
             }
-            TreasuryInterest config =
-                    resolveInterestConfig(
-                            interests,
-                            from
-                    );
+
+            // Nếu segment bắt đầu đúng ngày trả gốc thì principal repayment đã có hiệu lực
+            BigDecimal segmentPrincipal = currentPrincipal;
+
+            if (containsDate(principalDates, from)) {
+                BigDecimal principalDue = calculatePrincipalDue(
+                                profile,
+                                from,
+                                principalDates,
+                                currentPrincipal);
+
+                segmentPrincipal = segmentPrincipal.subtract(principalDue);
+            }
+
+            // Resolve interest config tại đầu segment
+            TreasuryInterest config = resolveInterestConfig(interests, from);
 
             long days = ChronoUnit.DAYS.between(from, to);
 
+            // Tính lãi cho segment
             BigDecimal interest = calculateInterest(
                             config.getInterestCalculationMethod(),
-                            currentPrincipal,
+                            segmentPrincipal,
                             config.getInterestRate(),
                             days,
-                            baseDays
-                    );
+                            baseDays);
 
             totalInterest = totalInterest.add(interest);
 
-            // Nếu cuối segment là ngày trả gốc thì giảm principal
-            if (containsDate(principalDates, to)) {
-
-                BigDecimal principalDue = calculatePrincipalDue(
-                                profile,
-                                to,
-                                principalDates,
-                                currentPrincipal
-                        );
-
-                currentPrincipal = currentPrincipal.subtract(principalDue);
-            }
+            // Update current principal cho segment tiếp theo
+            currentPrincipal = segmentPrincipal;
         }
 
         return totalInterest;
@@ -330,7 +504,22 @@ public class TreasuryForecastService {
     ) {
 
         // =========================
+        // Validate input
+        // =========================
+        if (principal == null
+                || annualRate == null
+                || interestDays < 0
+                || baseDays == null
+                || baseDays <= 0) {
+
+            throw new BusinessException(
+                    "Invalid interest calculation input"
+            );
+        }
+
+        // =========================
         // Convert annual rate
+        //
         // Ví dụ:
         // 12 (%) -> 0.12
         // =========================
@@ -342,21 +531,10 @@ public class TreasuryForecastService {
                 );
 
         // =========================
-        // SIMPLE INTEREST
-        // =========================
-        //
-        // Lãi đơn
-        //
-        // Công thức:
+        // 1. SIMPLE INTEREST
         //
         // Interest =
         // Principal × Rate × Days / BaseDays
-        //
-        // Đặc điểm:
-        // - Không cộng dồn lãi vào gốc
-        // - Thường dùng cho khoản vay ngắn hạn
-        // - Principal của từng segment
-        //   được truyền từ repayment engine
         //
         // =========================
         if (method == 1L) {
@@ -370,34 +548,15 @@ public class TreasuryForecastService {
         }
 
         // =========================
-        // REDUCING BALANCE
-        // =========================
-        //
-        // Lãi trên dư nợ giảm dần
-        //
-        // Công thức segment:
+        // 2. DAILY ACCRUAL
         //
         // Interest =
-        // RemainingPrincipal × Rate × Days / BaseDays
-        //
-        // Đặc điểm:
-        // - Sau mỗi lần trả gốc:
-        //   principal giảm
-        //
-        // - Tổng lãi sẽ giảm dần
-        //
-        // - Principal reduction được xử lý
-        //   bên ngoài repayment engine
-        //
-        // NOTE:
-        // Formula giống SIMPLE,
-        // nhưng principal khác nhau
-        // theo từng repayment segment
+        // Principal × Rate × ActualDays / BaseDays
         //
         // =========================
         if (method == 2L) {
 
-            return calculateSimpleInterest(
+            return calculateDailyAccrualInterest(
                     principal,
                     ratePerYear,
                     interestDays,
@@ -406,72 +565,75 @@ public class TreasuryForecastService {
         }
 
         // =========================
-        // COMPOUND INTEREST
-        // =========================
-        //
-        // Lãi kép
-        //
-        // Công thức:
-        //
-        // A = P × (1 + r/n)^n
-        //
-        // Trong version daily accrual:
+        // 3. COMPOUND INTEREST
         //
         // Interest =
         // Principal × ((1 + dailyRate)^days - 1)
         //
-        // Đặc điểm:
-        // - Lãi nhập gốc
-        // - Ngày sau tính trên:
-        //   gốc + lãi tích lũy
-        //
         // =========================
         if (method == 3L) {
 
-            BigDecimal dailyRate =
-                    ratePerYear.divide(
-                            BigDecimal.valueOf(baseDays),
-                            10,
-                            RoundingMode.HALF_UP
-                    );
-
-            return principal.multiply(
-                    BigDecimal.ONE
-                            .add(dailyRate)
-                            .pow((int) interestDays)
-                            .subtract(BigDecimal.ONE)
-            ).setScale(
-                    2,
-                    RoundingMode.HALF_UP
+            return calculateCompoundInterest(
+                    principal,
+                    ratePerYear,
+                    interestDays,
+                    baseDays
             );
         }
 
         // =========================
-        // DAILY ACCRUAL
-        // =========================
-        //
-        // Accrual theo ngày thực tế
-        //
-        // Formula:
+        // 4. FLOATING RATE
         //
         // Interest =
-        // Principal × Rate × ActualDays / BaseDays
+        // Principal × FloatingRate × Days / BaseDays
         //
-        // Đặc điểm:
-        // - Tính theo số ngày thực tế
-        // - Thường dùng:
-        //   ACT/360
-        //   ACT/365
+        // FloatingRate =
+        // ReferenceRate + Spread
         //
         // NOTE:
-        // Formula giống SIMPLE,
-        // khác nhau ở business meaning
-        // và accrual convention
+        // annualRate hiện tại là final floating rate
         //
         // =========================
         if (method == 4L) {
 
-            return calculateSimpleInterest(
+            return calculateFloatingInterest(
+                    principal,
+                    ratePerYear,
+                    interestDays,
+                    baseDays
+            );
+        }
+
+        // =========================
+        // 5. REDUCING BALANCE
+        //
+        // Interest =
+        // RemainingPrincipal × Rate × Days / BaseDays
+        //
+        // Principal reduction được xử lý
+        // bên ngoài repayment engine
+        //
+        // =========================
+        if (method == 5L) {
+
+            return calculateReducingInterest(
+                    principal,
+                    ratePerYear,
+                    interestDays,
+                    baseDays
+            );
+        }
+
+        // =========================
+        // 6. OVERDUE INTEREST
+        //
+        // Interest =
+        // OverduePrincipal × PenaltyRate × Days / BaseDays
+        //
+        // =========================
+        if (method == 6L) {
+
+            return calculateOverdueInterest(
                     principal,
                     ratePerYear,
                     interestDays,
@@ -484,27 +646,103 @@ public class TreasuryForecastService {
         );
     }
 
-    /**
-     * =========================
-     * Shared formula:
-     * Interest =
-     * Principal × Rate × Days / BaseDays
-     * =========================
-     */
+    private BigDecimal calculateOverdueInterest(
+            BigDecimal principal,
+            BigDecimal ratePerYear,
+            long interestDays,
+            Integer baseDays) {
+
+        return principal
+                .multiply(ratePerYear)
+                .multiply(BigDecimal.valueOf(interestDays))
+                .divide(
+                        BigDecimal.valueOf(baseDays),
+                        2,
+                        RoundingMode.HALF_UP
+                );
+    }
+
+    private BigDecimal calculateReducingInterest(
+            BigDecimal principal,
+            BigDecimal ratePerYear,
+            long interestDays,
+            Integer baseDays) {
+
+        return principal
+                .multiply(ratePerYear)
+                .multiply(BigDecimal.valueOf(interestDays))
+                .divide(
+                        BigDecimal.valueOf(baseDays),
+                        2,
+                        RoundingMode.HALF_UP
+                );
+    }
+
+    private BigDecimal calculateFloatingInterest(
+            BigDecimal principal,
+            BigDecimal ratePerYear,
+            long interestDays,
+            Integer baseDays) {
+
+        return principal
+                .multiply(ratePerYear)
+                .multiply(BigDecimal.valueOf(interestDays))
+                .divide(
+                        BigDecimal.valueOf(baseDays),
+                        2,
+                        RoundingMode.HALF_UP
+                );
+    }
+
+    private BigDecimal calculateCompoundInterest(
+            BigDecimal principal,
+            BigDecimal ratePerYear,
+            long interestDays,
+            Integer baseDays) {
+
+        BigDecimal dailyRate =
+                ratePerYear.divide(
+                        BigDecimal.valueOf(baseDays),
+                        10,
+                        RoundingMode.HALF_UP
+                );
+
+        return principal.multiply(
+                BigDecimal.ONE
+                        .add(dailyRate)
+                        .pow((int) interestDays)
+                        .subtract(BigDecimal.ONE)
+        ).setScale(
+                2,
+                RoundingMode.HALF_UP
+        );
+    }
+
+    private BigDecimal calculateDailyAccrualInterest(
+            BigDecimal principal,
+            BigDecimal ratePerYear,
+            long interestDays,
+            Integer baseDays) {
+
+        return principal
+                .multiply(ratePerYear)
+                .multiply(BigDecimal.valueOf(interestDays))
+                .divide(
+                        BigDecimal.valueOf(baseDays),
+                        2,
+                        RoundingMode.HALF_UP
+                );
+    }
+
     private BigDecimal calculateSimpleInterest(
             BigDecimal principal,
             BigDecimal ratePerYear,
             long interestDays,
-            Integer baseDays
-    ) {
+            Integer baseDays) {
 
         return principal
                 .multiply(ratePerYear)
-                .multiply(
-                        BigDecimal.valueOf(
-                                interestDays
-                        )
-                )
+                .multiply(BigDecimal.valueOf(interestDays))
                 .divide(
                         BigDecimal.valueOf(baseDays),
                         2,
@@ -604,10 +842,7 @@ public class TreasuryForecastService {
         return maturityDate.atStartOfDay(zoneId).toInstant();
     }
 
-    private boolean containsDate(
-            List<Instant> dates,
-            Instant target
-    ) {
+    private boolean containsDate(List<Instant> dates, Instant target) {
 
         ZoneId zoneId = ZoneId.systemDefault();
 
@@ -619,24 +854,95 @@ public class TreasuryForecastService {
                 .anyMatch(it -> it.equals(targetDate));
     }
 
-    private TreasuryInterest resolveInterestConfig(
-            List<TreasuryInterest> interests,
-            Instant targetDate
-    ) {
+    private TreasuryInterest resolveInterestConfig(List<TreasuryInterest> interests, Instant targetDate) {
 
         TreasuryInterest result = null;
 
         for (TreasuryInterest interest : interests) {
 
+            // bỏ qua inactive
+            if (!"ACTIVE".equals(interest.getState())) {
+                continue;
+            }
+
+            // fallback config đầu tiên
+            if (result == null) {
+                result = interest;
+            }
+
+            // lấy config gần nhất <= targetDate
             if (!interest.getEffectiveDate().isAfter(targetDate)) {
                 result = interest;
             }
         }
 
-        if (result == null) {
-            throw new BusinessException("Interest config not found");
-        }
-
         return result;
     }
+
+    private BigDecimal calculateOpeningPrincipal(
+            TreasuryProfile profile,
+            List<Instant> principalDates,
+            Instant targetDate
+    ) {
+
+        BigDecimal remainingPrincipal =
+                profile.getAmount();
+
+        for (Instant principalDate : principalDates) {
+
+            // Chỉ giảm những kỳ gốc
+            // trước targetDate
+            if (principalDate.isBefore(targetDate)) {
+
+                BigDecimal principalDue =
+                        calculatePrincipalDue(
+                                profile,
+                                principalDate,
+                                principalDates,
+                                remainingPrincipal
+                        );
+
+                remainingPrincipal =
+                        remainingPrincipal.subtract(
+                                principalDue
+                        );
+            }
+        }
+
+        return remainingPrincipal;
+    }
+
+    private TreasuryTransaction createFromForecastAndProfile(Long cid, String uid, TreasuryForecast forecast, TreasuryProfile profile) {
+        return TreasuryTransaction.builder()
+                .forecastId(forecast.getId())
+                .treasuryProfileCode(profile.getCode())
+                .description(forecast.getDescription())
+                .productType(profile.getProductType())
+                .currencyId(profile.getCurrencyId())
+                .exchangeRateType(profile.getExchangeRateType())
+                .exchangeRate(profile.getExchangeRate())
+                .treasuryType(2) //TODO
+                .customer("Customer") // TODO
+                .bankAccount("bankAccount") // TODO
+                .bank("bank") //TODO
+                .periodFrom(forecast.getPeriodFrom())
+                .periodTo(forecast.getPeriodTo())
+                .paymentMethod(profile.getPaymentMethod())
+                .profileAmount(profile.getAmount())
+                .principalDue(forecast.getPrincipalDue())
+                .interestDue(forecast.getInterestDue())
+                .totalDue(forecast.getTotalDue())
+                .feeDue(forecast.getFeeDue())
+                .documentNumber(profile.getDocumentNumber())
+                .transactionTypeId(5L) // TODO
+                //.docDate() TODO
+                //.postingDate() TODO
+                .paidAmount(BigDecimal.ZERO) // TODO
+                .createBy(uid)
+                .companyId(cid)
+                .updateBy(uid)
+                .state("DRAFT")
+                .build();
+    }
+
 }
