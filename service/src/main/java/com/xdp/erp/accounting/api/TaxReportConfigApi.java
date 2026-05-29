@@ -67,23 +67,28 @@ public class TaxReportConfigApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
             @PathVariable String reportCode,
-            @Parameter(description = "from Date") @RequestParam String fromDateStr,
-            @Parameter(description = "to Date") @RequestParam String toDateStr,
+            @Parameter(description = "from Date") @RequestParam String fromDate,
+            @Parameter(description = "to Date") @RequestParam String toDate,
             @Parameter(description = "Sob") @RequestParam(required = false) Long sobId,
             @Parameter(description = "search") @RequestParam(required = false, defaultValue = "") String search) {
         try {
             DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
 
-            Instant fromDate = LocalDate.parse(fromDateStr, formatter)
-                    .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                    .toInstant();
+Instant fromDateInstant = null;
+            if (fromDate != null && !fromDate.isBlank()) {
+                fromDateInstant = LocalDate.parse(fromDate, formatter)
+                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
+                        .toInstant();
+            }
 
-            Instant toDate = LocalDate.parse(toDateStr, formatter)
-                    .plusDays(1)
-                    .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                    .toInstant();
+            Instant toDateInstant = null;
+            if (toDate != null && !toDate.isBlank()) {
+                toDateInstant = LocalDate.parse(toDate, formatter)
+                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
+                        .toInstant();
+            }
             return ResponseUtils.handlerSuccess(
-                    taxObligationReportService.getReport(cid, uid, reportCode, fromDate, toDate, sobId));
+                    taxObligationReportService.getReport(cid, uid, reportCode, fromDateInstant, toDateInstant, sobId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

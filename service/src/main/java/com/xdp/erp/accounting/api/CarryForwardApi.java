@@ -22,6 +22,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 
@@ -206,12 +209,27 @@ public class CarryForwardApi {
             , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestParam(value = "search", defaultValue = "#") String search
             , @RequestParam(value = "carryForwardStages", required = false) String carryForwardStages
-            , @RequestParam(value = "fromDate", required = false) Instant fromDate
-            , @RequestParam(value = "toDate", required = false) Instant toDate
+            , @RequestParam(value = "fromDate", required = false) String fromDate
+            , @RequestParam(value = "toDate", required = false) String toDate
             , Pageable pageable) {
         try{
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
+
+            Instant fromDateInstant = null;
+            if (fromDate != null && !fromDate.isBlank()) {
+                fromDateInstant = LocalDate.parse(fromDate, formatter)
+                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
+                        .toInstant();
+            }
+
+            Instant toDateInstant = null;
+            if (toDate != null && !toDate.isBlank()) {
+                toDateInstant = LocalDate.parse(toDate, formatter)
+                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
+                        .toInstant();
+            }
             Page<Map<String, Object>> results = service.search(cid, uid, search, carryForwardStages,
-                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate), pageable);
+                    normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant), pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
