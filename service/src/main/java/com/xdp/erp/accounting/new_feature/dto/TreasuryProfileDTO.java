@@ -21,151 +21,110 @@ import java.util.List;
 public class TreasuryProfileDTO extends XDPBaseDTO {
 
     private Long id;
-
-    // --------------------Thông tin chung
-
+    // --------------Thong tin chung------------
     // Mã hồ sơ vay/tiền gửi
-    @NotBlank(message = "Mã hồ sơ không được để trống")
-    @Size(max = 100, message = "Mã hồ sơ tối đa 100 ký tự")
     private String code;
-
     // Tên hồ sơ vay/tiền gửi
-    @NotBlank(message = "Tên hồ sơ không được để trống")
-    @Size(max = 255, message = "Tên hồ sơ tối đa 255 ký tự")
     private String name;
-
     // Mã hợp đồng vay/tiền gửi
-    @Size(max = 100)
     private String contractCode;
-
     // Mã loại sản phẩm tài chính
-    @NotNull(message = "Loại sản phẩm không được để trống")
     private Long productTypeId;
-
     // Ngày hiệu lực
-    @NotNull(message = "Ngày hiệu lực không được để trống")
     private Instant effectiveDate;
-
-    // Ngày giải ngân
-    @NotNull(message = "Ngày giải ngân không được để trống")
-    private Instant disbursementDate;
-
-    // Ngày đáo hạn
-    @NotNull(message = "Ngày đáo hạn không được để trống")
-    private Instant maturityDate;
-
-    // Thời hạn vay
-    @NotNull(message = "Thời hạn vay không được để trống")
-    @Positive(message = "Thời hạn vay phải lớn hơn 0")
-    private Integer term;
-
-    // Đơn vị thời gian
-    @NotBlank(message = "Đơn vị thời gian không được để trống")
-    private String termUnit;
-
-    // Mô tả
-    @Size(max = 2000)
-    private String description;
-
     // Phương thức giải ngân
-    @NotNull(message = "Phương thức giải ngân không được để trống")
-    private Long paymentMethod;
-
+    private Long disbursementMethod;
+    // Thời hạn vay
+    private Integer term;
+    // Đơn vị thời gian
+    private String termUnit;
     // Loại tiền
-    @NotNull(message = "Loại tiền không được để trống")
     private Long currencyId;
-
+    // Ngày giải ngân
+    private Instant disbursementDate;
     // Loại tỷ giá
     private Long exchangeRateTypeId;
-
+    // Ngày đáo hạn
+    private Instant maturityDate;
     // Tỷ giá
-    @DecimalMin(value = "0", inclusive = false,
-            message = "Tỷ giá phải lớn hơn 0")
     private BigDecimal exchangeRate;
-
+    // Mô tả
+    private String description;
     // Giá trị khoản vay
-    @NotNull(message = "Giá trị khoản vay không được để trống")
-    @DecimalMin(value = "0", inclusive = false,
-            message = "Giá trị khoản vay phải lớn hơn 0")
     private BigDecimal amount;
+
+    // --------------Thong tin thanh toan-----------
+    // Chu ky tra goc
+    private Long principalRepaymentCycle;
+    // Ngay thanh toan goc dau tien
+    private Instant firstPrincipalPaymentDate;
+    // Chu ky tra lai
+    private Long interestRepaymentCycle;
+    // Ngay thanh toan lai dau tien
+    private Instant firstInterestPaymentDate;
+    // Phương thức thanh toán
+    private Long paymentMethod;
+
+    // 360/365
+    private Integer baseDays;
+    // Loại thu/chi   (thu:1/chi:2)
+    private Integer treasuryType;
 
     // Trạng thái
     private String state;
-
-    @NotNull(message = "TreasuryType không xác định")
-    private Integer treasuryType;
-
+    // Workflow
+    private String type;
+    private String documentNumber;
     private Long processInstanceId;
 
-    // --------------------Thông tin các bên liên quan
-
+    // --------------Thong tin cac ben lien quan-----------
     // Bên cho vay
-    @NotBlank(message = "Bên cho vay không được để trống")
     private String lender;
-
     // Tài khoản ngân hàng Bên cho vay
     private String lenderBankAccount;
-
     // Ngân hàng Bên cho vay
     private String lenderBank;
-
     // Bên đi vay
-    @NotBlank(message = "Bên đi vay không được để trống")
     private String borrower;
-
     // Tài khoản ngân hàng Bên đi vay
     private String borrowerBankAccount;
-
     // Ngân hàng Bên đi vay
     private String borrowerBank;
 
-    // --------------------Thông tin lãi suất
+    // --------------Tong tien-----------
+    // Giá trị khoản vay (bản tệ)
+    private BigDecimal loanAmountLcy;
+    // Giá trị khoản vay (nguyên tệ)
+    private BigDecimal loanAmountFcy;
+    // Tổng tiền gốc đã trả (bản tệ)
+    private BigDecimal totalPrincipalPaidLcy;
+    // Tổng tiền gốc đã trả (nguyên tệ)
+    private BigDecimal totalPrincipalPaidFcy;
+    // Số dư nợ gốc còn lại (bản tệ)
+    private BigDecimal remainingPrincipalLcy;
+    // Số dư nợ gốc còn lại (nguyên tệ)
+    private BigDecimal remainingPrincipalFcy;
+    // Tổng tiền lãi (bản tệ)
+    private BigDecimal totalInterestLcy;
+    // Tổng tiền lãi (nguyên tệ)
+    private BigDecimal totalInterestFcy;
+    // Tổng tiền lãi đã trả (bản tệ)
+    private BigDecimal totalInterestPaidLcy;
+    // Tổng tiền lãi đã trả (nguyên tệ)
+    private BigDecimal totalInterestPaidFcy;
+
+    // Tổng tiền lãi phạt (bản tệ)
+    private BigDecimal totalPenaltyInterestLcy;
+    // Tổng tiền lãi phạt (nguyên tệ)
+    private BigDecimal totalPenaltyInterestFcy;
+    // Tổng tiền lãi phạt đã trả (bản tệ)
+    private BigDecimal totalPenaltyInterestPaidLcy;
+    // Tổng tiền lãi phạt đã trả (nguyên tệ)
+    private BigDecimal totalPenaltyInterestPaidFcy;
 
     @NotEmpty(message = "Danh sách cấu hình lãi suất không được để trống")
     @Valid
     private List<TreasuryInterestDTO> treasuryInterests;
-
-    // --------------------Tổng tiền
-
-    // Giá trị khoản vay (bản tệ)
-    @DecimalMin(value = "0", message = "LoanAmountLCY không hợp lệ")
-    private BigDecimal loanAmountLcy;
-
-    // Giá trị khoản vay (nguyên tệ)
-    @DecimalMin(value = "0", message = "LoanAmountFCY không hợp lệ")
-    private BigDecimal loanAmountFcy;
-
-    // Tổng tiền gốc đã trả (bản tệ)
-    @DecimalMin(value = "0")
-    private BigDecimal totalPrincipalPaidLcy;
-
-    // Tổng tiền gốc đã trả (nguyên tệ)
-    @DecimalMin(value = "0")
-    private BigDecimal totalPrincipalPaidFcy;
-
-    // Số dư nợ gốc còn lại (bản tệ)
-    @DecimalMin(value = "0")
-    private BigDecimal remainingPrincipalLcy;
-
-    // Số dư nợ gốc còn lại (nguyên tệ)
-    @DecimalMin(value = "0")
-    private BigDecimal remainingPrincipalFcy;
-
-    // Tổng tiền lãi (bản tệ)
-    @DecimalMin(value = "0")
-    private BigDecimal totalInterestLcy;
-
-    // Tổng tiền lãi (nguyên tệ)
-    @DecimalMin(value = "0")
-    private BigDecimal totalInterestFcy;
-
-    // Tổng tiền lãi đã trả (bản tệ)
-    @DecimalMin(value = "0")
-    private BigDecimal totalInterestPaidLcy;
-
-    // Tổng tiền lãi đã trả (nguyên tệ)
-    @DecimalMin(value = "0")
-    private BigDecimal totalInterestPaidFcy;
 
     // for approval
     private String locale;

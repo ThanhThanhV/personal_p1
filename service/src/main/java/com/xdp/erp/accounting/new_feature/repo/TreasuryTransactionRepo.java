@@ -20,7 +20,6 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
         SELECT
                 t.id as id,
                 t.forecastId as forecastId,
-                t.treasuryProfileCode as treasuryProfileCode,
                 t.description as description,
                 t.productTypeId as productTypeId,
                 t.currencyId as currencyId,
@@ -48,8 +47,6 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
 
         AND (
             :#{#filter.search} IS NULL
-            OR LOWER(t.treasuryProfileCode)
-                LIKE LOWER(CONCAT('%', :#{#filter.search}, '%'))
             OR LOWER(t.description)
                 LIKE LOWER(CONCAT('%', :#{#filter.search}, '%'))
             OR LOWER(t.customer)
@@ -61,11 +58,6 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
         AND (
             :#{#filter.forecastId} IS NULL
             OR t.forecastId = :#{#filter.forecastId}
-        )
-
-        AND (
-            :#{#filter.treasuryProfileCode} IS NULL
-            OR t.treasuryProfileCode = :#{#filter.treasuryProfileCode}
         )
 
         AND (
