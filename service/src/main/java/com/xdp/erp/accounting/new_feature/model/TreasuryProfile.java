@@ -36,31 +36,47 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
     // Mã hợp đồng vay/tiền gửi
     private String contractCode;
     // Mã loại sản phẩm tài chính
-    private String productType;
+    private Long productTypeId;
     // Ngày hiệu lực
     private Instant effectiveDate;
-    // Ngày giải ngân
-    private Instant disbursementDate;
-    // Ngày đáo hạn
-    private Instant maturityDate;
+    // Phương thức giải ngân
+    private Long disbursementMethod;
     // Thời hạn vay
     private Integer term;
     // Đơn vị thời gian
     private String termUnit;
-    // 360/365
-    private Integer baseDays;
-    // Mô tả
-    private String description;
-    // Phương thức giải ngân
-    private Long paymentMethod;
     // Loại tiền
     private Long currencyId;
+    // Ngày giải ngân
+    private Instant disbursementDate;
     // Loại tỷ giá
-    private String exchangeRateType;
+    private Long exchangeRateTypeId;
+    // Ngày đáo hạn
+    private Instant maturityDate;
     // Tỷ giá
     private BigDecimal exchangeRate;
+    // Mô tả
+    private String description;
     // Giá trị khoản vay
     private BigDecimal amount;
+
+    // --------------Thong tin thanh toan-----------
+    // Chu ky tra goc
+    private Long principalRepaymentCycle;
+    // Ngay thanh toan goc dau tien
+    private Instant firstPrincipalPaymentDate;
+    // Chu ky tra lai
+    private Long interestRepaymentCycle;
+    // Ngay thanh toan lai dau tien
+    private Instant firstInterestPaymentDate;
+    // Phương thức thanh toán
+    private Long paymentMethod;
+
+    // 360/365
+    private Integer baseDays;
+    // Loại thu/chi   (thu:1/chi:2)
+    private Integer treasuryType;
+
     // Trạng thái
     private String state;
     // Workflow
@@ -83,15 +99,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
     // Ngân hàng Bên đi vay
     private String borrowerBank;
 
-    // --------------Thong tin thanh toan-----------
-    // Chu ky tra goc
-    private Long principalRepaymentCycle;
-    // Ngay thanh toan goc dau tien
-    private Instant firstPrincipalPaymentDate;
-    // Chu ky tra lai
-    private Long interestRepaymentCycle;
-    // Ngay thanh toan lai dau tien
-    private Instant firstInterestPaymentDate;
+
 
     // --------------Tong tien-----------
     // Giá trị khoản vay (bản tệ)
@@ -121,7 +129,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
                 .code(dto.getCode())
                 .name(dto.getName())
                 .contractCode(dto.getContractCode())
-                .productType(dto.getProductType())
+                .productTypeId(dto.getProductTypeId())
                 .effectiveDate(dto.getEffectiveDate())
                 .disbursementDate(dto.getDisbursementDate())
                 .maturityDate(dto.getMaturityDate())
@@ -130,9 +138,10 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
                 .description(dto.getDescription())
                 .paymentMethod(dto.getPaymentMethod())
                 .currencyId(dto.getCurrencyId())
-                .exchangeRateType(dto.getExchangeRateType())
+                .exchangeRateTypeId(dto.getExchangeRateTypeId())
                 .exchangeRate(dto.getExchangeRate())
                 .amount(dto.getAmount())
+                .treasuryType(dto.getTreasuryType())
                 .lender(dto.getLender())
                 .lenderBankAccount(dto.getLenderBankAccount())
                 .lenderBank(dto.getLenderBank())
@@ -160,7 +169,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
                 .code(dto.getCode())
                 .name(dto.getName())
                 .contractCode(dto.getContractCode())
-                .productType(dto.getProductType())
+                .productTypeId(dto.getProductTypeId())
                 .effectiveDate(dto.getEffectiveDate())
                 .disbursementDate(dto.getDisbursementDate())
                 .maturityDate(dto.getMaturityDate())
@@ -169,7 +178,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
                 .description(dto.getDescription())
                 .paymentMethod(dto.getPaymentMethod())
                 .currencyId(dto.getCurrencyId())
-                .exchangeRateType(dto.getExchangeRateType())
+                .exchangeRateTypeId(dto.getExchangeRateTypeId())
                 .exchangeRate(dto.getExchangeRate())
                 .amount(dto.getAmount())
                 .lender(dto.getLender())
@@ -199,7 +208,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
                 .code(entity.getCode())
                 .name(entity.getName())
                 .contractCode(entity.getContractCode())
-                .productType(entity.getProductType())
+                .productTypeId(entity.getProductTypeId())
                 .effectiveDate(entity.getEffectiveDate())
                 .disbursementDate(entity.getDisbursementDate())
                 .maturityDate(entity.getMaturityDate())
@@ -208,10 +217,11 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
                 .description(entity.getDescription())
                 .paymentMethod(entity.getPaymentMethod())
                 .currencyId(entity.getCurrencyId())
-                .exchangeRateType(entity.getExchangeRateType())
+                .exchangeRateTypeId(entity.getExchangeRateTypeId())
                 .exchangeRate(entity.getExchangeRate())
                 .amount(entity.getAmount())
                 .lender(entity.getLender())
+                .treasuryType(entity.getTreasuryType())
                 .lenderBankAccount(entity.getLenderBankAccount())
                 .lenderBank(entity.getLenderBank())
                 .borrower(entity.getBorrower())
@@ -234,16 +244,17 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
         this.setCode(dto.getCode());
         this.setName(dto.getName());
         this.setContractCode(dto.getContractCode());
-        this.setProductType(dto.getProductType());
+        this.setProductTypeId(dto.getProductTypeId());
         this.setEffectiveDate(dto.getEffectiveDate());
         this.setDisbursementDate(dto.getDisbursementDate());
         this.setMaturityDate(dto.getMaturityDate());
         this.setTerm(dto.getTerm());
         this.setTermUnit(dto.getTermUnit());
+        this.setTreasuryType(dto.getTreasuryType());
         this.setDescription(dto.getDescription());
         this.setPaymentMethod(dto.getPaymentMethod());
         this.setCurrencyId(dto.getCurrencyId());
-        this.setExchangeRateType(dto.getExchangeRateType());
+        this.setExchangeRateTypeId(dto.getExchangeRateTypeId());
         this.setExchangeRate(dto.getExchangeRate());
         this.setAmount(dto.getAmount());
         this.setLender(dto.getLender());

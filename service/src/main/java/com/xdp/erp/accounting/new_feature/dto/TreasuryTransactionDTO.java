@@ -23,11 +23,11 @@ public class TreasuryTransactionDTO extends BaseDTO {
     // Diễn giải
     private String description;
     // Mã loại sản phẩm tài chính
-    private String productType;
+    private Long productTypeId;
     // Loại tiền
     private Long currencyId;
     // Loại tỷ giá
-    private String exchangeRateType;
+    private Long exchangeRateTypeId;
     // Tỷ giá
     private BigDecimal exchangeRate;
     // Loại thu/chi   (thu:1/chi:2)
@@ -64,4 +64,6 @@ public class TreasuryTransactionDTO extends BaseDTO {
     private Instant postingDate;
     // So tien da thanh toan
     private BigDecimal paidAmount;
+    // Trạng thái
+    private String state;
 }

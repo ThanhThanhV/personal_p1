@@ -30,16 +30,17 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
     @GeneratedValue(generator = "id")
     private Long id;
     private Long forecastId;
+    private Long treasuryProfileId;
     // Mã hồ sơ vay
     private String treasuryProfileCode;
     // Diễn giải
     private String description;
     // Mã loại sản phẩm tài chính
-    private String productType;
+    private Long productTypeId;
     // Loại tiền
     private Long currencyId;
     // Loại tỷ giá
-    private String exchangeRateType;
+    private Long exchangeRateTypeId;
     // Tỷ giá
     private BigDecimal exchangeRate;
     // Loại thu/chi   (thu:1/chi:2)
@@ -85,9 +86,9 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .forecastId(dto.getForecastId())
                 .treasuryProfileCode(dto.getTreasuryProfileCode())
                 .description(dto.getDescription())
-                .productType(dto.getProductType())
+                .productTypeId(dto.getProductTypeId())
                 .currencyId(dto.getCurrencyId())
-                .exchangeRateType(dto.getExchangeRateType())
+                .exchangeRateTypeId(dto.getExchangeRateTypeId())
                 .exchangeRate(dto.getExchangeRate())
                 .treasuryType(dto.getTreasuryType())
                 .customer(dto.getCustomer())
@@ -118,9 +119,9 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .forecastId(entity.getForecastId())
                 .treasuryProfileCode(entity.getTreasuryProfileCode())
                 .description(entity.getDescription())
-                .productType(entity.getProductType())
+                .productTypeId(entity.getProductTypeId())
                 .currencyId(entity.getCurrencyId())
-                .exchangeRateType(entity.getExchangeRateType())
+                .exchangeRateTypeId(entity.getExchangeRateTypeId())
                 .exchangeRate(entity.getExchangeRate())
                 .treasuryType(entity.getTreasuryType())
                 .customer(entity.getCustomer())
@@ -148,20 +149,16 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .toList();
     }
 
-    public void updateFrom(TreasuryTransactionDTO dto) {
-        this.forecastId = dto.getForecastId();
-        this.treasuryProfileCode = dto.getTreasuryProfileCode();
+    public void updateFromDTO(Long cid, String uid, TreasuryTransactionDTO dto) {
         this.description = dto.getDescription();
-        this.productType = dto.getProductType();
+        this.productTypeId = dto.getProductTypeId();
         this.currencyId = dto.getCurrencyId();
-        this.exchangeRateType = dto.getExchangeRateType();
+        this.exchangeRateTypeId = dto.getExchangeRateTypeId();
         this.exchangeRate = dto.getExchangeRate();
         this.treasuryType = dto.getTreasuryType();
         this.customer = dto.getCustomer();
         this.bankAccount = dto.getBankAccount();
         this.bank = dto.getBank();
-        this.periodFrom = dto.getPeriodFrom();
-        this.periodTo = dto.getPeriodTo();
         this.paymentMethod = dto.getPaymentMethod();
         this.profileAmount = dto.getProfileAmount();
         this.principalDue = dto.getPrincipalDue();
@@ -169,10 +166,13 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
         this.totalDue = dto.getTotalDue();
         this.feeDue = dto.getFeeDue();
         this.documentNumber = dto.getDocumentNumber();
-        this.transactionTypeId = dto.getTransactionTypeId();
         this.docDate = dto.getDocDate();
         this.postingDate = dto.getPostingDate();
         this.paidAmount = dto.getPaidAmount();
+        this.state = dto.getState();
+
+        this.setCompanyId(cid);
+        this.setUpdateBy(uid);
     }
 
 }

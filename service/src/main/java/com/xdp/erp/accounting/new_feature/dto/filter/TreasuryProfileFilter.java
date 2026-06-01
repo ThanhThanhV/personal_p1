@@ -19,7 +19,7 @@ public class TreasuryProfileFilter {
     // Mã hợp đồng vay/tiền gửi
     private String contractCode;
     // Loại sản phẩm tài chính
-    private String productType;
+    private Long productTypeId;
     // Trạng thái hồ sơ
     private String loanProfileStatus;
     // Loại lãi suất
