@@ -41,7 +41,6 @@ public class TreasuryInterestDTO extends XDPBaseDTO {
     )
     @DecimalMax(
             value = "100.0",
-            inclusive = true,
             message = "Lãi suất không được vượt quá 100"
     )
     @Digits(

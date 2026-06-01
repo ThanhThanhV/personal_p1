@@ -39,8 +39,8 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     private String contractCode;
 
     // Mã loại sản phẩm tài chính
-    @NotBlank(message = "Loại sản phẩm không được để trống")
-    private String productType;
+    @NotNull(message = "Loại sản phẩm không được để trống")
+    private Long productTypeId;
 
     // Ngày hiệu lực
     @NotNull(message = "Ngày hiệu lực không được để trống")
@@ -76,7 +76,7 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     private Long currencyId;
 
     // Loại tỷ giá
-    private String exchangeRateType;
+    private Long exchangeRateTypeId;
 
     // Tỷ giá
     @DecimalMin(value = "0", inclusive = false,
@@ -91,6 +91,9 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
 
     // Trạng thái
     private String state;
+
+    @NotNull(message = "TreasuryType không xác định")
+    private Integer treasuryType;
 
     private Long processInstanceId;
 

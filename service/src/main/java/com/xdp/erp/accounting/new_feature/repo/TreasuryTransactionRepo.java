@@ -14,15 +14,17 @@ import java.util.Map;
 @Repository
 public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, Long> {
 
+    TreasuryTransaction findByIdAndStatus(Long id, Integer status);
+
     @Query("""
         SELECT
                 t.id as id,
                 t.forecastId as forecastId,
                 t.treasuryProfileCode as treasuryProfileCode,
                 t.description as description,
-                t.productType as productType,
+                t.productTypeId as productTypeId,
                 t.currencyId as currencyId,
-                t.exchangeRateType as exchangeRateType,
+                t.exchangeRateTypeId as exchangeRateTypeId,
                 t.exchangeRate as exchangeRate,
                 t.treasuryType as treasuryType,
                 t.customer as customer,
@@ -42,7 +44,7 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
                 t.postingDate as postingDate,
                 t.paidAmount as paidAmount
         FROM TreasuryTransaction t
-        WHERE 1 = 1
+        WHERE t.status = 1
 
         AND (
             :#{#filter.search} IS NULL
@@ -67,8 +69,8 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
         )
 
         AND (
-            :#{#filter.productType} IS NULL
-            OR t.productType = :#{#filter.productType}
+            :#{#filter.productTypeId} IS NULL
+            OR t.productTypeId = :#{#filter.productTypeId}
         )
 
         AND (

@@ -6,6 +6,7 @@ import com.xdp.erp.accounting.new_feature.service.TreasuryTransactionService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -62,6 +63,19 @@ public class TreasuryTransactionApi{
         try {
             TreasuryTransactionDTO result = treasuryTransactionService.getDetail(id);
             return ResponseUtils.handlerSuccess(result);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @DeleteMapping("{id}")
+    @ActionMapping(action = Permission.DELETE)
+    public ResponseEntity<?> deleteById(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id) {
+        try {
+            return ResponseUtils.handlerSuccess(treasuryTransactionService.delete(cid, uid, id));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

@@ -19,7 +19,7 @@ public class TreasuryTransactionFilter {
 
     private String treasuryProfileCode;
 
-    private String productType;
+    private Long productTypeId;
 
     private Long currencyId;
 

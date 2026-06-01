@@ -45,13 +45,23 @@ public class TreasuryForecastService {
     }
 
     @Transactional
-    public TreasuryTransactionDTO createTreasuryTransaction(Long cid, String uid, Long treasuryForecastId){
-        TreasuryForecast forecast = treasuryForecastRepo.findById(treasuryForecastId)
-                .orElseThrow(() -> new BusinessException("Treasury forecast not found"));
-        TreasuryProfile profile = treasuryProfileRepo.findById(forecast.getTreasuryProfileId())
-                .orElseThrow(() -> new BusinessException("Treasury profile not found"));
-        TreasuryTransaction transaction = createFromForecastAndProfile(cid, uid, forecast, profile);
-        return TreasuryTransaction.toDTO(treasuryTransactionRepo.save(transaction));
+    public List<TreasuryTransactionDTO> createTreasuryTransactions(Long cid, String uid, List<Long> treasuryForecastIds){
+        if (treasuryForecastIds == null || treasuryForecastIds.isEmpty()) {
+            throw new BusinessException("Treasury Forecast is empty");
+        }
+        List<TreasuryTransactionDTO> result = new ArrayList<>();
+        for (Long treasuryForecastId : treasuryForecastIds) {
+            TreasuryForecast forecast = treasuryForecastRepo.findById(treasuryForecastId)
+                    .orElseThrow(() -> new BusinessException("Treasury forecast not found"));
+            TreasuryProfile profile = treasuryProfileRepo.findById(forecast.getTreasuryProfileId())
+                    .orElseThrow(() -> new BusinessException("Treasury profile not found"));
+            TreasuryTransaction transaction = createFromForecastAndProfile(cid, uid, forecast, profile);
+            forecast.setState("PAID");
+            treasuryForecastRepo.save(forecast);
+            result.add(TreasuryTransaction.toDTO(treasuryTransactionRepo.save(transaction)));
+        }
+
+        return result;
     }
 
     @Transactional
@@ -117,7 +127,6 @@ public class TreasuryForecastService {
                             principalDates,
                             remainingPrincipal)
                             : BigDecimal.ZERO;
-
 
             // Trả lãi
             BigDecimal interestDue = BigDecimal.ZERO;
@@ -913,18 +922,19 @@ public class TreasuryForecastService {
     }
 
     private TreasuryTransaction createFromForecastAndProfile(Long cid, String uid, TreasuryForecast forecast, TreasuryProfile profile) {
-        return TreasuryTransaction.builder()
+        if (profile.getTreasuryType() == null){
+            throw new BusinessException("Invalid treasury type of profile");
+        }
+        TreasuryTransaction transaction = TreasuryTransaction.builder()
                 .forecastId(forecast.getId())
+                .treasuryProfileId(profile.getId())
                 .treasuryProfileCode(profile.getCode())
                 .description(forecast.getDescription())
-                .productType(profile.getProductType())
+                .productTypeId(profile.getProductTypeId())
                 .currencyId(profile.getCurrencyId())
-                .exchangeRateType(profile.getExchangeRateType())
+                .exchangeRateTypeId(profile.getExchangeRateTypeId())
                 .exchangeRate(profile.getExchangeRate())
-                .treasuryType(2) //TODO
-                .customer("Customer") // TODO
-                .bankAccount("bankAccount") // TODO
-                .bank("bank") //TODO
+                .treasuryType(profile.getTreasuryType())
                 .periodFrom(forecast.getPeriodFrom())
                 .periodTo(forecast.getPeriodTo())
                 .paymentMethod(profile.getPaymentMethod())
@@ -933,16 +943,25 @@ public class TreasuryForecastService {
                 .interestDue(forecast.getInterestDue())
                 .totalDue(forecast.getTotalDue())
                 .feeDue(forecast.getFeeDue())
-                .documentNumber(profile.getDocumentNumber())
-                .transactionTypeId(5L) // TODO
-                //.docDate() TODO
-                //.postingDate() TODO
-                .paidAmount(BigDecimal.ZERO) // TODO
+                .transactionTypeId(5L) // TODO new transactionType
+                .paidAmount(BigDecimal.ZERO)
                 .createBy(uid)
                 .companyId(cid)
                 .updateBy(uid)
                 .state("DRAFT")
                 .build();
+
+        if (profile.getTreasuryType() == 1){ //thu
+                transaction.setCustomer(profile.getBorrower());
+                transaction.setBankAccount(profile.getBorrowerBankAccount());
+                transaction.setBank(profile.getBorrowerBank());
+        }else { // chi
+                transaction.setCustomer(profile.getLender());
+                transaction.setBankAccount(profile.getLenderBankAccount());
+                transaction.setBank(profile.getLenderBank());
+        }
+
+        return transaction;
     }
 
 }

@@ -22,7 +22,7 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
                     lp.code as code,
                     lp.name as name,
                     lp.contractCode as contractCode,
-                    lp.productType as productType,
+                    lp.productTypeId as productTypeId,
                     lp.effectiveDate as effectiveDate,
                     lp.disbursementDate as disbursementDate,
                     lp.maturityDate as maturityDate,
@@ -31,7 +31,7 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
                     lp.description as description,
                     lp.paymentMethod as paymentMethod,
                     lp.currencyId as currencyId,
-                    lp.exchangeRateType as exchangeRateType,
+                    lp.exchangeRateTypeId as exchangeRateTypeId,
                     lp.exchangeRate as exchangeRate,
                     lp.amount as amount,
                     lp.state as state,
@@ -67,8 +67,8 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
         )
 
         and (
-            coalesce(:#{#filter.productType}, '') = ''
-            or lp.productType = :#{#filter.productType}
+            coalesce(:#{#filter.productTypeId}, '') = ''
+            or lp.productTypeId = :#{#filter.productTypeId}
         )
 
         and (

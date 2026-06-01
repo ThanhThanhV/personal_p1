@@ -14,13 +14,14 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/treasury-forecast")
 @RequiredArgsConstructor
 @Tag(name = "Treasury Forecast", description = "Treasury Forecast Api")
-public class TreasuryForcastApi {
+public class TreasuryForecastApi {
 
     private final TreasuryForecastService treasuryForecastService;
 
@@ -63,14 +64,14 @@ public class TreasuryForcastApi {
         }
     }
 
-    @PostMapping("/{id}/create-transaction")
+    @PostMapping("/create-transaction")
     @ActionMapping(action = Permission.CREATE)
     public ResponseEntity<?> createTransaction(
             @RequestHeader(name = "cid") Long cid,
             @RequestHeader(name = "uid") String uid,
-            @PathVariable("id") Long id) {
+            @RequestBody List<Long> ids) {
         try {
-            TreasuryTransactionDTO result = treasuryForecastService.createTreasuryTransaction(cid, uid, id);
+            List<TreasuryTransactionDTO> result = treasuryForecastService.createTreasuryTransactions(cid, uid, ids);
             return ResponseUtils.handlerSuccess(result);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
