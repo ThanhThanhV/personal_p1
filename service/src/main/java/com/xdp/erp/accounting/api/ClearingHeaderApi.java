@@ -22,6 +22,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeFromDate;
@@ -149,16 +152,30 @@ public class ClearingHeaderApi {
             , @RequestParam(value = "accountIds", required = false) String accountIds
             , @RequestParam(value = "clearingStatus", defaultValue = "-1") Integer clearingStatus
             , @RequestParam(value = "currencyId", defaultValue = "0") Long currencyId
-            , @RequestParam(value = "fromDate", required = false) Instant fromDate
-            , @RequestParam(value = "toDate", required = false) Instant toDate
+            , @RequestParam(value = "fromDate", required = false) String fromDate
+            , @RequestParam(value = "toDate", required = false) String toDate
             , @RequestParam(value = "recordType", defaultValue = "0") Integer recordType
             , @RequestParam(value = "debitStatus", required = false) Integer debitStatus
     ) {
         try{
-            ;
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
+
+            Instant fromDateInstant = null;
+            if (fromDate != null && !fromDate.isBlank()) {
+                fromDateInstant = LocalDate.parse(fromDate, formatter)
+                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
+                        .toInstant();
+            }
+
+            Instant toDateInstant = null;
+            if (toDate != null && !toDate.isBlank()) {
+                toDateInstant = LocalDate.parse(toDate, formatter)
+                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
+                        .toInstant();
+            }
             return ResponseUtils.handlerSuccess(service.listByCustomerIdAndType(
                     cid, uid, processSearchString(search), customerIds, accountIds,
-                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate), clearingStatus, currencyId, recordType, debitStatus));
+                    normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant), clearingStatus, currencyId, recordType, debitStatus));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -180,16 +197,26 @@ public class ClearingHeaderApi {
             , @RequestParam(value = "accountIds", required = false) String accountIds
             , @RequestParam(value = "clearingStatus", defaultValue = "-1") Integer clearingStatus
             , @RequestParam(value = "currencyId", defaultValue = "0") Long currencyId
-            , @RequestParam(value = "fromDate", required = false) Instant fromDate
-            , @RequestParam(value = "toDate", required = false) Instant toDate
+            , @RequestParam(value = "fromDate", required = false) String fromDate
+            , @RequestParam(value = "toDate", required = false) String toDate
             , @RequestParam(value = "recordType", defaultValue = "0") Integer recordType
             , @RequestParam(value = "debitStatus", required = false) Integer debitStatus
     ) {
         try{
-            ;
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
+
+            Instant fromDateInstant = null;
+            if (fromDate != null && !fromDate.isBlank()) {
+                fromDateInstant = LocalDate.parse(fromDate, formatter).atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant();
+            }
+
+            Instant toDateInstant = null;
+            if (toDate != null && !toDate.isBlank()) {
+                toDateInstant = LocalDate.parse(toDate, formatter).plusDays(1).atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant();
+            }
             return ResponseUtils.handlerSuccess(service.listByVendorIdAndType(
                     cid, uid, processSearchString(search), vendorIds, accountIds,
-                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate), clearingStatus, currencyId, recordType, debitStatus));
+                    normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant), clearingStatus, currencyId, recordType, debitStatus));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -351,17 +378,32 @@ public class ClearingHeaderApi {
             , @RequestParam(value = "accountIds", required = false) String accountIds
             , @RequestParam(value = "clearingStatus", defaultValue = "-1") String clearingStatus
             , @RequestParam(value = "currencyIds") String currencyIds
-            , @RequestParam(value = "fromDate", required = false) Instant fromDate
-            , @RequestParam(value = "toDate", required = false) Instant toDate
+            , @RequestParam(value = "fromDate", required = false) String fromDate
+            , @RequestParam(value = "toDate", required = false) String toDate
             , @RequestParam(value = "recordType", defaultValue = "0") String recordType
             , @RequestParam(value = "debitStatus", required = false) String debitStatus
             , @RequestParam(value = "file", required = false) MultipartFile file
             , @RequestParam(value = "type") String type
     ) {
         try{
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
+
+            Instant fromDateInstant = null;
+            if (fromDate != null && !fromDate.isBlank()) {
+                fromDateInstant = LocalDate.parse(fromDate, formatter)
+                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
+                        .toInstant();
+            }
+
+            Instant toDateInstant = null;
+            if (toDate != null && !toDate.isBlank()) {
+                toDateInstant = LocalDate.parse(toDate, formatter)
+                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
+                        .toInstant();
+            }
             return (ResponseEntity) service.searchByCustomerExport(
                     cid, uid, search, customerIds, accountIds, clearingStatus, currencyIds,
-                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate), recordType, debitStatus, file, type);
+                    normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant), recordType, debitStatus, file, type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
