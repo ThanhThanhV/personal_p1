@@ -67,7 +67,7 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
         )
 
         and (
-            coalesce(:#{#filter.productTypeId}, '') = ''
+            :#{#filter.productTypeId} is null
             or lp.productTypeId = :#{#filter.productTypeId}
         )
 

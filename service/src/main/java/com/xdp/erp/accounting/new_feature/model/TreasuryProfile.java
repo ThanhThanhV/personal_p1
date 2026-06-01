@@ -82,7 +82,6 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
     // Workflow
     private String type;
     private String documentNumber;
-    private Integer treasuryProfileState;
     private Long processInstanceId;
 
     // --------------Thong tin cac ben lien quan-----------
@@ -98,8 +97,6 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
     private String borrowerBankAccount;
     // Ngân hàng Bên đi vay
     private String borrowerBank;
-
-
 
     // --------------Tong tien-----------
     // Giá trị khoản vay (bản tệ)
@@ -122,6 +119,14 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
     private BigDecimal totalInterestPaidLcy;
     // Tổng tiền lãi đã trả (nguyên tệ)
     private BigDecimal totalInterestPaidFcy;
+    // Tổng tiền lãi phạt (bản tệ)
+    private BigDecimal totalPenaltyInterestLcy;
+    // Tổng tiền lãi phạt (nguyên tệ)
+    private BigDecimal totalPenaltyInterestFcy;
+    // Tổng tiền lãi phạt đã trả (bản tệ)
+    private BigDecimal totalPenaltyInterestPaidLcy;
+    // Tổng tiền lãi phạt đã trả (nguyên tệ)
+    private BigDecimal totalPenaltyInterestPaidFcy;
 
     public static TreasuryProfile of(Long cid, String uid, TreasuryProfileDTO dto) {
         return TreasuryProfile.builder()
@@ -131,33 +136,53 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
                 .contractCode(dto.getContractCode())
                 .productTypeId(dto.getProductTypeId())
                 .effectiveDate(dto.getEffectiveDate())
-                .disbursementDate(dto.getDisbursementDate())
-                .maturityDate(dto.getMaturityDate())
+                .disbursementMethod(dto.getDisbursementMethod())
                 .term(dto.getTerm())
                 .termUnit(dto.getTermUnit())
-                .description(dto.getDescription())
-                .paymentMethod(dto.getPaymentMethod())
                 .currencyId(dto.getCurrencyId())
+                .disbursementDate(dto.getDisbursementDate())
                 .exchangeRateTypeId(dto.getExchangeRateTypeId())
+                .maturityDate(dto.getMaturityDate())
                 .exchangeRate(dto.getExchangeRate())
+                .description(dto.getDescription())
                 .amount(dto.getAmount())
+
+                .principalRepaymentCycle(dto.getPrincipalRepaymentCycle())
+                .firstPrincipalPaymentDate(dto.getFirstPrincipalPaymentDate())
+                .interestRepaymentCycle(dto.getInterestRepaymentCycle())
+                .firstInterestPaymentDate(dto.getFirstInterestPaymentDate())
+                .paymentMethod(dto.getPaymentMethod())
+
+                .baseDays(dto.getBaseDays())
                 .treasuryType(dto.getTreasuryType())
+
+                .state(dto.getState())
+                .type(dto.getType())
+                .documentNumber(dto.getDocumentNumber())
+                .processInstanceId(dto.getProcessInstanceId())
+
                 .lender(dto.getLender())
                 .lenderBankAccount(dto.getLenderBankAccount())
                 .lenderBank(dto.getLenderBank())
                 .borrower(dto.getBorrower())
                 .borrowerBankAccount(dto.getBorrowerBankAccount())
                 .borrowerBank(dto.getBorrowerBank())
-                .loanAmountLcy(dto.getLoanAmountLcy())
-                .loanAmountFcy(dto.getLoanAmountFcy())
-                .totalPrincipalPaidLcy(dto.getTotalPrincipalPaidLcy())
-                .totalPrincipalPaidFcy(dto.getTotalPrincipalPaidFcy())
-                .remainingPrincipalLcy(dto.getRemainingPrincipalLcy())
-                .remainingPrincipalFcy(dto.getRemainingPrincipalFcy())
-                .totalInterestLcy(dto.getTotalInterestLcy())
-                .totalInterestFcy(dto.getTotalInterestFcy())
-                .totalInterestPaidLcy(dto.getTotalInterestPaidLcy())
-                .totalInterestPaidFcy(dto.getTotalInterestPaidFcy())
+
+                .loanAmountLcy(dto.getAmount())
+                .loanAmountFcy(dto.getAmount())
+                .totalPrincipalPaidLcy(BigDecimal.ZERO)
+                .totalPrincipalPaidFcy(BigDecimal.ZERO)
+                .remainingPrincipalLcy(dto.getAmount())
+                .remainingPrincipalFcy(dto.getAmount())
+                .totalInterestLcy(BigDecimal.ZERO)
+                .totalInterestFcy(BigDecimal.ZERO)
+                .totalInterestPaidLcy(BigDecimal.ZERO)
+                .totalInterestPaidFcy(BigDecimal.ZERO)
+                .totalPenaltyInterestLcy(BigDecimal.ZERO)
+                .totalPenaltyInterestFcy(BigDecimal.ZERO)
+                .totalPenaltyInterestPaidLcy(BigDecimal.ZERO)
+                .totalPenaltyInterestPaidFcy(BigDecimal.ZERO)
+
                 .companyId(cid)
                 .createBy(uid)
                 .updateBy(uid)
@@ -171,22 +196,38 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
                 .contractCode(dto.getContractCode())
                 .productTypeId(dto.getProductTypeId())
                 .effectiveDate(dto.getEffectiveDate())
-                .disbursementDate(dto.getDisbursementDate())
-                .maturityDate(dto.getMaturityDate())
+                .disbursementMethod(dto.getDisbursementMethod())
                 .term(dto.getTerm())
                 .termUnit(dto.getTermUnit())
-                .description(dto.getDescription())
-                .paymentMethod(dto.getPaymentMethod())
                 .currencyId(dto.getCurrencyId())
+                .disbursementDate(dto.getDisbursementDate())
                 .exchangeRateTypeId(dto.getExchangeRateTypeId())
+                .maturityDate(dto.getMaturityDate())
                 .exchangeRate(dto.getExchangeRate())
+                .description(dto.getDescription())
                 .amount(dto.getAmount())
+
+                .principalRepaymentCycle(dto.getPrincipalRepaymentCycle())
+                .firstPrincipalPaymentDate(dto.getFirstPrincipalPaymentDate())
+                .interestRepaymentCycle(dto.getInterestRepaymentCycle())
+                .firstInterestPaymentDate(dto.getFirstInterestPaymentDate())
+                .paymentMethod(dto.getPaymentMethod())
+
+                .baseDays(dto.getBaseDays())
+                .treasuryType(dto.getTreasuryType())
+
+                .state(dto.getState())
+                .type(dto.getType())
+                .documentNumber(dto.getDocumentNumber())
+                .processInstanceId(dto.getProcessInstanceId())
+
                 .lender(dto.getLender())
                 .lenderBankAccount(dto.getLenderBankAccount())
                 .lenderBank(dto.getLenderBank())
                 .borrower(dto.getBorrower())
                 .borrowerBankAccount(dto.getBorrowerBankAccount())
                 .borrowerBank(dto.getBorrowerBank())
+
                 .loanAmountLcy(dto.getLoanAmountLcy())
                 .loanAmountFcy(dto.getLoanAmountFcy())
                 .totalPrincipalPaidLcy(dto.getTotalPrincipalPaidLcy())
@@ -197,6 +238,12 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
                 .totalInterestFcy(dto.getTotalInterestFcy())
                 .totalInterestPaidLcy(dto.getTotalInterestPaidLcy())
                 .totalInterestPaidFcy(dto.getTotalInterestPaidFcy())
+                .totalPenaltyInterestLcy(dto.getTotalPenaltyInterestLcy())
+                .totalPenaltyInterestFcy(dto.getTotalPenaltyInterestFcy())
+                .totalPenaltyInterestPaidLcy(dto.getTotalPenaltyInterestPaidLcy())
+                .totalPenaltyInterestPaidFcy(dto.getTotalPenaltyInterestPaidFcy())
+
+                .companyId(cid)
                 .createBy(uid)
                 .updateBy(uid)
                 .build();
@@ -210,23 +257,38 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
                 .contractCode(entity.getContractCode())
                 .productTypeId(entity.getProductTypeId())
                 .effectiveDate(entity.getEffectiveDate())
-                .disbursementDate(entity.getDisbursementDate())
-                .maturityDate(entity.getMaturityDate())
+                .disbursementMethod(entity.getDisbursementMethod())
                 .term(entity.getTerm())
                 .termUnit(entity.getTermUnit())
-                .description(entity.getDescription())
-                .paymentMethod(entity.getPaymentMethod())
                 .currencyId(entity.getCurrencyId())
+                .disbursementDate(entity.getDisbursementDate())
                 .exchangeRateTypeId(entity.getExchangeRateTypeId())
+                .maturityDate(entity.getMaturityDate())
                 .exchangeRate(entity.getExchangeRate())
+                .description(entity.getDescription())
                 .amount(entity.getAmount())
-                .lender(entity.getLender())
+
+                .principalRepaymentCycle(entity.getPrincipalRepaymentCycle())
+                .firstPrincipalPaymentDate(entity.getFirstPrincipalPaymentDate())
+                .interestRepaymentCycle(entity.getInterestRepaymentCycle())
+                .firstInterestPaymentDate(entity.getFirstInterestPaymentDate())
+                .paymentMethod(entity.getPaymentMethod())
+
+                .baseDays(entity.getBaseDays())
                 .treasuryType(entity.getTreasuryType())
+
+                .state(entity.getState())
+                .type(entity.getType())
+                .documentNumber(entity.getDocumentNumber())
+                .processInstanceId(entity.getProcessInstanceId())
+
+                .lender(entity.getLender())
                 .lenderBankAccount(entity.getLenderBankAccount())
                 .lenderBank(entity.getLenderBank())
                 .borrower(entity.getBorrower())
                 .borrowerBankAccount(entity.getBorrowerBankAccount())
                 .borrowerBank(entity.getBorrowerBank())
+
                 .loanAmountLcy(entity.getLoanAmountLcy())
                 .loanAmountFcy(entity.getLoanAmountFcy())
                 .totalPrincipalPaidLcy(entity.getTotalPrincipalPaidLcy())
@@ -237,42 +299,74 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
                 .totalInterestFcy(entity.getTotalInterestFcy())
                 .totalInterestPaidLcy(entity.getTotalInterestPaidLcy())
                 .totalInterestPaidFcy(entity.getTotalInterestPaidFcy())
+                .totalPenaltyInterestLcy(entity.getTotalPenaltyInterestLcy())
+                .totalPenaltyInterestFcy(entity.getTotalPenaltyInterestFcy())
+                .totalPenaltyInterestPaidLcy(entity.getTotalPenaltyInterestPaidLcy())
+                .totalPenaltyInterestPaidFcy(entity.getTotalPenaltyInterestPaidFcy())
+
                 .build();
     }
 
     public void updateFromDTO(Long cid, String uid, TreasuryProfileDTO dto) {
-        this.setCode(dto.getCode());
+
         this.setName(dto.getName());
         this.setContractCode(dto.getContractCode());
         this.setProductTypeId(dto.getProductTypeId());
+
         this.setEffectiveDate(dto.getEffectiveDate());
-        this.setDisbursementDate(dto.getDisbursementDate());
-        this.setMaturityDate(dto.getMaturityDate());
+        this.setDisbursementMethod(dto.getDisbursementMethod());
+
         this.setTerm(dto.getTerm());
         this.setTermUnit(dto.getTermUnit());
-        this.setTreasuryType(dto.getTreasuryType());
-        this.setDescription(dto.getDescription());
-        this.setPaymentMethod(dto.getPaymentMethod());
+
         this.setCurrencyId(dto.getCurrencyId());
+        this.setDisbursementDate(dto.getDisbursementDate());
+
         this.setExchangeRateTypeId(dto.getExchangeRateTypeId());
+        this.setMaturityDate(dto.getMaturityDate());
         this.setExchangeRate(dto.getExchangeRate());
+
+        this.setDescription(dto.getDescription());
         this.setAmount(dto.getAmount());
+
+        this.setPrincipalRepaymentCycle(dto.getPrincipalRepaymentCycle());
+        this.setFirstPrincipalPaymentDate(dto.getFirstPrincipalPaymentDate());
+
+        this.setInterestRepaymentCycle(dto.getInterestRepaymentCycle());
+        this.setFirstInterestPaymentDate(dto.getFirstInterestPaymentDate());
+
+        this.setPaymentMethod(dto.getPaymentMethod());
+
+        this.setBaseDays(dto.getBaseDays());
+        this.setTreasuryType(dto.getTreasuryType());
+
+        this.setState(dto.getState());
+        this.setType(dto.getType());
+        this.setDocumentNumber(dto.getDocumentNumber());
+        this.setProcessInstanceId(dto.getProcessInstanceId());
+
         this.setLender(dto.getLender());
         this.setLenderBankAccount(dto.getLenderBankAccount());
         this.setLenderBank(dto.getLenderBank());
+
         this.setBorrower(dto.getBorrower());
         this.setBorrowerBankAccount(dto.getBorrowerBankAccount());
         this.setBorrowerBank(dto.getBorrowerBank());
-        this.setLoanAmountLcy(dto.getLoanAmountLcy());
-        this.setLoanAmountFcy(dto.getLoanAmountFcy());
-        this.setTotalPrincipalPaidLcy(dto.getTotalPrincipalPaidLcy());
-        this.setTotalPrincipalPaidFcy(dto.getTotalPrincipalPaidFcy());
-        this.setRemainingPrincipalLcy(dto.getRemainingPrincipalLcy());
-        this.setRemainingPrincipalFcy(dto.getRemainingPrincipalFcy());
-        this.setTotalInterestLcy(dto.getTotalInterestLcy());
-        this.setTotalInterestFcy(dto.getTotalInterestFcy());
-        this.setTotalInterestPaidLcy(dto.getTotalInterestPaidLcy());
-        this.setTotalInterestPaidFcy(dto.getTotalInterestPaidFcy());
+
+        this.setLoanAmountLcy(dto.getAmount());
+        this.setLoanAmountFcy(dto.getAmount());
+
+        //this.setTotalPrincipalPaidLcy(dto.getTotalPrincipalPaidLcy());
+        //this.setTotalPrincipalPaidFcy(dto.getTotalPrincipalPaidFcy());
+
+        this.setRemainingPrincipalLcy(dto.getAmount());
+        this.setRemainingPrincipalFcy(dto.getAmount());
+
+        //this.setTotalInterestLcy(dto.getTotalInterestLcy());
+        //this.setTotalInterestFcy(dto.getTotalInterestFcy());
+
+        //this.setTotalInterestPaidLcy(dto.getTotalInterestPaidLcy());
+        //this.setTotalInterestPaidFcy(dto.getTotalInterestPaidFcy());
 
         this.setCompanyId(cid);
         this.setUpdateBy(uid);

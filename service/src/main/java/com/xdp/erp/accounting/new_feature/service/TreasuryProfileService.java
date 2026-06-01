@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.new_feature.service;
 
 import com.xdp.erp.accounting.XDPBasePersistModel;
 import com.xdp.erp.accounting.dto.TaskCountResponse;
+import com.xdp.erp.accounting.new_feature.constant.SequenceCode;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryInterestDTO;
 import com.xdp.erp.accounting.new_feature.model.TreasuryHeader;
 import com.xdp.erp.accounting.model.WorkflowConfig;
@@ -40,6 +41,8 @@ public class TreasuryProfileService {
     private final WorkflowService<TreasuryProfile> workflowService;
     private final WorkflowConfigRepo workflowConfigRepo;
     private final TreasuryInterestRepo treasuryInterestRepo;
+    private final TreasuryForecastService treasuryForecastService;
+    private final SequenceService sequenceService;
 
     @Transactional
     public TreasuryProfileDTO create(Long cid, String uid, TreasuryProfileDTO headerDTO) {
@@ -55,7 +58,11 @@ public class TreasuryProfileService {
     public TreasuryProfileDTO update(Long cid, String uid, TreasuryProfileDTO headerDTO) {
         validateUpdateRequest(headerDTO);
         TreasuryProfile header = getHeader(headerDTO.getId());
-        updateHeader(cid, uid, header, headerDTO);
+        if (Constants.STATE.draft.v().equals(header.getState())) {
+            // ? Update draft only
+            updateHeader(cid, uid, header, headerDTO);
+        }
+        // Update interest
         List<TreasuryInterest> interests = processInterest(cid, uid, headerDTO);
         TreasuryProfileDTO result = TreasuryProfile.toDTO(header);
         result.setTreasuryInterests(TreasuryInterest.toDTOList(interests));
@@ -93,12 +100,12 @@ public class TreasuryProfileService {
                 orElseThrow(() -> new EntityNotFoundException(TreasuryProfile.class, id));
         if (Objects.equals(state, Constants.WORKFLOW_STATUS.reject.v())) {
             workflowService.cancelRequest(form, cid, uid);
-            form.setTreasuryProfileState(state);
+            form.setStatus(state);
             treasuryProfileRepo.save(form);
             return form;
         }
         startProcess(cid, uid, form, req.getLocale());
-        form.setTreasuryProfileState(state);
+        form.setStatus(state);
         treasuryProfileRepo.save(form);
         return form;
     }
@@ -140,7 +147,9 @@ public class TreasuryProfileService {
         TreasuryProfile form = treasuryProfileRepo
                 .findByCompanyIdAndIdOrProcessInstanceId(cid, rootId, processInstanceId)
                 .orElseThrow(() -> new EntityNotFoundException(TreasuryHeader.class, rootId));
-        form.setTreasuryProfileState(state);
+        form.setStatus(state);
+        // gen forecast TODO
+        treasuryForecastService.generate(form.getId());
     }
 
     private void validateUpdateRequest(TreasuryProfileDTO headerDTO) {
@@ -189,7 +198,12 @@ public class TreasuryProfileService {
     private TreasuryProfile createHeader(Long cid, String uid, TreasuryProfileDTO headerDTO) {
         TreasuryProfile header = TreasuryProfile.of(cid, uid, headerDTO);
         header.setType("TREASURY_PROFILE");
-        return treasuryProfileRepo.save(header);
+        header.setState(Constants.STATE.draft.v());
+        header.setCode(sequenceService.nextTreasuryProfileCode(cid, SequenceCode.TREASURY_PROFILE));
+        // ? documentNumber TODO
+        header = treasuryProfileRepo.save(header);
+        headerDTO.setId(header.getId());
+        return header;
     }
 
     private List<TreasuryInterest> processInterest(Long cid, String uid, TreasuryProfileDTO headerDTO) {

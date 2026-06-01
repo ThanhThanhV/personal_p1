@@ -18,8 +18,7 @@ import java.time.Instant;
 public class TreasuryTransactionDTO extends BaseDTO {
     private Long id;
     private Long forecastId;
-    // Mã hồ sơ vay
-    private String treasuryProfileCode;
+    private Long treasuryProfileId;
     // Diễn giải
     private String description;
     // Mã loại sản phẩm tài chính

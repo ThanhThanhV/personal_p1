@@ -31,8 +31,6 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
     private Long id;
     private Long forecastId;
     private Long treasuryProfileId;
-    // Mã hồ sơ vay
-    private String treasuryProfileCode;
     // Diễn giải
     private String description;
     // Mã loại sản phẩm tài chính
@@ -84,7 +82,6 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
         return TreasuryTransaction.builder()
                 .id(dto.getId())
                 .forecastId(dto.getForecastId())
-                .treasuryProfileCode(dto.getTreasuryProfileCode())
                 .description(dto.getDescription())
                 .productTypeId(dto.getProductTypeId())
                 .currencyId(dto.getCurrencyId())
@@ -117,7 +114,6 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
         return TreasuryTransactionDTO.builder()
                 .id(entity.getId())
                 .forecastId(entity.getForecastId())
-                .treasuryProfileCode(entity.getTreasuryProfileCode())
                 .description(entity.getDescription())
                 .productTypeId(entity.getProductTypeId())
                 .currencyId(entity.getCurrencyId())
