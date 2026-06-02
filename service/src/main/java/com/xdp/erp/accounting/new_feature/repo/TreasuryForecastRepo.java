@@ -3,15 +3,26 @@ package com.xdp.erp.accounting.new_feature.repo;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryForecastFilter;
 import com.xdp.erp.accounting.new_feature.model.TreasuryForecast;
 import com.xdp.lib.repo.BaseRepo;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+    select f
+       from TreasuryForecast f
+       where f.status = 1 and f.id = :id
+    """)
+    Optional<TreasuryForecast> findByIdForUpdate(Long id);
 
     void deleteByTreasuryProfileId(Long profileId);
 

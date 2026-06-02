@@ -11,6 +11,7 @@ import com.xdp.erp.accounting.new_feature.repo.TreasuryForecastRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryInterestRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryTransactionRepo;
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -45,30 +46,66 @@ public class TreasuryForecastService {
     }
 
     @Transactional
-    public List<TreasuryTransactionDTO> createTreasuryTransactions(Long cid, String uid, List<Long> treasuryForecastIds){
-        if (treasuryForecastIds == null || treasuryForecastIds.isEmpty()) {
+    public List<TreasuryTransactionDTO> createTreasuryTransactions(Long cid, String uid, List<Long> forecastIds) {
+        if (CollectionUtils.isEmpty(forecastIds)) {
             throw new BusinessException("Treasury Forecast is empty");
         }
+
         List<TreasuryTransactionDTO> result = new ArrayList<>();
-        for (Long treasuryForecastId : treasuryForecastIds) {
-            TreasuryForecast forecast = treasuryForecastRepo.findById(treasuryForecastId)
-                    .orElseThrow(() -> new BusinessException("Treasury forecast not found"));
-            TreasuryProfile profile = treasuryProfileRepo.findById(forecast.getTreasuryProfileId())
+        for (Long forecastId : forecastIds) {
+
+            TreasuryForecast forecast = treasuryForecastRepo.findByIdForUpdate(forecastId)
+                            .orElseThrow(() -> new BusinessException("Treasury forecast not found"));
+
+            if ("PAID".equals(forecast.getState())) {
+                throw new BusinessException("Forecast already paid: " + forecastId);
+            }
+
+            TreasuryProfile profile = treasuryProfileRepo
+                    .findByIdAndStatus(forecast.getTreasuryProfileId(), Constants.STATUS_ACTIVE)
                     .orElseThrow(() -> new BusinessException("Treasury profile not found"));
+
             TreasuryTransaction transaction = createFromForecastAndProfile(cid, uid, forecast, profile);
+            TreasuryTransaction saved = treasuryTransactionRepo.save(transaction);
             forecast.setState("PAID");
             treasuryForecastRepo.save(forecast);
-            result.add(TreasuryTransaction.toDTO(treasuryTransactionRepo.save(transaction)));
+            updateTreasuryProfile(uid, transaction, profile);
+            result.add(TreasuryTransaction.toDTO(saved));
         }
 
         return result;
+    }
+
+    private void updateTreasuryProfile(String uid, TreasuryTransaction transaction, TreasuryProfile profile){
+        // Tổng tiền gốc đã trả (bản tệ)
+        BigDecimal totalPrincipalPaidLcy = profile.getTotalPrincipalPaidLcy().add(transaction.getPrincipalDue());
+        // Tổng tiền gốc đã trả (nguyên tệ)
+        BigDecimal totalPrincipalPaidFcy = profile.getTotalPrincipalPaidLcy().add(transaction.getPrincipalDue());
+        // Số dư nợ gốc còn lại (bản tệ)
+        BigDecimal remainingPrincipalLcy = profile.getAmount().subtract(transaction.getPrincipalDue());
+        // Số dư nợ gốc còn lại (nguyên tệ)
+        BigDecimal remainingPrincipalFcy = profile.getAmount().subtract(transaction.getPrincipalDue());
+        // Tổng tiền lãi đã trả (bản tệ)
+        BigDecimal totalInterestPaidLcy = profile.getTotalInterestPaidLcy().add(transaction.getInterestDue());
+        // Tổng tiền lãi đã trả (nguyên tệ)
+        BigDecimal totalInterestPaidFcy = profile.getTotalInterestPaidLcy().add(transaction.getInterestDue());
+
+        profile.setTotalPrincipalPaidLcy(totalPrincipalPaidLcy);
+        profile.setTotalPrincipalPaidFcy(totalPrincipalPaidFcy);
+        profile.setRemainingPrincipalLcy(remainingPrincipalLcy);
+        profile.setRemainingPrincipalFcy(remainingPrincipalFcy);
+        profile.setTotalInterestPaidLcy(totalInterestPaidLcy);
+        profile.setTotalInterestPaidFcy(totalInterestPaidFcy);
+        profile.setUpdateBy(uid);
+        profile.setModifiedDate(Instant.now());
+        treasuryProfileRepo.save(profile);
     }
 
     @Transactional
     public TreasuryRepaymentScheduleGenerateResponse generate(Long treasuryProfileId) {
 
         // Lấy hồ sơ vay
-        TreasuryProfile profile = treasuryProfileRepo.findById(treasuryProfileId)
+        TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(treasuryProfileId, Constants.STATUS_ACTIVE)
                 .orElseThrow(() -> new BusinessException("Treasury profile not found"));
 
         // Lấy cấu hình lãi suất
@@ -187,6 +224,7 @@ public class TreasuryForecastService {
         }
 
         treasuryForecastRepo.saveAll(forecasts);
+        updateProfile(profile, totalInterest);
 
         return TreasuryRepaymentScheduleGenerateResponse
                 .builder()
@@ -202,7 +240,7 @@ public class TreasuryForecastService {
     @Transactional
     public TreasuryRepaymentScheduleGenerateResponse reGenerate(Long treasuryProfileId) {
 
-        TreasuryProfile profile = treasuryProfileRepo.findById(treasuryProfileId)
+        TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(treasuryProfileId, Constants.ENTITY_ACTIVE)
                 .orElseThrow(() -> new BusinessException("Treasury profile not found"));
 
         List<TreasuryInterest> interests = treasuryInterestRepo
@@ -362,6 +400,7 @@ public class TreasuryForecastService {
         }
 
         treasuryForecastRepo.saveAll(forecasts);
+        updateProfile(profile, totalInterest);
 
         return TreasuryRepaymentScheduleGenerateResponse
                 .builder()
@@ -372,6 +411,12 @@ public class TreasuryForecastService {
                 .totalPayment(totalPayment)
                 .regenerated(true)
                 .build();
+    }
+
+    private void updateProfile(TreasuryProfile profile, BigDecimal totalInterest) {
+        profile.setTotalInterestLcy(totalInterest);
+        profile.setTotalInterestFcy(totalInterest);
+        treasuryProfileRepo.save(profile);
     }
 
     private Instant addCycle(Instant instant, Long cycle) {
@@ -943,7 +988,7 @@ public class TreasuryForecastService {
                 .totalDue(forecast.getTotalDue())
                 .feeDue(forecast.getFeeDue())
                 .transactionTypeId(5L) // TODO new transactionType
-                .paidAmount(BigDecimal.ZERO)
+                .paidAmount(BigDecimal.ZERO) // TODO
                 .createBy(uid)
                 .companyId(cid)
                 .updateBy(uid)
