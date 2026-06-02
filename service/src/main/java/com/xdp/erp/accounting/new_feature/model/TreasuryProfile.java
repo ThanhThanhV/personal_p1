@@ -83,6 +83,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
     private String type;
     private String documentNumber;
     private Long processInstanceId;
+    private Integer treasuryProfileState;
 
     // --------------Thong tin cac ben lien quan-----------
     // Bên cho vay
@@ -160,6 +161,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
                 .type(dto.getType())
                 .documentNumber(dto.getDocumentNumber())
                 .processInstanceId(dto.getProcessInstanceId())
+                .treasuryProfileState(dto.getTreasuryProfileState())
 
                 .lender(dto.getLender())
                 .lenderBankAccount(dto.getLenderBankAccount())
@@ -220,6 +222,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
                 .type(dto.getType())
                 .documentNumber(dto.getDocumentNumber())
                 .processInstanceId(dto.getProcessInstanceId())
+                .treasuryProfileState(dto.getTreasuryProfileState())
 
                 .lender(dto.getLender())
                 .lenderBankAccount(dto.getLenderBankAccount())
@@ -281,6 +284,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
                 .type(entity.getType())
                 .documentNumber(entity.getDocumentNumber())
                 .processInstanceId(entity.getProcessInstanceId())
+                .treasuryProfileState(entity.getTreasuryProfileState())
 
                 .lender(entity.getLender())
                 .lenderBankAccount(entity.getLenderBankAccount())
@@ -344,6 +348,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
         this.setType(dto.getType());
         this.setDocumentNumber(dto.getDocumentNumber());
         this.setProcessInstanceId(dto.getProcessInstanceId());
+        this.setTreasuryProfileState(dto.getTreasuryProfileState());
 
         this.setLender(dto.getLender());
         this.setLenderBankAccount(dto.getLenderBankAccount());

@@ -64,4 +64,25 @@ public class TreasuryInterestDTO extends XDPBaseDTO {
 
     // ACTIVE / INACTIVE
     private String state;
+
+    // Lãi suất tham chiếu (benchmark rate như SOFR, policy rate...)
+    private BigDecimal referenceRate;
+
+    // Biên độ cộng thêm vào lãi suất tham chiếu (spread/margin)
+    private BigDecimal marginRate;
+
+    // Hệ số nhân lãi phạt khi quá hạn
+    private BigDecimal overdueMultiplier;
+
+    // Quy ước đếm ngày tính lãi
+    // VD: ACTUAL_360, ACTUAL_365, 30_360...
+    private String dayCountConvention;
+
+    // Cơ sở tính gốc để áp lãi
+    // VD: OUTSTANDING_PRINCIPAL / ORIGINAL_PRINCIPAL...
+    private String principalBasis;
+
+    // Tần suất ghép lãi (compound)
+    // VD: 1 = yearly, 12 = monthly, 4 = quarterly...
+    private Integer compoundFrequency;
 }

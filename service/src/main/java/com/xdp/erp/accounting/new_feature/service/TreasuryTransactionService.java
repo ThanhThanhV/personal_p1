@@ -3,7 +3,9 @@ package com.xdp.erp.accounting.new_feature.service;
 import com.xdp.erp.accounting.XDPBasePersistModel;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryTransactionFilter;
+import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
 import com.xdp.erp.accounting.new_feature.model.TreasuryTransaction;
+import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryTransactionRepo;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
@@ -14,6 +16,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;
 
@@ -23,11 +26,14 @@ import java.util.Map;
 public class TreasuryTransactionService {
 
     private final TreasuryTransactionRepo transactionRepo;
+    private final TreasuryProfileRepo profileRepo;
 
     @Transactional
     public TreasuryTransactionDTO create(Long cid, String uid, TreasuryTransactionDTO dto) {
         TreasuryTransaction transaction = TreasuryTransaction.of(cid, uid, dto);
-        return TreasuryTransaction.toDTO(transactionRepo.save(transaction));
+        TreasuryTransaction saved = transactionRepo.save(transaction);
+        //updateTreasuryProfile(uid, saved);
+        return TreasuryTransaction.toDTO(saved);
     }
 
     @Transactional
@@ -81,6 +87,38 @@ public class TreasuryTransactionService {
         entity.setStatus(Constants.ENTITY_INACTIVE);
         entity.setUpdateBy(uid);
         entity.setModifiedDate(Instant.now());
+    }
+
+    private void updateTreasuryProfile(String uid, TreasuryTransaction transaction){
+        TreasuryProfile profile = profileRepo
+                .findByIdAndStatus(transaction.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
+                .orElseThrow(() -> new BusinessException("Treasury Profile not found"));
+        // Tổng tiền gốc đã trả (bản tệ)
+        BigDecimal totalPrincipalPaidLcy = profile.getTotalPrincipalPaidLcy().add(transaction.getPrincipalDue());
+        // Tổng tiền gốc đã trả (nguyên tệ)
+        BigDecimal totalPrincipalPaidFcy = profile.getTotalPrincipalPaidLcy().add(transaction.getPrincipalDue());
+        // Số dư nợ gốc còn lại (bản tệ)
+        BigDecimal remainingPrincipalLcy = profile.getAmount().subtract(transaction.getPrincipalDue());
+        // Số dư nợ gốc còn lại (nguyên tệ)
+        BigDecimal remainingPrincipalFcy = profile.getAmount().subtract(transaction.getPrincipalDue());
+        // Tổng tiền lãi đã trả (bản tệ)
+        BigDecimal totalInterestPaidLcy = profile.getTotalInterestPaidLcy().add(transaction.getInterestDue());
+        // Tổng tiền lãi đã trả (nguyên tệ)
+        BigDecimal totalInterestPaidFcy = profile.getTotalInterestPaidLcy().add(transaction.getInterestDue());
+        // Tổng tiền lãi phạt đã trả (bản tệ)
+        BigDecimal totalPenaltyInterestPaidLcy;
+        // Tổng tiền lãi phạt đã trả (nguyên tệ)
+        BigDecimal totalPenaltyInterestPaidFcy;
+
+        profile.setTotalPrincipalPaidLcy(totalPrincipalPaidLcy);
+        profile.setTotalPrincipalPaidFcy(totalPrincipalPaidFcy);
+        profile.setRemainingPrincipalLcy(remainingPrincipalLcy);
+        profile.setRemainingPrincipalFcy(remainingPrincipalFcy);
+        profile.setTotalInterestPaidLcy(totalInterestPaidLcy);
+        profile.setTotalInterestPaidFcy(totalInterestPaidFcy);
+        profile.setUpdateBy(uid);
+        profile.setModifiedDate(Instant.now());
+        profileRepo.save(profile);
     }
 
 }

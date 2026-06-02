@@ -115,6 +115,8 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
 
     Optional<TreasuryProfile> findByCompanyIdAndId(Long companyId, Long id);
 
+    Optional<TreasuryProfile> findByIdAndStatus(Long id, Integer status);
+
     Optional<TreasuryProfile> findByCompanyIdAndProcessInstanceId(Long companyId, Long id);
 
     @Query("select p " +
