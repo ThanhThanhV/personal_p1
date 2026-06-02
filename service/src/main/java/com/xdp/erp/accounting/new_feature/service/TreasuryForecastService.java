@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.new_feature.service;
 
+import com.xdp.erp.accounting.new_feature.dto.InterestParameterDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryForecastFilter;
 import com.xdp.erp.accounting.new_feature.dto.response.TreasuryRepaymentScheduleGenerateResponse;
@@ -475,6 +476,7 @@ public class TreasuryForecastService {
             Integer baseDays
     ) {
 
+        ZoneId zoneId = ZoneId.systemDefault();
         BigDecimal totalInterest = BigDecimal.ZERO;
 
         // những điểm cần phải cắt nhỏ kỳ tính lãi
@@ -492,9 +494,12 @@ public class TreasuryForecastService {
 
         // Split theo ngày đổi lãi suất
         for (TreasuryInterest interest : interests) {
-            Instant effectiveDate = interest.getEffectiveDate();
-            if (effectiveDate.isAfter(periodFrom) && effectiveDate.isBefore(periodTo)) {
-                breakPoints.add(effectiveDate);
+            LocalDate fromDate = periodFrom.atZone(zoneId).toLocalDate();
+            LocalDate toDate = periodTo.atZone(zoneId).toLocalDate();
+            LocalDate effectiveDate = interest.getEffectiveDate().atZone(zoneId).toLocalDate();
+
+            if (effectiveDate.isAfter(fromDate) && effectiveDate.isBefore(toDate)) {
+                breakPoints.add(effectiveDate.atStartOfDay(zoneId).toInstant());
             }
         }
 
@@ -530,15 +535,18 @@ public class TreasuryForecastService {
             // Resolve interest config tại đầu segment
             TreasuryInterest config = resolveInterestConfig(interests, from);
 
-            long days = ChronoUnit.DAYS.between(from, to);
+            LocalDate fromDate = from.atZone(zoneId).toLocalDate();
+            LocalDate toDate = to.atZone(zoneId).toLocalDate();
+            long days = ChronoUnit.DAYS.between(fromDate, toDate);
 
-            // Tính lãi cho segment
-            BigDecimal interest = calculateInterest(
-                            config.getInterestCalculationMethod(),
+            InterestParameterDTO parameter = resolveInterestParameter(
+                            config,
                             segmentPrincipal,
-                            config.getInterestRate(),
                             days,
-                            baseDays);
+                            baseDays
+                    );
+
+            BigDecimal interest = calculateInterest(parameter);
 
             totalInterest = totalInterest.add(interest);
 
@@ -549,198 +557,117 @@ public class TreasuryForecastService {
         return totalInterest;
     }
 
-    private BigDecimal calculateInterest(
-            Long method,
-            BigDecimal principal,
-            BigDecimal annualRate,
-            long interestDays,
-            Integer baseDays
-    ) {
 
-        // =========================
-        // Validate input
-        // =========================
-        if (principal == null
-                || annualRate == null
-                || interestDays < 0
-                || baseDays == null
-                || baseDays <= 0) {
-
-            throw new BusinessException(
-                    "Invalid interest calculation input"
-            );
+    private BigDecimal calculateInterest(InterestParameterDTO parameter) {
+         /*FIXED = 1L;
+         FLOATING = 2L;
+         REDUCING = 3L;
+         DAILY_ACCRUAL = 4L;
+         OVERDUE = 5L;
+         COMPOUND = 6L;*/
+        if (parameter.getMethod() == 6L) {
+            return calculateCompoundInterest(parameter);
         }
 
-        // =========================
-        // Convert annual rate
-        //
-        // Ví dụ:
-        // 12 (%) -> 0.12
-        // =========================
-        BigDecimal ratePerYear =
-                annualRate.divide(
-                        BigDecimal.valueOf(100),
-                        10,
-                        RoundingMode.HALF_UP
-                );
-
-        // =========================
-        // 1. SIMPLE INTEREST
-        //
-        // Interest =
-        // Principal × Rate × Days / BaseDays
-        //
-        // =========================
-        if (method == 1L) {
-
-            return calculateSimpleInterest(
-                    principal,
-                    ratePerYear,
-                    interestDays,
-                    baseDays
-            );
-        }
-
-        // =========================
-        // 2. DAILY ACCRUAL
-        //
-        // Interest =
-        // Principal × Rate × ActualDays / BaseDays
-        //
-        // =========================
-        if (method == 2L) {
-
-            return calculateDailyAccrualInterest(
-                    principal,
-                    ratePerYear,
-                    interestDays,
-                    baseDays
-            );
-        }
-
-        // =========================
-        // 3. COMPOUND INTEREST
-        //
-        // Interest =
-        // Principal × ((1 + dailyRate)^days - 1)
-        //
-        // =========================
-        if (method == 3L) {
-
-            return calculateCompoundInterest(
-                    principal,
-                    ratePerYear,
-                    interestDays,
-                    baseDays
-            );
-        }
-
-        // =========================
-        // 4. FLOATING RATE
-        //
-        // Interest =
-        // Principal × FloatingRate × Days / BaseDays
-        //
-        // FloatingRate =
-        // ReferenceRate + Spread
-        //
-        // NOTE:
-        // annualRate hiện tại là final floating rate
-        //
-        // =========================
-        if (method == 4L) {
-
-            return calculateFloatingInterest(
-                    principal,
-                    ratePerYear,
-                    interestDays,
-                    baseDays
-            );
-        }
-
-        // =========================
-        // 5. REDUCING BALANCE
-        //
-        // Interest =
-        // RemainingPrincipal × Rate × Days / BaseDays
-        //
-        // Principal reduction được xử lý
-        // bên ngoài repayment engine
-        //
-        // =========================
-        if (method == 5L) {
-
-            return calculateReducingInterest(
-                    principal,
-                    ratePerYear,
-                    interestDays,
-                    baseDays
-            );
-        }
-
-        // =========================
-        // 6. OVERDUE INTEREST
-        //
-        // Interest =
-        // OverduePrincipal × PenaltyRate × Days / BaseDays
-        //
-        // =========================
-        if (method == 6L) {
-
-            return calculateOverdueInterest(
-                    principal,
-                    ratePerYear,
-                    interestDays,
-                    baseDays
-            );
-        }
-
-        throw new BusinessException(
-                "Unsupported interest calculation method"
+        return calculateLinearInterest(
+                parameter.getPrincipal(),
+                parameter.getRate(),
+                parameter.getDays(),
+                parameter.getBaseDays()
         );
     }
 
-    private BigDecimal calculateOverdueInterest(
+    private InterestParameterDTO resolveInterestParameter(
+            TreasuryInterest config,
             BigDecimal principal,
-            BigDecimal ratePerYear,
-            long interestDays,
+            long days,
             Integer baseDays) {
 
-        return principal
-                .multiply(ratePerYear)
-                .multiply(BigDecimal.valueOf(interestDays))
-                .divide(
-                        BigDecimal.valueOf(baseDays),
-                        2,
-                        RoundingMode.HALF_UP
-                );
+        BigDecimal rate =
+                config.getInterestRate()
+                        .divide(
+                                BigDecimal.valueOf(100),
+                                10,
+                                RoundingMode.HALF_UP
+                        );
+
+        InterestParameterDTO.InterestParameterDTOBuilder builder =
+                InterestParameterDTO.builder()
+                        .method(config.getInterestCalculationMethod())
+                        .principal(principal)
+                        .rate(rate)
+                        .days(days)
+                        .baseDays(baseDays)
+                        .referenceRate(config.getReferenceRate())
+                        .marginRate(config.getMarginRate())
+                        .overdueMultiplier(config.getOverdueMultiplier())
+                        .dayCountConvention(config.getDayCountConvention())
+                        .principalBasis(config.getPrincipalBasis())
+                        .compoundFrequency(config.getCompoundFrequency());
+
+        switch (config.getInterestCalculationMethod().intValue()) {
+
+            case 1:
+                break;
+
+            case 2:
+
+                if (config.getReferenceRate() != null
+                        && config.getMarginRate() != null) {
+
+                    rate =
+                            config.getReferenceRate()
+                                    .add(config.getMarginRate())
+                                    .divide(
+                                            BigDecimal.valueOf(100),
+                                            10,
+                                            RoundingMode.HALF_UP
+                                    );
+
+                    builder.rate(rate);
+                }
+
+                break;
+
+            case 3:
+                break;
+
+            case 4:
+                break;
+
+            case 5:
+
+                BigDecimal multiplier =
+                        Optional.ofNullable(
+                                        config.getOverdueMultiplier())
+                                .orElse(BigDecimal.valueOf(1.5));
+
+                rate = rate.multiply(multiplier);
+
+                builder.rate(rate);
+
+                break;
+
+            case 6:
+                break;
+
+            default:
+                throw new BusinessException(
+                        "Unsupported interest calculation method");
+        }
+
+        return builder.build();
     }
 
-    private BigDecimal calculateReducingInterest(
+    private BigDecimal calculateLinearInterest(
             BigDecimal principal,
-            BigDecimal ratePerYear,
-            long interestDays,
+            BigDecimal rate,
+            long days,
             Integer baseDays) {
 
         return principal
-                .multiply(ratePerYear)
-                .multiply(BigDecimal.valueOf(interestDays))
-                .divide(
-                        BigDecimal.valueOf(baseDays),
-                        2,
-                        RoundingMode.HALF_UP
-                );
-    }
-
-    private BigDecimal calculateFloatingInterest(
-            BigDecimal principal,
-            BigDecimal ratePerYear,
-            long interestDays,
-            Integer baseDays) {
-
-        return principal
-                .multiply(ratePerYear)
-                .multiply(BigDecimal.valueOf(interestDays))
+                .multiply(rate)
+                .multiply(BigDecimal.valueOf(days))
                 .divide(
                         BigDecimal.valueOf(baseDays),
                         2,
@@ -749,82 +676,43 @@ public class TreasuryForecastService {
     }
 
     private BigDecimal calculateCompoundInterest(
-            BigDecimal principal,
-            BigDecimal ratePerYear,
-            long interestDays,
-            Integer baseDays) {
+            InterestParameterDTO parameter) {
 
-        BigDecimal dailyRate =
-                ratePerYear.divide(
-                        BigDecimal.valueOf(baseDays),
-                        10,
-                        RoundingMode.HALF_UP
-                );
+        Integer frequency = Optional.ofNullable(parameter.getCompoundFrequency()).orElse(1);
 
-        return principal.multiply(
-                BigDecimal.ONE
-                        .add(dailyRate)
-                        .pow((int) interestDays)
-                        .subtract(BigDecimal.ONE)
-        ).setScale(
-                2,
-                RoundingMode.HALF_UP
-        );
-    }
+        BigDecimal periodicRate = parameter.getRate()
+                        .multiply(BigDecimal.valueOf(frequency))
+                        .divide(BigDecimal.valueOf(parameter.getBaseDays()), 10, RoundingMode.HALF_UP);
 
-    private BigDecimal calculateDailyAccrualInterest(
-            BigDecimal principal,
-            BigDecimal ratePerYear,
-            long interestDays,
-            Integer baseDays) {
+        int periods = (int) Math.ceil((double) parameter.getDays() / frequency);
 
-        return principal
-                .multiply(ratePerYear)
-                .multiply(BigDecimal.valueOf(interestDays))
-                .divide(
-                        BigDecimal.valueOf(baseDays),
-                        2,
-                        RoundingMode.HALF_UP
-                );
-    }
-
-    private BigDecimal calculateSimpleInterest(
-            BigDecimal principal,
-            BigDecimal ratePerYear,
-            long interestDays,
-            Integer baseDays) {
-
-        return principal
-                .multiply(ratePerYear)
-                .multiply(BigDecimal.valueOf(interestDays))
-                .divide(
-                        BigDecimal.valueOf(baseDays),
-                        2,
-                        RoundingMode.HALF_UP
-                );
+        return parameter.getPrincipal()
+                .multiply(BigDecimal.ONE.add(periodicRate).pow(periods).subtract(BigDecimal.ONE))
+                .setScale(2, RoundingMode.HALF_UP);
     }
 
     private List<Instant> generatePrincipalDates(TreasuryProfile profile) {
+
         List<Instant> dates = new ArrayList<>();
-        Instant current = profile.getFirstPrincipalPaymentDate();
-        int totalInstallments =
-                calculateInstallments(
+        Instant current = normalizeDate(profile.getFirstPrincipalPaymentDate());
+
+        int totalInstallments = calculateInstallments(
                         profile.getTerm(),
                         profile.getTermUnit(),
-                        profile.getPrincipalRepaymentCycle()
-                );
+                        profile.getPrincipalRepaymentCycle());
+
         for (int i = 0; i < totalInstallments; i++) {
             dates.add(current);
-            current = addCycle(current, profile.getPrincipalRepaymentCycle());
+            current = normalizeDate(addCycle(current, profile.getPrincipalRepaymentCycle()));
         }
-        Instant calculatedMaturityDate =
-                calculateMaturityDate(
-                        profile.getDisbursementDate(),
-                        profile.getTerm(),
-                        profile.getTermUnit()
-                );
+
+        Instant calculatedMaturityDate = normalizeDate(calculateMaturityDate(
+                                profile.getDisbursementDate(),
+                                profile.getTerm(),
+                                profile.getTermUnit()));
 
         Instant lastPaymentDate = dates.getLast();
+
         if (lastPaymentDate.isBefore(calculatedMaturityDate)) {
             dates.add(calculatedMaturityDate);
         }
@@ -832,30 +720,38 @@ public class TreasuryForecastService {
     }
 
     private List<Instant> generateInterestDates(TreasuryProfile profile) {
+
         List<Instant> dates = new ArrayList<>();
-        Instant current = profile.getFirstInterestPaymentDate();
-        int totalInstallments =
-                calculateInstallments(
+        Instant current = normalizeDate(profile.getFirstInterestPaymentDate());
+
+        int totalInstallments = calculateInstallments(
                         profile.getTerm(),
                         profile.getTermUnit(),
-                        profile.getInterestRepaymentCycle()
-                );
+                        profile.getInterestRepaymentCycle());
+
         for (int i = 0; i < totalInstallments; i++) {
             dates.add(current);
-            current = addCycle(current, profile.getInterestRepaymentCycle());
+            current = normalizeDate(addCycle(current, profile.getInterestRepaymentCycle()));
         }
-        Instant calculatedMaturityDate =
-                calculateMaturityDate(
-                        profile.getDisbursementDate(),
-                        profile.getTerm(),
-                        profile.getTermUnit()
-                );
+
+        Instant calculatedMaturityDate = normalizeDate(calculateMaturityDate(
+                                profile.getDisbursementDate(),
+                                profile.getTerm(),
+                                profile.getTermUnit()));
 
         Instant lastPaymentDate = dates.getLast();
+
         if (lastPaymentDate.isBefore(calculatedMaturityDate)) {
             dates.add(calculatedMaturityDate);
         }
         return dates;
+    }
+
+    private Instant normalizeDate(Instant instant) {
+        return instant.atZone(ZoneId.systemDefault())
+                .toLocalDate()
+                .atStartOfDay(ZoneId.systemDefault())
+                .toInstant();
     }
 
     private int calculateInstallments(Integer term, String termUnit, Long repaymentCycle) {
@@ -910,22 +806,23 @@ public class TreasuryForecastService {
 
     private TreasuryInterest resolveInterestConfig(List<TreasuryInterest> interests, Instant targetDate) {
 
+        ZoneId zoneId = ZoneId.systemDefault();
+        LocalDate target = targetDate.atZone(zoneId).toLocalDate();
         TreasuryInterest result = null;
 
         for (TreasuryInterest interest : interests) {
 
-            // bỏ qua inactive
             if (!"ACTIVE".equals(interest.getState())) {
                 continue;
             }
 
-            // fallback config đầu tiên
+            LocalDate effectiveDate = interest.getEffectiveDate().atZone(zoneId).toLocalDate();
+
             if (result == null) {
                 result = interest;
             }
 
-            // lấy config gần nhất <= targetDate
-            if (!interest.getEffectiveDate().isAfter(targetDate)) {
+            if (!effectiveDate.isAfter(target)) {
                 result = interest;
             }
         }

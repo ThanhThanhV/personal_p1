@@ -53,7 +53,28 @@ public class TreasuryInterest extends XDPBasePersistModel<Long> {
     // ACTIVE / INACTIVE
     private String state;
 
-    public static TreasuryInterest of (Long cid, String uid, TreasuryInterestDTO request) {
+    // Lãi suất tham chiếu (benchmark rate như SOFR, policy rate...)
+    private BigDecimal referenceRate;
+
+    // Biên độ cộng thêm vào lãi suất tham chiếu (spread/margin)
+    private BigDecimal marginRate;
+
+    // Hệ số nhân lãi phạt khi quá hạn
+    private BigDecimal overdueMultiplier;
+
+    // Quy ước đếm ngày tính lãi
+    // VD: ACTUAL_360, ACTUAL_365, 30_360...
+    private String dayCountConvention;
+
+    // Cơ sở tính gốc để áp lãi
+    // VD: OUTSTANDING_PRINCIPAL / ORIGINAL_PRINCIPAL...
+    private String principalBasis;
+
+    // Tần suất ghép lãi (compound)
+    // VD: 1 = yearly, 12 = monthly, 4 = quarterly...
+    private Integer compoundFrequency;
+
+    public static TreasuryInterest of(Long cid, String uid, TreasuryInterestDTO request) {
         return TreasuryInterest.builder()
                 .id(request.getId())
                 .treasuryProfileId(request.getTreasuryProfileId())
@@ -63,12 +84,21 @@ public class TreasuryInterest extends XDPBasePersistModel<Long> {
                 .interestCalculationMethod(request.getInterestCalculationMethod())
                 .description(request.getDescription())
                 .state(request.getState())
+
+                // bổ sung
+                .referenceRate(request.getReferenceRate())
+                .marginRate(request.getMarginRate())
+                .overdueMultiplier(request.getOverdueMultiplier())
+                .dayCountConvention(request.getDayCountConvention())
+                .principalBasis(request.getPrincipalBasis())
+                .compoundFrequency(request.getCompoundFrequency())
+
                 .createBy(uid)
                 .companyId(cid)
                 .build();
     }
 
-    public static TreasuryInterestDTO toDTO (TreasuryInterest entity) {
+    public static TreasuryInterestDTO toDTO(TreasuryInterest entity) {
         return TreasuryInterestDTO.builder()
                 .id(entity.getId())
                 .treasuryProfileId(entity.getTreasuryProfileId())
@@ -78,11 +108,18 @@ public class TreasuryInterest extends XDPBasePersistModel<Long> {
                 .interestCalculationMethod(entity.getInterestCalculationMethod())
                 .description(entity.getDescription())
                 .state(entity.getState())
-                .build();
-    }
 
-    public static List<TreasuryInterestDTO> toDTOList(List<TreasuryInterest> entities) {
-        return entities.stream().map(TreasuryInterest::toDTO).toList();
+                // bổ sung
+                .referenceRate(entity.getReferenceRate())
+                .marginRate(entity.getMarginRate())
+                .overdueMultiplier(entity.getOverdueMultiplier())
+                .dayCountConvention(entity.getDayCountConvention())
+                .principalBasis(entity.getPrincipalBasis())
+                .compoundFrequency(entity.getCompoundFrequency())
+
+                .createBy(entity.getCreateBy())
+                .createDate(entity.getCreateDate())
+                .build();
     }
 
     public void updateFromDTO(Long cid, String uid, TreasuryInterestDTO dto) {
@@ -92,7 +129,20 @@ public class TreasuryInterest extends XDPBasePersistModel<Long> {
         this.setInterestCalculationMethod(dto.getInterestCalculationMethod());
         this.setDescription(dto.getDescription());
         this.setState(dto.getState());
+
+        // bổ sung
+        this.setReferenceRate(dto.getReferenceRate());
+        this.setMarginRate(dto.getMarginRate());
+        this.setOverdueMultiplier(dto.getOverdueMultiplier());
+        this.setDayCountConvention(dto.getDayCountConvention());
+        this.setPrincipalBasis(dto.getPrincipalBasis());
+        this.setCompoundFrequency(dto.getCompoundFrequency());
+
         this.setUpdateBy(uid);
         this.setModifiedDate(Instant.now());
+    }
+
+    public static List<TreasuryInterestDTO> toDTOList(List<TreasuryInterest> entities) {
+        return entities.stream().map(TreasuryInterest::toDTO).toList();
     }
 }
