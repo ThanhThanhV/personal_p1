@@ -11,6 +11,8 @@ import com.xdp.erp.accounting.new_feature.repo.TreasuryDetailsRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryPaymentRepo;
 import com.xdp.erp.accounting.repo.WorkflowConfigRepo;
 import com.xdp.erp.accounting.utils.Constants;
+import com.xdp.kafka.dto.EventRequest;
+import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -20,6 +22,7 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.MapUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -37,6 +40,9 @@ public class TreasuryPaymentService {
     private final TreasuryDetailsRepo treasuryDetailsRepo;
     private final WorkflowService<TreasuryPayment> workflowService;
     private final WorkflowConfigRepo workflowConfigRepo;
+
+    @Autowired
+    EventPublish eventPublish;
 
     @Transactional
     public TreasuryPaymentDTO create(Long cid, String uid, TreasuryPaymentDTO request) {
@@ -161,5 +167,43 @@ public class TreasuryPaymentService {
     private TreasuryPayment updateHeader(Long cid, String uid, TreasuryPayment header, TreasuryPaymentDTO headerDTO) {
         header.updateFromDTO(cid, uid, headerDTO);
         return treasuryPaymentRepo.save(header);
+    }
+    public List<TreasuryPaymentDTO> syncCreate(Long cid, String uid, List<TreasuryPaymentDTO> requestList) {
+        List<TreasuryPaymentDTO> resultList = new ArrayList<>();
+        for (TreasuryPaymentDTO request : requestList) {
+            validateCreateRequest(request);
+            TreasuryPayment header = createHeader(cid, uid, request);
+            TreasuryPaymentDTO result = TreasuryPayment.toDTO(header);
+            resultList.add(result);
+        }
+        return resultList;
+    }
+
+    public void changeState(Long cid, String uid, Long referentId, Integer state) {
+        TreasuryPayment treasuryPayment = treasuryPaymentRepo.findByCompanyIdAndReferenceTransactionId(cid, referentId)
+                .orElse(null);
+        if (treasuryPayment != null) {
+            treasuryPayment.setTransactionStage(state);
+            if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v()) && treasuryPayment.getTreasuryType() == 1) {
+                treasuryPayment.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+                Map<String, Object> data = new HashMap<>();
+                data.put("houseBankId", treasuryPayment.getHouseBankId());
+                data.put("exchangeRateId", treasuryPayment.getExchangeRateId());
+                data.put("exchangeRateType", treasuryPayment.getExchangeRateType());
+                data.put("baseAmount", treasuryPayment.getTransactionAmount());
+                data.put("localAmount", treasuryPayment.getTotalAmount());
+                data.put("effectiveDate", treasuryPayment.getPostingDate());
+                eventPublish.publish(
+                        "md-service-v2",
+                        cid,
+                        EventRequest.builder()
+                                .companyId(cid)
+                                .event("average-exchange-rate") // ERP_GL
+                                .payload(data)
+                                .build()
+                );
+            }
+            treasuryPaymentRepo.save(treasuryPayment);
+        }
     }
 }

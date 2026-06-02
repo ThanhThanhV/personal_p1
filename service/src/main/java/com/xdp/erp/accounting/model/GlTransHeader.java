@@ -266,6 +266,8 @@ public class GlTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .cancelStatus(request.getCancelStatus() == null ? Constants.CANCEL_STATUS_NORMAL : request.getCancelStatus())
                 .cancelFromId(request.getCancelFromId())
                 .exchangeRateType(request.getExchangeRateType())
+                .objectId(request.getObjectId())
+                .objectCode(request.getObjectCode())
                 .build();
     }
 

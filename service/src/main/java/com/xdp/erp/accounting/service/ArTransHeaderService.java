@@ -234,9 +234,9 @@ public class ArTransHeaderService {
         for (String x : transactionStages.split(",")) {
             transactionStagesToQuery.add(Integer.parseInt(x));
         }
-        if (toDate != null) {
-            toDate = toDate.plus(1, ChronoUnit.DAYS);
-        }
+//        if (toDate != null) {
+//            toDate = toDate.plus(1, ChronoUnit.DAYS);
+//        }
         var result = repo.search(cid, StringUtils.lowerCase(search), transactionTypeIdsToQuery, fromCurrencyIdsToQuery, transactionStagesToQuery, fromDate, toDate, pageable);
         return result;
     }
@@ -2090,9 +2090,9 @@ public class ArTransHeaderService {
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
 
-        if (toDate != null) {
-            toDate = toDate.plus(1, ChronoUnit.DAYS);
-        }
+//        if (toDate != null) {
+//            toDate = toDate.plus(1, ChronoUnit.DAYS);
+//        }
 
         var listAccountIds = new ArrayList<Long>();
 
@@ -2186,9 +2186,9 @@ public class ArTransHeaderService {
             listTransStageIds.add(Integer.parseInt(x));
         }
 
-        if (toDate != null) {
-            toDate = toDate.plus(1, ChronoUnit.DAYS);
-        }
+//        if (toDate != null) {
+//            toDate = toDate.plus(1, ChronoUnit.DAYS);
+//        }
         //var listAccount = erpMdModuleService.listByAccountCode(cid, uid, "131"); //đầu tài khoản
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
         var listAccountIds = new ArrayList<Long>();
@@ -2759,9 +2759,9 @@ public class ArTransHeaderService {
 
         var listTax = erpMdModuleService.listTax(cid, uid);
 
-        if (toDate != null) {
-            toDate = toDate.plus(1, ChronoUnit.DAYS);
-        }
+//        if (toDate != null) {
+//            toDate = toDate.plus(1, ChronoUnit.DAYS);
+//        }
 
         //remove account null in listTaxCoa
         listTaxCoa.removeIf(x -> x.getSaleAccountId() == null);
@@ -3038,9 +3038,9 @@ public class ArTransHeaderService {
 
         listTax.sort(Comparator.comparing(TaxDTO::getTaxCode));
 
-        if (toDate != null) {
-            toDate = toDate.plus(1, ChronoUnit.DAYS);
-        }
+//        if (toDate != null) {
+//            toDate = toDate.plus(1, ChronoUnit.DAYS);
+//        }
 
         var listTaxIds = new ArrayList<Long>();
         for (var tax : listTax) {
@@ -5825,7 +5825,6 @@ public class ArTransHeaderService {
 
                             treasuryHeaderDTO.setTransactionAmount(transactionAmount);
                             treasuryHeaderDTO.setTotalAmount(totalAmount);
-                            treasuryHeaderService.create(cid, uid, treasuryHeaderDTO);
                             Map<String, Object> data = new HashMap<>();
                             data.put("houseBankId", treasuryHeaderDTO.getHouseBankId());
                             data.put("exchangeRateId", treasuryHeaderDTO.getExchangeRateId());
@@ -5834,7 +5833,7 @@ public class ArTransHeaderService {
                             data.put("localAmount", treasuryHeaderDTO.getTotalAmount());
                             data.put("effectiveDate", treasuryHeaderDTO.getPostingDate());
                             eventPublish.publish(
-                                    "md-service-test",
+                                    "md-service",
                                     cid,
                                     EventRequest.builder()
                                             .companyId(cid)

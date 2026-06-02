@@ -2,13 +2,13 @@ package com.xdp.bidv.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.xdp.bidv.dto.BidvTransactionDTO;
 import com.xdp.bidv.model.BidvBalanceTransaction;
 import com.xdp.bidv.model.BidvH2hInboundLog;
 import com.xdp.bidv.repo.BidvBalanceTransactionRepo;
 import com.xdp.bidv.repo.BidvH2hInboundLogRepo;
 import com.xdp.bidv.request.BidvBalanceRequest;
 import com.xdp.bidv.response.BidvBalanceResponse;
+import com.xdp.erp.accounting.share.dto.bank.BidvTransactionDTO;
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.kafka.service.EventPublish;
 import lombok.RequiredArgsConstructor;
@@ -80,7 +80,7 @@ public class BidvH2hBalanceService {
             dataSync.put("transactions", transactions); // Ma Kho
             dataSync.put("event", "BIDV");
             eventPublish.publish(
-                    "erp-accounting-service-v2", // scm-inv-service-sync-gl
+                    "erp-accounting-service-v2-ttt", // scm-inv-service-sync-gl
                     companyId,
                     EventRequest.builder()
                             .companyId(companyId)

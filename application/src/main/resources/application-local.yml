@@ -119,6 +119,13 @@ nspace:
     expires: 0
     expireAfter: write
   application: erp-md-service-v2
+  bidv:
+    h2h:
+      username: admin
+      password: sicix@2026
+      cid: 137
+      private-key-path: ./keys/private_key.asc
+      public-key-path: ./keys/public_key.asc
   service:
     task:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"0"}'

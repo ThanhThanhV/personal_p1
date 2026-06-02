@@ -142,8 +142,6 @@ public class ApTransHeaderService {
 
     private SupportService supportService;
 
-    private final TreasuryHeaderService treasuryHeaderService;
-
     @Autowired
     EventPublish eventPublish;
 
@@ -451,9 +449,9 @@ public class ApTransHeaderService {
             transactionStagesToQuery.add(Integer.parseInt(x));
         }
 
-        if (toDate != null) {
-            toDate = toDate.plus(1, ChronoUnit.DAYS);
-        }
+//        if (toDate != null) {
+//            toDate = toDate.plus(1, ChronoUnit.DAYS);
+//        }
         return repo.search(cid, StringUtils.lowerCase(search), transactionTypeIdsToQuery, fromCurrencyIdsToQuery, transactionStagesToQuery, fromDate, toDate, vendorId, pageable);
     }
 
@@ -467,9 +465,9 @@ public class ApTransHeaderService {
             listTransStageIds.add(Integer.parseInt(x));
         }
 
-        if (toDate != null) {
-            toDate = toDate.plus(1, ChronoUnit.DAYS);
-        }
+//        if (toDate != null) {
+//            toDate = toDate.plus(1, ChronoUnit.DAYS);
+//        }
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
         var listAccountIds = new ArrayList<Long>();
@@ -3034,9 +3032,9 @@ public class ApTransHeaderService {
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
 
-        if (toDate != null) {
-            toDate = toDate.plus(1, ChronoUnit.DAYS);
-        }
+//        if (toDate != null) {
+//            toDate = toDate.plus(1, ChronoUnit.DAYS);
+//        }
 
         var listAccountIds = new ArrayList<Long>();
 
@@ -3588,9 +3586,9 @@ public class ApTransHeaderService {
         Map<Long, List<TaxCoaDTO>> listTaxCoasMap = listTaxCoa.stream()
                 .collect(Collectors.groupingBy(TaxCoaDTO::getTaxId));
 
-        if (toDate != null) {
-            toDate = toDate.plus(1, ChronoUnit.DAYS);
-        }
+//        if (toDate != null) {
+//            toDate = toDate.plus(1, ChronoUnit.DAYS);
+//        }
 
         var listTaxCategory = new ArrayList<Integer>();
         for (var taxCategory : ConstantsAccounting.TAX_CATEGORY) {
@@ -4315,9 +4313,9 @@ public class ApTransHeaderService {
         var listBetweenPeriodIds = new ArrayList<Long>();
         var listBetweenFiscalYearIds = new ArrayList<Long>();
 
-        if (toDate != null) {
-            toDate = toDate.plus(1, ChronoUnit.DAYS);
-        }
+//        if (toDate != null) {
+//            toDate = toDate.plus(1, ChronoUnit.DAYS);
+//        }
 
         for (String customer : vendorIds.split(",")) {
             listVendorIds.add(Long.parseLong(customer));
@@ -4608,9 +4606,9 @@ public class ApTransHeaderService {
         var listBetweenPeriodIds = new ArrayList<Long>();
         var listBetweenFiscalYearIds = new ArrayList<Long>();
 
-        if (toDate != null) {
-            toDate = toDate.plus(1, ChronoUnit.DAYS);
-        }
+//        if (toDate != null) {
+//            toDate = toDate.plus(1, ChronoUnit.DAYS);
+//        }
 
         for (String vendor : vendorIds.split(",")) {
             listVendorIds.add(Long.parseLong(vendor));
@@ -6149,81 +6147,6 @@ public class ApTransHeaderService {
                 var listApDetails = apTransDetailsRepo
                         .findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(
                                 cid, apTransHeader.getId(), Constants.ENTITY_ACTIVE);
-                try {
-                    List<TreasuryDetailsDTO> listThDetails = new ArrayList<>();
-                    if (apTransHeader.getApDocType() != null) {
-                        if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v()) || apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.downPayment.v())) {
-                            // treasury module will create gl when payment done, so skip create gl when post with outgoing payment document type
-                            TreasuryHeaderDTO treasuryHeaderDTO = TreasuryHeader.toTreasuryHeaderDTO(apTransHeader.toDTO());
-                            treasuryHeaderDTO.setBill(invoiceRoot.getInvoiceNumber());
-                            for (var apToGlItem : listApDetails) {
-                                var itemGL = TreasuryDetailsDTO.toThTransDetailsDTO(apToGlItem, treasuryHeaderDTO);
-                                itemGL.setReferenceItemId(
-                                        apToGlItem.getReferenceItemId() != null
-                                                ? apToGlItem.getReferenceItemId()
-                                                : apToGlItem.getId()
-                                );
-
-                                listThDetails.add(itemGL);
-                            }
-                            treasuryHeaderDTO.setTreasuryDetails(listThDetails);
-                            BigDecimal transactionAmount = listThDetails.stream()
-                                    .filter(x -> Objects.equals(x.getRecordType(), 2)) // CÓ
-                                    .map(TreasuryDetailsDTO::getBaseAmount)
-                                    .filter(Objects::nonNull)
-                                    .map(BigDecimal::abs)
-                                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-                            if (transactionAmount.compareTo(BigDecimal.ZERO) == 0) {
-                                transactionAmount = listThDetails.stream()
-                                        .filter(x -> Objects.equals(x.getRecordType(), 1)) // NỢ
-                                        .map(TreasuryDetailsDTO::getBaseAmount)
-                                        .filter(Objects::nonNull)
-                                        .map(BigDecimal::abs)
-                                        .reduce(BigDecimal.ZERO, BigDecimal::add);
-                            }
-
-                            BigDecimal totalAmount = listThDetails.stream()
-                                    .filter(x -> Objects.equals(x.getRecordType(), 2)) // CÓ
-                                    .map(TreasuryDetailsDTO::getLocalAmount)
-                                    .filter(Objects::nonNull)
-                                    .map(BigDecimal::abs)
-                                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-                            if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
-                                totalAmount = listThDetails.stream()
-                                        .filter(x -> Objects.equals(x.getRecordType(), 1)) // NỢ
-                                        .map(TreasuryDetailsDTO::getLocalAmount)
-                                        .filter(Objects::nonNull)
-                                        .map(BigDecimal::abs)
-                                        .reduce(BigDecimal.ZERO, BigDecimal::add);
-                            }
-
-                            treasuryHeaderDTO.setTransactionAmount(transactionAmount);
-                            treasuryHeaderDTO.setTotalAmount(totalAmount);
-                            treasuryHeaderService.create(cid, uid, treasuryHeaderDTO);
-                            Map<String, Object> data = new HashMap<>();
-                            data.put("houseBankId", treasuryHeaderDTO.getHouseBankId());
-                            data.put("exchangeRateId", treasuryHeaderDTO.getExchangeRateId());
-                            data.put("exchangeRateType", treasuryHeaderDTO.getExchangeRateType());
-                            data.put("baseAmount", treasuryHeaderDTO.getTransactionAmount());
-                            data.put("localAmount", treasuryHeaderDTO.getTotalAmount());
-                            data.put("effectiveDate", treasuryHeaderDTO.getPostingDate());
-                            eventPublish.publish(
-                                    "md-service-test",
-                                    cid,
-                                    EventRequest.builder()
-                                            .companyId(cid)
-                                            .event("average-exchange-rate") // ERP_GL
-                                            .payload(data)
-                                            .build()
-                            );
-                        }
-                    }
-                } catch (Exception e) {
-                    log.error("Error when create treasury: " + e.getMessage());
-                }
-
                 List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
                 var itemIds = listApDetails.stream().map(ApTransDetails::getId).toList();
                 var listCoElements = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, itemIds);

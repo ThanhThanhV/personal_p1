@@ -250,9 +250,9 @@ public class GlTransHeaderService {
             transactionStagesToQuery.add(Integer.parseInt(x));
         }
 
-        if (toDate != null) {
-            toDate = toDate.plus(1, ChronoUnit.DAYS);
-        }
+//        if (toDate != null) {
+//            toDate = toDate.plus(1, ChronoUnit.DAYS);
+//        }
 
         var result = repo.searchByType(cid, search, transactionTypeIdsToQuery, exchangeRateIdsToQuery, transactionStagesToQuery, fromDate, toDate, funcType, pageable);
 
@@ -3335,14 +3335,11 @@ public class GlTransHeaderService {
                     debitMap.put("amountOwned", null);
 
                     if (coElementDebit != null) {
-                        debitMap.put(
-                                "managementEntity",
-                                getManagementEntityName(
-                                        coElementDebit,
-                                        mapCoElementDetails,
-                                        mapIdNameSegment,
-                                        managementEntityNameCache
-                                )
+                        putManagementEntityFields(
+                                debitMap,
+                                coElementDebit,
+                                mapCoElementDetails,
+                                mapIdNameSegment
                         );
                     }
 
@@ -3378,14 +3375,11 @@ public class GlTransHeaderService {
                     creditMap.put("amountOwned", amount);
 
                     if (coElementCredit != null) {
-                        creditMap.put(
-                                "managementEntity",
-                                getManagementEntityName(
-                                        coElementCredit,
-                                        mapCoElementDetails,
-                                        mapIdNameSegment,
-                                        managementEntityNameCache
-                                )
+                        putManagementEntityFields(
+                                creditMap,
+                                coElementDebit,
+                                mapCoElementDetails,
+                                mapIdNameSegment
                         );
                     }
 
@@ -3540,24 +3534,33 @@ public class GlTransHeaderService {
         return filterSet.contains(ALL) || filterSet.contains(accountCode);
     }
 
-    private String getManagementEntityName(
+    private void putManagementEntityFields(
+            Map<String, Object> resultMap,
             CoElement coElement,
             Map<Long, List<CoElementDetail>> mapCoElementDetails,
-            Map<Long, String> mapIdNameSegment,
-            Map<Long, String> managementEntityNameCache
+            Map<Long, String> mapIdNameSegment
     ) {
-        if (coElement == null || coElement.getId() == null) {
-            return null;
+        if (resultMap == null || coElement == null || coElement.getId() == null) {
+            return;
         }
 
-        return managementEntityNameCache.computeIfAbsent(
-                coElement.getId(),
-                id -> getNameManagementEntity(
-                        coElement,
-                        mapIdNameSegment,
-                        mapCoElementDetails.get(id)
-                )
-        );
+        List<CoElementDetail> details = mapCoElementDetails.get(coElement.getId());
+        if (details == null || details.isEmpty()) {
+            return;
+        }
+
+        for (CoElementDetail detail : details) {
+            if (detail == null || detail.getSegmentValueId() == null) {
+                continue;
+            }
+
+            Long segmentValueId = detail.getSegmentValueId();
+            String segmentName = mapIdNameSegment.get(segmentValueId);
+
+            if (segmentName != null && !segmentName.isBlank()) {
+                resultMap.put(String.valueOf(segmentValueId), segmentName);
+            }
+        }
     }
 
     private List<Map<String, Object>> buildResultWithTotal(

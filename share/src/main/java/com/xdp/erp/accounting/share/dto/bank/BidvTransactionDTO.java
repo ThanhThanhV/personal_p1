@@ -1,4 +1,4 @@
-package com.xdp.bidv.dto;
+package com.xdp.erp.accounting.share.dto.bank;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.Data;

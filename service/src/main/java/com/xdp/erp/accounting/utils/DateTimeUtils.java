@@ -77,8 +77,8 @@ public class DateTimeUtils {
 
         return toDate.atZone(DEFAULT_ZONE)
                 .toLocalDate()
-                .plusDays(1)
-                .atStartOfDay(DEFAULT_ZONE)
+                .atTime(23, 59, 59, 999_000_000)
+                .atZone(DEFAULT_ZONE)
                 .toInstant();
     }
 

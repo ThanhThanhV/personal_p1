@@ -1,5 +1,5 @@
 //apply plugin: "org.springframework.boot
-version '1.0.0'
+version '1.0.2'
 apply plugin: 'maven-publish'
 compileJava {options.encoding = "UTF-8"}
 
@@ -9,9 +9,7 @@ dependencies {
     implementation "com.xdp:notice-share"
     implementation "com.xdp:user-share"
     implementation 'com.xdp:ns-cache'
-    implementation "com.xdp:ns-utils"
     implementation "com.esotericsoftware:kryo"
-    //implementation 'com.xdp:task-core'
     implementation "com.xdp:ns-utils"
     implementation "com.xdp:ns-permission"
     implementation "com.xdp:ns-document"
@@ -74,7 +72,7 @@ dependencies {
 publishing {
     publications {
         maven(MavenPublication) {
-            groupId = 'com.xdp.erp'
+            groupId = 'com.xdp'
             artifactId = 'erp-accounting-bidv-sdk'
             from components.java
             versionMapping {

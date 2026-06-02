@@ -345,9 +345,9 @@ public class ClearingHeaderService {
 
         Instant debitStatusDate = toDate;
 
-        if (toDate != null) {
-            toDate = toDate.plus(1, ChronoUnit.DAYS);
-        }
+//        if (toDate != null) {
+//            toDate = toDate.plus(1, ChronoUnit.DAYS);
+//        }
 
         var listAccountIds = new ArrayList<Long>();
 
@@ -457,11 +457,11 @@ public class ClearingHeaderService {
 
         Instant debitStatusDate = toDate;
 
-        if (toDate != null) {
-            toDate = toDate.atZone(ZoneId.systemDefault())
-                    .plusDays(1)
-                    .toInstant();
-        }
+//        if (toDate != null) {
+//            toDate = toDate.atZone(ZoneId.systemDefault())
+//                    .plusDays(1)
+//                    .toInstant();
+//        }
 
         var listAccountIds = new ArrayList<Long>();
 
@@ -586,9 +586,9 @@ public class ClearingHeaderService {
 
         Instant debitStatusDate = toDate;
 
-        if (toDate != null) {
-            toDate = toDate.plus(1, ChronoUnit.DAYS);
-        }
+//        if (toDate != null) {
+//            toDate = toDate.plus(1, ChronoUnit.DAYS);
+//        }
 
         var listAccountIds = new ArrayList<Long>();
 
@@ -720,9 +720,9 @@ public class ClearingHeaderService {
 
         Instant debitStatusDate = toDate;
 
-  if (toDate != null) {
-    toDate = toDate.plus(1, ChronoUnit.DAYS);
-}
+//        if (toDate != null) {
+//            toDate = toDate.plus(1, ChronoUnit.DAYS);
+//        }
 
         var listAccountIds = new ArrayList<Long>();
 
