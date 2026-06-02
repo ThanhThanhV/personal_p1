@@ -19,7 +19,7 @@ import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 
-import com.xdp.fm.sdk.dto.other.UnitDTO;
+import com.xdp.md.sdk.dto.UnitDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapUtils;
 import com.xdp.md.sdk.dto.erp.*;
@@ -74,6 +74,9 @@ public class GLTransHeaderService {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
             throw new BusinessException("not-input");
         }
+        List<SegmentDTO> listSegment = erpMdModuleService.getSegmentByControlling(cid, uid);
+        Map<Long, String> mapSegment = listSegment.stream()
+                .collect(Collectors.toMap(SegmentDTO::getId, SegmentDTO::getSegmentName, (a, b) -> a));
 
         GLGeneralLedgerReq reportRequest = convertJsonToRequest(jsonData);
 
@@ -150,7 +153,8 @@ public class GLTransHeaderService {
         listDataFieldsTemplate.put("toDate", DateTimeUtils.convertDateToString(reportRequest.getToDate(), DateTimeUtils.FORMAT_4));
 
         // Gọi method export chung với type report phù hợp
-        return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_1);
+
+        return processExportDataV2(mapSegment, file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_1);
     }
 
     /**
@@ -423,7 +427,6 @@ public class GLTransHeaderService {
         renderHeaderExcel.put("offsetAccount", new ExcelHeaderDTO("Tài khoản đối ứng", styleAlignLeft));
         renderHeaderExcel.put("amountOwed", new ExcelHeaderDTO("Số tiền nợ", styleWidthAlignRight));
         renderHeaderExcel.put("amountOwned", new ExcelHeaderDTO("Số tiền có", styleWidthAlignRight));
-        renderHeaderExcel.put("managementEntity", new ExcelHeaderDTO("Đối tượng quản trị", styleAlignLeft));
         renderHeaderExcel.put("referenceDocument", new ExcelHeaderDTO("Tham chiếu", styleAlignLeft));
 
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
@@ -511,7 +514,7 @@ public class GLTransHeaderService {
 
         return reportRequest;
     }
-    private ResponseEntity<?> processExportDataV2(MultipartFile file,
+    private ResponseEntity<?> processExportDataV2(Map<Long, String> mapSegment, MultipartFile file,
                                                   Map<String, Object> listDataFieldsTemplate,
                                                   List<Map<String, Object>> result,
                                                   String type, String typeReport) throws Exception {
@@ -589,7 +592,7 @@ public class GLTransHeaderService {
         List<ExcelHeader> listHeader;
         switch (typeReport) {
             case TYPE_REPORT_1:
-                listHeader = renderExcelHeaderGeneralLedger();
+                listHeader = renderExcelHeaderGeneralLedger(mapSegment);
                 excelSheet.setHeaders(listHeader);
                 ExcelUtils.setupExcelSheet(
                         excelSheet, listHeader, listResult,
@@ -650,7 +653,7 @@ public class GLTransHeaderService {
         }
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
-    private List<ExcelHeader> renderExcelHeaderGeneralLedger() {
+    private List<ExcelHeader> renderExcelHeaderGeneralLedger(Map<Long, String> mapSegment) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
 
         Map<String, Object> styleAlignLeft = Map.of(
@@ -674,9 +677,12 @@ public class GLTransHeaderService {
         renderHeaderExcel.put("offsetAccount", new ExcelHeaderDTO("Tài khoản đối ứng", styleAlignLeft));
         renderHeaderExcel.put("amountOwed", new ExcelHeaderDTO("Số tiền nợ", styleAlignRightNumber));
         renderHeaderExcel.put("amountOwned", new ExcelHeaderDTO("Số tiền có", styleAlignRightNumber));
-        renderHeaderExcel.put("managementEntity", new ExcelHeaderDTO("Đối tượng quản trị", styleAlignLeft));
         renderHeaderExcel.put("referenceDocument", new ExcelHeaderDTO("Tham chiếu", styleAlignLeft));
-
+        if (mapSegment != null && !mapSegment.isEmpty()) {
+        mapSegment.forEach((key, value) -> {
+            renderHeaderExcel.put(key.toString() , new ExcelHeaderDTO(value, styleAlignLeft));
+        });
+        }
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 }

@@ -1,6 +1,6 @@
 package com.xdp.erp.accounting.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.dto.DocumentOffsettingDTO;
 import com.xdp.erp.accounting.dto.OffsettingAccountItemDTO;
 import com.xdp.erp.accounting.dto.ResultAutoOffsetDTO;

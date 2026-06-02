@@ -3,8 +3,7 @@ package com.xdp.erp.accounting.utils;
 import com.xdp.erp.accounting.dto.CustomerDTO;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 
-import com.xdp.fm.sdk.dto.other.UnitDTO;
-import com.xdp.md.sdk.dto.erp.*;
+import com.xdp.md.sdk.dto.UnitDTO;import com.xdp.md.sdk.dto.erp.*;
 import com.xdp.erp.accounting.share.dto.VendorDTO;
 import org.springframework.stereotype.Component;
 

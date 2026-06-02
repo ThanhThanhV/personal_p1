@@ -1,7 +1,8 @@
 package com.xdp.erp.accounting.service;
 
 import com.esotericsoftware.minlog.Log;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.xdp.md.sdk.dto.UnitDTO;
+import tools.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.dto.*;
 
 
@@ -14,7 +15,6 @@ import com.xdp.lib.utils.Constants;
 import com.xdp.md.sdk.dto.erp.*;
 import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.utils.MapperUtils;
-import com.xdp.fm.sdk.dto.other.UnitDTO;
 import com.xdp.md.sdk.dto.scm.ItemDTO;
 import com.xdp.erp.accounting.share.dto.VendorDTO;
 import lombok.extern.slf4j.Slf4j;
@@ -292,6 +292,27 @@ public class ErpMdModuleService {
         var responseType = new ParameterizedTypeReference<BaseResponse<SegmentDTO>>() {
         };
 
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        var result = body != null ? body.getData() : null;
+        return result;
+    }
+
+    public List<SegmentDTO> getSegmentByControlling(Long cid, String uid) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/segment/get-by-controlling-area");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<SegmentDTO>>>() {
+        };
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
         var result = body != null ? body.getData() : null;

@@ -24,6 +24,7 @@ public class ExcelAccountingProcessor {
     public final static String DECIMAL_WITH_GROUP_SEPARATOR = "#,##0";
     public final static String DECIMAL_WITH_GROUP_SEPARATOR_2 = "_-* #,##0_-;-* #,##0_-;_-* \"-\"??_-;_-@_-";
     private final static String DATE_FORMAT = "dd/MM/yyyy";
+    private static final ZoneId ZONE_ID = ZoneId.of("Asia/Ho_Chi_Minh");
     public final static String ROWCOUNT = "rowCount";
 
     public void createTemplateToPdf(InputStream tempFile, List<ExcelSheet> excelSheets, OutputStream outputStream) throws Exception {
@@ -146,31 +147,12 @@ public class ExcelAccountingProcessor {
             Cell rootContent = cells.get(header.getRow() + headerDepth, rootColumnIndex);
             List<ExcelRow> excelRows = excelSheet.getBody();
             cells.insertRows(rootContent.getRow() + 1, excelRows.size());
-            //rootContent = cells.get(rootContent.getRow()-excelRows.size(), rootContent.getColumn());
             Map<String, Object> result = createRows(rootContent, excelHeaders, excelSheet.getBody(), cells, defaultCellStyle);
             if (result != null && result.get(ROWCOUNT) != null) {
                 Integer rowCount = (Integer) result.get(ROWCOUNT);
                 Range contentRange = cells.createRange(rootContent.getRow(), rootContent.getColumn(), rowCount, excelHeaders.size());
                 contentRange.setName(Constants.CONTENT_KEY + "_" + sheet.getIndex());
-                /*StyleFlag styleFlag = new StyleFlag();
-                styleFlag.setBorders(true);
-                styleFlag.setFont(true);
-                styleFlag.setFontSize(true);
-                styleFlag.setWrapText(true);
-                contentRange.applyStyle(defaultCellStyle, styleFlag);*/
-//                if (excelSheet.getProps().containsKey(Constants.FREEZE_KEY)) {
-//                    String freeze = excelSheet.getProps().get(Constants.FREEZE_KEY).toString();
-//                    if (freeze.equalsIgnoreCase(Constants.INTERSECT_KEY)) {
-//                        sheet.freezePanes(rootContent.getRow(), rootContent.getColumn() + 1, sheet.getCells().getMaxRow(), sheet.getCells().getMaxColumn());
-//                    } else if (freeze.equalsIgnoreCase(Constants.COLUMN_KEY)) {
-//                        sheet.freezePanes(rootContent.getRow(), rootContent.getColumn() + 1, 0, sheet.getCells().getMaxColumn());
-//                    } else if (freeze.equalsIgnoreCase(Constants.ROW_KEY)) {
-//                        sheet.freezePanes(rootContent.getRow(), rootContent.getColumn() + 1, sheet.getCells().getMaxRow(), 0);
-//                    }
-//                }
             }
-//            sheet.autoFitColumns();
-//            sheet.autoFitRows();
             if (excelSheet.getStyle() != null) {
                 Map<String, Object> styles = excelSheet.getStyle();
                 if (styles.get("paperSetup") != null && styles.get("paperSetup") instanceof Map) {
@@ -183,46 +165,6 @@ public class ExcelAccountingProcessor {
                     }
                 }
             }
-//            if (excelSheet.getPassword() != null && !excelSheet.getPassword().isBlank()) {
-//                Protection protection = sheet.getProtection();
-//
-//                protection.setAllowEditingContent(false);
-//                protection.setPassword(excelSheet.getPassword());
-//
-//                Map<String, Object> protectionMapper = (Map<String, Object>) excelSheet.getProps().get(Constants.PROTECTION_KEY);
-//                if (protectionMapper != null && !protectionMapper.isEmpty()) {
-//                    protection.setAllowSelectingLockedCell((Boolean) protectionMapper.get("selectedLockedCells"));
-//                    protection.setAllowSelectingUnlockedCell((Boolean) protectionMapper.get("selectedUnlockedCells"));
-//                    protection.setAllowFormattingCell((Boolean) protectionMapper.get("formatCells"));
-//                    protection.setAllowFormattingColumn((Boolean) protectionMapper.get("formatColumns"));
-//                    protection.setAllowFormattingRow((Boolean) protectionMapper.get("formatRows"));
-//                    protection.setAllowInsertingColumn((Boolean) protectionMapper.get("insertColumns"));
-//                    protection.setAllowInsertingRow((Boolean) protectionMapper.get("insertRows"));
-//                    protection.setAllowInsertingHyperlink((Boolean) protectionMapper.get("insertHyperlink"));
-//                    protection.setAllowDeletingColumn((Boolean) protectionMapper.get("deleteColumns"));
-//                    protection.setAllowDeletingRow((Boolean) protectionMapper.get("deleteRows"));
-//                    protection.setAllowSorting((Boolean) protectionMapper.get("sort"));
-//                    protection.setAllowFiltering((Boolean) protectionMapper.get("useAutoFilter"));
-//                    protection.setAllowUsingPivotTable((Boolean) protectionMapper.get("usePivotTableAndPivotChart"));
-//                    protection.setAllowEditingObject((Boolean) protectionMapper.get("editObjects"));
-//                    protection.setAllowEditingScenario((Boolean) protectionMapper.get("editScenarios"));
-//                }
-//            } else {
-//                //unlock all cell
-//                Protection protection = sheet.getProtection();
-//                protection.setAllowSelectingLockedCell(true);
-//                protection.setAllowSelectingUnlockedCell(true);
-//                protection.setAllowFiltering(true);
-//                protection.setAllowSorting(true);
-//                protection.setAllowInsertingColumn(true);
-//                protection.setAllowInsertingRow(true);
-//                protection.setAllowEditingContent(false);
-//                protection.setAllowEditingObject(false);
-//                protection.setAllowEditingScenario(false);
-//            }
-//            if (excelSheet.isProtect()) {
-//                sheet.protect(ProtectionType.ALL, excelSheet.getPassword(), null);
-//            }
             sheet.protect(ProtectionType.ALL);
             if (excelSheet.getProps().containsKey(Constants.PROPS_KEY)) {
                 fillData(excelSheet, sheet, findOptions);
@@ -479,13 +421,11 @@ public class ExcelAccountingProcessor {
                 } catch (Exception ex) {
                     currentCell.putValue(dataCell);
                 }
-            } else if (dataCell instanceof Date) {
-                {
-                    styleCell.setCustom(DATE_FORMAT);
-                    styleCellFlag.setNumberFormat(true);
-                }
-                currentCell.putValue(dataCell);
-
+            } else if (dataCell instanceof Instant instant) {
+                LocalDateTime localDateTime = LocalDateTime.ofInstant(instant, ZONE_ID);
+                currentCell.putValue(Date.from(localDateTime.atZone(ZONE_ID).toInstant()));
+                styleCell.setCustom(DATE_FORMAT);
+                styleCellFlag.setNumberFormat(true);
             } else if(dataCell instanceof BigDecimal) {
                 styleCell.setCustom(DECIMAL_WITH_GROUP_SEPARATOR);
                 styleCellFlag.setNumberFormat(true);

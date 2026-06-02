@@ -3254,11 +3254,9 @@ public class GlTransHeaderService {
         Map<Long, List<CoElementDetail>> mapCoElementDetails = coElementDetails.stream()
                 .collect(Collectors.groupingBy(CoElementDetail::getCoElementId));
 
-        Map<Long, String> mapIdNameSegment = erpMdModuleService.getAllSegmentValue(cid, uid).stream()
-                .collect(Collectors.toMap(SegmentValueDTO::getId, SegmentValueDTO::getSegmentValueName, (a, b) -> a));
-
-        Map<Long, String> managementEntityNameCache = new HashMap<>();
-
+        Map<Long, SegmentValueDTO> mapIdNameSegment = erpMdModuleService.getAllSegmentValue(cid, uid)
+                .stream()
+                .collect(Collectors.toMap(SegmentValueDTO::getId, Function.identity(), (a, b) -> a));
         List<Map<String, Object>> listResult = new ArrayList<>();
         BigDecimal totalDebit = BigDecimal.ZERO;
         BigDecimal totalCredit = BigDecimal.ZERO;
@@ -3538,7 +3536,7 @@ public class GlTransHeaderService {
             Map<String, Object> resultMap,
             CoElement coElement,
             Map<Long, List<CoElementDetail>> mapCoElementDetails,
-            Map<Long, String> mapIdNameSegment
+            Map<Long, SegmentValueDTO> mapIdNameSegment
     ) {
         if (resultMap == null || coElement == null || coElement.getId() == null) {
             return;
@@ -3555,10 +3553,11 @@ public class GlTransHeaderService {
             }
 
             Long segmentValueId = detail.getSegmentValueId();
-            String segmentName = mapIdNameSegment.get(segmentValueId);
+            String segmentName = mapIdNameSegment.get(segmentValueId).getSegmentValueName();
+            Long segmentId = mapIdNameSegment.get(segmentValueId).getSegmentId();
 
             if (segmentName != null && !segmentName.isBlank()) {
-                resultMap.put(String.valueOf(segmentValueId), segmentName);
+                resultMap.put(String.valueOf(segmentId), segmentName);
             }
         }
     }

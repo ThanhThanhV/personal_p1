@@ -24,8 +24,7 @@ import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.share.dto.DeleteDTO;
 import com.xdp.md.sdk.dto.erp.*;
 
-import com.xdp.fm.sdk.dto.other.UnitDTO;
-import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.md.sdk.dto.UnitDTO;import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;

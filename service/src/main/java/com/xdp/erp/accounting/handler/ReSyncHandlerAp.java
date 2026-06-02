@@ -1,6 +1,6 @@
 package com.xdp.erp.accounting.handler;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
 import com.xdp.erp.accounting.service.ApTransHeaderService;
 import com.xdp.kafka.dto.EventRequest;
