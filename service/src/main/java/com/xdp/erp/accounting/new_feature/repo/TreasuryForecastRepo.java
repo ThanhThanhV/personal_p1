@@ -16,6 +16,11 @@ import java.util.Optional;
 
 public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
 
+    List<TreasuryForecast> findByStatusAndCompanyIdAndTreasuryProfileIdInAndStateIn(Integer status,
+                                                                                    Long companyId,
+                                                                                    List<Long> treasuryProfileId,
+                                                                                    List<String> states);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
     select f

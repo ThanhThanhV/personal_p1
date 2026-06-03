@@ -2,7 +2,6 @@ package com.xdp.erp.accounting.new_feature.api;
 
 import com.xdp.erp.accounting.new_feature.dto.TreasuryProfileDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryProfileFilter;
-import com.xdp.erp.accounting.new_feature.service.TreasuryForecastService;
 import com.xdp.erp.accounting.new_feature.service.TreasuryProfileService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
@@ -27,7 +26,6 @@ import java.util.Set;
 public class TreasuryProfileApi {
 
     private final TreasuryProfileService treasuryProfileService;
-    private final TreasuryForecastService generatorService;
 
     @PostMapping("/create")
     @ActionMapping(action = Permission.CREATE)
@@ -156,13 +154,4 @@ public class TreasuryProfileApi {
         }
     }
 
-    @GetMapping("/generate/{id}")
-    @ActionMapping(action = Permission.VIEW)
-    public Object generate(@PathVariable("id") Long id) {
-        try {
-            return generatorService.generate(id);
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
-        }
-    }
 }

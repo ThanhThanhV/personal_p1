@@ -1,7 +1,9 @@
 package com.xdp.erp.accounting.new_feature.api;
 
+import com.xdp.erp.accounting.new_feature.dto.TreasuryForecastDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryForecastFilter;
+import com.xdp.erp.accounting.new_feature.dto.request.TreasuryForecastRequest;
 import com.xdp.erp.accounting.new_feature.dto.response.TreasuryRepaymentScheduleGenerateResponse;
 import com.xdp.erp.accounting.new_feature.service.TreasuryForecastService;
 import com.xdp.lib.annotation.ActionMapping;
@@ -27,9 +29,12 @@ public class TreasuryForecastApi {
 
     @PostMapping("/{id}/generate")
     @ActionMapping(action = Permission.CREATE)
-    public ResponseEntity<?> generate(@PathVariable("id") Long id) {
+    public ResponseEntity<?> generate(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @PathVariable("id") Long id) {
         try {
-            TreasuryRepaymentScheduleGenerateResponse result = treasuryForecastService.generate(id);
+            TreasuryRepaymentScheduleGenerateResponse result = treasuryForecastService.generate(cid, uid, id);
             return ResponseUtils.handlerSuccess(result);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -38,9 +43,12 @@ public class TreasuryForecastApi {
 
     @PostMapping("/{id}/regenerate")
     @ActionMapping(action = Permission.CREATE)
-    public ResponseEntity<?> reGenerate(@PathVariable("id") Long id) {
+    public ResponseEntity<?> reGenerate(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @PathVariable("id") Long id) {
         try {
-            TreasuryRepaymentScheduleGenerateResponse result = treasuryForecastService.reGenerate(id);
+            TreasuryRepaymentScheduleGenerateResponse result = treasuryForecastService.reGenerate(cid, uid, id);
             return ResponseUtils.handlerSuccess(result);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -72,6 +80,21 @@ public class TreasuryForecastApi {
             @RequestBody List<Long> ids) {
         try {
             List<TreasuryTransactionDTO> result = treasuryForecastService.createTreasuryTransactions(cid, uid, ids);
+            return ResponseUtils.handlerSuccess(result);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/get-by-profile")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> getByProfile(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @RequestBody TreasuryForecastRequest request
+    ) {
+        try {
+            List<TreasuryForecastDTO> result = treasuryForecastService.getByProfileIds(cid, uid, request);
             return ResponseUtils.handlerSuccess(result);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);

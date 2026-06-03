@@ -1,8 +1,10 @@
 package com.xdp.erp.accounting.new_feature.service;
 
 import com.xdp.erp.accounting.new_feature.dto.InterestParameterDTO;
+import com.xdp.erp.accounting.new_feature.dto.TreasuryForecastDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryForecastFilter;
+import com.xdp.erp.accounting.new_feature.dto.request.TreasuryForecastRequest;
 import com.xdp.erp.accounting.new_feature.dto.response.TreasuryRepaymentScheduleGenerateResponse;
 import com.xdp.erp.accounting.new_feature.model.TreasuryInterest;
 import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
@@ -77,33 +79,8 @@ public class TreasuryForecastService {
         return result;
     }
 
-    private void updateTreasuryProfile(String uid, TreasuryTransaction transaction, TreasuryProfile profile){
-        // Tổng tiền gốc đã trả (bản tệ)
-        BigDecimal totalPrincipalPaidLcy = profile.getTotalPrincipalPaidLcy().add(transaction.getPrincipalDue());
-        // Tổng tiền gốc đã trả (nguyên tệ)
-        BigDecimal totalPrincipalPaidFcy = profile.getTotalPrincipalPaidLcy().add(transaction.getPrincipalDue());
-        // Số dư nợ gốc còn lại (bản tệ)
-        BigDecimal remainingPrincipalLcy = profile.getAmount().subtract(transaction.getPrincipalDue());
-        // Số dư nợ gốc còn lại (nguyên tệ)
-        BigDecimal remainingPrincipalFcy = profile.getAmount().subtract(transaction.getPrincipalDue());
-        // Tổng tiền lãi đã trả (bản tệ)
-        BigDecimal totalInterestPaidLcy = profile.getTotalInterestPaidLcy().add(transaction.getInterestDue());
-        // Tổng tiền lãi đã trả (nguyên tệ)
-        BigDecimal totalInterestPaidFcy = profile.getTotalInterestPaidLcy().add(transaction.getInterestDue());
-
-        profile.setTotalPrincipalPaidLcy(totalPrincipalPaidLcy);
-        profile.setTotalPrincipalPaidFcy(totalPrincipalPaidFcy);
-        profile.setRemainingPrincipalLcy(remainingPrincipalLcy);
-        profile.setRemainingPrincipalFcy(remainingPrincipalFcy);
-        profile.setTotalInterestPaidLcy(totalInterestPaidLcy);
-        profile.setTotalInterestPaidFcy(totalInterestPaidFcy);
-        profile.setUpdateBy(uid);
-        profile.setModifiedDate(Instant.now());
-        treasuryProfileRepo.save(profile);
-    }
-
     @Transactional
-    public TreasuryRepaymentScheduleGenerateResponse generate(Long treasuryProfileId) {
+    public TreasuryRepaymentScheduleGenerateResponse generate(Long cid, String uid, Long treasuryProfileId) {
 
         // Lấy hồ sơ vay
         TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(treasuryProfileId, Constants.STATUS_ACTIVE)
@@ -211,8 +188,12 @@ public class TreasuryForecastService {
                             .interestDue(interestDue)
                             .totalDue(totalDue)
                             .paidAmount(BigDecimal.ZERO)
+                            .feeDue(BigDecimal.ZERO)
                             .remainingAmount(totalDue)
                             .state("PENDING")
+                            .companyId(cid)
+                            .createBy(uid)
+                            .createDate(Instant.now())
                             .build();
 
             forecasts.add(forecast);
@@ -239,7 +220,7 @@ public class TreasuryForecastService {
     }
 
     @Transactional
-    public TreasuryRepaymentScheduleGenerateResponse reGenerate(Long treasuryProfileId) {
+    public TreasuryRepaymentScheduleGenerateResponse reGenerate(Long cid, String uid, Long treasuryProfileId) {
 
         TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(treasuryProfileId, Constants.ENTITY_ACTIVE)
                 .orElseThrow(() -> new BusinessException("Treasury profile not found"));
@@ -280,7 +261,7 @@ public class TreasuryForecastService {
         }
 
         // Xóa toàn bộ forecast PENDING
-        treasuryForecastRepo.deleteAll(pendingForecasts);
+        deletePendingForecast(pendingForecasts);
 
         // Generate repayment dates
         List<Instant> principalDates = generatePrincipalDates(profile);
@@ -387,8 +368,12 @@ public class TreasuryForecastService {
                             .interestDue(interestDue)
                             .totalDue(totalDue)
                             .paidAmount(BigDecimal.ZERO)
+                            .feeDue(BigDecimal.ZERO)
                             .remainingAmount(totalDue)
                             .state("PENDING")
+                            .companyId(cid)
+                            .createBy(uid)
+                            .createDate(Instant.now())
                             .build();
 
             forecasts.add(forecast);
@@ -414,10 +399,68 @@ public class TreasuryForecastService {
                 .build();
     }
 
+    public List<TreasuryForecastDTO> getByProfileIds(Long cid, String uid,
+                                                     TreasuryForecastRequest request) {
+        // normalized states
+        if (request.getStates() == null || request.getStates().isEmpty()) {
+            request.setStates(List.of("PENDING", "PAID"));
+        }
+        List<TreasuryForecast> forecasts = treasuryForecastRepo
+                .findByStatusAndCompanyIdAndTreasuryProfileIdInAndStateIn(
+                        Constants.ENTITY_ACTIVE,
+                        cid,
+                        request.getProfileIds(),
+                        request.getStates()
+                );
+
+        return forecasts.isEmpty()
+                ? Collections.emptyList()
+                : TreasuryForecast.toListDTO(forecasts);
+    }
+
+    private void updateTreasuryProfile(String uid, TreasuryTransaction transaction, TreasuryProfile profile){
+        // Tổng tiền gốc đã trả (bản tệ)
+        BigDecimal totalPrincipalPaidLcy = profile.getTotalPrincipalPaidLcy().add(transaction.getPrincipalDue());
+        // Tổng tiền gốc đã trả (nguyên tệ)
+        BigDecimal totalPrincipalPaidFcy = profile.getTotalPrincipalPaidLcy().add(transaction.getPrincipalDue());
+        // Số dư nợ gốc còn lại (bản tệ)
+        BigDecimal remainingPrincipalLcy = profile.getAmount().subtract(transaction.getPrincipalDue());
+        // Số dư nợ gốc còn lại (nguyên tệ)
+        BigDecimal remainingPrincipalFcy = profile.getAmount().subtract(transaction.getPrincipalDue());
+        // Tổng tiền lãi đã trả (bản tệ)
+        BigDecimal totalInterestPaidLcy = profile.getTotalInterestPaidLcy().add(transaction.getInterestDue());
+        // Tổng tiền lãi đã trả (nguyên tệ)
+        BigDecimal totalInterestPaidFcy = profile.getTotalInterestPaidLcy().add(transaction.getInterestDue());
+
+        profile.setTotalPrincipalPaidLcy(totalPrincipalPaidLcy);
+        profile.setTotalPrincipalPaidFcy(totalPrincipalPaidFcy);
+        profile.setRemainingPrincipalLcy(remainingPrincipalLcy);
+        profile.setRemainingPrincipalFcy(remainingPrincipalFcy);
+        profile.setTotalInterestPaidLcy(totalInterestPaidLcy);
+        profile.setTotalInterestPaidFcy(totalInterestPaidFcy);
+        profile.setUpdateBy(uid);
+        profile.setModifiedDate(Instant.now());
+        treasuryProfileRepo.save(profile);
+    }
+
     private void updateProfile(TreasuryProfile profile, BigDecimal totalInterest) {
         profile.setTotalInterestLcy(totalInterest);
         profile.setTotalInterestFcy(totalInterest);
         treasuryProfileRepo.save(profile);
+    }
+
+    private void deletePendingForecast(List<TreasuryForecast> forecasts) {
+        if (forecasts == null || forecasts.isEmpty()) {
+            return;
+        }
+
+        List<Long> forecastIds = forecasts.stream()
+                .map(TreasuryForecast::getId)
+                .toList();
+
+        // Delete transaction pending
+        treasuryTransactionRepo.deleteByForecastIdIn(forecastIds);
+        treasuryForecastRepo.deleteAll(forecasts);
     }
 
     private Instant addCycle(Instant instant, Long cycle) {
@@ -889,15 +932,15 @@ public class TreasuryForecastService {
                 .createBy(uid)
                 .companyId(cid)
                 .updateBy(uid)
-                .state("DRAFT")
+                .state("PENDING")
                 .build();
 
         if (profile.getTreasuryType() == 1){ //thu
-                transaction.setCustomer(profile.getBorrower());
+                transaction.setCustomerId(profile.getBorrowerId());
                 transaction.setBankAccount(profile.getBorrowerBankAccount());
                 transaction.setBank(profile.getBorrowerBank());
         }else { // chi
-                transaction.setCustomer(profile.getLender());
+                transaction.setCustomerId(profile.getLenderId());
                 transaction.setBankAccount(profile.getLenderBankAccount());
                 transaction.setBank(profile.getLenderBank());
         }

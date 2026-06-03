@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.new_feature.api;
 
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryTransactionFilter;
+import com.xdp.erp.accounting.new_feature.dto.request.TreasuryTransactionRequest;
 import com.xdp.erp.accounting.new_feature.service.TreasuryTransactionService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -102,10 +103,10 @@ public class TreasuryTransactionApi{
     public ResponseEntity<?> getByProfile(
             @RequestHeader(name = "cid") Long cid,
             @RequestHeader(name = "uid") String uid,
-            @RequestBody List<Long> profileIds
-    ) {
+            @RequestBody TreasuryTransactionRequest request
+            ) {
         try {
-            List<TreasuryTransactionDTO> result = treasuryTransactionService.getByProfileIds(cid, uid, profileIds);
+            List<TreasuryTransactionDTO> result = treasuryTransactionService.getByProfileIds(cid, uid, request);
             return ResponseUtils.handlerSuccess(result);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
