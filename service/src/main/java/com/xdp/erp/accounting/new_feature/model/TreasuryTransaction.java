@@ -78,6 +78,8 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
     // Trạng thai
     private String state;
 
+    private Long treasuryPaymentId;
+
     public static TreasuryTransaction of(Long cid, String uid, TreasuryTransactionDTO dto) {
         return TreasuryTransaction.builder()
                 .id(dto.getId())
@@ -106,6 +108,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .postingDate(dto.getPostingDate())
                 .paidAmount(dto.getPaidAmount())
                 .state(dto.getState())
+                .treasuryPaymentId(dto.getTreasuryPaymentId())
                 .companyId(cid)
                 .createBy(uid)
                 .updateBy(uid)
@@ -138,6 +141,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .docDate(entity.getDocDate())
                 .postingDate(entity.getPostingDate())
                 .paidAmount(entity.getPaidAmount())
+                .treasuryPaymentId(entity.getTreasuryPaymentId())
                 .build();
     }
 
@@ -168,6 +172,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
         this.postingDate = dto.getPostingDate();
         this.paidAmount = dto.getPaidAmount();
         this.state = dto.getState();
+        this.treasuryPaymentId = dto.getTreasuryPaymentId();
 
         this.setCompanyId(cid);
         this.setUpdateBy(uid);

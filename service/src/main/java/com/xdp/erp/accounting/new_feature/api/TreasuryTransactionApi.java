@@ -98,6 +98,21 @@ public class TreasuryTransactionApi{
         }
     }
 
+    @PutMapping("/update-list")
+    @ActionMapping(action = Permission.UPDATE)
+    public ResponseEntity<?> updateList(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @RequestBody List<TreasuryTransactionDTO> headerDTOs
+    ) {
+        try {
+            List<TreasuryTransactionDTO> result = treasuryTransactionService.updateList(cid, uid, headerDTOs);
+            return ResponseUtils.handlerSuccess(result);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @PostMapping("/get-by-profile")
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity<?> getByProfile(

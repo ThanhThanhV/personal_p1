@@ -87,4 +87,7 @@ public class TreasuryTransactionDTO extends BaseDTO {
     private BigDecimal paidAmount;
     // Trạng thái
     private String state;
+    // id thanh toán
+    private Long treasuryPaymentId;
+
 }
