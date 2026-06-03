@@ -44,7 +44,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
     // Loại thu/chi   (thu:1/chi:2)
     private Integer treasuryType;
     // Tên khách hàng
-    private String customer;
+    private Long customerId;
     // Tài khoản ngân hàng
     private String bankAccount;
     // Ngân hàng
@@ -89,7 +89,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .exchangeRateTypeId(dto.getExchangeRateTypeId())
                 .exchangeRate(dto.getExchangeRate())
                 .treasuryType(dto.getTreasuryType())
-                .customer(dto.getCustomer())
+                .customerId(dto.getCustomerId())
                 .bankAccount(dto.getBankAccount())
                 .bank(dto.getBank())
                 .periodFrom(dto.getPeriodFrom())
@@ -105,6 +105,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .docDate(dto.getDocDate())
                 .postingDate(dto.getPostingDate())
                 .paidAmount(dto.getPaidAmount())
+                .state(dto.getState())
                 .companyId(cid)
                 .createBy(uid)
                 .updateBy(uid)
@@ -121,7 +122,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .exchangeRateTypeId(entity.getExchangeRateTypeId())
                 .exchangeRate(entity.getExchangeRate())
                 .treasuryType(entity.getTreasuryType())
-                .customer(entity.getCustomer())
+                .customerId(entity.getCustomerId())
                 .bankAccount(entity.getBankAccount())
                 .bank(entity.getBank())
                 .periodFrom(entity.getPeriodFrom())
@@ -153,7 +154,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
         this.exchangeRateTypeId = dto.getExchangeRateTypeId();
         this.exchangeRate = dto.getExchangeRate();
         this.treasuryType = dto.getTreasuryType();
-        this.customer = dto.getCustomer();
+        this.customerId = dto.getCustomerId();
         this.bankAccount = dto.getBankAccount();
         this.bank = dto.getBank();
         this.paymentMethod = dto.getPaymentMethod();

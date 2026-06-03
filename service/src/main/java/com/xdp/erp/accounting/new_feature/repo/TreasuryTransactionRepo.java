@@ -15,10 +15,12 @@ import java.util.Map;
 @Repository
 public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, Long> {
 
-    List<TreasuryTransaction> findByStatusAndTreasuryProfileIdInAndCompanyId(
-            Integer status, List<Long> treasuryProfileIds, Long companyId);
+    List<TreasuryTransaction> findByStatusAndTreasuryProfileIdInAndCompanyIdAndStateIn(
+            Integer status, List<Long> treasuryProfileIds, Long companyId, List<String> states);
 
     TreasuryTransaction findByIdAndStatus(Long id, Integer status);
+
+    void deleteByForecastIdIn(List<Long> treasuryForecastIds);
 
     @Query("""
         SELECT
@@ -30,7 +32,7 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
                 t.exchangeRateTypeId as exchangeRateTypeId,
                 t.exchangeRate as exchangeRate,
                 t.treasuryType as treasuryType,
-                t.customer as customer,
+                t.customerId as customerId,
                 t.bankAccount as bankAccount,
                 t.bank as bank,
                 t.periodFrom as periodFrom,
@@ -52,8 +54,6 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
         AND (
             :#{#filter.search} IS NULL
             OR LOWER(t.description)
-                LIKE LOWER(CONCAT('%', :#{#filter.search}, '%'))
-            OR LOWER(t.customer)
                 LIKE LOWER(CONCAT('%', :#{#filter.search}, '%'))
             OR LOWER(t.documentNumber)
                 LIKE LOWER(CONCAT('%', :#{#filter.search}, '%'))

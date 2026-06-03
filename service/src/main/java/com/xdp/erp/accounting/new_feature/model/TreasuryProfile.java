@@ -87,13 +87,13 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
 
     // --------------Thong tin cac ben lien quan-----------
     // Bên cho vay
-    private String lender;
+    private Long lenderId;
     // Tài khoản ngân hàng Bên cho vay
     private String lenderBankAccount;
     // Ngân hàng Bên cho vay
     private String lenderBank;
     // Bên đi vay
-    private String borrower;
+    private Long borrowerId;
     // Tài khoản ngân hàng Bên đi vay
     private String borrowerBankAccount;
     // Ngân hàng Bên đi vay
@@ -163,10 +163,10 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
                 .processInstanceId(dto.getProcessInstanceId())
                 .treasuryProfileState(dto.getTreasuryProfileState())
 
-                .lender(dto.getLender())
+                .lenderId(dto.getLenderId())
                 .lenderBankAccount(dto.getLenderBankAccount())
                 .lenderBank(dto.getLenderBank())
-                .borrower(dto.getBorrower())
+                .borrowerId(dto.getBorrowerId())
                 .borrowerBankAccount(dto.getBorrowerBankAccount())
                 .borrowerBank(dto.getBorrowerBank())
 
@@ -224,10 +224,10 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
                 .processInstanceId(dto.getProcessInstanceId())
                 .treasuryProfileState(dto.getTreasuryProfileState())
 
-                .lender(dto.getLender())
+                .lenderId(dto.getLenderId())
                 .lenderBankAccount(dto.getLenderBankAccount())
                 .lenderBank(dto.getLenderBank())
-                .borrower(dto.getBorrower())
+                .borrowerId(dto.getBorrowerId())
                 .borrowerBankAccount(dto.getBorrowerBankAccount())
                 .borrowerBank(dto.getBorrowerBank())
 
@@ -286,10 +286,10 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
                 .processInstanceId(entity.getProcessInstanceId())
                 .treasuryProfileState(entity.getTreasuryProfileState())
 
-                .lender(entity.getLender())
+                .lenderId(entity.getLenderId())
                 .lenderBankAccount(entity.getLenderBankAccount())
                 .lenderBank(entity.getLenderBank())
-                .borrower(entity.getBorrower())
+                .borrowerId(entity.getBorrowerId())
                 .borrowerBankAccount(entity.getBorrowerBankAccount())
                 .borrowerBank(entity.getBorrowerBank())
 
@@ -350,11 +350,11 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
         //this.setProcessInstanceId(dto.getProcessInstanceId());
         //this.setTreasuryProfileState(dto.getTreasuryProfileState());
 
-        this.setLender(dto.getLender());
+        this.setLenderId(dto.getLenderId());
         this.setLenderBankAccount(dto.getLenderBankAccount());
         this.setLenderBank(dto.getLenderBank());
 
-        this.setBorrower(dto.getBorrower());
+        this.setBorrowerId(dto.getBorrowerId());
         this.setBorrowerBankAccount(dto.getBorrowerBankAccount());
         this.setBorrowerBank(dto.getBorrowerBank());
 

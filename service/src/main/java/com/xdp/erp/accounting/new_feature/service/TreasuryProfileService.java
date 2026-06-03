@@ -57,10 +57,7 @@ public class TreasuryProfileService {
     public TreasuryProfileDTO update(Long cid, String uid, TreasuryProfileDTO headerDTO) {
         validateUpdateRequest(headerDTO);
         TreasuryProfile header = getHeader(headerDTO.getId());
-        if (Objects.equals(header.getTreasuryProfileState(), Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
-            // ? Update draft only
-            updateHeader(cid, uid, header, headerDTO);
-        }
+        updateHeader(cid, uid, header, headerDTO);
         // Update interest
         List<TreasuryInterest> interests = processInterest(cid, uid, headerDTO);
         reGenerateForecast(header);
@@ -170,6 +167,9 @@ public class TreasuryProfileService {
     }
 
     private void updateHeader(Long cid, String uid, TreasuryProfile header, TreasuryProfileDTO headerDTO) {
+        if (Objects.equals(header.getTreasuryProfileState(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+            throw new BusinessException("Invalid treasury profile state");
+        }
         header.updateFromDTO(cid, uid, headerDTO);
         treasuryProfileRepo.save(header);
     }
