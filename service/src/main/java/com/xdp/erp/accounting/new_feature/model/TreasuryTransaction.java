@@ -41,7 +41,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
     private Long exchangeRateTypeId;
     // Tỷ giá
     private BigDecimal exchangeRate;
-    // Loại thu/chi   (thu:1/chi:2)
+    // Loại thu/chi   (thu:0/chi:1)
     private Integer treasuryType;
     // Tên khách hàng
     private Long customerId;

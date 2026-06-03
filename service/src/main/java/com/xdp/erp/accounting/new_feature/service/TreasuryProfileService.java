@@ -12,6 +12,7 @@ import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryInterestRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
 import com.xdp.erp.accounting.repo.WorkflowConfigRepo;
+import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
@@ -41,8 +42,11 @@ public class TreasuryProfileService {
     private final WorkflowService workflowService;
     private final WorkflowConfigRepo workflowConfigRepo;
     private final TreasuryInterestRepo treasuryInterestRepo;
+
     private final TreasuryForecastService treasuryForecastService;
     private final SequenceService sequenceService;
+    private final ErpMdModuleService erpMdModuleService;
+
 
     @Transactional
     public TreasuryProfileDTO create(Long cid, String uid, TreasuryProfileDTO headerDTO) {

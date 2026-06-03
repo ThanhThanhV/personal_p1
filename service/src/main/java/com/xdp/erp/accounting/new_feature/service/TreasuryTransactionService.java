@@ -38,7 +38,7 @@ public class TreasuryTransactionService {
         normalizedInput(dto);
         TreasuryTransaction transaction = TreasuryTransaction.of(cid, uid, dto);
         TreasuryTransaction saved = transactionRepo.save(transaction);
-        updateTreasuryProfile(uid, saved);
+        //updateTreasuryProfile(uid, saved);
         return TreasuryTransaction.toDTO(saved);
     }
 

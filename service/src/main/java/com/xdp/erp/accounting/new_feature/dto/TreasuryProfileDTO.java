@@ -82,7 +82,7 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     // 360/365
     @NotNull(message = "Base days is required")
     private Integer baseDays;
-    // Loại thu/chi   (thu:1/chi:2)
+    // Loại vay/cho vay (vay:0 / cho vay:1)
     private Integer treasuryType;
 
     // Trạng thái
