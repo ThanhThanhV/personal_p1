@@ -82,6 +82,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
         return TreasuryTransaction.builder()
                 .id(dto.getId())
                 .forecastId(dto.getForecastId())
+                .treasuryProfileId(dto.getTreasuryProfileId())
                 .description(dto.getDescription())
                 .productTypeId(dto.getProductTypeId())
                 .currencyId(dto.getCurrencyId())

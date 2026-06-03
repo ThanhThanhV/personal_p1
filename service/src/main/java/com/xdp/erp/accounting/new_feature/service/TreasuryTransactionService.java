@@ -18,6 +18,8 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -30,9 +32,10 @@ public class TreasuryTransactionService {
 
     @Transactional
     public TreasuryTransactionDTO create(Long cid, String uid, TreasuryTransactionDTO dto) {
+        validateCreateRequest(dto);
         TreasuryTransaction transaction = TreasuryTransaction.of(cid, uid, dto);
         TreasuryTransaction saved = transactionRepo.save(transaction);
-        //updateTreasuryProfile(uid, saved);
+        updateTreasuryProfile(uid, saved);
         return TreasuryTransaction.toDTO(saved);
     }
 
@@ -53,6 +56,19 @@ public class TreasuryTransactionService {
         return TreasuryTransaction.toDTO(savedHeader);
     }
 
+    public List<TreasuryTransactionDTO> getByProfileIds(Long cid, String uid, List<Long> profileIds) {
+        List<TreasuryTransaction> transactions = transactionRepo
+                .findByStatusAndTreasuryProfileIdInAndCompanyId(
+                        Constants.ENTITY_ACTIVE,
+                        profileIds,
+                        cid
+                );
+
+        return transactions.isEmpty()
+                ? Collections.emptyList()
+                : TreasuryTransaction.toListDTO(transactions);
+    }
+
     public TreasuryTransactionDTO getDetail(Long id) {
         TreasuryTransaction transaction = getById(id);
         return TreasuryTransaction.toDTO(transaction);
@@ -67,6 +83,17 @@ public class TreasuryTransactionService {
 
         if (headerDTO == null) {
             throw new BusinessException("TreasuryTransaction is required");
+        }
+    }
+
+    private void validateCreateRequest(TreasuryTransactionDTO headerDTO) {
+
+        if (headerDTO == null) {
+            throw new BusinessException("TreasuryTransaction is required");
+        }
+
+        if (headerDTO.getPeriodFrom().isAfter(headerDTO.getPeriodTo())) {
+            throw new BusinessException("periodFrom must be before periodTo");
         }
     }
 
@@ -106,9 +133,9 @@ public class TreasuryTransactionService {
         // Tổng tiền lãi đã trả (nguyên tệ)
         BigDecimal totalInterestPaidFcy = profile.getTotalInterestPaidLcy().add(transaction.getInterestDue());
         // Tổng tiền lãi phạt đã trả (bản tệ)
-        BigDecimal totalPenaltyInterestPaidLcy;
+        BigDecimal totalPenaltyInterestPaidLcy = profile.getTotalPenaltyInterestPaidLcy().add(transaction.getFeeDue());
         // Tổng tiền lãi phạt đã trả (nguyên tệ)
-        BigDecimal totalPenaltyInterestPaidFcy;
+        BigDecimal totalPenaltyInterestPaidFcy = profile.getTotalPenaltyInterestPaidLcy().add(transaction.getFeeDue());
 
         profile.setTotalPrincipalPaidLcy(totalPrincipalPaidLcy);
         profile.setTotalPrincipalPaidFcy(totalPrincipalPaidFcy);
@@ -116,6 +143,8 @@ public class TreasuryTransactionService {
         profile.setRemainingPrincipalFcy(remainingPrincipalFcy);
         profile.setTotalInterestPaidLcy(totalInterestPaidLcy);
         profile.setTotalInterestPaidFcy(totalInterestPaidFcy);
+        profile.setTotalPenaltyInterestLcy(totalPenaltyInterestPaidLcy);
+        profile.setTotalPenaltyInterestFcy(totalPenaltyInterestPaidFcy);
         profile.setUpdateBy(uid);
         profile.setModifiedDate(Instant.now());
         profileRepo.save(profile);
