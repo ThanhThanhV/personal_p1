@@ -35,7 +35,6 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
                     lp.exchangeRate as exchangeRate,
                     lp.amount as amount,
                     lp.state as state,
-                    lp.processInstanceId as processInstanceId,
                     lp.lender as lender,
                     lp.lenderBankAccount as lenderBankAccount,
                     lp.lenderBank as lenderBank,
@@ -117,16 +116,16 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
 
     Optional<TreasuryProfile> findByIdAndStatus(Long id, Integer status);
 
-    Optional<TreasuryProfile> findByCompanyIdAndProcessInstanceId(Long companyId, Long id);
+//    Optional<TreasuryProfile> findByCompanyIdAndProcessInstanceId(Long companyId, Long id);
 
-    @Query("select p " +
-            " from TreasuryProfile p" +
-            " where p.companyId = :companyId" +
-            " and (p.processInstanceId = :processInstanceId or (:processInstanceId = 0L and p.id = :id) ) " +
-            " and (p.id  = :id or (:id = 0 and p.processInstanceId = :processInstanceId)) ")
-    Optional<TreasuryProfile> findByCompanyIdAndIdOrProcessInstanceId(@Param("companyId") Long companyId,
-                                                                      @Param("id") Long id,
-                                                                      @Param("processInstanceId") Long processInstanceId);
+//    @Query("select p " +
+//            " from TreasuryProfile p" +
+//            " where p.companyId = :companyId" +
+//            " and (p.processInstanceId = :processInstanceId or (:processInstanceId = 0L and p.id = :id) ) " +
+//            " and (p.id  = :id or (:id = 0 and p.processInstanceId = :processInstanceId)) ")
+//    Optional<TreasuryProfile> findByCompanyIdAndIdOrProcessInstanceId(@Param("companyId") Long companyId,
+//                                                                      @Param("id") Long id,
+//                                                                      @Param("processInstanceId") Long processInstanceId);
 
     @Query("""
                 SELECT
@@ -134,25 +133,30 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
                     SUM(
                         CASE WHEN EXISTS (
                             SELECT 1
-                            FROM WorkflowActivity wa
-                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            WHERE wa.companyId = :cid
-                                AND wa.workflowProcessInstanceId = prd.processInstanceId
-                                AND wt.responsibleId = :uid
-                                AND wt.status = 0
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve  wi ON wt.id = wi.taskId
+                            WHERE wt.rootId = prd.id
+                                        AND wi.involveType = 'user'
+                                        AND wi.role = 'responsible'
+                                        AND wi.involveId = :uid
+                                        AND wt.status = 0
                         ) THEN 1 ELSE 0 END
                     ) AS countPending,
                     SUM(
-                        CASE WHEN EXISTS (
-                            SELECT 1
-                            FROM WorkflowActivity wa
-                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            WHERE wa.companyId = :cid
-                                AND wa.workflowProcessInstanceId = prd.processInstanceId
-                                AND wt.responsibleId = :uid
-                                AND wt.status IN (1, 3)
-                        ) THEN 1 ELSE 0 END
-                    ) AS countApproved,
+                            CASE
+                                WHEN EXISTS (
+                                    SELECT 1
+                                    FROM WorkflowTask wt
+                                    INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                    WHERE wt.rootId = prd.id
+                                        AND wi.involveId = 'user'
+                                        AND wi.role = 'responsible'
+                                        AND wi.involveId = :uid
+                                        AND wt.status IN (1, 3)
+                                )
+                                THEN 1 ELSE 0
+                            END
+                        ) AS countApproved,
                     SUM(
                         CASE WHEN prd.createBy = :uid THEN 1 ELSE 0 END
                     ) AS countRequest

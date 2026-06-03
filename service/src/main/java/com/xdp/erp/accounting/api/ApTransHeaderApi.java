@@ -255,26 +255,26 @@ public class ApTransHeaderApi {
         return ResponseUtils.handlerSuccess(service.checkFm(cid, uid, id));
     }
 
-    @GetMapping("/get-by-process")
-    @ActionMapping(action = Permission.VIEW)
-    @Operation(summary = "List of invoice documents Report"
-            , description = "List of invoice documents Report"
-            , tags = {"ApTransHeader"}
-    )
-    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-            , schema = @Schema(implementation = String.class))
-    protected ResponseEntity getByProcess(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
-            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
-            , @RequestParam(value = "processId", required = true) Long processId
-    ) {
-        try {
-            ;
-            return ResponseUtils.handlerSuccess(service.getByProcess(cid, uid, processId));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
-        }
-    }
+//    @GetMapping("/get-by-process")
+//    @ActionMapping(action = Permission.VIEW)
+//    @Operation(summary = "List of invoice documents Report"
+//            , description = "List of invoice documents Report"
+//            , tags = {"ApTransHeader"}
+//    )
+//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+//            , schema = @Schema(implementation = String.class))
+//    protected ResponseEntity getByProcess(
+//            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+//            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+//            , @RequestParam(value = "processId", required = true) Long processId
+//    ) {
+//        try {
+//            ;
+//            return ResponseUtils.handlerSuccess(service.getByProcess(cid, uid, processId));
+//        } catch (Exception ex) {
+//            return ResponseUtils.handlerException(ex);
+//        }
+//    }
 
 
     @PostMapping("/process-create")
@@ -303,68 +303,68 @@ public class ApTransHeaderApi {
         }
     }
 
-    @PostMapping("/sync-approve")
-    @ActionMapping(action = Permission.UPDATE)
-    @Operation(summary = "Create ArTransHeader with mutil Items"
-            , description = "Create single Transaction"
-            , tags = {"ApTransHeader"}
-    )
-    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-            , schema = @Schema(implementation = String.class))
-    protected ResponseEntity syncApprove(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
-            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
-            , @RequestBody Map<String, Object> request) {
-        try {
-            service.syncApprove(cid, uid, request);
-            service.checkLogError(request.toString(), "success");
-            return ResponseUtils.handlerSuccess();
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
-        }
-    }
+//    @PostMapping("/sync-approve")
+//    @ActionMapping(action = Permission.UPDATE)
+//    @Operation(summary = "Create ArTransHeader with mutil Items"
+//            , description = "Create single Transaction"
+//            , tags = {"ApTransHeader"}
+//    )
+//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+//            , schema = @Schema(implementation = String.class))
+//    protected ResponseEntity syncApprove(
+//            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+//            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+//            , @RequestBody Map<String, Object> request) {
+//        try {
+//            service.syncApprove(cid, uid, request);
+//            service.checkLogError(request.toString(), "success");
+//            return ResponseUtils.handlerSuccess();
+//        } catch (Exception ex) {
+//            return ResponseUtils.handlerException(ex);
+//        }
+//    }
 
-    @PostMapping("/sync-reject")
-    @ActionMapping(action = Permission.UPDATE)
-    @Operation(summary = "Create ArTransHeader with mutil Items"
-            , description = "Create single Transaction"
-            , tags = {"ApTransHeader"}
-    )
-    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-            , schema = @Schema(implementation = String.class))
-    protected ResponseEntity syncReject(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
-            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
-            , @RequestBody Map<String, Object> request) {
-        try {
-            service.syncReject(cid, uid, request);
-            service.checkLogError(request.toString(), "success");
-            return ResponseUtils.handlerSuccess();
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
-        }
-    }
+//    @PostMapping("/sync-reject")
+//    @ActionMapping(action = Permission.UPDATE)
+//    @Operation(summary = "Create ArTransHeader with mutil Items"
+//            , description = "Create single Transaction"
+//            , tags = {"ApTransHeader"}
+//    )
+//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+//            , schema = @Schema(implementation = String.class))
+//    protected ResponseEntity syncReject(
+//            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+//            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+//            , @RequestBody Map<String, Object> request) {
+//        try {
+//            service.syncReject(cid, uid, request);
+//            service.checkLogError(request.toString(), "success");
+//            return ResponseUtils.handlerSuccess();
+//        } catch (Exception ex) {
+//            return ResponseUtils.handlerException(ex);
+//        }
+//    }
 
-    @PostMapping("/sync-waiting")
-    @ActionMapping(action = Permission.UPDATE)
-    @Operation(summary = "Create ArTransHeader with mutil Items"
-            , description = "Create single Transaction"
-            , tags = {"ApTransHeader"}
-    )
-    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-            , schema = @Schema(implementation = String.class))
-    protected ResponseEntity syncWaiting(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
-            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
-            , @RequestBody Map<String, Object> request) {
-        try {
-            service.syncWaiting(cid, uid, request);
-            service.checkLogError(request.toString(), "success");
-            return ResponseUtils.handlerSuccess();
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
-        }
-    }
+//    @PostMapping("/sync-waiting")
+//    @ActionMapping(action = Permission.UPDATE)
+//    @Operation(summary = "Create ArTransHeader with mutil Items"
+//            , description = "Create single Transaction"
+//            , tags = {"ApTransHeader"}
+//    )
+//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+//            , schema = @Schema(implementation = String.class))
+//    protected ResponseEntity syncWaiting(
+//            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+//            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+//            , @RequestBody Map<String, Object> request) {
+//        try {
+//            service.syncWaiting(cid, uid, request);
+//            service.checkLogError(request.toString(), "success");
+//            return ResponseUtils.handlerSuccess();
+//        } catch (Exception ex) {
+//            return ResponseUtils.handlerException(ex);
+//        }
+//    }
 
     @PostMapping("/create-single-header")
     @ActionMapping(action = Permission.CREATE)
@@ -1096,18 +1096,18 @@ public class ApTransHeaderApi {
         }
     }
 
-    @GetMapping("/byProcessInstance/{id}")
-    @ActionMapping(action = Permission.VIEW)
-    protected ResponseEntity<?> get(@RequestHeader(name = "cid") Long cid
-            , @RequestHeader(name = "uid") String uid
-            , @PathVariable(value = "id") Long id) {
-        try {
-            Long formId = service.getByProcessInstance(cid, uid, id);
-            return ResponseUtils.handlerSuccess(formId);
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
-        }
-    }
+//    @GetMapping("/byProcessInstance/{id}")
+//    @ActionMapping(action = Permission.VIEW)
+//    protected ResponseEntity<?> get(@RequestHeader(name = "cid") Long cid
+//            , @RequestHeader(name = "uid") String uid
+//            , @PathVariable(value = "id") Long id) {
+//        try {
+//            Long formId = service.getByProcessInstance(cid, uid, id);
+//            return ResponseUtils.handlerSuccess(formId);
+//        } catch (Exception ex) {
+//            return ResponseUtils.handlerException(ex);
+//        }
+//    }
 
     @PostMapping("/validate-import")
     @ActionMapping(action = Permission.CREATE)

@@ -3,7 +3,7 @@ package com.xdp.erp.accounting.new_feature.model;
 import com.xdp.erp.accounting.XDPBasePersistModel;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryProfileDTO;
 import com.xdp.lib.annotation.IdSnowflake;
-import com.xdp.workflow.sdk.model.WorkflowProcess;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
@@ -23,7 +23,7 @@ import java.time.Instant;
 @NoArgsConstructor
 @Table(name = "treasury_profile")
 @EqualsAndHashCode(callSuper = false)
-public class TreasuryProfile extends XDPBasePersistModel<Long> implements WorkflowProcess {
+public class TreasuryProfile extends XDPBasePersistModel<Long> {
     @Id
     @IdSnowflake
     @GeneratedValue(generator = "id")
@@ -82,7 +82,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
     // Workflow
     private String type;
     private String documentNumber;
-    private Long processInstanceId;
+    
     private Integer treasuryProfileState;
 
     // --------------Thong tin cac ben lien quan-----------
@@ -160,7 +160,6 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
                 .state(dto.getState())
                 .type(dto.getType())
                 .documentNumber(dto.getDocumentNumber())
-                .processInstanceId(dto.getProcessInstanceId())
                 .treasuryProfileState(dto.getTreasuryProfileState())
 
                 .lender(dto.getLender())
@@ -221,7 +220,6 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
                 .state(dto.getState())
                 .type(dto.getType())
                 .documentNumber(dto.getDocumentNumber())
-                .processInstanceId(dto.getProcessInstanceId())
                 .treasuryProfileState(dto.getTreasuryProfileState())
 
                 .lender(dto.getLender())
@@ -283,7 +281,6 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
                 .state(entity.getState())
                 .type(entity.getType())
                 .documentNumber(entity.getDocumentNumber())
-                .processInstanceId(entity.getProcessInstanceId())
                 .treasuryProfileState(entity.getTreasuryProfileState())
 
                 .lender(entity.getLender())

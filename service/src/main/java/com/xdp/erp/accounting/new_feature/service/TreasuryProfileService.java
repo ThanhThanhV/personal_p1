@@ -18,6 +18,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
 import com.xdp.workflow.sdk.service.WorkflowService;
+import io.vertx.core.json.JsonObject;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -37,7 +38,7 @@ import java.util.stream.Collectors;
 public class TreasuryProfileService {
 
     private final TreasuryProfileRepo treasuryProfileRepo;
-    private final WorkflowService<TreasuryProfile> workflowService;
+    private final WorkflowService workflowService;
     private final WorkflowConfigRepo workflowConfigRepo;
     private final TreasuryInterestRepo treasuryInterestRepo;
     private final TreasuryForecastService treasuryForecastService;
@@ -99,7 +100,7 @@ public class TreasuryProfileService {
         TreasuryProfile form = treasuryProfileRepo.findByCompanyIdAndId(cid, id).
                 orElseThrow(() -> new EntityNotFoundException(TreasuryProfile.class, id));
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
-            workflowService.cancelRequest(form, cid, uid);
+            workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "treasury_profile", form.getType());
             form.setTreasuryProfileState(state);
             treasuryProfileRepo.save(form);
             return form;
@@ -110,12 +111,12 @@ public class TreasuryProfileService {
         return form;
     }
 
-    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
-        log.info("get treasury profile cid={}, uid={}", cid, uid);
-        return treasuryProfileRepo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
-                .map(TreasuryProfile::getId)
-                .orElse(null);
-    }
+//    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
+//        log.info("get treasury profile cid={}, uid={}", cid, uid);
+//        return treasuryProfileRepo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
+//                .map(TreasuryProfile::getId)
+//                .orElse(null);
+//    }
 
     public TaskCountResponse countTask(RequestContext context) {
         return treasuryProfileRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
@@ -130,7 +131,7 @@ public class TreasuryProfileService {
             throw new BusinessException("invalid-workflow");
         }
         TreasuryProfile form = treasuryProfileRepo
-                .findByCompanyIdAndIdOrProcessInstanceId(cid, rootId, processInstanceId)
+                .findByCompanyIdAndId(cid, rootId)
                 .orElseThrow(() -> new EntityNotFoundException(TreasuryProfile.class, rootId));
         form.setTreasuryProfileState(state);
         // gen forecast
@@ -233,19 +234,20 @@ public class TreasuryProfileService {
         }
     }
 
-    private void startProcess(Long cid, String uid, TreasuryProfile divingHour, String locale) {
+    private void startProcess(Long cid, String uid, TreasuryProfile treasuryProfile, String locale) {
         String entityName = Pattern.compile("(?=\\p{Upper})")
                 .splitAsStream(TreasuryProfile.class.getSimpleName())
                 .map(String::toLowerCase)
                 .collect(Collectors.joining("_"));
         WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(
-                        cid, entityName, divingHour.getType(), Constants.ENTITY_ACTIVE)
+                        cid, entityName, treasuryProfile.getType(), Constants.ENTITY_ACTIVE)
                 .orElseThrow(() -> new BusinessException("not-found-config-workflow"));
         String workFlowCode = workflowConfig.getWorkflowCode();
         // ? requestCode TODO
-        String requestCode = divingHour.getDocumentNumber();
-        workflowService.startRequest(divingHour, cid, uid, "treasury_profile",
-                divingHour.getType(), workFlowCode, requestCode , locale);
+        String requestCode = treasuryProfile.getDocumentNumber();
+        Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(treasuryProfile).getMap());
+        workflowService.startRequest(RequestContext.of(cid, uid), treasuryProfile.getId(), entityName, treasuryProfile.getType(), Constants.CLASS_NAME.TREASURY_PROFILE.v(), variables);
+
     }
 
 }

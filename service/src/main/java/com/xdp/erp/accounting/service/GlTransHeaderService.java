@@ -39,6 +39,7 @@ import com.xdp.lib.utils.MessageContext;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.md.sdk.dto.erp.*;
 import com.xdp.workflow.sdk.service.WorkflowService;
+import io.vertx.core.json.JsonObject;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.MapUtils;
@@ -55,6 +56,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -120,7 +123,7 @@ public class GlTransHeaderService {
     private final ShareTransactionAPI shareTransactionAPI;
     private final static String SOURCE = "erp-accounting-service-v2";
     private final static String TYPE = "ERP-GL";
-    private final WorkflowService<GlTransHeader> workflowService;
+    private final WorkflowService workflowService;
     private final CoElementDetailRepo coElementDetailRepo;
     private final WorkflowConfigRepo workflowConfigRepo;
     private final RunningImportRepo runningImportRepo;
@@ -131,6 +134,9 @@ public class GlTransHeaderService {
     private final FmServiceProperties properties;
     @Autowired
     EventPublish eventPublish;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     /**
      * create Account
@@ -4445,7 +4451,7 @@ public class GlTransHeaderService {
             log.error("Error integrating with FM Service: " + e.getMessage());
         }
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
-            workflowService.cancelRequest(form, cid, uid);
+            workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "gl_trans_header", form.getType());
             form.setTransactionStage(state);
             repo.save(form);
             return form;
@@ -4462,11 +4468,11 @@ public class GlTransHeaderService {
                     GlTransHeader form = repo.findByCompanyIdAndId(cid, dto.getHeaderId())
                             .orElseThrow(() -> new EntityNotFoundException(ApTransHeader.class, dto.getHeaderId()));
                     if (Objects.equals(dto.getState(), Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
-                        workflowService.cancelRequest(form, cid, uid);
+                        workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "gl_trans_header", form.getType());
                         form.setTransactionStage(dto.getState());
                         return form;
                     }
-                    form = startProcess(cid, uid, form, locale);
+                    startProcess(cid, uid, form, locale);
                     form.setTransactionStage(dto.getState());
                     //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
                     try {
@@ -4490,13 +4496,15 @@ public class GlTransHeaderService {
     }
 
 
-    private GlTransHeader startProcess(Long cid, String uid, GlTransHeader divingHour, String locale) {
+    private void startProcess(Long cid, String uid, GlTransHeader glTransHeader, String locale) {
         String entityName = Pattern.compile("(?=\\p{Upper})").splitAsStream(GlTransHeader.class.getSimpleName()).map(String::toLowerCase).collect(Collectors.joining("_"));
-        WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(cid, entityName, divingHour.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
+        WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(cid, entityName, glTransHeader.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
         String workFlowCode = workflowConfig.getWorkflowCode();
-        String requestCode = divingHour.getDocumentNumber();
-        String customerName = divingHour.getType();
-        return (GlTransHeader) workflowService.startRequest(divingHour, cid, uid, "gl_trans_header", divingHour.getType(), workFlowCode, requestCode, locale);
+        String requestCode = glTransHeader.getDocumentNumber();
+        String customerName = glTransHeader.getType();
+        RequestContext requestContext = RequestContext.of(cid, uid);
+        Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(glTransHeader).getMap());
+        workflowService.startRequest(requestContext, glTransHeader.getId(), "gl_trans_header", glTransHeader.getType(), Constants.CLASS_NAME.GL.v(), variables);
     }
 
     @Transactional
@@ -4507,7 +4515,7 @@ public class GlTransHeaderService {
         if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
             throw new BusinessException("invalid-workflow");
         }
-        GlTransHeader form = repo.findByCompanyIdAndIdOrProcessInstanceId(cid, rootId, processInstanceId).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, rootId));
+        GlTransHeader form = repo.findByCompanyIdAndId(cid, rootId).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, rootId));
         form.setTransactionStage(state);
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
             try {
@@ -4565,11 +4573,11 @@ public class GlTransHeaderService {
         repo.save(form);
     }
 
-    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
-        return repo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
-                .map(GlTransHeader::getId)
-                .orElse(null);
-    }
+//    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
+//        return repo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
+//                .map(GlTransHeader::getId)
+//                .orElse(null);
+//    }
 
     public List<Map<String, Object>> findByAccountPrepayment(Long cid, String uid, GlTransDetailsDTO detailsDTO, String search) {
         Integer type = detailsDTO.getRecordType();

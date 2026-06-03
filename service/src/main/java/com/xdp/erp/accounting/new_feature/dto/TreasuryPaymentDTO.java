@@ -62,7 +62,7 @@ public class TreasuryPaymentDTO extends XDPBaseDTO {
     private BigDecimal transactionAmount;  // so tien giao dich
 
     private Integer transactionStage;
-    private Long processInstanceId;
+    
     private String type;
     private String state;
     private String bill;

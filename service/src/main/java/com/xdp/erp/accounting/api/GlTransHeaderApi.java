@@ -933,18 +933,18 @@ public class GlTransHeaderApi {
         }
     }
 
-    @GetMapping("/byProcessInstance/{id}")
-    @ActionMapping(action = Permission.VIEW)
-    protected ResponseEntity<?> get(@RequestHeader(name = "cid") Long cid
-            , @RequestHeader(name = "uid") String uid
-            , @PathVariable(value = "id") Long id) {
-        try {
-            Long formId = service.getByProcessInstance(cid, uid, id);
-            return ResponseUtils.handlerSuccess(formId);
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
-        }
-    }
+//    @GetMapping("/byProcessInstance/{id}")
+//    @ActionMapping(action = Permission.VIEW)
+//    protected ResponseEntity<?> get(@RequestHeader(name = "cid") Long cid
+//            , @RequestHeader(name = "uid") String uid
+//            , @PathVariable(value = "id") Long id) {
+//        try {
+//            Long formId = service.getByProcessInstance(cid, uid, id);
+//            return ResponseUtils.handlerSuccess(formId);
+//        } catch (Exception ex) {
+//            return ResponseUtils.handlerException(ex);
+//        }
+//    }
 
     @PostMapping("/byAccountPrepayment")
     @ActionMapping(action = Permission.UPDATE)

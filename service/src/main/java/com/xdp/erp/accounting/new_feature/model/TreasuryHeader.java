@@ -4,7 +4,7 @@ import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
 import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryHeaderDTO;
 import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
-import com.xdp.workflow.sdk.model.WorkflowProcess;
+
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -24,7 +24,7 @@ import java.time.Instant;
 @NoArgsConstructor
 @Table(name = "treasury_header")
 @EqualsAndHashCode(callSuper = false)
-public class TreasuryHeader extends XDPBasePersistModel<Long> implements WorkflowProcess {
+public class TreasuryHeader extends XDPBasePersistModel<Long> {
     @Id
     @IdSnowflake
     @GeneratedValue(generator = "id")
@@ -77,7 +77,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
     private BigDecimal transactionAmount;  // so tien giao dich
 
     private Integer transactionStage;
-    private Long processInstanceId;
+    
     private String type;
     private String state;
     private String bill;
@@ -108,7 +108,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
                 .totalAmount(request.getTotalAmount())
                 .transactionAmount(request.getTransactionAmount())
                 .description(request.getDescription())
-                .processInstanceId(request.getProcessInstanceId())
+                
                 .state(request.getState())
                 .type(request.getType())
                 .transactionStage(request.getTransactionStage())
@@ -141,7 +141,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
                 .transactionAmount(dto.getTransactionAmount())
                 .description(dto.getDescription())
                 .state(dto.getState())
-                .processInstanceId(dto.getProcessInstanceId())
+
                 .transactionStage(dto.getTransactionStage())
                 .bill(dto.getBill())
                 .appRoot(dto.getAppRoot())
@@ -168,7 +168,6 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
                 .totalAmount(entity.getTotalAmount())
                 .transactionAmount(entity.getTransactionAmount())
                 .description(entity.getDescription())
-                .processInstanceId(entity.getProcessInstanceId())
                 .state(entity.getState())
                 .type(entity.getType())
                 .bill(entity.getBill())
@@ -199,7 +198,6 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
         this.setTransactionAmount(dto.getTransactionAmount());
         this.setDescription(dto.getDescription());
         this.setState(dto.getState());
-        this.setProcessInstanceId(dto.getProcessInstanceId());
         this.setTransactionStage(dto.getTransactionStage());
         this.setAppRoot(dto.getAppRoot());
         this.setApDocType(dto.getApDocType());
@@ -216,7 +214,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
                 .exchangeRateType(request.getExchangeRateType())
                 .exchangeRate(request.getExchangeRate())
                 .currencyId(request.getFromCurrencyId())
-                .processInstanceId(request.getProcessInstanceId())
+                
                 .state(request.getState())
                 .type(request.getType())
                 .transactionStage(request.getTransStage())
@@ -238,7 +236,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> implements Workflo
                 .exchangeRateType(request.getExchangeRateType())
                 .exchangeRate(request.getExchangeRate())
                 .currencyId(request.getFromCurrencyId())
-                .processInstanceId(request.getProcessInstanceId())
+                
                 .state(request.getState())
                 .type(request.getType())
                 .transactionStage(request.getTransStage())

@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.service;
 
 
+import io.vertx.core.json.JsonObject;
 import tools.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.config.FmServiceProperties;
 import com.xdp.erp.accounting.dto.CurrencyDetailDTO;
@@ -133,7 +134,7 @@ public class ApTransHeaderService {
     private final static String TYPE = "ERP-AP";
     private final FmServiceProperties properties;
 
-    private final WorkflowService<ApTransHeader> workflowService;
+    private final WorkflowService workflowService;
     private final WorkflowConfigRepo workflowConfigRepo;
 
     private final CoElementDetailRepo coElementDetailRepo;
@@ -1077,37 +1078,6 @@ public class ApTransHeaderService {
         List<Map<String, Object>> result = repo.list(cid, vendorId);
         return result;
     }
-
-    @Transactional
-    public ApTransHeaderDTO handleWorkflowIfNeeded(
-            Long cid,
-            String uid,
-            ApTransHeader obj
-    ) throws ParseException {
-
-        if (obj.getProcessInstanceId() == null) {
-            return obj.toDTO();
-        }
-
-        boolean approved = workflowConfigRepo.checkWorkflowApprovedStatus(
-                obj.getProcessInstanceId()
-        );
-
-        if (approved && !Objects.equals(
-                obj.getTransStage(),
-                Constants.TRANSACTION_HEADER_STATUS.approved.v()
-        )) {
-
-            ApproveRequest approveRequest = new ApproveRequest();
-            approveRequest.setHeaderId(obj.getId());
-            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-
-            return changeStage(cid, uid, approveRequest);
-        }
-
-        return obj.toDTO();
-    }
-
     public CreateApTransHeaderDTO setTransApHeader(
             Long cid, String uid, AutoFieldDetailDTO item, ProcessCreateApDTO request,
             CurrencyDetailDTO currency, VendorDTO vendor, PeriodDTO period, Long processInstanceId) {
@@ -1127,7 +1097,6 @@ public class ApTransHeaderService {
         createApTransHeaderDTO.setPostingType(1);
         createApTransHeaderDTO.setInvoiceFormatId(item.getInvoiceFormatId());
         createApTransHeaderDTO.setPrintFormatId(item.getPrintFormatId());
-        createApTransHeaderDTO.setProcessInstanceId(processInstanceId);
         if (Constants.FUNC_TYPE.vendor_down_payment.v().equals(Integer.parseInt(String.valueOf(item.getFunctionalTarget())))) {
             createApTransHeaderDTO.setApDocType(Constants.AP_DOC_TYPE.downPayment.v());
         }
@@ -1188,66 +1157,66 @@ public class ApTransHeaderService {
         dataProcessAutoCreateRepo.save(dataProcess);
     }
 
-    public void syncWaiting(Long cid, String uid, Map<String, Object> req) throws ParseException {
-        if (req.get("processInstanceId") == null) {
-            throw new BusinessException("ProcessInstanceId không tồn tại");
-        }
+//    public void syncWaiting(Long cid, String uid, Map<String, Object> req) throws ParseException {
+//        if (req.get("processInstanceId") == null) {
+//            throw new BusinessException("ProcessInstanceId không tồn tại");
+//        }
+//
+//        var ap = repo.findByCompanyIdAndId(cid, Constants.ENTITY_ACTIVE, Long.parseLong(req.get("processInstanceId").toString()));
+//        if (ap.size() == 0) {
+//            throw new BusinessException("Không tìm thấy phiếu");
+//        }
+//
+//        for (var val : ap) {
+//            ApproveRequest approveRequest = new ApproveRequest();
+//            approveRequest.setHeaderId(val.getId());
+//            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
+//
+//            changeStage(cid, uid, approveRequest);
+//        }
+//
+//
+//    }
 
-        var ap = repo.findAllByCompanyIdAndStatusAndProcessInstanceId(cid, Constants.ENTITY_ACTIVE, Long.parseLong(req.get("processInstanceId").toString()));
-        if (ap.size() == 0) {
-            throw new BusinessException("Không tìm thấy phiếu");
-        }
-
-        for (var val : ap) {
-            ApproveRequest approveRequest = new ApproveRequest();
-            approveRequest.setHeaderId(val.getId());
-            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
-
-            changeStage(cid, uid, approveRequest);
-        }
-
-
-    }
-
-    public void syncReject(Long cid, String uid, Map<String, Object> req) throws ParseException {
-        if (req.get("processInstanceId") == null) {
-            throw new BusinessException("ProcessInstanceId không tồn tại");
-        }
-
-        var ap = repo.findAllByCompanyIdAndStatusAndProcessInstanceId(cid, Constants.ENTITY_ACTIVE, Long.parseLong(req.get("processInstanceId").toString()));
-        if (ap.size() == 0) {
-            throw new BusinessException("Không tìm thấy phiếu");
-        }
-
-        for (var val : ap) {
-            ApproveRequest approveRequest = new ApproveRequest();
-            approveRequest.setHeaderId(val.getId());
-            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
-
-            changeStage(cid, uid, approveRequest);
-        }
-
-    }
-
-    public void syncApprove(Long cid, String uid, Map<String, Object> req) throws ParseException {
-        if (req.get("processInstanceId") == null) {
-            throw new BusinessException("ProcessInstanceId không tồn tại");
-        }
-
-        var ap = repo.findAllByCompanyIdAndStatusAndProcessInstanceId(cid, Constants.ENTITY_ACTIVE, Long.parseLong(req.get("processInstanceId").toString()));
-        if (ap.size() == 0) {
-            throw new BusinessException("Không tìm thấy phiếu");
-        }
-
-        for (var val : ap) {
-            ApproveRequest approveRequest = new ApproveRequest();
-            approveRequest.setHeaderId(val.getId());
-            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-
-            changeStage(cid, uid, approveRequest);
-        }
-
-    }
+//    public void syncReject(Long cid, String uid, Map<String, Object> req) throws ParseException {
+//        if (req.get("processInstanceId") == null) {
+//            throw new BusinessException("ProcessInstanceId không tồn tại");
+//        }
+//
+//        var ap = repo.findAllByCompanyIdAndStatusAndProcessInstanceId(cid, Constants.ENTITY_ACTIVE, Long.parseLong(req.get("processInstanceId").toString()));
+//        if (ap.size() == 0) {
+//            throw new BusinessException("Không tìm thấy phiếu");
+//        }
+//
+//        for (var val : ap) {
+//            ApproveRequest approveRequest = new ApproveRequest();
+//            approveRequest.setHeaderId(val.getId());
+//            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
+//
+//            changeStage(cid, uid, approveRequest);
+//        }
+//
+//    }
+//
+//    public void syncApprove(Long cid, String uid, Map<String, Object> req) throws ParseException {
+//        if (req.get("processInstanceId") == null) {
+//            throw new BusinessException("ProcessInstanceId không tồn tại");
+//        }
+//
+//        var ap = repo.findAllByCompanyIdAndStatusAndProcessInstanceId(cid, Constants.ENTITY_ACTIVE, Long.parseLong(req.get("processInstanceId").toString()));
+//        if (ap.size() == 0) {
+//            throw new BusinessException("Không tìm thấy phiếu");
+//        }
+//
+//        for (var val : ap) {
+//            ApproveRequest approveRequest = new ApproveRequest();
+//            approveRequest.setHeaderId(val.getId());
+//            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+//
+//            changeStage(cid, uid, approveRequest);
+//        }
+//
+//    }
 
     @Transactional
     public void processCreate(Long cid, String uid, Map<String, Object> req) {
@@ -1290,9 +1259,9 @@ public class ApTransHeaderService {
         }
     }
 
-    public Optional<ApTransHeader> getByProcess(Long cid, String uid, Long processInstanceId) {
-        return repo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId);
-    }
+//    public Optional<ApTransHeader> getByProcess(Long cid, String uid, Long processInstanceId) {
+//        return repo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId);
+//    }
 
     @Transactional
     public ApTransHeaderDTO createGeneralWithoutValid(Long cid, String uid, CreateApTransHeaderDTO request) {
@@ -1376,7 +1345,6 @@ public class ApTransHeaderService {
         Integer cancelStatus = request.getCancelStatus();
         if (cancelStatus != null && cancelStatus == 1) {
             request.setProcessInstanceName(null);
-            request.setProcessInstanceId(null);
             // request.setRootDocumentNumber(null);
         }
         List<Long> accountIds = request.getItems().stream()
@@ -5996,12 +5964,12 @@ public class ApTransHeaderService {
         ApTransHeader form = repo.findByCompanyIdAndId(cid, id)
                 .orElseThrow(() -> new EntityNotFoundException(ApTransHeader.class, id));
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
-            workflowService.cancelRequest(form, cid, uid);
+            workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "ap_trans_header", form.getType());
             form.setTransStage(state);
             repo.save(form);
             return form;
         }
-        form = startProcess(cid, uid, form, locale);
+        startProcess(cid, uid, form, locale);
         form.setTransStage(state);
         //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
         try {
@@ -6027,12 +5995,12 @@ public class ApTransHeaderService {
                     ApTransHeader form = repo.findByCompanyIdAndId(cid, dto.getHeaderId())
                             .orElseThrow(() -> new EntityNotFoundException(ApTransHeader.class, dto.getHeaderId()));
                     if (Objects.equals(dto.getState(), Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
-                        workflowService.cancelRequest(form, cid, uid);
+                        workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "ap_trans_header", form.getType());
                         form.setTransStage(dto.getState());
                         form.setLocale(locale);
                         return form;
                     }
-                    form = startProcess(cid, uid, form, locale);
+                    startProcess(cid, uid, form, locale);
                     form.setTransStage(dto.getState());
                     //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
                     try {
@@ -6055,15 +6023,16 @@ public class ApTransHeaderService {
         return repo.saveAll(apTransHeaders);
     }
 
-    private ApTransHeader startProcess(Long cid, String uid, ApTransHeader divingHour, String locale) {
+    private void startProcess(Long cid, String uid, ApTransHeader apTransHeader, String locale) {
         String entityName = Pattern.compile("(?=\\p{Upper})").splitAsStream(
                 ApTransHeader.class.getSimpleName()).map(String::toLowerCase).collect(Collectors.joining("_"));
         WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(
-                cid, entityName, divingHour.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
+                cid, entityName, apTransHeader.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
         String workFlowCode = workflowConfig.getWorkflowCode();
-        String requestCode = divingHour.getDocumentNumber();
-        String customerName = divingHour.getDocumentNumber();
-        return (ApTransHeader) workflowService.startRequest(divingHour, cid, uid, "ap_trans_header", divingHour.getType(), workFlowCode, requestCode , locale);
+        String requestCode = apTransHeader.getDocumentNumber();
+        String customerName = apTransHeader.getDocumentNumber();
+        Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(apTransHeader).getMap());
+        workflowService.startRequest(RequestContext.of(cid, uid), apTransHeader.getId(), "ap_trans_header", apTransHeader.getType(), Constants.CLASS_NAME.AP.v(), variables);
     }
 
     @Transactional
@@ -6073,7 +6042,7 @@ public class ApTransHeaderService {
         if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
             throw new BusinessException("invalid-workflow");
         }
-        ApTransHeader apTransHeader = repo.findByCompanyIdAndIdOrProcessInstanceId(cid, rootId, processInstanceId)
+        ApTransHeader apTransHeader = repo.findByCompanyIdAndId(cid, rootId)
                 .orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, rootId));
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v()) &&
             !Objects.equals(apTransHeader.getTransStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
@@ -6445,11 +6414,11 @@ public class ApTransHeaderService {
         repo.save(apTransHeader);
     }
 
-    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
-        return repo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
-                .map(ApTransHeader::getId)
-                .orElse(null);
-    }
+//    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
+//        return repo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
+//                .map(ApTransHeader::getId)
+//                .orElse(null);
+//    }
 
     public CreateApTransHeaderDTO mapRequestSCMToCreateApTransHeaderDTO(Long cid, Map<String, Object> mapper) {
         CreateApTransHeaderDTO createApTransHeaderDTO = objectMapper.convertValue(mapper, CreateApTransHeaderDTO.class);

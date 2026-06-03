@@ -29,6 +29,7 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.*;
 import com.xdp.md.sdk.dto.erp.*;
 import com.xdp.workflow.sdk.service.WorkflowService;
+import io.vertx.core.json.JsonObject;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
@@ -102,7 +103,7 @@ public class FaTransHeaderService {
     private final AssetDeprHistoryRepo assetDeprHistoryRepo;
     private final FaTransHeaderRepo faTransHeaderRepo;
     private final TransactionDefinition transactionDefinition;
-    private final WorkflowService<FaTransHeader> workflowService;
+    private final WorkflowService workflowService;
     private final WorkflowConfigRepo workflowConfigRepo;
     private final RunningImportRepo runningImportRepo;
 
@@ -112,7 +113,7 @@ public class FaTransHeaderService {
     private final SupportService supportService;
 
 
-    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AccountHistoryService accountHistoryService, ImportTransactionAPService importTransactionAPService, AssetDeprHistoryRepo assetDeprHistoryRepo, AssetDeprDetailRepo assetDeprDetailRepo, FaTransHeaderRepo faTransHeaderRepo, TransactionDefinition transactionDefinition, WorkflowService<FaTransHeader> workflowService, WorkflowConfigRepo workflowConfigRepo, RunningImportRepo runningImportRepo, SupportService supportService) {
+    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AccountHistoryService accountHistoryService, ImportTransactionAPService importTransactionAPService, AssetDeprHistoryRepo assetDeprHistoryRepo, AssetDeprDetailRepo assetDeprDetailRepo, FaTransHeaderRepo faTransHeaderRepo, TransactionDefinition transactionDefinition, WorkflowService workflowService, WorkflowConfigRepo workflowConfigRepo, RunningImportRepo runningImportRepo, SupportService supportService) {
         this.repo = repo;
         this.faTransDetailsRepo = faTransDetailsRepo;
         this.coElementRepo = coElementRepo;
@@ -3056,27 +3057,29 @@ public class FaTransHeaderService {
         return FaTransHeader.toDTO(repo.save(faTransHeader));
     }
 
+    @Transactional
     public FaTransHeader sendRequest(Long cid, Long id, String uid, Integer state, FaTransHeaderDTO req, Set<String> include) {
         FaTransHeader form = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
-            workflowService.cancelRequest(form, cid, uid);
+            workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "fa_trans_header", form.getType());
             form.setTransactionStage(state);
             repo.save(form);
             return form;
         }
-        form = startProcess(cid, uid, form, req.getLocale());
+        startProcess(cid, uid, form, req.getLocale());
         form.setTransactionStage(state);
         repo.save(form);
         return form;
     }
 
-    private FaTransHeader startProcess(Long cid, String uid, FaTransHeader divingHour, String locale) {
+    private void startProcess(Long cid, String uid, FaTransHeader faTransHeader, String locale) {
         String entityName = Pattern.compile("(?=\\p{Upper})").splitAsStream(FaTransHeader.class.getSimpleName()).map(String::toLowerCase).collect(Collectors.joining("_"));
-        WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(cid, entityName, divingHour.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
+        WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(cid, entityName, faTransHeader.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
         String workFlowCode = workflowConfig.getWorkflowCode();
-        String requestCode = divingHour.getDocumentNumber();
-        String customerName = divingHour.getType();
-        return (FaTransHeader) workflowService.startRequest(divingHour, cid, uid, "fa_trans_header", divingHour.getType(), workFlowCode, requestCode , locale);
+        String requestCode = faTransHeader.getDocumentNumber();
+        String customerName = faTransHeader.getType();
+        Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(faTransHeader).getMap());
+        workflowService.startRequest(RequestContext.of(cid, uid), faTransHeader.getId(), "fa_trans_header", faTransHeader.getType(), faTransHeader.getDocumentNumber(), variables);
     }
 
     @Transactional
@@ -3087,7 +3090,7 @@ public class FaTransHeaderService {
         if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
             throw new BusinessException("invalid-workflow");
         }
-        FaTransHeader form = repo.findByCompanyIdAndIdOrProcessInstanceId(cid, rootId, processInstanceId).orElseThrow(() -> new EntityNotFoundException(FaTransHeader.class, rootId));
+        FaTransHeader form = repo.findByCompanyIdAndId(cid, rootId).orElseThrow(() -> new EntityNotFoundException(FaTransHeader.class, rootId));
         form.setTransactionStage(state);
         var period = erpMdModuleService.getPeriod(cid, uid, form.getPeriodId());
         form.setFiscalYearId(period.getFiscalYearId());
@@ -3355,11 +3358,11 @@ public class FaTransHeaderService {
         repo.save(form);
     }
 
-    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
-        return repo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
-                .map(FaTransHeader::getId)
-                .orElse(null);
-    }
+//    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
+//        return repo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
+//                .map(FaTransHeader::getId)
+//                .orElse(null);
+//    }
 
 
         @Transactional

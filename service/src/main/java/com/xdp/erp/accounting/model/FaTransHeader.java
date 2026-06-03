@@ -5,7 +5,6 @@ import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
 
 import com.xdp.erp.accounting.utils.Constants;
-import com.xdp.workflow.sdk.model.WorkflowProcess;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -28,7 +27,7 @@ import java.time.Instant;
 @AllArgsConstructor
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = false)
-public class FaTransHeader extends XDPBasePersistModel<Long> implements WorkflowProcess {
+public class FaTransHeader extends XDPBasePersistModel<Long> {
     @Id
     @IdSnowflake
     @GeneratedValue(generator = "id")
@@ -102,7 +101,7 @@ public class FaTransHeader extends XDPBasePersistModel<Long> implements Workflow
     private String refExportEtc;
     @Column
     private BigDecimal transactionAmount;
-    private Long processInstanceId;
+    
     private String state;
     private String type;
     private String adjustType;
@@ -143,7 +142,7 @@ public class FaTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .application(request.getApplication())
                 .refExportEtc(request.getRefExportEtc())
                 .transactionAmount(request.getTransactionAmount())
-                .processInstanceId(request.getProcessInstanceId())
+                
                 .state(request.getState())
                 .type(request.getType())
                 .adjustType(request.getAdjustType())
@@ -187,7 +186,7 @@ public class FaTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .application(request.getApplication())
                 .refExportEtc(request.getRefExportEtc())
                 .transactionAmount(request.getTransactionAmount())
-                .processInstanceId(request.getProcessInstanceId())
+                
                 .state(request.getState())
                 .type(request.getType())
                 .adjustType(request.getAdjustType())
@@ -238,7 +237,7 @@ public class FaTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .application(request.getApplication())
                 .refExportEtc(request.getRefExportEtc())
                 .transactionAmount(request.getTransactionAmount())
-                .processInstanceId(request.getProcessInstanceId())
+                
                 .state(request.getState())
                 .type(request.getType())
                 .adjustType(request.getAdjustType())
@@ -290,7 +289,7 @@ public class FaTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .application(request.getApplication())
                 .refExportEtc(request.getRefExportEtc())
                 .transactionAmount(request.getTransactionAmount())
-                .processInstanceId(request.getProcessInstanceId())
+                
                 .state(request.getState())
                 .type(request.getType())
                 .adjustType(request.getAdjustType())

@@ -7,7 +7,6 @@ import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
 
 import com.xdp.erp.accounting.utils.Constants;
-import com.xdp.workflow.sdk.model.WorkflowProcess;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -30,7 +29,7 @@ import java.time.Instant;
 @AllArgsConstructor
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = false)
-public class GlTransHeader extends XDPBasePersistModel<Long> implements WorkflowProcess {
+public class GlTransHeader extends XDPBasePersistModel<Long> {
     @Id
     @IdSnowflake
     @GeneratedValue(generator = "id")
@@ -130,7 +129,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> implements Workflow
 
     @Column
     private Long cancelFromId;
-    private Long processInstanceId;
+    
     private String state;
     private String type;
     private Integer valid;
@@ -171,7 +170,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .taxCal(request.getTaxCal())
                 .namePartner(request.getNamePartner())
                 .address(request.getAddress())
-                .processInstanceId(request.getProcessInstanceId())
+                
                 .state(request.getState())
                 .type(request.getType())
                 .cancelStatus(request.getCancelStatus())
@@ -215,7 +214,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .taxId(request.getTaxId())
                 .taxCal(request.getTaxCal())
                 .state(request.getState())
-                .processInstanceId(request.getProcessInstanceId())
+                
                 .type(request.getType())
                 .namePartner(request.getNamePartner())
                 .address(request.getAddress())
@@ -259,7 +258,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .taxCal(request.getTaxCal())
                 .namePartner(request.getNamePartner())
                 .address(request.getAddress())
-                .processInstanceId(request.getProcessInstanceId())
+                
                 .state(request.getState())
                 .type(request.getType())
                 .valid(request.getValid())
@@ -313,7 +312,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .address(request.getAddress())
                 .cancelStatus(request.getCancelStatus())
                 .cancelFromId(request.getCancelFromId())
-                .processInstanceId(request.getProcessInstanceId())
+                
                 .state(request.getState())
                 .type(request.getType())
                 .valid(request.getValid())

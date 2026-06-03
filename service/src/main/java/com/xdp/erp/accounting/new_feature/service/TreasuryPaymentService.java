@@ -18,6 +18,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
 import com.xdp.workflow.sdk.service.WorkflowService;
+import io.vertx.core.json.JsonObject;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,7 +39,7 @@ public class TreasuryPaymentService {
 
     private final TreasuryPaymentRepo treasuryPaymentRepo;
     private final TreasuryDetailsRepo treasuryDetailsRepo;
-    private final WorkflowService<TreasuryPayment> workflowService;
+    private final WorkflowService workflowService;
     private final WorkflowConfigRepo workflowConfigRepo;
 
     @Autowired
@@ -99,7 +100,7 @@ public class TreasuryPaymentService {
     public TreasuryPayment sendRequest(Long cid, Long id, String uid, Integer state, TreasuryPaymentDTO req, Set<String> include) {
         TreasuryPayment form = treasuryPaymentRepo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
-            workflowService.cancelRequest(form, cid, uid);
+            workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "treasury_payment", form.getType());
             form.setTransactionStage(state);
             treasuryPaymentRepo.save(form);
             return form;
@@ -110,12 +111,13 @@ public class TreasuryPaymentService {
         return form;
     }
 
-    private void startProcess(Long cid, String uid, TreasuryPayment divingHour, String locale) {
+    private void startProcess(Long cid, String uid, TreasuryPayment treasuryPayment, String locale) {
         String entityName = Pattern.compile("(?=\\p{Upper})").splitAsStream(TreasuryPayment.class.getSimpleName()).map(String::toLowerCase).collect(Collectors.joining("_"));
-        WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(cid, entityName, divingHour.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
+        WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(cid, entityName, treasuryPayment.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
         String workFlowCode = workflowConfig.getWorkflowCode();
-        String requestCode = divingHour.getDocumentNumber();
-        workflowService.startRequest(divingHour, cid, uid, "treasury_header", divingHour.getType(), workFlowCode, requestCode , locale);
+        String requestCode = treasuryPayment.getDocumentNumber();
+        Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(treasuryPayment).getMap());
+        workflowService.startRequest(RequestContext.of(cid, uid), treasuryPayment.getId(), "treasury_payment", treasuryPayment.getType(), Constants.CLASS_NAME.TREASURY_PAYMENT.v(), variables);
     }
 
     @Transactional
@@ -126,15 +128,15 @@ public class TreasuryPaymentService {
         if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
             throw new BusinessException("invalid-workflow");
         }
-        TreasuryPayment form = treasuryPaymentRepo.findByCompanyIdAndIdOrProcessInstanceId(cid, rootId, processInstanceId).orElseThrow(() -> new EntityNotFoundException(TreasuryPayment.class, rootId));
+        TreasuryPayment form = treasuryPaymentRepo.findByCompanyIdAndId(cid, rootId).orElseThrow(() -> new EntityNotFoundException(TreasuryPayment.class, rootId));
         form.setTransactionStage(state);
     }
 
-    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
-        return treasuryPaymentRepo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
-                .map(TreasuryPayment::getId)
-                .orElse(null);
-    }
+//    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
+//        return treasuryPaymentRepo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
+//                .map(TreasuryPayment::getId)
+//                .orElse(null);
+//    }
 
     public TaskCountResponse countTask(RequestContext context) {
         return treasuryPaymentRepo.countTaskSummary(context.getCompanyId(), context.getRequester());

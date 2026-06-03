@@ -56,6 +56,18 @@ public class Constants extends com.xdp.lib.utils.Constants {
     public static final String ERR_DUPLICATE = "duplicate-code-and-name";
     public static final String ERR_EXISTS = "exists";
 
+    public enum CLASS_NAME {
+        FA("FA"),// "nháp",
+        GL("GL"), // "chờ phê duyệt"
+        AP("AP"), //huỷ
+        AR("AR"), //phê duyệt
+        TREASURY_PAYMENT("TREASURY_PAYMENT"), //từ chối
+        TREASURY_PROFILE("TREASURY_PROFILE"); //từ chối
+        String value;
+        CLASS_NAME(String v) { this.value = v; }
+        public String v(){return value;}
+    }
+
     public enum RECON_ACCOUNT_TYPE {
         asset(1)
         , customer(2)

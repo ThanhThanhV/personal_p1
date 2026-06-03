@@ -100,7 +100,7 @@ public class GlTransHeaderDTO extends XDPBaseDTO {
     private Long cancelFromId;
 
     private String application;
-    private Long processInstanceId;
+    
     private String state;
     private String locale;
     private String type;

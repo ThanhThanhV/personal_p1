@@ -2,7 +2,7 @@ package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
-import com.xdp.workflow.sdk.model.WorkflowProcess;
+
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
@@ -24,7 +24,7 @@ import java.time.Instant;
 @AllArgsConstructor
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = false)
-public class ApTransHeader extends XDPBasePersistModel<Long> implements WorkflowProcess {
+public class ApTransHeader extends XDPBasePersistModel<Long> {
     @Id
     @IdSnowflake
     @GeneratedValue(generator = "id")
@@ -192,9 +192,6 @@ public class ApTransHeader extends XDPBasePersistModel<Long> implements Workflow
     private Long assetId;
 
     @Column
-    private Long processInstanceId;
-
-    @Column
     private String processInstanceName; // giải pháp tạm thời
 
     private String state;
@@ -253,7 +250,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .accountBank(request.getAccountBank())
                 .isPaymentBlock(request.getIsPaymentBlock())
                 .isOrderCost(request.getIsOrderCost())
-                .processInstanceId(request.getProcessInstanceId())
+                
                 .state(request.getState())
                 .type(request.getType())
                 .processInstanceName(request.getProcessInstanceName())
@@ -324,7 +321,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .isOrderCost(request.getIsOrderCost())
                 .printFormatId(request.getPrintFormatId())
                 .printFormatNumber(request.getPrintFormatNumber())
-                .processInstanceId(request.getProcessInstanceId())
+                
                 .processInstanceName(request.getProcessInstanceName())
                 .state(request.getState())
                 .type(request.getType())
@@ -396,7 +393,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .isOrderCost(request.getIsOrderCost())
                 .printFormatId(request.getPrintFormatId())
                 .printFormatNumber(request.getPrintFormatNumber())
-                .processInstanceId(request.getProcessInstanceId())
+                
                 .processInstanceName(request.getProcessInstanceName())
                 .state(request.getState())
                 .type(request.getType())

@@ -39,7 +39,7 @@ public class PurchaseOrderDTO extends XDPBaseDTO {
     private String description;
     private BigDecimal localTotalPrice;
     private BigDecimal transactionTotalPrice;
-    private Long processInstanceId;
+    
     private Integer statusProcessId;
     private String state;
     private List<PurchaseOrderDetailDTO> items;

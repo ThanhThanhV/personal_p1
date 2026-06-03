@@ -43,25 +43,17 @@ public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
                     "LOWER(th.description) LIKE LOWER(CONCAT('%', :search, '%')))" +
                     "AND (0L in :transactionTypeIds OR th.transactionTypeId IN :transactionTypeIds) " +
                     "AND (0L in :currencyIds OR th.currencyId IN :currencyIds) " +
-                    "              AND (\n" +
-                    "                    :statusWork = -1\n" +
-                    "                    OR (:statusWork = 0 AND th.createBy = :uid)\n" +
-                    "                    OR (\n" +
-                    "                        :statusWork IN (1, 2)\n" +
-                    "                        AND EXISTS (\n" +
-                    "                            SELECT 1\n" +
-                    "                            FROM WorkflowActivity wa\n" +
-                    "                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id\n" +
-                    "                            WHERE wa.companyId = :companyId\n" +
-                    "                                AND wa.workflowProcessInstanceId = th.processInstanceId\n" +
-                    "                                AND wt.responsibleId = :uid\n" +
-                    "                                AND (\n" +
-                    "                                    (:statusWork = 1 AND wt.status = 0)\n" +
-                    "                                    OR (:statusWork = 2 AND wt.status IN (1, 3))\n" +
-                    "                                )\n" +
-                    "                        )\n" +
-                    "                    )\n" +
-                    "                )"
+                    "              AND (:statusWork = -1" +
+                    "                    OR (:statusWork = 0 AND th.createBy = :uid)" +
+                    "                    OR (:statusWork IN (1, 2)" +
+                    "                        AND EXISTS (SELECT 1 FROM WorkflowTask wt" +
+                    "                            JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId" +
+                    "                            WHERE  wt.rootId = th.id " +
+                    "                            AND wi.involveType = 'user'" +
+                    "                            AND wi.role = 'responsible'" +
+                    "                                AND wi.involveId = :uid" +
+                    "                                AND ((:statusWork = 1 AND wt.status = 0) " +
+                    "                                    OR (:statusWork = 2 AND wt.status IN (1, 3)))))) "
     )
     Page<Map<String, Object>> search(
             @Param("companyId") Long companyId,
@@ -75,16 +67,16 @@ public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
 
     Optional<TreasuryHeader> findByCompanyIdAndId(Long cid, Long id);
 
-    @Query("select p " +
-            " from TreasuryHeader p" +
-            " where p.companyId = :companyId" +
-            " and (p.processInstanceId = :processInstanceId or (:processInstanceId = 0L and p.id = :id) ) " +
-            " and (p.id  = :id or (:id = 0 and p.processInstanceId = :processInstanceId)) ")
-    Optional<TreasuryHeader> findByCompanyIdAndIdOrProcessInstanceId(@Param("companyId") Long companyId,
-                                                                    @Param("id") Long id,
-                                                                    @Param("processInstanceId") Long processInstanceId);
+//    @Query("select p " +
+//            " from TreasuryHeader p" +
+//            " where p.companyId = :companyId" +
+//            " and (p.processInstanceId = :processInstanceId or (:processInstanceId = 0L and p.id = :id) ) " +
+//            " and (p.id  = :id or (:id = 0 and p.processInstanceId = :processInstanceId)) ")
+//    Optional<TreasuryHeader> findByCompanyIdAndIdOrProcessInstanceId(@Param("companyId") Long companyId,
+//                                                                    @Param("id") Long id,
+//                                                                    @Param("processInstanceId") Long processInstanceId);
 
-    Optional<TreasuryHeader> findByCompanyIdAndProcessInstanceId(Long companyId, Long id);
+//    Optional<TreasuryHeader> findByCompanyIdAndProcessInstanceId(Long companyId, Long id);
 
     @Query("""
                 SELECT
@@ -92,25 +84,30 @@ public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
                     SUM(
                         CASE WHEN EXISTS (
                             SELECT 1
-                            FROM WorkflowActivity wa
-                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            WHERE wa.companyId = :cid
-                                AND wa.workflowProcessInstanceId = prd.processInstanceId
-                                AND wt.responsibleId = :uid
-                                AND wt.status = 0
+                            FROM WorkflowTask wt 
+                            INNER JOIN WorkflowTaskInvolve  wi ON wt.id = wi.taskId
+                            WHERE wt.rootId = prd.id
+                                        AND wi.involveType = 'user'
+                                        AND wi.role = 'responsible'
+                                        AND wi.involveId = :uid
+                                        AND wt.status = 0
                         ) THEN 1 ELSE 0 END
                     ) AS countPending,
                     SUM(
-                        CASE WHEN EXISTS (
-                            SELECT 1
-                            FROM WorkflowActivity wa
-                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            WHERE wa.companyId = :cid
-                                AND wa.workflowProcessInstanceId = prd.processInstanceId
-                                AND wt.responsibleId = :uid
-                                AND wt.status IN (1, 3)
-                        ) THEN 1 ELSE 0 END
-                    ) AS countApproved,
+                            CASE
+                                WHEN EXISTS (
+                                    SELECT 1
+                                    FROM WorkflowTask wt
+                                    INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                    WHERE wt.rootId = prd.id
+                                        AND wi.involveId = 'user'
+                                        AND wi.role = 'responsible'
+                                        AND wi.involveId = :uid
+                                        AND wt.status IN (1, 3)
+                                )
+                                THEN 1 ELSE 0
+                            END
+                        ) AS countApproved,
                     SUM(
                         CASE WHEN prd.createBy = :uid THEN 1 ELSE 0 END
                     ) AS countRequest

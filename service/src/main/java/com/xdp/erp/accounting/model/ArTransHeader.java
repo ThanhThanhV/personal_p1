@@ -5,7 +5,7 @@ import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
 import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
 
 import com.xdp.erp.accounting.utils.Constants;
-import com.xdp.workflow.sdk.model.WorkflowProcess;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -28,7 +28,7 @@ import java.time.Instant;
 @AllArgsConstructor
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = false)
-public class ArTransHeader extends XDPBasePersistModel<Long> implements WorkflowProcess {
+public class ArTransHeader extends XDPBasePersistModel<Long> {
     @Id
     @IdSnowflake
     @GeneratedValue(generator = "id")
@@ -152,8 +152,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> implements Workflow
     @Column
     private Long printFormatId;
 
-    @Column
-    private Long processInstanceId;
+
 
     @Column
     private String processInstanceName; // giải pháp tạm thời
@@ -208,7 +207,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .fiscalYearId(request.getFiscalYearId())
                 .fromCurrencyId(request.getFromCurrencyId())
                 .printFormatNumber(request.getPrintFormatNumber())
-                .processInstanceId(request.getProcessInstanceId())
+                
                 .state(request.getState())
                 .type(request.getType())
                 .processInstanceName(request.getProcessInstanceName())
@@ -274,7 +273,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .version(request.getVersion())
                 .printFormatNumber(request.printFormatNumber)
                 .printFormatId(request.printFormatId)
-                .processInstanceId(request.getProcessInstanceId())
+                
                 .state(request.getState())
                 .type(request.getType())
                 .processInstanceName(request.getProcessInstanceName())
@@ -344,7 +343,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> implements Workflow
 
                 .printFormatNumber(request.getPrintFormatNumber())
                 .printFormatId(request.getPrintFormatId())
-                .processInstanceId(request.getProcessInstanceId())
+                
                 .state(request.getState())
                 .type(request.getType())
                 .processInstanceName(request.getProcessInstanceName())

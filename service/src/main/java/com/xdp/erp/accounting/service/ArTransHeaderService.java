@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.service;
 
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
+import io.vertx.core.json.JsonObject;
 import tools.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.config.FmServiceProperties;
 import com.xdp.erp.accounting.config.MoonStoneProperties;
@@ -150,7 +151,7 @@ public class ArTransHeaderService {
     private final FmServiceProperties properties;
     private final MoonStoneProperties moonStoneProperties;
 
-    private final WorkflowService<ArTransHeader> workflowService;
+    private final WorkflowService workflowService;
     private final WorkflowConfigRepo workflowConfigRepo;
     private final CoElementDetailRepo coElementDetailRepo;
     private final RunningImportRepo runningImportRepo;
@@ -634,33 +635,6 @@ public class ArTransHeaderService {
     }
 
     @Transactional
-    public ArTransHeaderDTO handleWorkflowIfNeeded(
-            Long cid,
-            String uid,
-            ArTransHeader obj
-    ) throws ParseException {
-        if (obj.getProcessInstanceId() == null) {
-            return obj.toDTO();
-        }
-
-        boolean approved = workflowConfigRepo.checkWorkflowApprovedStatus(
-                obj.getProcessInstanceId()
-        );
-
-        if (approved && !Objects.equals(
-                obj.getTransStage(),
-                Constants.TRANSACTION_HEADER_STATUS.approved.v()
-        )) {
-            ApproveRequest approveRequest = new ApproveRequest();
-            approveRequest.setHeaderId(obj.getId());
-            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-            return changeStage(cid, uid, approveRequest);
-        }
-
-        return obj.toDTO();
-    }
-
-    @Transactional
     public ArTransHeaderShareDto createByDo(Long cid, String uid, ArTransHeaderShareDto request) {
 
         List<Long> accountIds = request.getDetails().stream().map(ArTransDetailShareDto::getAccountId).filter(Objects::nonNull)  // Skip null values
@@ -797,7 +771,6 @@ public class ArTransHeaderService {
         Integer cancelStatus = request.getCancelStatus();
         if (cancelStatus != null && cancelStatus == 1) {
             request.setProcessInstanceName(null);
-            request.setProcessInstanceId(null);
             // request.setRootDocumentNumber(null);
         }
         List<Long> accountIds = request.getItems().stream().map(ArTransDetailsDTO::getAccountId).collect(Collectors.toList());
@@ -5622,12 +5595,12 @@ public class ArTransHeaderService {
         ArTransHeader form = repo.findByCompanyIdAndId(cid, id)
                 .orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class, id));
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
-            workflowService.cancelRequest(form, cid, uid);
+            workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "ap_trans_header", form.getType());
             form.setTransStage(state);
             repo.save(form);
             return form;
         }
-        form = startProcess(cid, uid, form, locale);
+        startProcess(cid, uid, form, locale);
         form.setTransStage(state);
         //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
         try {
@@ -5653,12 +5626,12 @@ public class ArTransHeaderService {
                     ArTransHeader form = repo.findByCompanyIdAndId(cid, dto.getHeaderId())
                             .orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class, dto.getHeaderId()));
                     if (Objects.equals(dto.getState(), Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
-                        workflowService.cancelRequest(form, cid, uid);
+                        workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "ap_trans_header", form.getType());
                         form.setTransStage(dto.getState());
                         form.setLocale(locale);
                         return form;
                     }
-                    form = startProcess(cid, uid, form, locale);
+                    startProcess(cid, uid, form, locale);
                     form.setTransStage(dto.getState());
                     //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
                     try {
@@ -5681,15 +5654,16 @@ public class ArTransHeaderService {
         return repo.saveAll(arTransHeaders);
     }
 
-    private ArTransHeader startProcess(Long cid, String uid, ArTransHeader divingHour, String locale) {
+    private void startProcess(Long cid, String uid, ArTransHeader arTransHeader, String locale) {
         String entityName = Pattern.compile("(?=\\p{Upper})").splitAsStream(
                 ArTransHeader.class.getSimpleName()).map(String::toLowerCase).collect(Collectors.joining("_"));
         WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(
-                cid, entityName, divingHour.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
+                cid, entityName, arTransHeader.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
         String workFlowCode = workflowConfig.getWorkflowCode();
-        String requestCode = divingHour.getDocumentNumber();
-        String customerName = divingHour.getDocumentNumber();
-        return (ArTransHeader) workflowService.startRequest(divingHour, cid, uid, "ar_trans_header", divingHour.getType(), workFlowCode, requestCode , locale);
+        String requestCode = arTransHeader.getDocumentNumber();
+        String customerName = arTransHeader.getDocumentNumber();
+        Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(arTransHeader).getMap());
+        workflowService.startRequest(RequestContext.of(cid, uid), arTransHeader.getId(), "ar_trans_header", arTransHeader.getType(), Constants.CLASS_NAME.AR.v(), variables);
     }
 
     @Transactional
@@ -5699,7 +5673,7 @@ public class ArTransHeaderService {
         if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
             throw new BusinessException("invalid-workflow");
         }
-        ArTransHeader arTransHeader = repo.findByCompanyIdAndIdOrProcessInstanceId(cid, rootId, processInstanceId)
+        ArTransHeader arTransHeader = repo.findByCompanyIdAndId(cid, rootId)
                 .orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, rootId));
 
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v()) &&
@@ -6130,11 +6104,11 @@ public class ArTransHeaderService {
         repo.save(arTransHeader);
     }
 
-    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
-        return repo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
-                .map(ArTransHeader::getId)
-                .orElse(null);
-    }
+//    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
+//        return repo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
+//                .map(ArTransHeader::getId)
+//                .orElse(null);
+//    }
 
     public void updateCoElement(Long cid, String uid, List<ArTransDetailsDTO> items, List<ArTransDetails> oldItems) {
         var ids = items.stream().map(o -> o.getId()).collect(Collectors.toList());
