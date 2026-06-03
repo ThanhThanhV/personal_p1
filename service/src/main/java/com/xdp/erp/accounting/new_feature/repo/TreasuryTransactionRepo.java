@@ -70,13 +70,18 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
         )
 
         AND (
-            :#{#filter.currencyId} IS NULL
-            OR t.currencyId = :#{#filter.currencyId}
+            :#{#filter.currencyIds} IS NULL
+            OR t.currencyId IN :#{#filter.currencyIds}
         )
 
         AND (
-            :#{#filter.treasuryType} IS NULL
-            OR t.treasuryType = :#{#filter.treasuryType}
+            :#{#filter.treasuryTypes} IS NULL
+            OR t.treasuryType IN :#{#filter.treasuryTypes}
+        )
+        
+         AND (
+            :#{#filter.states} IS NULL
+            OR t.state IN :#{#filter.states}
         )
 
         AND (
@@ -90,23 +95,45 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
         )
 
         AND (
-            :#{#filter.postingDateFrom} IS NULL
+            :#{#filter.postingDateFrom == NULL} = true
             OR t.postingDate >= :#{#filter.postingDateFrom}
         )
 
         AND (
-            :#{#filter.postingDateTo} IS NULL
+            :#{#filter.postingDateTo == NULL} = true
             OR t.postingDate <= :#{#filter.postingDateTo}
         )
 
         AND (
-            :#{#filter.docDateFrom} IS NULL
+            :#{#filter.docDateFrom == NULL} = true
             OR t.docDate >= :#{#filter.docDateFrom}
         )
 
         AND (
-            :#{#filter.docDateTo} IS NULL
+            :#{#filter.docDateTo == NULL} = true
             OR t.docDate <= :#{#filter.docDateTo}
+        )
+        
+        AND (
+            :#{#filter.periodFrom == NULL} = true
+            OR t.periodFrom >= :#{#filter.periodFrom}
+        )
+
+        AND (
+            :#{#filter.periodTo == NULL} = true
+            OR t.periodTo <= :#{#filter.periodTo}
+        )
+        
+        AND (
+            coalesce(:#{#filter.description}, '') = ''
+            OR lower(t.description)
+                like lower(concat('%', :#{#filter.description}, '%'))
+        )
+        
+        AND (
+            coalesce(:#{#filter.documentNumber}, '') = ''
+            OR lower(t.documentNumber)
+                like lower(concat('%', :#{#filter.documentNumber}, '%'))
         )
         """)
     Page<Map<String, Object>> search(@Param("filter") TreasuryTransactionFilter filter, Pageable pageable);

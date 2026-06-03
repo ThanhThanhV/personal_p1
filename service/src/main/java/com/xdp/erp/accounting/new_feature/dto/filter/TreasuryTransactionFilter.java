@@ -4,8 +4,10 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.apache.commons.collections.CollectionUtils;
 
 import java.time.Instant;
+import java.util.List;
 
 @Data
 @Builder
@@ -21,9 +23,11 @@ public class TreasuryTransactionFilter {
 
     private Long productTypeId;
 
-    private Long currencyId;
+    private List<Long> currencyIds;
 
-    private Integer treasuryType;
+    private List<Integer> treasuryTypes;
+
+    private List<String> states;
 
     private Long paymentMethod;
 
@@ -37,9 +41,27 @@ public class TreasuryTransactionFilter {
 
     private Instant docDateTo;
 
+    private Instant periodFrom;
+
+    private Instant periodTo;
+
+    private String documentNumber;
+
+    private String description;
+
     private Long cid;
 
     private String uid;
 
-    public void normalize() {}
+    public void normalize() {
+        if (CollectionUtils.isEmpty(states)) {
+            states = null;
+        }
+        if (CollectionUtils.isEmpty(treasuryTypes)) {
+            states = null;
+        }
+        if (CollectionUtils.isEmpty(currencyIds)) {
+            states = null;
+        }
+    }
 }

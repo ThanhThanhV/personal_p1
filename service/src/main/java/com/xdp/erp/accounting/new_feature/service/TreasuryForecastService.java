@@ -70,9 +70,7 @@ public class TreasuryForecastService {
 
             TreasuryTransaction transaction = createFromForecastAndProfile(cid, uid, forecast, profile);
             TreasuryTransaction saved = treasuryTransactionRepo.save(transaction);
-            forecast.setState("PAID");
-            treasuryForecastRepo.save(forecast);
-            updateTreasuryProfile(uid, transaction, profile);
+            //updateTreasuryProfile(uid, transaction, profile);
             result.add(TreasuryTransaction.toDTO(saved));
         }
 
@@ -386,7 +384,13 @@ public class TreasuryForecastService {
         }
 
         treasuryForecastRepo.saveAll(forecasts);
-        updateProfile(profile, totalInterest);
+
+        BigDecimal totalPaid = paidForecasts.stream()
+                .map(TreasuryForecast::getInterestDue)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalInterestDueAfter = totalPaid.add(totalInterest);
+        updateProfile(profile, totalInterestDueAfter);
 
         return TreasuryRepaymentScheduleGenerateResponse
                 .builder()
@@ -935,11 +939,11 @@ public class TreasuryForecastService {
                 .state("PENDING")
                 .build();
 
-        if (profile.getTreasuryType() == 1){ //thu
+        if (profile.getTreasuryType() == 1){ // treasuryType = 1(cho vay) -> gd thu
                 transaction.setCustomerId(profile.getBorrowerId());
                 transaction.setBankAccount(profile.getBorrowerBankAccount());
                 transaction.setBank(profile.getBorrowerBank());
-        }else { // chi
+        }else { // treasuryType = 0(vay) -> gd chi
                 transaction.setCustomerId(profile.getLenderId());
                 transaction.setBankAccount(profile.getLenderBankAccount());
                 transaction.setBank(profile.getLenderBank());
