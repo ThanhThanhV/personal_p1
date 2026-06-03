@@ -80,7 +80,7 @@ public class TreasuryForecastService {
     }
 
     @Transactional
-    public TreasuryRepaymentScheduleGenerateResponse generate(Long treasuryProfileId) {
+    public TreasuryRepaymentScheduleGenerateResponse generate(Long cid, String uid, Long treasuryProfileId) {
 
         // Lấy hồ sơ vay
         TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(treasuryProfileId, Constants.STATUS_ACTIVE)
@@ -191,6 +191,9 @@ public class TreasuryForecastService {
                             .feeDue(BigDecimal.ZERO)
                             .remainingAmount(totalDue)
                             .state("PENDING")
+                            .companyId(cid)
+                            .createBy(uid)
+                            .createDate(Instant.now())
                             .build();
 
             forecasts.add(forecast);
@@ -217,7 +220,7 @@ public class TreasuryForecastService {
     }
 
     @Transactional
-    public TreasuryRepaymentScheduleGenerateResponse reGenerate(Long treasuryProfileId) {
+    public TreasuryRepaymentScheduleGenerateResponse reGenerate(Long cid, String uid, Long treasuryProfileId) {
 
         TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(treasuryProfileId, Constants.ENTITY_ACTIVE)
                 .orElseThrow(() -> new BusinessException("Treasury profile not found"));
@@ -368,6 +371,9 @@ public class TreasuryForecastService {
                             .feeDue(BigDecimal.ZERO)
                             .remainingAmount(totalDue)
                             .state("PENDING")
+                            .companyId(cid)
+                            .createBy(uid)
+                            .createDate(Instant.now())
                             .build();
 
             forecasts.add(forecast);
@@ -400,8 +406,9 @@ public class TreasuryForecastService {
             request.setStates(List.of("PENDING", "PAID"));
         }
         List<TreasuryForecast> forecasts = treasuryForecastRepo
-                .findByStatusAndTreasuryProfileIdInAndStateIn(
+                .findByStatusAndCompanyIdAndTreasuryProfileIdInAndStateIn(
                         Constants.ENTITY_ACTIVE,
+                        cid,
                         request.getProfileIds(),
                         request.getStates()
                 );

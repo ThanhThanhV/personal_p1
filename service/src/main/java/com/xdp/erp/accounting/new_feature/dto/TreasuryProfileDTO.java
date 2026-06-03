@@ -95,15 +95,15 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
 
     // --------------Thong tin cac ben lien quan-----------
     // Bên cho vay
-    @NotBlank(message = "Lender is required")
+    @NotNull(message = "Lender is required")
     private Long lenderId;
     // Tài khoản ngân hàng Bên cho vay
     private String lenderBankAccount;
     // Ngân hàng Bên cho vay
     private String lenderBank;
     // Bên đi vay
+    @NotNull(message = "Borrower is required")
     private Long borrowerId;
-    @NotBlank(message = "Borrower is required")
     // Tài khoản ngân hàng Bên đi vay
     private String borrowerBankAccount;
     // Ngân hàng Bên đi vay

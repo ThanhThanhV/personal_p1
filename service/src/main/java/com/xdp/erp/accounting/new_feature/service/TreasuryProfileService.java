@@ -60,7 +60,7 @@ public class TreasuryProfileService {
         updateHeader(cid, uid, header, headerDTO);
         // Update interest
         List<TreasuryInterest> interests = processInterest(cid, uid, headerDTO);
-        reGenerateForecast(header);
+        reGenerateForecast(cid, uid, header);
         TreasuryProfileDTO result = TreasuryProfile.toDTO(header);
         result.setTreasuryInterests(TreasuryInterest.toDTOList(interests));
         return result;
@@ -131,7 +131,7 @@ public class TreasuryProfileService {
                 .orElseThrow(() -> new EntityNotFoundException(TreasuryProfile.class, rootId));
         form.setTreasuryProfileState(state);
         // gen forecast
-        treasuryForecastService.generate(form.getId());
+        treasuryForecastService.generate(cid, uid, form.getId());
     }
 
     private void validateUpdateRequest(TreasuryProfileDTO headerDTO) {
@@ -227,9 +227,9 @@ public class TreasuryProfileService {
         return interests;
     }
 
-    private void reGenerateForecast(TreasuryProfile header){
+    private void reGenerateForecast(Long cid, String uid, TreasuryProfile header){
         if (Objects.equals(header.getTreasuryProfileState(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
-            treasuryForecastService.reGenerate(header.getId());
+            treasuryForecastService.reGenerate(cid, uid, header.getId());
         }
     }
 
