@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.new_feature.model;
 
 import com.xdp.erp.accounting.XDPBasePersistModel;
+import com.xdp.erp.accounting.new_feature.dto.TreasuryForecastDTO;
 import com.xdp.lib.annotation.IdSnowflake;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -13,6 +14,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 @Entity
 @Data
@@ -97,4 +99,38 @@ public class TreasuryForecast extends XDPBasePersistModel<Long> {
 
     // Ghi chú
     private String description;
+
+    public static TreasuryForecastDTO toDTO(TreasuryForecast entity) {
+
+        return TreasuryForecastDTO.builder()
+                .id(entity.getId())
+                .treasuryProfileId(entity.getTreasuryProfileId())
+                .installmentNo(entity.getInstallmentNo())
+                .periodFrom(entity.getPeriodFrom())
+                .periodTo(entity.getPeriodTo())
+                .effectiveDate(entity.getEffectiveDate())
+                .paymentDate(entity.getPaymentDate())
+                .interestDays(entity.getInterestDays())
+                .interestType(entity.getInterestType())
+                .interestCalculationMethodId(entity.getInterestCalculationMethodId())
+                .interestRate(entity.getInterestRate())
+                .interestBaseDays(entity.getInterestBaseDays())
+                .openingPrincipalBalance(entity.getOpeningPrincipalBalance())
+                .principalDue(entity.getPrincipalDue())
+                .interestDue(entity.getInterestDue())
+                .feeDue(entity.getFeeDue())
+                .penaltyDue(entity.getPenaltyDue())
+                .totalDue(entity.getTotalDue())
+                .paidAmount(entity.getPaidAmount())
+                .remainingAmount(entity.getRemainingAmount())
+                .actualPaymentDate(entity.getActualPaymentDate())
+                .documentNumbers(entity.getDocumentNumbers())
+                .state(entity.getState())
+                .description(entity.getDescription())
+                .build();
+    }
+
+    public static List<TreasuryForecastDTO> toListDTO(List<TreasuryForecast> entities) {
+        return entities.stream().map(TreasuryForecast::toDTO).toList();
+    }
 }

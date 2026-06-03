@@ -26,12 +26,16 @@ public class TreasuryTransactionDTO extends BaseDTO {
     // Diễn giải
     private String description;
     // Mã loại sản phẩm tài chính
+    @NotNull(message = "Product type is required")
     private Long productTypeId;
     // Loại tiền
+    @NotNull(message = "currency is required")
     private Long currencyId;
     // Loại tỷ giá
+    @NotNull(message = "Exchange Rate Type is required")
     private Long exchangeRateTypeId;
     // Tỷ giá
+    @NotNull(message = "Exchange Rate is required")
     private BigDecimal exchangeRate;
 
     @NotNull(message = "Treasury type is required")
@@ -39,10 +43,13 @@ public class TreasuryTransactionDTO extends BaseDTO {
     @Max(value = 2, message = "Invalid treasury type")
     private Integer treasuryType; // 1=thu, 2=chi
 
-    private String customer;
+    @NotNull(message = "Customer is required")
+    private Long customerId;
     // Tài khoản ngân hàng
+    @NotNull(message = "Bank Account is required")
     private String bankAccount;
     // Ngân hàng
+    @NotNull(message = "Bank is required")
     private String bank;
     // Ngày bắt đầu kỳ tính lãi
     @NotNull(message = "Period from is required")
@@ -63,12 +70,11 @@ public class TreasuryTransactionDTO extends BaseDTO {
     // Lãi phải thu kỳ này
     @DecimalMin(value = "0.0", message = "Interest due cannot be negative")
     private BigDecimal interestDue;
-    // Tổng phải thu
-    @DecimalMin(value = "0.0", message = "Total due cannot be negative")
-    private BigDecimal totalDue;
     // Thu phạt
     @DecimalMin(value = "0.0", message = "Fee due cannot be negative")
     private BigDecimal feeDue;
+    // Tổng phải thu
+    private BigDecimal totalDue;
     // So chung tu
     private String documentNumber;
     // Loai giao dich

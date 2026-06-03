@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.new_feature.service;
 import com.xdp.erp.accounting.XDPBasePersistModel;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryTransactionFilter;
+import com.xdp.erp.accounting.new_feature.dto.request.TreasuryTransactionRequest;
 import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
 import com.xdp.erp.accounting.new_feature.model.TreasuryTransaction;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
@@ -21,6 +22,7 @@ import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -33,6 +35,7 @@ public class TreasuryTransactionService {
     @Transactional
     public TreasuryTransactionDTO create(Long cid, String uid, TreasuryTransactionDTO dto) {
         validateCreateRequest(dto);
+        normalizedInput(dto);
         TreasuryTransaction transaction = TreasuryTransaction.of(cid, uid, dto);
         TreasuryTransaction saved = transactionRepo.save(transaction);
         updateTreasuryProfile(uid, saved);
@@ -40,10 +43,11 @@ public class TreasuryTransactionService {
     }
 
     @Transactional
-    public TreasuryTransactionDTO update(Long cid, String uid, TreasuryTransactionDTO headerDTO) {
-        validateUpdateRequest(headerDTO);
-        TreasuryTransaction header = getById(headerDTO.getId());
-        updateHeader(cid, uid, header, headerDTO);
+    public TreasuryTransactionDTO update(Long cid, String uid, TreasuryTransactionDTO dto) {
+        validateUpdateRequest(dto);
+        normalizedInput(dto);
+        TreasuryTransaction header = getById(dto.getId());
+        updateHeader(cid, uid, header, dto);
         return TreasuryTransaction.toDTO(header);
     }
 
@@ -56,12 +60,17 @@ public class TreasuryTransactionService {
         return TreasuryTransaction.toDTO(savedHeader);
     }
 
-    public List<TreasuryTransactionDTO> getByProfileIds(Long cid, String uid, List<Long> profileIds) {
+    public List<TreasuryTransactionDTO> getByProfileIds(Long cid, String uid, TreasuryTransactionRequest request) {
+        // normalized states
+        if (request.getStates() == null || request.getStates().isEmpty()) {
+            request.setStates(List.of("PENDING", "PAID"));
+        }
         List<TreasuryTransaction> transactions = transactionRepo
-                .findByStatusAndTreasuryProfileIdInAndCompanyId(
+                .findByStatusAndTreasuryProfileIdInAndCompanyIdAndStateIn(
                         Constants.ENTITY_ACTIVE,
-                        profileIds,
-                        cid
+                        request.getProfileIds(),
+                        cid,
+                        request.getStates()
                 );
 
         return transactions.isEmpty()
@@ -79,26 +88,47 @@ public class TreasuryTransactionService {
         return transactionRepo.search(filter, pageable);
     }
 
-    private void validateUpdateRequest(TreasuryTransactionDTO headerDTO) {
+    private void validateUpdateRequest(TreasuryTransactionDTO dto) {
 
-        if (headerDTO == null) {
-            throw new BusinessException("TreasuryTransaction is required");
+        if (dto == null) {
+            throw new BusinessException("Treasury Transaction is required");
         }
+
+        TreasuryProfile profile = profileRepo
+                .findByIdAndStatus(dto.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
+                .orElseThrow(() -> new BusinessException("Treasury Profile not found"));
     }
 
-    private void validateCreateRequest(TreasuryTransactionDTO headerDTO) {
+    private void validateCreateRequest(TreasuryTransactionDTO dto) {
 
-        if (headerDTO == null) {
-            throw new BusinessException("TreasuryTransaction is required");
+        if (dto == null) {
+            throw new BusinessException("Treasury Transaction is required");
         }
 
-        if (headerDTO.getPeriodFrom().isAfter(headerDTO.getPeriodTo())) {
+        if (dto.getPeriodFrom().isAfter(dto.getPeriodTo())) {
             throw new BusinessException("periodFrom must be before periodTo");
         }
+
+        TreasuryProfile profile = profileRepo
+                .findByIdAndStatus(dto.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
+                .orElseThrow(() -> new BusinessException("Treasury Profile not found"));
+
     }
 
-    private void updateHeader(Long cid, String uid, TreasuryTransaction header, TreasuryTransactionDTO headerDTO) {
-        header.updateFromDTO(cid, uid, headerDTO);
+    private void normalizedInput(TreasuryTransactionDTO dto) {
+        BigDecimal totalDue = BigDecimal.ZERO;
+        totalDue = totalDue.add(dto.getPrincipalDue());
+        totalDue = totalDue.add(dto.getInterestDue());
+        totalDue = totalDue.add(dto.getFeeDue());
+        dto.setTotalDue(totalDue);
+        dto.setState("PENDING");
+    }
+
+    private void updateHeader(Long cid, String uid, TreasuryTransaction header, TreasuryTransactionDTO dto) {
+        if (!Objects.equals("PENDING", dto.getState())) {
+            throw new BusinessException("Invalid state, expected PENDING");
+        }
+        header.updateFromDTO(cid, uid, dto);
         transactionRepo.save(header);
     }
 
