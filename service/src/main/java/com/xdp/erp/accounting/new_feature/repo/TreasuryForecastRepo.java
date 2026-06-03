@@ -16,7 +16,8 @@ import java.util.Optional;
 
 public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
 
-    List<TreasuryForecast> findByStatusAndTreasuryProfileIdInAndStateIn(Integer status,
+    List<TreasuryForecast> findByStatusAndCompanyIdAndTreasuryProfileIdInAndStateIn(Integer status,
+                                                                                    Long companyId,
                                                                                     List<Long> treasuryProfileId,
                                                                                     List<String> states);
 

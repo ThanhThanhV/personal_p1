@@ -29,9 +29,12 @@ public class TreasuryForecastApi {
 
     @PostMapping("/{id}/generate")
     @ActionMapping(action = Permission.CREATE)
-    public ResponseEntity<?> generate(@PathVariable("id") Long id) {
+    public ResponseEntity<?> generate(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @PathVariable("id") Long id) {
         try {
-            TreasuryRepaymentScheduleGenerateResponse result = treasuryForecastService.generate(id);
+            TreasuryRepaymentScheduleGenerateResponse result = treasuryForecastService.generate(cid, uid, id);
             return ResponseUtils.handlerSuccess(result);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -40,9 +43,12 @@ public class TreasuryForecastApi {
 
     @PostMapping("/{id}/regenerate")
     @ActionMapping(action = Permission.CREATE)
-    public ResponseEntity<?> reGenerate(@PathVariable("id") Long id) {
+    public ResponseEntity<?> reGenerate(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @PathVariable("id") Long id) {
         try {
-            TreasuryRepaymentScheduleGenerateResponse result = treasuryForecastService.reGenerate(id);
+            TreasuryRepaymentScheduleGenerateResponse result = treasuryForecastService.reGenerate(cid, uid, id);
             return ResponseUtils.handlerSuccess(result);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
