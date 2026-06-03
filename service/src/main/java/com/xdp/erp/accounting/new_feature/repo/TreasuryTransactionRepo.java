@@ -11,12 +11,15 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Repository
 public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, Long> {
 
     List<TreasuryTransaction> findByStatusAndTreasuryProfileIdInAndCompanyIdAndStateIn(
             Integer status, List<Long> treasuryProfileIds, Long companyId, List<String> states);
+
+    Optional<List<TreasuryTransaction>> findByIdInAndCompanyId(List<Long> ids, Long companyId);
 
     TreasuryTransaction findByIdAndStatus(Long id, Integer status);
 

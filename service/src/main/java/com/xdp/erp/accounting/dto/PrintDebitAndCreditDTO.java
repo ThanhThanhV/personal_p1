@@ -2,8 +2,7 @@ package com.xdp.erp.accounting.dto;
 
 import com.xdp.md.sdk.dto.erp.XDPBaseDTO;
 import com.xdp.md.sdk.dto.erp.CompanyCodeDTO;
-import com.xdp.fm.sdk.dto.other.UnitDTO;
-import lombok.*;
+import com.xdp.md.sdk.dto.UnitDTO;import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 

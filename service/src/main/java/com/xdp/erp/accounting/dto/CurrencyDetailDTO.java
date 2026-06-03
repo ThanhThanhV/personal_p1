@@ -1,7 +1,6 @@
 package com.xdp.erp.accounting.dto;
 
-import com.xdp.fm.sdk.dto.other.UnitDTO;
-import lombok.AllArgsConstructor;
+import com.xdp.md.sdk.dto.UnitDTO;import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 

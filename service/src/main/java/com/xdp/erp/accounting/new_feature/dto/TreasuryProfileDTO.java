@@ -90,7 +90,7 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     // Workflow
     private String type;
     private String documentNumber;
-    private Long processInstanceId;
+    
     private Integer treasuryProfileState;
 
     // --------------Thong tin cac ben lien quan-----------

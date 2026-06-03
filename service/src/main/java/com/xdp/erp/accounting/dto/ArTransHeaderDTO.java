@@ -128,7 +128,7 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
 
     private List<ArTransDetailsDTO> arTransDetails;
 
-    private Long processInstanceId;
+    
 
     private String processInstanceName;// giải pháp tạm thời
 
@@ -163,7 +163,7 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
                 .fiscalYearId(request.getFiscalYearId())
                 .printFormatNumber(request.getPrintFormatNumber())
                 .printFormatId(request.getPrintFormatId())
-                .processInstanceId(request.getProcessInstanceId())
+                
                 .state(request.getState())
                 .type(request.getType())
                 .locale(request.getLocale())

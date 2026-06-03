@@ -1,7 +1,8 @@
 package com.xdp.erp.accounting.service;
 
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import io.vertx.core.json.JsonObject;
+import tools.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.config.FmServiceProperties;
 import com.xdp.erp.accounting.dto.CurrencyDetailDTO;
 import com.xdp.erp.accounting.dto.*;
@@ -133,7 +134,7 @@ public class ApTransHeaderService {
     private final static String TYPE = "ERP-AP";
     private final FmServiceProperties properties;
 
-    private final WorkflowService<ApTransHeader> workflowService;
+    private final WorkflowService workflowService;
     private final WorkflowConfigRepo workflowConfigRepo;
 
     private final CoElementDetailRepo coElementDetailRepo;
@@ -141,8 +142,6 @@ public class ApTransHeaderService {
     private final RunningImportRepo runningImportRepo;
 
     private SupportService supportService;
-
-    private final TreasuryHeaderService treasuryHeaderService;
 
     @Autowired
     EventPublish eventPublish;
@@ -451,9 +450,9 @@ public class ApTransHeaderService {
             transactionStagesToQuery.add(Integer.parseInt(x));
         }
 
-        if (toDate != null) {
-            toDate = toDate.plus(1, ChronoUnit.DAYS);
-        }
+//        if (toDate != null) {
+//            toDate = toDate.plus(1, ChronoUnit.DAYS);
+//        }
         return repo.search(cid, StringUtils.lowerCase(search), transactionTypeIdsToQuery, fromCurrencyIdsToQuery, transactionStagesToQuery, fromDate, toDate, vendorId, pageable);
     }
 
@@ -467,9 +466,9 @@ public class ApTransHeaderService {
             listTransStageIds.add(Integer.parseInt(x));
         }
 
-        if (toDate != null) {
-            toDate = toDate.plus(1, ChronoUnit.DAYS);
-        }
+//        if (toDate != null) {
+//            toDate = toDate.plus(1, ChronoUnit.DAYS);
+//        }
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
         var listAccountIds = new ArrayList<Long>();
@@ -1079,37 +1078,6 @@ public class ApTransHeaderService {
         List<Map<String, Object>> result = repo.list(cid, vendorId);
         return result;
     }
-
-    @Transactional
-    public ApTransHeaderDTO handleWorkflowIfNeeded(
-            Long cid,
-            String uid,
-            ApTransHeader obj
-    ) throws ParseException {
-
-        if (obj.getProcessInstanceId() == null) {
-            return obj.toDTO();
-        }
-
-        boolean approved = workflowConfigRepo.checkWorkflowApprovedStatus(
-                obj.getProcessInstanceId()
-        );
-
-        if (approved && !Objects.equals(
-                obj.getTransStage(),
-                Constants.TRANSACTION_HEADER_STATUS.approved.v()
-        )) {
-
-            ApproveRequest approveRequest = new ApproveRequest();
-            approveRequest.setHeaderId(obj.getId());
-            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-
-            return changeStage(cid, uid, approveRequest);
-        }
-
-        return obj.toDTO();
-    }
-
     public CreateApTransHeaderDTO setTransApHeader(
             Long cid, String uid, AutoFieldDetailDTO item, ProcessCreateApDTO request,
             CurrencyDetailDTO currency, VendorDTO vendor, PeriodDTO period, Long processInstanceId) {
@@ -1129,7 +1097,6 @@ public class ApTransHeaderService {
         createApTransHeaderDTO.setPostingType(1);
         createApTransHeaderDTO.setInvoiceFormatId(item.getInvoiceFormatId());
         createApTransHeaderDTO.setPrintFormatId(item.getPrintFormatId());
-        createApTransHeaderDTO.setProcessInstanceId(processInstanceId);
         if (Constants.FUNC_TYPE.vendor_down_payment.v().equals(Integer.parseInt(String.valueOf(item.getFunctionalTarget())))) {
             createApTransHeaderDTO.setApDocType(Constants.AP_DOC_TYPE.downPayment.v());
         }
@@ -1190,66 +1157,66 @@ public class ApTransHeaderService {
         dataProcessAutoCreateRepo.save(dataProcess);
     }
 
-    public void syncWaiting(Long cid, String uid, Map<String, Object> req) throws ParseException {
-        if (req.get("processInstanceId") == null) {
-            throw new BusinessException("ProcessInstanceId không tồn tại");
-        }
+//    public void syncWaiting(Long cid, String uid, Map<String, Object> req) throws ParseException {
+//        if (req.get("processInstanceId") == null) {
+//            throw new BusinessException("ProcessInstanceId không tồn tại");
+//        }
+//
+//        var ap = repo.findByCompanyIdAndId(cid, Constants.ENTITY_ACTIVE, Long.parseLong(req.get("processInstanceId").toString()));
+//        if (ap.size() == 0) {
+//            throw new BusinessException("Không tìm thấy phiếu");
+//        }
+//
+//        for (var val : ap) {
+//            ApproveRequest approveRequest = new ApproveRequest();
+//            approveRequest.setHeaderId(val.getId());
+//            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
+//
+//            changeStage(cid, uid, approveRequest);
+//        }
+//
+//
+//    }
 
-        var ap = repo.findAllByCompanyIdAndStatusAndProcessInstanceId(cid, Constants.ENTITY_ACTIVE, Long.parseLong(req.get("processInstanceId").toString()));
-        if (ap.size() == 0) {
-            throw new BusinessException("Không tìm thấy phiếu");
-        }
-
-        for (var val : ap) {
-            ApproveRequest approveRequest = new ApproveRequest();
-            approveRequest.setHeaderId(val.getId());
-            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
-
-            changeStage(cid, uid, approveRequest);
-        }
-
-
-    }
-
-    public void syncReject(Long cid, String uid, Map<String, Object> req) throws ParseException {
-        if (req.get("processInstanceId") == null) {
-            throw new BusinessException("ProcessInstanceId không tồn tại");
-        }
-
-        var ap = repo.findAllByCompanyIdAndStatusAndProcessInstanceId(cid, Constants.ENTITY_ACTIVE, Long.parseLong(req.get("processInstanceId").toString()));
-        if (ap.size() == 0) {
-            throw new BusinessException("Không tìm thấy phiếu");
-        }
-
-        for (var val : ap) {
-            ApproveRequest approveRequest = new ApproveRequest();
-            approveRequest.setHeaderId(val.getId());
-            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
-
-            changeStage(cid, uid, approveRequest);
-        }
-
-    }
-
-    public void syncApprove(Long cid, String uid, Map<String, Object> req) throws ParseException {
-        if (req.get("processInstanceId") == null) {
-            throw new BusinessException("ProcessInstanceId không tồn tại");
-        }
-
-        var ap = repo.findAllByCompanyIdAndStatusAndProcessInstanceId(cid, Constants.ENTITY_ACTIVE, Long.parseLong(req.get("processInstanceId").toString()));
-        if (ap.size() == 0) {
-            throw new BusinessException("Không tìm thấy phiếu");
-        }
-
-        for (var val : ap) {
-            ApproveRequest approveRequest = new ApproveRequest();
-            approveRequest.setHeaderId(val.getId());
-            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-
-            changeStage(cid, uid, approveRequest);
-        }
-
-    }
+//    public void syncReject(Long cid, String uid, Map<String, Object> req) throws ParseException {
+//        if (req.get("processInstanceId") == null) {
+//            throw new BusinessException("ProcessInstanceId không tồn tại");
+//        }
+//
+//        var ap = repo.findAllByCompanyIdAndStatusAndProcessInstanceId(cid, Constants.ENTITY_ACTIVE, Long.parseLong(req.get("processInstanceId").toString()));
+//        if (ap.size() == 0) {
+//            throw new BusinessException("Không tìm thấy phiếu");
+//        }
+//
+//        for (var val : ap) {
+//            ApproveRequest approveRequest = new ApproveRequest();
+//            approveRequest.setHeaderId(val.getId());
+//            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
+//
+//            changeStage(cid, uid, approveRequest);
+//        }
+//
+//    }
+//
+//    public void syncApprove(Long cid, String uid, Map<String, Object> req) throws ParseException {
+//        if (req.get("processInstanceId") == null) {
+//            throw new BusinessException("ProcessInstanceId không tồn tại");
+//        }
+//
+//        var ap = repo.findAllByCompanyIdAndStatusAndProcessInstanceId(cid, Constants.ENTITY_ACTIVE, Long.parseLong(req.get("processInstanceId").toString()));
+//        if (ap.size() == 0) {
+//            throw new BusinessException("Không tìm thấy phiếu");
+//        }
+//
+//        for (var val : ap) {
+//            ApproveRequest approveRequest = new ApproveRequest();
+//            approveRequest.setHeaderId(val.getId());
+//            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+//
+//            changeStage(cid, uid, approveRequest);
+//        }
+//
+//    }
 
     @Transactional
     public void processCreate(Long cid, String uid, Map<String, Object> req) {
@@ -1292,9 +1259,9 @@ public class ApTransHeaderService {
         }
     }
 
-    public Optional<ApTransHeader> getByProcess(Long cid, String uid, Long processInstanceId) {
-        return repo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId);
-    }
+//    public Optional<ApTransHeader> getByProcess(Long cid, String uid, Long processInstanceId) {
+//        return repo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId);
+//    }
 
     @Transactional
     public ApTransHeaderDTO createGeneralWithoutValid(Long cid, String uid, CreateApTransHeaderDTO request) {
@@ -1378,7 +1345,6 @@ public class ApTransHeaderService {
         Integer cancelStatus = request.getCancelStatus();
         if (cancelStatus != null && cancelStatus == 1) {
             request.setProcessInstanceName(null);
-            request.setProcessInstanceId(null);
             // request.setRootDocumentNumber(null);
         }
         List<Long> accountIds = request.getItems().stream()
@@ -3034,9 +3000,9 @@ public class ApTransHeaderService {
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
 
-        if (toDate != null) {
-            toDate = toDate.plus(1, ChronoUnit.DAYS);
-        }
+//        if (toDate != null) {
+//            toDate = toDate.plus(1, ChronoUnit.DAYS);
+//        }
 
         var listAccountIds = new ArrayList<Long>();
 
@@ -3588,9 +3554,9 @@ public class ApTransHeaderService {
         Map<Long, List<TaxCoaDTO>> listTaxCoasMap = listTaxCoa.stream()
                 .collect(Collectors.groupingBy(TaxCoaDTO::getTaxId));
 
-        if (toDate != null) {
-            toDate = toDate.plus(1, ChronoUnit.DAYS);
-        }
+//        if (toDate != null) {
+//            toDate = toDate.plus(1, ChronoUnit.DAYS);
+//        }
 
         var listTaxCategory = new ArrayList<Integer>();
         for (var taxCategory : ConstantsAccounting.TAX_CATEGORY) {
@@ -4315,9 +4281,9 @@ public class ApTransHeaderService {
         var listBetweenPeriodIds = new ArrayList<Long>();
         var listBetweenFiscalYearIds = new ArrayList<Long>();
 
-        if (toDate != null) {
-            toDate = toDate.plus(1, ChronoUnit.DAYS);
-        }
+//        if (toDate != null) {
+//            toDate = toDate.plus(1, ChronoUnit.DAYS);
+//        }
 
         for (String customer : vendorIds.split(",")) {
             listVendorIds.add(Long.parseLong(customer));
@@ -4608,9 +4574,9 @@ public class ApTransHeaderService {
         var listBetweenPeriodIds = new ArrayList<Long>();
         var listBetweenFiscalYearIds = new ArrayList<Long>();
 
-        if (toDate != null) {
-            toDate = toDate.plus(1, ChronoUnit.DAYS);
-        }
+//        if (toDate != null) {
+//            toDate = toDate.plus(1, ChronoUnit.DAYS);
+//        }
 
         for (String vendor : vendorIds.split(",")) {
             listVendorIds.add(Long.parseLong(vendor));
@@ -5998,12 +5964,12 @@ public class ApTransHeaderService {
         ApTransHeader form = repo.findByCompanyIdAndId(cid, id)
                 .orElseThrow(() -> new EntityNotFoundException(ApTransHeader.class, id));
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
-            workflowService.cancelRequest(form, cid, uid);
+            workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "ap_trans_header", form.getType());
             form.setTransStage(state);
             repo.save(form);
             return form;
         }
-        form = startProcess(cid, uid, form, locale);
+        startProcess(cid, uid, form, locale);
         form.setTransStage(state);
         //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
         try {
@@ -6029,12 +5995,12 @@ public class ApTransHeaderService {
                     ApTransHeader form = repo.findByCompanyIdAndId(cid, dto.getHeaderId())
                             .orElseThrow(() -> new EntityNotFoundException(ApTransHeader.class, dto.getHeaderId()));
                     if (Objects.equals(dto.getState(), Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
-                        workflowService.cancelRequest(form, cid, uid);
+                        workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "ap_trans_header", form.getType());
                         form.setTransStage(dto.getState());
                         form.setLocale(locale);
                         return form;
                     }
-                    form = startProcess(cid, uid, form, locale);
+                    startProcess(cid, uid, form, locale);
                     form.setTransStage(dto.getState());
                     //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
                     try {
@@ -6057,15 +6023,16 @@ public class ApTransHeaderService {
         return repo.saveAll(apTransHeaders);
     }
 
-    private ApTransHeader startProcess(Long cid, String uid, ApTransHeader divingHour, String locale) {
+    private void startProcess(Long cid, String uid, ApTransHeader apTransHeader, String locale) {
         String entityName = Pattern.compile("(?=\\p{Upper})").splitAsStream(
                 ApTransHeader.class.getSimpleName()).map(String::toLowerCase).collect(Collectors.joining("_"));
         WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(
-                cid, entityName, divingHour.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
+                cid, entityName, apTransHeader.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
         String workFlowCode = workflowConfig.getWorkflowCode();
-        String requestCode = divingHour.getDocumentNumber();
-        String customerName = divingHour.getDocumentNumber();
-        return (ApTransHeader) workflowService.startRequest(divingHour, cid, uid, "ap_trans_header", divingHour.getType(), workFlowCode, requestCode , locale);
+        String requestCode = apTransHeader.getDocumentNumber();
+        String customerName = apTransHeader.getDocumentNumber();
+        Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(apTransHeader).getMap());
+        workflowService.startRequest(RequestContext.of(cid, uid), apTransHeader.getId(), "ap_trans_header", apTransHeader.getType(), Constants.CLASS_NAME.AP.v(), variables);
     }
 
     @Transactional
@@ -6075,7 +6042,7 @@ public class ApTransHeaderService {
         if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
             throw new BusinessException("invalid-workflow");
         }
-        ApTransHeader apTransHeader = repo.findByCompanyIdAndIdOrProcessInstanceId(cid, rootId, processInstanceId)
+        ApTransHeader apTransHeader = repo.findByCompanyIdAndId(cid, rootId)
                 .orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, rootId));
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v()) &&
             !Objects.equals(apTransHeader.getTransStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
@@ -6149,81 +6116,6 @@ public class ApTransHeaderService {
                 var listApDetails = apTransDetailsRepo
                         .findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(
                                 cid, apTransHeader.getId(), Constants.ENTITY_ACTIVE);
-                try {
-                    List<TreasuryDetailsDTO> listThDetails = new ArrayList<>();
-                    if (apTransHeader.getApDocType() != null) {
-                        if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v()) || apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.downPayment.v())) {
-                            // treasury module will create gl when payment done, so skip create gl when post with outgoing payment document type
-                            TreasuryHeaderDTO treasuryHeaderDTO = TreasuryHeader.toTreasuryHeaderDTO(apTransHeader.toDTO());
-                            treasuryHeaderDTO.setBill(invoiceRoot.getInvoiceNumber());
-                            for (var apToGlItem : listApDetails) {
-                                var itemGL = TreasuryDetailsDTO.toThTransDetailsDTO(apToGlItem, treasuryHeaderDTO);
-                                itemGL.setReferenceItemId(
-                                        apToGlItem.getReferenceItemId() != null
-                                                ? apToGlItem.getReferenceItemId()
-                                                : apToGlItem.getId()
-                                );
-
-                                listThDetails.add(itemGL);
-                            }
-                            treasuryHeaderDTO.setTreasuryDetails(listThDetails);
-                            BigDecimal transactionAmount = listThDetails.stream()
-                                    .filter(x -> Objects.equals(x.getRecordType(), 2)) // CÓ
-                                    .map(TreasuryDetailsDTO::getBaseAmount)
-                                    .filter(Objects::nonNull)
-                                    .map(BigDecimal::abs)
-                                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-                            if (transactionAmount.compareTo(BigDecimal.ZERO) == 0) {
-                                transactionAmount = listThDetails.stream()
-                                        .filter(x -> Objects.equals(x.getRecordType(), 1)) // NỢ
-                                        .map(TreasuryDetailsDTO::getBaseAmount)
-                                        .filter(Objects::nonNull)
-                                        .map(BigDecimal::abs)
-                                        .reduce(BigDecimal.ZERO, BigDecimal::add);
-                            }
-
-                            BigDecimal totalAmount = listThDetails.stream()
-                                    .filter(x -> Objects.equals(x.getRecordType(), 2)) // CÓ
-                                    .map(TreasuryDetailsDTO::getLocalAmount)
-                                    .filter(Objects::nonNull)
-                                    .map(BigDecimal::abs)
-                                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-                            if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
-                                totalAmount = listThDetails.stream()
-                                        .filter(x -> Objects.equals(x.getRecordType(), 1)) // NỢ
-                                        .map(TreasuryDetailsDTO::getLocalAmount)
-                                        .filter(Objects::nonNull)
-                                        .map(BigDecimal::abs)
-                                        .reduce(BigDecimal.ZERO, BigDecimal::add);
-                            }
-
-                            treasuryHeaderDTO.setTransactionAmount(transactionAmount);
-                            treasuryHeaderDTO.setTotalAmount(totalAmount);
-                            treasuryHeaderService.create(cid, uid, treasuryHeaderDTO);
-                            Map<String, Object> data = new HashMap<>();
-                            data.put("houseBankId", treasuryHeaderDTO.getHouseBankId());
-                            data.put("exchangeRateId", treasuryHeaderDTO.getExchangeRateId());
-                            data.put("exchangeRateType", treasuryHeaderDTO.getExchangeRateType());
-                            data.put("baseAmount", treasuryHeaderDTO.getTransactionAmount());
-                            data.put("localAmount", treasuryHeaderDTO.getTotalAmount());
-                            data.put("effectiveDate", treasuryHeaderDTO.getPostingDate());
-                            eventPublish.publish(
-                                    "md-service-test",
-                                    cid,
-                                    EventRequest.builder()
-                                            .companyId(cid)
-                                            .event("average-exchange-rate") // ERP_GL
-                                            .payload(data)
-                                            .build()
-                            );
-                        }
-                    }
-                } catch (Exception e) {
-                    log.error("Error when create treasury: " + e.getMessage());
-                }
-
                 List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
                 var itemIds = listApDetails.stream().map(ApTransDetails::getId).toList();
                 var listCoElements = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, itemIds);
@@ -6522,11 +6414,11 @@ public class ApTransHeaderService {
         repo.save(apTransHeader);
     }
 
-    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
-        return repo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
-                .map(ApTransHeader::getId)
-                .orElse(null);
-    }
+//    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
+//        return repo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
+//                .map(ApTransHeader::getId)
+//                .orElse(null);
+//    }
 
     public CreateApTransHeaderDTO mapRequestSCMToCreateApTransHeaderDTO(Long cid, Map<String, Object> mapper) {
         CreateApTransHeaderDTO createApTransHeaderDTO = objectMapper.convertValue(mapper, CreateApTransHeaderDTO.class);

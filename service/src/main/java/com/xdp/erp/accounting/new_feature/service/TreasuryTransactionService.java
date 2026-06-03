@@ -52,6 +52,18 @@ public class TreasuryTransactionService {
     }
 
     @Transactional
+    public List<TreasuryTransactionDTO> updateList(Long cid, String uid, List<TreasuryTransactionDTO> dtos) {
+        List<Long> ids = dtos.stream().map(TreasuryTransactionDTO::getId).toList();
+        List<TreasuryTransaction> transactions = transactionRepo.findByIdInAndCompanyId(ids, cid).orElse(Collections.emptyList());
+        for (TreasuryTransactionDTO dto : dtos) {
+            TreasuryTransaction header = transactions.stream().filter(t -> Objects.equals(t.getId(), dto.getId())).findFirst().orElseThrow(() -> new BusinessException("Transaction not found with id: " + dto.getId()));
+            header.updateFromDTO(cid, uid, dto);
+        }
+        List<TreasuryTransaction> savedHeaders = transactionRepo.saveAll(transactions);
+        return TreasuryTransaction.toListDTO(savedHeaders);
+    }
+
+    @Transactional
     public TreasuryTransactionDTO delete(Long cid, String uid, Long id) {
         log.info("delete treasury tran cid={}, uid={}", cid, uid);
         TreasuryTransaction header = getById(id);

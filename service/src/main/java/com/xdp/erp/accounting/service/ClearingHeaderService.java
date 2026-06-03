@@ -24,8 +24,7 @@ import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.share.dto.DeleteDTO;
 import com.xdp.md.sdk.dto.erp.*;
 
-import com.xdp.fm.sdk.dto.other.UnitDTO;
-import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.md.sdk.dto.UnitDTO;import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -345,9 +344,9 @@ public class ClearingHeaderService {
 
         Instant debitStatusDate = toDate;
 
-        if (toDate != null) {
-            toDate = toDate.plus(1, ChronoUnit.DAYS);
-        }
+//        if (toDate != null) {
+//            toDate = toDate.plus(1, ChronoUnit.DAYS);
+//        }
 
         var listAccountIds = new ArrayList<Long>();
 
@@ -457,11 +456,11 @@ public class ClearingHeaderService {
 
         Instant debitStatusDate = toDate;
 
-        if (toDate != null) {
-            toDate = toDate.atZone(ZoneId.systemDefault())
-                    .plusDays(1)
-                    .toInstant();
-        }
+//        if (toDate != null) {
+//            toDate = toDate.atZone(ZoneId.systemDefault())
+//                    .plusDays(1)
+//                    .toInstant();
+//        }
 
         var listAccountIds = new ArrayList<Long>();
 
@@ -586,9 +585,9 @@ public class ClearingHeaderService {
 
         Instant debitStatusDate = toDate;
 
-        if (toDate != null) {
-            toDate = toDate.plus(1, ChronoUnit.DAYS);
-        }
+//        if (toDate != null) {
+//            toDate = toDate.plus(1, ChronoUnit.DAYS);
+//        }
 
         var listAccountIds = new ArrayList<Long>();
 
@@ -720,9 +719,9 @@ public class ClearingHeaderService {
 
         Instant debitStatusDate = toDate;
 
-  if (toDate != null) {
-    toDate = toDate.plus(1, ChronoUnit.DAYS);
-}
+//        if (toDate != null) {
+//            toDate = toDate.plus(1, ChronoUnit.DAYS);
+//        }
 
         var listAccountIds = new ArrayList<Long>();
 

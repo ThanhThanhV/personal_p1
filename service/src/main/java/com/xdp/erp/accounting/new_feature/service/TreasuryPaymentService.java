@@ -11,15 +11,19 @@ import com.xdp.erp.accounting.new_feature.repo.TreasuryDetailsRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryPaymentRepo;
 import com.xdp.erp.accounting.repo.WorkflowConfigRepo;
 import com.xdp.erp.accounting.utils.Constants;
+import com.xdp.kafka.dto.EventRequest;
+import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
 import com.xdp.workflow.sdk.service.WorkflowService;
+import io.vertx.core.json.JsonObject;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.MapUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -35,8 +39,11 @@ public class TreasuryPaymentService {
 
     private final TreasuryPaymentRepo treasuryPaymentRepo;
     private final TreasuryDetailsRepo treasuryDetailsRepo;
-    private final WorkflowService<TreasuryPayment> workflowService;
+    private final WorkflowService workflowService;
     private final WorkflowConfigRepo workflowConfigRepo;
+
+    @Autowired
+    EventPublish eventPublish;
 
     @Transactional
     public TreasuryPaymentDTO create(Long cid, String uid, TreasuryPaymentDTO request) {
@@ -93,7 +100,7 @@ public class TreasuryPaymentService {
     public TreasuryPayment sendRequest(Long cid, Long id, String uid, Integer state, TreasuryPaymentDTO req, Set<String> include) {
         TreasuryPayment form = treasuryPaymentRepo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
-            workflowService.cancelRequest(form, cid, uid);
+            workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "treasury_payment", form.getType());
             form.setTransactionStage(state);
             treasuryPaymentRepo.save(form);
             return form;
@@ -104,12 +111,13 @@ public class TreasuryPaymentService {
         return form;
     }
 
-    private void startProcess(Long cid, String uid, TreasuryPayment divingHour, String locale) {
+    private void startProcess(Long cid, String uid, TreasuryPayment treasuryPayment, String locale) {
         String entityName = Pattern.compile("(?=\\p{Upper})").splitAsStream(TreasuryPayment.class.getSimpleName()).map(String::toLowerCase).collect(Collectors.joining("_"));
-        WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(cid, entityName, divingHour.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
+        WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(cid, entityName, treasuryPayment.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
         String workFlowCode = workflowConfig.getWorkflowCode();
-        String requestCode = divingHour.getDocumentNumber();
-        workflowService.startRequest(divingHour, cid, uid, "treasury_header", divingHour.getType(), workFlowCode, requestCode , locale);
+        String requestCode = treasuryPayment.getDocumentNumber();
+        Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(treasuryPayment).getMap());
+        workflowService.startRequest(RequestContext.of(cid, uid), treasuryPayment.getId(), "treasury_payment", treasuryPayment.getType(), Constants.CLASS_NAME.TREASURY_PAYMENT.v(), variables);
     }
 
     @Transactional
@@ -120,15 +128,15 @@ public class TreasuryPaymentService {
         if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
             throw new BusinessException("invalid-workflow");
         }
-        TreasuryPayment form = treasuryPaymentRepo.findByCompanyIdAndIdOrProcessInstanceId(cid, rootId, processInstanceId).orElseThrow(() -> new EntityNotFoundException(TreasuryPayment.class, rootId));
+        TreasuryPayment form = treasuryPaymentRepo.findByCompanyIdAndId(cid, rootId).orElseThrow(() -> new EntityNotFoundException(TreasuryPayment.class, rootId));
         form.setTransactionStage(state);
     }
 
-    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
-        return treasuryPaymentRepo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
-                .map(TreasuryPayment::getId)
-                .orElse(null);
-    }
+//    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
+//        return treasuryPaymentRepo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
+//                .map(TreasuryPayment::getId)
+//                .orElse(null);
+//    }
 
     public TaskCountResponse countTask(RequestContext context) {
         return treasuryPaymentRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
@@ -161,5 +169,43 @@ public class TreasuryPaymentService {
     private TreasuryPayment updateHeader(Long cid, String uid, TreasuryPayment header, TreasuryPaymentDTO headerDTO) {
         header.updateFromDTO(cid, uid, headerDTO);
         return treasuryPaymentRepo.save(header);
+    }
+    public List<TreasuryPaymentDTO> syncCreate(Long cid, String uid, List<TreasuryPaymentDTO> requestList) {
+        List<TreasuryPaymentDTO> resultList = new ArrayList<>();
+        for (TreasuryPaymentDTO request : requestList) {
+            validateCreateRequest(request);
+            TreasuryPayment header = createHeader(cid, uid, request);
+            TreasuryPaymentDTO result = TreasuryPayment.toDTO(header);
+            resultList.add(result);
+        }
+        return resultList;
+    }
+
+    public void changeState(Long cid, String uid, Long referentId, Integer state) {
+        TreasuryPayment treasuryPayment = treasuryPaymentRepo.findByCompanyIdAndReferenceTransactionId(cid, referentId)
+                .orElse(null);
+        if (treasuryPayment != null) {
+            treasuryPayment.setTransactionStage(state);
+            if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v()) && treasuryPayment.getTreasuryType() == 1) {
+                treasuryPayment.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+                Map<String, Object> data = new HashMap<>();
+                data.put("houseBankId", treasuryPayment.getHouseBankId());
+                data.put("exchangeRateId", treasuryPayment.getExchangeRateId());
+                data.put("exchangeRateType", treasuryPayment.getExchangeRateType());
+                data.put("baseAmount", treasuryPayment.getTransactionAmount());
+                data.put("localAmount", treasuryPayment.getTotalAmount());
+                data.put("effectiveDate", treasuryPayment.getPostingDate());
+                eventPublish.publish(
+                        "md-service-v2",
+                        cid,
+                        EventRequest.builder()
+                                .companyId(cid)
+                                .event("average-exchange-rate") // ERP_GL
+                                .payload(data)
+                                .build()
+                );
+            }
+            treasuryPaymentRepo.save(treasuryPayment);
+        }
     }
 }

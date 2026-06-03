@@ -41,7 +41,7 @@ public class DoHeaderDTO extends XDPBaseDTO {
     private Long segmentValueId;
     private Instant invoiceDate;
     private String profitCenterId;
-    private Long processInstanceId;
+    
     private String state;
     private String deliPerson;
     private BigDecimal totalPrice;

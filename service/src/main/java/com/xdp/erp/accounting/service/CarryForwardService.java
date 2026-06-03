@@ -594,9 +594,9 @@ public class CarryForwardService {
 
     public Page<Map<String, Object>> search(Long cid, String uid, String search, String carryForwardStages, Instant fromDate, Instant toDate, Pageable pageable) {
 
-        if (toDate != null) {
-            toDate = toDate.plus(1, ChronoUnit.DAYS);
-        }
+//        if (toDate != null) {
+//            toDate = toDate.plus(1, ChronoUnit.DAYS);
+//        }
 
         List<Integer> carryForwardStageToQuerys = new ArrayList<Integer>();
         if (carryForwardStages != null) {

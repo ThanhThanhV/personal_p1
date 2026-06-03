@@ -128,7 +128,7 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
 
     private Long printFormatId;
 
-    private Long processInstanceId;
+    
 
     private String processInstanceName;// giải pháp tạm thời
 
@@ -162,7 +162,7 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
                 .fiscalYearId(request.getFiscalYearId())
                 .printFormatNumber(request.getPrintFormatNumber())
                 .printFormatId(request.getPrintFormatId())
-                .processInstanceId(request.getProcessInstanceId())
+                
                 .state(request.getState())
                 .type(request.getType())
                 .valid(request.getValid())

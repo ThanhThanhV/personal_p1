@@ -16,6 +16,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
 import com.xdp.workflow.sdk.service.WorkflowService;
+import io.vertx.core.json.JsonObject;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,7 +36,7 @@ public class TreasuryHeaderService {
 
     private final TreasuryHeaderRepo treasuryHeaderRepo;
     private final TreasuryDetailsRepo treasuryDetailsRepo;
-    private final WorkflowService<TreasuryHeader> workflowService;
+    private final WorkflowService workflowService;
     private final WorkflowConfigRepo workflowConfigRepo;
 
     @Transactional
@@ -88,7 +89,7 @@ public class TreasuryHeaderService {
         // include ? TODO
         TreasuryHeader form = treasuryHeaderRepo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
-            workflowService.cancelRequest(form, cid, uid);
+            workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "treasury_header", form.getType());
             form.setTransactionStage(state);
             treasuryHeaderRepo.save(form);
             return form;
@@ -99,12 +100,13 @@ public class TreasuryHeaderService {
         return form;
     }
 
-    private void startProcess(Long cid, String uid, TreasuryHeader divingHour, String locale) {
+    private void startProcess(Long cid, String uid, TreasuryHeader treasuryHeader, String locale) {
         String entityName = Pattern.compile("(?=\\p{Upper})").splitAsStream(TreasuryHeader.class.getSimpleName()).map(String::toLowerCase).collect(Collectors.joining("_"));
-        WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(cid, entityName, divingHour.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
+        WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(cid, entityName, treasuryHeader.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
         String workFlowCode = workflowConfig.getWorkflowCode();
-        String requestCode = divingHour.getDocumentNumber();
-        workflowService.startRequest(divingHour, cid, uid, "treasury_header", divingHour.getType(), workFlowCode, requestCode , locale);
+        String requestCode = treasuryHeader.getDocumentNumber();
+        Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(treasuryHeader).getMap());
+        workflowService.startRequest(RequestContext.of(cid, uid), treasuryHeader.getId(), "treasury_header", treasuryHeader.getType(), treasuryHeader.getDocumentNumber(), variables);
     }
 
     @Transactional
@@ -115,15 +117,15 @@ public class TreasuryHeaderService {
         if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
             throw new BusinessException("invalid-workflow");
         }
-        TreasuryHeader form = treasuryHeaderRepo.findByCompanyIdAndIdOrProcessInstanceId(cid, rootId, processInstanceId).orElseThrow(() -> new EntityNotFoundException(TreasuryHeader.class, rootId));
+        TreasuryHeader form = treasuryHeaderRepo.findByCompanyIdAndId(cid, rootId).orElseThrow(() -> new EntityNotFoundException(TreasuryHeader.class, rootId));
         form.setTransactionStage(state);
     }
 
-    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
-        return treasuryHeaderRepo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
-                .map(TreasuryHeader::getId)
-                .orElse(null);
-    }
+//    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
+//        return treasuryHeaderRepo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
+//                .map(TreasuryHeader::getId)
+//                .orElse(null);
+//    }
 
     public TaskCountResponse countTask(RequestContext context) {
         return treasuryHeaderRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
