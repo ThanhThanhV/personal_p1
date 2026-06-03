@@ -27,9 +27,6 @@ public class TreasuryInterestDTO extends XDPBaseDTO {
     @NotNull(message = "Ngày hiệu lực không được để trống")
     private Instant effectiveDate;
 
-    // Loại lãi suất
-    // FIXED / FLOATING / PENALTY
-    @NotNull(message = "Loại lãi suất không được để trống")
     private Long interestType;
 
     // Lãi suất
@@ -55,11 +52,6 @@ public class TreasuryInterestDTO extends XDPBaseDTO {
     @NotNull(message = "Phương pháp tính lãi không được để trống")
     private Long interestCalculationMethod;
 
-    // Diễn giải
-    @Size(
-            max = 255,
-            message = "Diễn giải không được vượt quá 255 ký tự"
-    )
     private String description;
 
     // ACTIVE / INACTIVE

@@ -15,6 +15,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -76,6 +77,36 @@ public class TreasuryTransactionApi{
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id) {
         try {
             return ResponseUtils.handlerSuccess(treasuryTransactionService.delete(cid, uid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PutMapping("/update")
+    @ActionMapping(action = Permission.UPDATE)
+    public ResponseEntity<?> update(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @RequestBody TreasuryTransactionDTO headerDTO
+    ) {
+        try {
+            TreasuryTransactionDTO result = treasuryTransactionService.update(cid, uid, headerDTO);
+            return ResponseUtils.handlerSuccess(result);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/get-by-profile")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> getByProfile(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @RequestBody List<Long> profileIds
+    ) {
+        try {
+            List<TreasuryTransactionDTO> result = treasuryTransactionService.getByProfileIds(cid, uid, profileIds);
+            return ResponseUtils.handlerSuccess(result);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

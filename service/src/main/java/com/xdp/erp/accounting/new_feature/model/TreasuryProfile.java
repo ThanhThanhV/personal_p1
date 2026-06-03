@@ -344,11 +344,11 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> implements Workfl
         this.setBaseDays(dto.getBaseDays());
         this.setTreasuryType(dto.getTreasuryType());
 
-        this.setState(dto.getState());
-        this.setType(dto.getType());
-        this.setDocumentNumber(dto.getDocumentNumber());
-        this.setProcessInstanceId(dto.getProcessInstanceId());
-        this.setTreasuryProfileState(dto.getTreasuryProfileState());
+        //this.setState(dto.getState());
+        //this.setType(dto.getType());
+        //this.setDocumentNumber(dto.getDocumentNumber());
+        //this.setProcessInstanceId(dto.getProcessInstanceId());
+        //this.setTreasuryProfileState(dto.getTreasuryProfileState());
 
         this.setLender(dto.getLender());
         this.setLenderBankAccount(dto.getLenderBankAccount());

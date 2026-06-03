@@ -9,10 +9,14 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Map;
 
 @Repository
 public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, Long> {
+
+    List<TreasuryTransaction> findByStatusAndTreasuryProfileIdInAndCompanyId(
+            Integer status, List<Long> treasuryProfileIds, Long companyId);
 
     TreasuryTransaction findByIdAndStatus(Long id, Integer status);
 
