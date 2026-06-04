@@ -52,10 +52,8 @@ public class TreasuryTransactionDTO extends BaseDTO {
     @NotNull(message = "Bank is required")
     private String bank;
     // Ngày bắt đầu kỳ tính lãi
-    @NotNull(message = "Period from is required")
     private Instant periodFrom;
     // Ngày kết thúc kỳ tính lãi
-    @NotNull(message = "Period to is required")
     private Instant periodTo;
     // Phương thức giải ngân
     @NotNull(message = "Payment Method is required")
@@ -89,5 +87,7 @@ public class TreasuryTransactionDTO extends BaseDTO {
     private String state;
     // id thanh toán
     private Long treasuryPaymentId;
+    // Flag period
+    private Long refForecastId;
 
 }
