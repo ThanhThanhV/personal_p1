@@ -629,6 +629,7 @@ public class ArTransHeaderService {
         workflowConfig.put("refType", Constants.CLASS_NAME.AR.v());
         workflowConfig.put("refApp", Constants.APP_NAME);
         workflowConfig.put("refEntity", "ap_trans_header");
+        workflowConfig.put("refId", id);
         result.setWorkflowConfig(workflowConfig);
         return result;
     }
@@ -2245,7 +2246,7 @@ public class ArTransHeaderService {
     public Page<ArDocumentDTO> filterDocument(Long cid, String uid, ArTransHeaderFilterReq req, Integer statusWork, Pageable pageable) {
 
         var listArDocument = new ArrayList<ArDocumentDTO>();
-
+        req.setToDate(req.getToDate() != null ? req.getToDate().plus(1, ChronoUnit.DAYS) : null);
         String search = req.getSearch() != null ? req.getSearch() : "#";
 
 //        var listAccount = erpMdModuleService.listByAccountCode(cid, uid, "131"); //đầu tài khoản
