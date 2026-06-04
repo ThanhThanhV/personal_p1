@@ -61,9 +61,12 @@ public class TreasuryTransactionApi{
 
     @GetMapping("/detail/{id}")
     @ActionMapping(action = Permission.VIEW)
-    public ResponseEntity<?> getDetail(@PathVariable("id") Long id) {
+    public ResponseEntity<?> getDetail(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @PathVariable("id") Long id) {
         try {
-            TreasuryTransactionDTO result = treasuryTransactionService.getDetail(id);
+            TreasuryTransactionDTO result = treasuryTransactionService.getDetail(cid, uid, id);
             return ResponseUtils.handlerSuccess(result);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);

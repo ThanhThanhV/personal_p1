@@ -4,6 +4,7 @@ import com.xdp.erp.accounting.new_feature.dto.TreasuryForecastDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryForecastFilter;
 import com.xdp.erp.accounting.new_feature.dto.request.TreasuryForecastRequest;
+import com.xdp.erp.accounting.new_feature.dto.response.TreasuryForecastPeriodResponse;
 import com.xdp.erp.accounting.new_feature.dto.response.TreasuryRepaymentScheduleGenerateResponse;
 import com.xdp.erp.accounting.new_feature.service.TreasuryForecastService;
 import com.xdp.lib.annotation.ActionMapping;
@@ -95,6 +96,22 @@ public class TreasuryForecastApi {
     ) {
         try {
             List<TreasuryForecastDTO> result = treasuryForecastService.getByProfileIds(cid, uid, request);
+            return ResponseUtils.handlerSuccess(result);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/get-period-by-profile")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> getByPeriodProfile(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @RequestBody TreasuryForecastRequest request
+    ) {
+        try {
+            List<TreasuryForecastPeriodResponse> result = treasuryForecastService
+                    .getPeriodByProfileIds(cid, uid, request);
             return ResponseUtils.handlerSuccess(result);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
