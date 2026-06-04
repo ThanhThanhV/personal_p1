@@ -543,7 +543,7 @@ public class FaTransHeaderService {
         Map<String, Object> workflowConfig = new HashMap<>();
         workflowConfig.put("refType", Constants.CLASS_NAME.FA.v());
         workflowConfig.put("refApp", Constants.APP_NAME);
-        workflowConfig.put("refEntity", "ap_trans_header");
+        workflowConfig.put("refEntity", "fa_trans_header");
         workflowConfig.put("refId", id);
         extendFaTransHeaderDTO.setWorkflowConfig(workflowConfig);
         return extendFaTransHeaderDTO;

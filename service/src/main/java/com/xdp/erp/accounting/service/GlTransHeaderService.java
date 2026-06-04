@@ -1141,7 +1141,7 @@ public class GlTransHeaderService {
         Map<String, Object> workflowConfig = new HashMap<>();
         workflowConfig.put("refType", Constants.CLASS_NAME.GL.v());
         workflowConfig.put("refApp", Constants.APP_NAME);
-        workflowConfig.put("refEntity", "ap_trans_header");
+        workflowConfig.put("refEntity", "gl_trans_header");
         workflowConfig.put("refId", id);
         result.setWorkflowConfig(workflowConfig);
         return result;
