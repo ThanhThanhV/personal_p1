@@ -43,8 +43,10 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
     private BigDecimal exchangeRate;
     // Loại thu/chi   (thu:0/chi:1)
     private Integer treasuryType;
-    // Tên khách hàng
+    // Khách hàng
     private Long customerId;
+    // Doi tac
+    private Long vendorId;
     // Tài khoản ngân hàng
     private String bankAccount;
     // Ngân hàng
@@ -92,6 +94,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .exchangeRate(dto.getExchangeRate())
                 .treasuryType(dto.getTreasuryType())
                 .customerId(dto.getCustomerId())
+                .vendorId(dto.getVendorId())
                 .bankAccount(dto.getBankAccount())
                 .bank(dto.getBank())
                 .periodFrom(dto.getPeriodFrom())
@@ -119,6 +122,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
         return TreasuryTransactionDTO.builder()
                 .id(entity.getId())
                 .forecastId(entity.getForecastId())
+                .treasuryProfileId(entity.getTreasuryProfileId())
                 .description(entity.getDescription())
                 .productTypeId(entity.getProductTypeId())
                 .currencyId(entity.getCurrencyId())
@@ -126,6 +130,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .exchangeRate(entity.getExchangeRate())
                 .treasuryType(entity.getTreasuryType())
                 .customerId(entity.getCustomerId())
+                .vendorId(entity.getVendorId())
                 .bankAccount(entity.getBankAccount())
                 .bank(entity.getBank())
                 .periodFrom(entity.getPeriodFrom())
@@ -142,6 +147,9 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .postingDate(entity.getPostingDate())
                 .paidAmount(entity.getPaidAmount())
                 .treasuryPaymentId(entity.getTreasuryPaymentId())
+                .state(entity.getState())
+                .createBy(entity.getCreateBy())
+                .createDate(entity.getCreateDate())
                 .build();
     }
 
@@ -152,28 +160,36 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
     }
 
     public void updateFromDTO(Long cid, String uid, TreasuryTransactionDTO dto) {
-        this.description = dto.getDescription();
-        this.productTypeId = dto.getProductTypeId();
-        this.currencyId = dto.getCurrencyId();
-        this.exchangeRateTypeId = dto.getExchangeRateTypeId();
-        this.exchangeRate = dto.getExchangeRate();
-        this.treasuryType = dto.getTreasuryType();
-        this.customerId = dto.getCustomerId();
-        this.bankAccount = dto.getBankAccount();
-        this.bank = dto.getBank();
-        this.paymentMethod = dto.getPaymentMethod();
-        this.profileAmount = dto.getProfileAmount();
-        this.principalDue = dto.getPrincipalDue();
-        this.interestDue = dto.getInterestDue();
-        this.totalDue = dto.getTotalDue();
-        this.feeDue = dto.getFeeDue();
+        // Create from manual
+        if (this.forecastId == null){
+            this.treasuryProfileId = dto.getTreasuryProfileId();
+            this.periodFrom = dto.getPeriodFrom();
+            this.periodTo = dto.getPeriodTo();
+            this.profileAmount = dto.getProfileAmount();
+            this.principalDue = dto.getPrincipalDue();
+            this.interestDue = dto.getInterestDue();
+            this.totalDue = dto.getTotalDue();
+            this.feeDue = dto.getFeeDue();
+            this.productTypeId = dto.getProductTypeId();
+            this.treasuryType = dto.getTreasuryType();
+            this.customerId = dto.getCustomerId();
+            this.vendorId = dto.getVendorId();
+            this.currencyId = dto.getCurrencyId();
+        }
+        // Create from forecast
         this.documentNumber = dto.getDocumentNumber();
         this.docDate = dto.getDocDate();
         this.postingDate = dto.getPostingDate();
-        this.paidAmount = dto.getPaidAmount();
-        this.state = dto.getState();
-        this.treasuryPaymentId = dto.getTreasuryPaymentId();
-
+        this.transactionTypeId = dto.getTransactionTypeId();
+        this.bankAccount = dto.getBankAccount();
+        this.bank = dto.getBank();
+        this.paymentMethod = dto.getPaymentMethod();
+        this.exchangeRateTypeId = dto.getExchangeRateTypeId();
+        this.exchangeRate = dto.getExchangeRate();
+        this.description = dto.getDescription();
+        this.paidAmount = dto.getPaidAmount(); // ? should update
+        this.treasuryPaymentId = dto.getTreasuryPaymentId(); // ? should update
+        this.state = dto.getState(); // ? should update
         this.setCompanyId(cid);
         this.setUpdateBy(uid);
     }

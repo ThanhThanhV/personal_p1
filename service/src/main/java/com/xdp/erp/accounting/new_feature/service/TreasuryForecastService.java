@@ -944,7 +944,7 @@ public class TreasuryForecastService {
                 transaction.setBankAccount(profile.getBorrowerBankAccount());
                 transaction.setBank(profile.getBorrowerBank());
         }else { // treasuryType = 0(vay) -> gd chi
-                transaction.setCustomerId(profile.getLenderId());
+                transaction.setVendorId(profile.getLenderId());
                 transaction.setBankAccount(profile.getLenderBankAccount());
                 transaction.setBank(profile.getLenderBank());
         }

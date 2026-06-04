@@ -23,6 +23,7 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
                     lp.name as name,
                     lp.contractCode as contractCode,
                     lp.productTypeId as productTypeId,
+                    lp.treasuryType as treasuryType,
                     lp.effectiveDate as effectiveDate,
                     lp.disbursementDate as disbursementDate,
                     lp.maturityDate as maturityDate,

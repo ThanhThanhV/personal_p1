@@ -35,7 +35,7 @@ public class TreasuryTransactionService {
     @Transactional
     public TreasuryTransactionDTO create(Long cid, String uid, TreasuryTransactionDTO dto) {
         validateCreateRequest(dto);
-        normalizedInput(dto);
+        normalizedCreate(dto);
         TreasuryTransaction transaction = TreasuryTransaction.of(cid, uid, dto);
         TreasuryTransaction saved = transactionRepo.save(transaction);
         //updateTreasuryProfile(uid, saved);
@@ -45,8 +45,8 @@ public class TreasuryTransactionService {
     @Transactional
     public TreasuryTransactionDTO update(Long cid, String uid, TreasuryTransactionDTO dto) {
         validateUpdateRequest(dto);
-        normalizedInput(dto);
         TreasuryTransaction header = getById(dto.getId());
+        normalizedUpdate(dto, header);
         updateHeader(cid, uid, header, dto);
         return TreasuryTransaction.toDTO(header);
     }
@@ -127,18 +127,31 @@ public class TreasuryTransactionService {
 
     }
 
-    private void normalizedInput(TreasuryTransactionDTO dto) {
+    private void normalizedCreate(TreasuryTransactionDTO dto) {
         BigDecimal totalDue = BigDecimal.ZERO;
         totalDue = totalDue.add(dto.getPrincipalDue());
         totalDue = totalDue.add(dto.getInterestDue());
         totalDue = totalDue.add(dto.getFeeDue());
         dto.setTotalDue(totalDue);
         dto.setState("PENDING");
+        dto.setForecastId(null);
+        dto.setTreasuryPaymentId(null);
+    }
+
+    private void normalizedUpdate(TreasuryTransactionDTO dto, TreasuryTransaction header) {
+        BigDecimal totalDue = BigDecimal.ZERO;
+        totalDue = totalDue.add(dto.getPrincipalDue());
+        totalDue = totalDue.add(dto.getInterestDue());
+        totalDue = totalDue.add(dto.getFeeDue());
+        dto.setTotalDue(totalDue);
+        dto.setState(header.getState());
+        dto.setForecastId(header.getForecastId());
+        dto.setTreasuryPaymentId(header.getTreasuryPaymentId());
     }
 
     private void updateHeader(Long cid, String uid, TreasuryTransaction header, TreasuryTransactionDTO dto) {
-        if (!Objects.equals("PENDING", dto.getState())) {
-            throw new BusinessException("Invalid state, expected PENDING");
+        if (Objects.equals("PAID", dto.getState())) {
+            throw new BusinessException("Invalid state, PAID not allow");
         }
         header.updateFromDTO(cid, uid, dto);
         transactionRepo.save(header);
