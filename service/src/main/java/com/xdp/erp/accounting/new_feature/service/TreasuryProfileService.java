@@ -244,7 +244,7 @@ public class TreasuryProfileService {
                 .map(String::toLowerCase)
                 .collect(Collectors.joining("_"));
         WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(
-                        cid, entityName, treasuryProfile.getType(), Constants.ENTITY_ACTIVE)
+                        cid, entityName, treasuryProfile.getType(), Constants.STATUS_ACTIVE)
                 .orElseThrow(() -> new BusinessException("not-found-config-workflow"));
         String workFlowCode = workflowConfig.getWorkflowCode();
         // ? requestCode TODO

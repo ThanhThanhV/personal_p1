@@ -43,8 +43,8 @@ public class TreasuryTransactionDTO extends BaseDTO {
     @Max(value = 2, message = "Invalid treasury type")
     private Integer treasuryType; // 1=thu, 2=chi
 
-    @NotNull(message = "Customer is required")
     private Long customerId;
+    private Long vendorId;
     // Tài khoản ngân hàng
     @NotNull(message = "Bank Account is required")
     private String bankAccount;
