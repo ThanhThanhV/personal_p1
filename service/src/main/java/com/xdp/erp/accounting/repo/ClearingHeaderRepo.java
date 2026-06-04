@@ -124,52 +124,49 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
 
 
     @Query(value = """
-        select clh.id as clearingHeaderId,
-               cld.id as clearingDetailsId,
-               cld.clearingStatus as clearingStatus,
-               clh.documentNumber as documentNumber,
-               clh.postingDate as postingDate,
-               cld.recordType as recordType,
-               cld.accountId as accountId,
-               cld.documentNumberHeader as documentNumberHeader,
-               cld.dueDate as dueDate,
-               cld.customerId as customerId,
-               cld.vendorId as vendorId,
-               clh.customerId as customerIdHeader,
-               cld.baseAmount as baseAmount,
-               cld.localAmount as localAmount,
-               cld.description as description,
-               clh.exchangeRateId as exchangeRateId,
-               clh.fromCurrencyId as fromCurrencyId
-        from ArTransHeader clh
-        join ArTransDetails cld on cld.arTransHeaderId = clh.id
-        where cld.companyId = :companyId
+            select clh.id as clearingHeaderId,
+                   cld.id as clearingDetailsId,
+                   cld.clearingStatus as clearingStatus,
+                   clh.documentNumber as documentNumber,
+                   clh.postingDate as postingDate,
+                   cld.recordType as recordType,
+                   cld.accountId as accountId,
+                   cld.documentNumberHeader as documentNumberHeader,
+                   cld.dueDate as dueDate,
+                   cld.customerId as customerId,
+                   cld.vendorId as vendorId,
+                   clh.customerId as customerIdHeader,
+                   cld.baseAmount as baseAmount,
+                   cld.localAmount as localAmount,
+                   cld.description as description,
+                   clh.exchangeRateId as exchangeRateId,
+                   clh.fromCurrencyId as fromCurrencyId
+            from ArTransHeader clh
+            join ArTransDetails cld on cld.arTransHeaderId = clh.id
+            where cld.companyId = :companyId
 
-          and (0 in :customerIds or clh.customerId in :customerIds)
-          and (0 in :customerIds or cld.customerId in :customerIds)
+              and (0 in :customerIds or clh.customerId in :customerIds)
+              and (0 in :customerIds or cld.customerId in :customerIds)
+              and (0 in :accountIds or cld.accountId in :accountIds)
+              and (0 in :currencyIds or clh.fromCurrencyId in :currencyIds)
 
-          and (0 in :accountIds or cld.accountId in :accountIds)
+              and (:clearingStatus = -1 or cld.clearingStatus = :clearingStatus)
 
-          and (:clearingStatus = -1 or cld.clearingStatus = :clearingStatus)
+              and clh.status = 1
+              and clh.transStage = 3
+              and (:recordType = 0 or cld.recordType = :recordType)
+              and cld.status = 1
 
-          and (:currencyIds is null or clh.fromCurrencyId in :currencyIds)
+              and (cast(:fromDate as timestamp) is null or clh.postingDate >= :fromDate)
+              and (cast(:toDate as timestamp) is null or clh.postingDate < :toDate)
 
-          and clh.status = 1
-          and clh.transStage = 3
-
-          and (:recordType = 0 or cld.recordType = :recordType)
-          and cld.status = 1
-
-          and (:toDate is null or clh.postingDate < :toDate)
-          and (:fromDate is null or clh.postingDate >= :fromDate)
-
-          and (
-                :search is null
-                or :search = ''
-                or lower(concat(coalesce(clh.documentNumber,''), coalesce(clh.description,'')))
-                   like lower(concat('%', :search, '%'))
-          )
-        """)
+              and (
+                    cast(:search as string) is null
+                    or cast(:search as string) = ''
+                    or lower(concat(coalesce(clh.documentNumber,''), coalesce(clh.description,'')))
+                       like lower(concat('%', cast(:search as string), '%'))
+              )
+            """)
     List<Map<String, Object>> searchByCustomerId(
             @Param("companyId") Long cid
             , @Param("search") String search

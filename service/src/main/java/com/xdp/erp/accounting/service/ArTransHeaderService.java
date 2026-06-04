@@ -624,7 +624,13 @@ public class ArTransHeaderService {
     public ArTransHeaderDTO findByCompanyIdAndId(Long cid, String uid, Long id)
             throws ParseException {
         ArTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElse(new ArTransHeader());
-        return obj.toDTO();
+        ArTransHeaderDTO result = obj.toDTO();
+        Map<String, Object> workflowConfig = new HashMap<>();
+        workflowConfig.put("refType", Constants.CLASS_NAME.AR.v());
+        workflowConfig.put("refApp", Constants.APP_NAME);
+        workflowConfig.put("refEntity", "ap_trans_header");
+        result.setWorkflowConfig(workflowConfig);
+        return result;
     }
 
     @Transactional

@@ -1138,8 +1138,11 @@ public class GlTransHeaderService {
             result.setUrl(invoice.getUrl());
             result.setInvoiceDate(invoice.getInvoiceDate());
         }
-
-
+        Map<String, Object> workflowConfig = new HashMap<>();
+        workflowConfig.put("refType", Constants.CLASS_NAME.AR.v());
+        workflowConfig.put("refApp", Constants.APP_NAME);
+        workflowConfig.put("refEntity", "ap_trans_header");
+        result.setWorkflowConfig(workflowConfig);
         return result;
     }
 

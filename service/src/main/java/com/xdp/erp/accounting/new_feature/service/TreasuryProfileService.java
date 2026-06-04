@@ -77,6 +77,11 @@ public class TreasuryProfileService {
         List<TreasuryInterest> interest = getInterestsByProfileId(id);
         TreasuryProfileDTO result = TreasuryProfile.toDTO(header);
         result.setTreasuryInterests(TreasuryInterest.toDTOList(interest));
+        Map<String, Object> workflowConfig = new HashMap<>();
+        workflowConfig.put("refType", Constants.CLASS_NAME.TREASURY_PROFILE.v());
+        workflowConfig.put("refApp", Constants.APP_NAME);
+        workflowConfig.put("refEntity", "treasury_profile");
+        result.setWorkflowConfig(workflowConfig);
         return result;
     }
 
