@@ -5,6 +5,7 @@ import com.xdp.erp.accounting.new_feature.dto.TreasuryForecastDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryForecastFilter;
 import com.xdp.erp.accounting.new_feature.dto.request.TreasuryForecastRequest;
+import com.xdp.erp.accounting.new_feature.dto.response.TreasuryForecastPeriodResponse;
 import com.xdp.erp.accounting.new_feature.dto.response.TreasuryRepaymentScheduleGenerateResponse;
 import com.xdp.erp.accounting.new_feature.model.TreasuryInterest;
 import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
@@ -15,6 +16,7 @@ import com.xdp.erp.accounting.new_feature.repo.TreasuryInterestRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryTransactionRepo;
 import com.xdp.erp.accounting.utils.Constants;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +34,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @Service
 @RequiredArgsConstructor
@@ -420,6 +423,51 @@ public class TreasuryForecastService {
         return forecasts.isEmpty()
                 ? Collections.emptyList()
                 : TreasuryForecast.toListDTO(forecasts);
+    }
+
+    public List<TreasuryForecastPeriodResponse> getPeriodByProfileIds(Long cid, String uid,
+                                                                      TreasuryForecastRequest request) {
+        // normalized states
+        if (request.getStates() == null || request.getStates().isEmpty()) {
+            request.setStates(List.of("PENDING", "PAID"));
+        }
+        List<TreasuryForecast> forecasts = treasuryForecastRepo
+                .findByStatusAndCompanyIdAndTreasuryProfileIdInAndStateIn(
+                        Constants.ENTITY_ACTIVE,
+                        cid,
+                        request.getProfileIds(),
+                        request.getStates()
+                );
+        if (forecasts.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        Map<Long, AtomicInteger> periodCounter = new HashMap<>();
+
+        forecasts.sort(
+                Comparator.comparing(TreasuryForecast::getTreasuryProfileId)
+                        .thenComparing(TreasuryForecast::getPeriodFrom)
+        );
+
+        return forecasts.stream()
+                .map(item -> {
+                    int periodNo = periodCounter
+                            .computeIfAbsent(
+                                    item.getTreasuryProfileId(),
+                                    k -> new AtomicInteger(0))
+                            .incrementAndGet();
+
+                    return TreasuryForecastPeriodResponse.builder()
+                            .refForecastId(item.getId())
+                            .periodFrom(item.getPeriodFrom())
+                            .periodTo(item.getPeriodTo())
+                            .periodName(String.format(
+                                    "Kỳ %d (%s - %s)",
+                                    periodNo,
+                                    DateTimeUtils.formatDate(item.getPeriodFrom(), "dd/MM/yyyy"),
+                                    DateTimeUtils.formatDate(item.getPeriodTo(), "dd/MM/yyyy")
+                            )).build();
+                }).toList();
     }
 
     private void updateTreasuryProfile(String uid, TreasuryTransaction transaction, TreasuryProfile profile){

@@ -4,8 +4,10 @@ import com.xdp.erp.accounting.XDPBasePersistModel;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryTransactionFilter;
 import com.xdp.erp.accounting.new_feature.dto.request.TreasuryTransactionRequest;
+import com.xdp.erp.accounting.new_feature.model.TreasuryForecast;
 import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
 import com.xdp.erp.accounting.new_feature.model.TreasuryTransaction;
+import com.xdp.erp.accounting.new_feature.repo.TreasuryForecastRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryTransactionRepo;
 import com.xdp.erp.accounting.utils.Constants;
@@ -31,12 +33,14 @@ public class TreasuryTransactionService {
 
     private final TreasuryTransactionRepo transactionRepo;
     private final TreasuryProfileRepo profileRepo;
+    private final TreasuryForecastRepo forecastRepo;
 
     @Transactional
     public TreasuryTransactionDTO create(Long cid, String uid, TreasuryTransactionDTO dto) {
         validateCreateRequest(dto);
         normalizedCreate(dto);
         TreasuryTransaction transaction = TreasuryTransaction.of(cid, uid, dto);
+        updatePeriod(transaction, dto);
         TreasuryTransaction saved = transactionRepo.save(transaction);
         //updateTreasuryProfile(uid, saved);
         return TreasuryTransaction.toDTO(saved);
@@ -90,9 +94,11 @@ public class TreasuryTransactionService {
                 : TreasuryTransaction.toListDTO(transactions);
     }
 
-    public TreasuryTransactionDTO getDetail(Long id) {
+    public TreasuryTransactionDTO getDetail(Long cid, String uid, Long id) {
         TreasuryTransaction transaction = getById(id);
-        return TreasuryTransaction.toDTO(transaction);
+        TreasuryTransactionDTO result = TreasuryTransaction.toDTO(transaction);
+        normalizedOutput(cid, uid, result);
+        return result;
     }
 
     public Page<Map<String, Object>> search(TreasuryTransactionFilter filter, Pageable pageable){
@@ -117,7 +123,11 @@ public class TreasuryTransactionService {
             throw new BusinessException("Treasury Transaction is required");
         }
 
-        if (dto.getPeriodFrom().isAfter(dto.getPeriodTo())) {
+        if (dto.getPeriodFrom() == null && dto.getPeriodTo() == null && dto.getRefForecastId() == null) {
+            throw new BusinessException("Period is required");
+        }
+
+        if (Objects.requireNonNull(dto.getPeriodFrom()).isAfter(dto.getPeriodTo())) {
             throw new BusinessException("periodFrom must be before periodTo");
         }
 
@@ -154,7 +164,18 @@ public class TreasuryTransactionService {
             throw new BusinessException("Invalid state, PAID not allow");
         }
         header.updateFromDTO(cid, uid, dto);
+        updatePeriod(header, dto);
         transactionRepo.save(header);
+    }
+
+    private void updatePeriod(TreasuryTransaction header, TreasuryTransactionDTO dto) {
+        if (dto.getRefForecastId() == null) {
+            return;
+        }
+        TreasuryForecast forecast = forecastRepo.findByIdForUpdate(dto.getRefForecastId())
+                .orElseThrow(() -> new BusinessException("Treasury Forecast not found"));
+        header.setPeriodFrom(forecast.getPeriodFrom());
+        header.setPeriodTo(forecast.getPeriodTo());
     }
 
     private TreasuryTransaction getById(Long id) {
@@ -203,6 +224,16 @@ public class TreasuryTransactionService {
         profile.setUpdateBy(uid);
         profile.setModifiedDate(Instant.now());
         profileRepo.save(profile);
+    }
+
+    private void normalizedOutput(Long cid, String uid, TreasuryTransactionDTO output){
+        forecastRepo.findByStatusAndCompanyIdAndTreasuryProfileIdAndPeriodFromAndPeriodTo(
+                        Constants.ENTITY_ACTIVE,
+                        cid,
+                        output.getTreasuryProfileId(),
+                        output.getPeriodFrom(),
+                        output.getPeriodTo()
+                ).ifPresent(f -> output.setRefForecastId(f.getId()));
     }
 
 }
