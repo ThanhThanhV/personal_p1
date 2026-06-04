@@ -8,6 +8,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Map;
 
 @Data
 @SuperBuilder
@@ -108,5 +109,7 @@ public class GlTransHeaderDTO extends XDPBaseDTO {
     private String objectCode;
     private Long objectId;
     private String exchangeRateType;
+
+    private Map<String, Object> workflowConfig;
 }
 

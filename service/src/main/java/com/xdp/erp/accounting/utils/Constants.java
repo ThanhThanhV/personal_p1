@@ -1,6 +1,8 @@
 package com.xdp.erp.accounting.utils;
 
 public class Constants extends com.xdp.lib.utils.Constants {
+
+    public static final String APP_NAME = "accounting-service-v2";
     public static final Integer DELETED = 1;
     public static final Integer NOT_DELETED = 0;
 

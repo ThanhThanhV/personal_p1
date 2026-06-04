@@ -97,4 +97,8 @@ public class GlTransHeaderDTO extends XDPBaseDTO {
 
     private String application;
 
+    private String refEntity;
+    private String refApp;
+    private String refType;
+
 }

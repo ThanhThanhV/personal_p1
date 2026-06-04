@@ -9,6 +9,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Map;
 
 @Data
 @SuperBuilder
@@ -58,6 +59,8 @@ public class FaTransHeaderDTO extends XDPBaseDTO {
     private String locale;
     private String adjustType;
     private String exchangeRateType;
+
+    private Map<String, Object> workflowConfig;
     public static CreateGlTransHeader toGlTransHeaderDTO(FaTransHeaderDTO request){
 
         return CreateGlTransHeader.builder()

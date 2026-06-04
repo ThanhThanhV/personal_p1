@@ -26,6 +26,7 @@ import com.xdp.md.sdk.dto.erp.*;
 
 import com.xdp.md.sdk.dto.UnitDTO;import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.*;
@@ -58,6 +59,7 @@ import java.util.stream.Collectors;
 
 @Service
 @Transactional
+@Slf4j
 public class ClearingHeaderService {
     private final ClearingHeaderRepo repo;
 
@@ -575,7 +577,9 @@ public class ClearingHeaderService {
         Integer clearingStatus = Optional.ofNullable(request.getClearingStatus()).orElse(-1);
         Integer recordType = Optional.ofNullable(request.getRecordType()).orElse(0);
         Integer debitStatus = request.getDebitStatus();
-
+        customerIds = CollectionUtils.isEmpty(customerIds) ? List.of(0L) : customerIds;
+        accountIds = CollectionUtils.isEmpty(accountIds) ? List.of(0L) : accountIds;
+        currencyIds = CollectionUtils.isEmpty(currencyIds) ? List.of(0L) : currencyIds;
         Instant fromDate = request.getFromDate();
         Instant toDate = request.getToDate();
 
@@ -610,6 +614,9 @@ public class ClearingHeaderService {
         if (listClearingTrans.size() > 0) {
             for (var clearingTrans : listClearingTrans) {
                 var clearingDocDTO = new ClearingDocDTO();
+                if (clearingTrans.get("customerId") == null || clearingTrans.get("customerIdHeader") == null) {
+                    continue;
+                }
                 Long customerId = Long.parseLong(clearingTrans.get("customerId").toString());
                 Long customerIdHeader = Long.parseLong(clearingTrans.get("customerIdHeader").toString());
                 if (customerId.equals(customerIdHeader)) {

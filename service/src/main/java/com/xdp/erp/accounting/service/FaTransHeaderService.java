@@ -540,7 +540,11 @@ public class FaTransHeaderService {
         if (obj.getCancelFromId() != null) {
             repo.findByCompanyIdAndId(cid, obj.getCancelFromId()).ifPresent(cancelFrom -> extendFaTransHeaderDTO.setCancelFromDocumentNumber(cancelFrom.getDocumentNumber()));
         }
-
+        Map<String, Object> workflowConfig = new HashMap<>();
+        workflowConfig.put("refType", Constants.CLASS_NAME.AR.v());
+        workflowConfig.put("refApp", Constants.APP_NAME);
+        workflowConfig.put("refEntity", "ap_trans_header");
+        extendFaTransHeaderDTO.setWorkflowConfig(workflowConfig);
         return extendFaTransHeaderDTO;
     }
 

@@ -566,6 +566,7 @@ public class ApTransHeaderService {
 
     public Page<ApDocumentDTO> filterDocument(Long cid, String uid, ApTransHeaderFilterReq req, Integer statusWork, Pageable pageable) {
 
+        req.setToDate(req.getToDate() != null ? req.getToDate().plus(1, ChronoUnit.DAYS) : null);
         var listApDocument = new ArrayList<ApDocumentDTO>();
 
         String search = req.getSearch() == null ? "#" : req.getSearch();
@@ -1068,7 +1069,13 @@ public class ApTransHeaderService {
             throws ParseException {
 
         ApTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElse(new ApTransHeader());
-        return obj.toDTO();
+        ApTransHeaderDTO result = obj.toDTO();
+        Map<String, Object> workflowConfig = new HashMap<>();
+        workflowConfig.put("refType", Constants.CLASS_NAME.AR.v());
+        workflowConfig.put("refApp", Constants.APP_NAME);
+        workflowConfig.put("refEntity", "ap_trans_header");
+        result.setWorkflowConfig(workflowConfig);
+        return result;
     }
 
     @Transactional
