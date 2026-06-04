@@ -27,7 +27,7 @@ public class TreasuryProfileFilter {
     // Loại tiền
     private List<Long> currencyIds;
     // Phương thức giải ngân
-    private Long paymentMethod;
+    private Long disbursementMethod;
     // Ngày giải ngân
     private Instant startDate;
     private Instant endDate;

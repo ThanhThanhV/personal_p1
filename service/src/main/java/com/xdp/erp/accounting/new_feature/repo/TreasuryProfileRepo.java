@@ -23,6 +23,7 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
                     lp.name as name,
                     lp.contractCode as contractCode,
                     lp.productTypeId as productTypeId,
+                    lp.treasuryType as treasuryType,
                     lp.effectiveDate as effectiveDate,
                     lp.disbursementDate as disbursementDate,
                     lp.maturityDate as maturityDate,
@@ -30,6 +31,7 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
                     lp.termUnit as termUnit,
                     lp.description as description,
                     lp.paymentMethod as paymentMethod,
+                    lp.disbursementMethod as disbursementMethod,
                     lp.currencyId as currencyId,
                     lp.exchangeRateTypeId as exchangeRateTypeId,
                     lp.exchangeRate as exchangeRate,
@@ -81,8 +83,8 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
         )
 
         and (
-            :#{#filter.paymentMethod} is null
-            or lp.paymentMethod = :#{#filter.paymentMethod}
+            :#{#filter.disbursementMethod} is null
+            or lp.disbursementMethod = :#{#filter.disbursementMethod}
         )
 
         and (
@@ -108,6 +110,16 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
                 like lower(concat('%', :#{#filter.search}, '%'))
             or lower(lp.contractCode)
                 like lower(concat('%', :#{#filter.search}, '%'))
+        )
+        
+        and (
+            :#{#filter.interestType} is null
+            or exists (
+                select 1
+                from TreasuryInterest ti
+                where ti.treasuryProfileId = lp.id
+                  and ti.interestType in :#{#filter.interestType}
+            )
         )
         """)
     Page<Map<String, Object>> search(@Param("filter") TreasuryProfileFilter filter, Pageable pageable);
