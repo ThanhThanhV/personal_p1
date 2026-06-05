@@ -56,6 +56,8 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     @NotNull(message = "Maturity date is required")
     private Instant maturityDate;
     // Tỷ giá
+    @NotNull(message = "Exchange Rate is required")
+    @DecimalMin(value = "0.0", inclusive = false)
     private BigDecimal exchangeRate;
     // Mô tả
     private String description;

@@ -1,13 +1,16 @@
 package com.xdp.erp.accounting.new_feature.service;
 
 import com.xdp.erp.accounting.XDPBasePersistModel;
+import com.xdp.erp.accounting.new_feature.constant.SequenceCode;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryTransactionFilter;
 import com.xdp.erp.accounting.new_feature.dto.request.TreasuryTransactionRequest;
 import com.xdp.erp.accounting.new_feature.model.TreasuryForecast;
+import com.xdp.erp.accounting.new_feature.model.TreasuryInterest;
 import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
 import com.xdp.erp.accounting.new_feature.model.TreasuryTransaction;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryForecastRepo;
+import com.xdp.erp.accounting.new_feature.repo.TreasuryInterestRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryTransactionRepo;
 import com.xdp.erp.accounting.utils.Constants;
@@ -21,10 +24,12 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -34,6 +39,10 @@ public class TreasuryTransactionService {
     private final TreasuryTransactionRepo transactionRepo;
     private final TreasuryProfileRepo profileRepo;
     private final TreasuryForecastRepo forecastRepo;
+    private final TreasuryCalculator calculator;
+    private final TreasuryInterestRepo treasuryInterestRepo;
+    private final SequenceService sequenceService;
+    private final TreasuryProfileRepo treasuryProfileRepo;
 
     @Transactional
     public TreasuryTransactionDTO create(Long cid, String uid, TreasuryTransactionDTO dto) {
@@ -41,8 +50,8 @@ public class TreasuryTransactionService {
         normalizedCreate(dto);
         TreasuryTransaction transaction = TreasuryTransaction.of(cid, uid, dto);
         updatePeriod(transaction, dto);
+        transaction.setCode(sequenceService.nextTreasuryProfileCode(cid, SequenceCode.TREASURY_TRANSACTION));
         TreasuryTransaction saved = transactionRepo.save(transaction);
-        //updateTreasuryProfile(uid, saved);
         return TreasuryTransaction.toDTO(saved);
     }
 
@@ -56,15 +65,54 @@ public class TreasuryTransactionService {
     }
 
     @Transactional
-    public List<TreasuryTransactionDTO> updateList(Long cid, String uid, List<TreasuryTransactionDTO> dtos) {
-        List<Long> ids = dtos.stream().map(TreasuryTransactionDTO::getId).toList();
-        List<TreasuryTransaction> transactions = transactionRepo.findByIdInAndCompanyId(ids, cid).orElse(Collections.emptyList());
+    public List<TreasuryTransactionDTO> updateList(Long cid, String uid, List<TreasuryTransactionDTO> dtos,
+                                                   Long treasuryProfileId) {
+
+        TreasuryProfile profile = profileRepo.findByIdAndStatus(treasuryProfileId, Constants.ENTITY_ACTIVE)
+                .orElseThrow(() -> new BusinessException("Treasury Profile not found"));
+
+        List<Long> transactionIds = dtos.stream().map(TreasuryTransactionDTO::getId).toList();
+
+        List<TreasuryTransaction> transactions = transactionRepo.findByIdInAndCompanyId(transactionIds, cid)
+                .orElse(Collections.emptyList());
+
+        Map<Long, TreasuryTransaction> transactionMap = transactions.stream()
+                .collect(Collectors.toMap(TreasuryTransaction::getId, Function.identity()));
+
+        Set<Long> forecastIds = transactions.stream()
+                .map(TreasuryTransaction::getForecastId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        // Validate period
+        validatePaymentOrder(treasuryProfileId, forecastIds);
+
+        Map<Long, TreasuryForecast> forecastMap = forecastRepo
+                .findByIdIn(forecastIds)
+                .stream()
+                .collect(Collectors.toMap(TreasuryForecast::getId, Function.identity()));
+
         for (TreasuryTransactionDTO dto : dtos) {
-            TreasuryTransaction header = transactions.stream().filter(t -> Objects.equals(t.getId(), dto.getId())).findFirst().orElseThrow(() -> new BusinessException("Transaction not found with id: " + dto.getId()));
-            header.updateFromDTO(cid, uid, dto);
+            TreasuryTransaction transaction = Optional.ofNullable(transactionMap.get(dto.getId()))
+                    .orElseThrow(() -> new BusinessException("Transaction not found with id: " + dto.getId()));
+
+            transaction.updateFromDTO(cid, uid, dto);
+            transaction.setState("PAID");
+            updateTreasuryProfile(uid, transaction, profile);
+            TreasuryForecast forecast = Optional.ofNullable(forecastMap.get(transaction.getForecastId()))
+                    .orElseThrow(() ->
+                            new BusinessException("Forecast not found with id: "
+                                    + transaction.getForecastId()));
+
+            forecast.setState("PAID");
+            forecast.setFeeDue(dto.getFeeDue());
         }
-        List<TreasuryTransaction> savedHeaders = transactionRepo.saveAll(transactions);
-        return TreasuryTransaction.toListDTO(savedHeaders);
+
+        transactionRepo.saveAll(transactions);
+        forecastRepo.saveAll(forecastMap.values());
+        treasuryProfileRepo.save(profile);
+
+        return TreasuryTransaction.toListDTO(transactions);
     }
 
     @Transactional
@@ -79,7 +127,7 @@ public class TreasuryTransactionService {
     public List<TreasuryTransactionDTO> getByProfileIds(Long cid, String uid, TreasuryTransactionRequest request) {
         // normalized states
         if (request.getStates() == null || request.getStates().isEmpty()) {
-            request.setStates(List.of("PENDING", "PAID"));
+            request.setStates(List.of("PENDING", "PARTIAL", "PAID", "OVERDUE"));
         }
         List<TreasuryTransaction> transactions = transactionRepo
                 .findByStatusAndTreasuryProfileIdInAndCompanyIdAndStateIn(
@@ -89,15 +137,21 @@ public class TreasuryTransactionService {
                         request.getStates()
                 );
 
-        return transactions.isEmpty()
-                ? Collections.emptyList()
-                : TreasuryTransaction.toListDTO(transactions);
+        List<TreasuryTransactionDTO> result = new ArrayList<>();
+        if (!transactions.isEmpty()){
+            for (TreasuryTransaction transaction : transactions) {
+                TreasuryTransactionDTO dto = TreasuryTransaction.toDTO(transaction);
+                normalizedOutput(cid, uid, dto, transaction);
+                result.add(dto);
+            }
+        }
+        return result;
     }
 
     public TreasuryTransactionDTO getDetail(Long cid, String uid, Long id) {
         TreasuryTransaction transaction = getById(id);
         TreasuryTransactionDTO result = TreasuryTransaction.toDTO(transaction);
-        normalizedOutput(cid, uid, result);
+        normalizedOutput(cid, uid, result, transaction);
         return result;
     }
 
@@ -160,8 +214,8 @@ public class TreasuryTransactionService {
     }
 
     private void updateHeader(Long cid, String uid, TreasuryTransaction header, TreasuryTransactionDTO dto) {
-        if (Objects.equals("PAID", dto.getState())) {
-            throw new BusinessException("Invalid state, PAID not allow");
+        if (!Objects.equals("PENDING", dto.getState())) {
+            throw new BusinessException("Invalid state, expected PENDING");
         }
         header.updateFromDTO(cid, uid, dto);
         updatePeriod(header, dto);
@@ -192,26 +246,24 @@ public class TreasuryTransactionService {
         entity.setModifiedDate(Instant.now());
     }
 
-    private void updateTreasuryProfile(String uid, TreasuryTransaction transaction){
-        TreasuryProfile profile = profileRepo
-                .findByIdAndStatus(transaction.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
-                .orElseThrow(() -> new BusinessException("Treasury Profile not found"));
-        // Tổng tiền gốc đã trả (bản tệ)
-        BigDecimal totalPrincipalPaidLcy = profile.getTotalPrincipalPaidLcy().add(transaction.getPrincipalDue());
+    private void updateTreasuryProfile(String uid, TreasuryTransaction transaction, TreasuryProfile profile){
+        BigDecimal exchangeRate = profile.getExchangeRate();
         // Tổng tiền gốc đã trả (nguyên tệ)
-        BigDecimal totalPrincipalPaidFcy = profile.getTotalPrincipalPaidLcy().add(transaction.getPrincipalDue());
-        // Số dư nợ gốc còn lại (bản tệ)
-        BigDecimal remainingPrincipalLcy = profile.getAmount().subtract(transaction.getPrincipalDue());
+        BigDecimal totalPrincipalPaidFcy = profile.getTotalPrincipalPaidFcy().add(transaction.getPrincipalDue());
+        // Tổng tiền gốc đã trả (bản tệ)
+        BigDecimal totalPrincipalPaidLcy = totalPrincipalPaidFcy.multiply(exchangeRate);
         // Số dư nợ gốc còn lại (nguyên tệ)
         BigDecimal remainingPrincipalFcy = profile.getAmount().subtract(transaction.getPrincipalDue());
-        // Tổng tiền lãi đã trả (bản tệ)
-        BigDecimal totalInterestPaidLcy = profile.getTotalInterestPaidLcy().add(transaction.getInterestDue());
+        // Số dư nợ gốc còn lại (bản tệ)
+        BigDecimal remainingPrincipalLcy = remainingPrincipalFcy.multiply(exchangeRate);
         // Tổng tiền lãi đã trả (nguyên tệ)
-        BigDecimal totalInterestPaidFcy = profile.getTotalInterestPaidLcy().add(transaction.getInterestDue());
-        // Tổng tiền lãi phạt đã trả (bản tệ)
-        BigDecimal totalPenaltyInterestPaidLcy = profile.getTotalPenaltyInterestPaidLcy().add(transaction.getFeeDue());
+        BigDecimal totalInterestPaidFcy = profile.getTotalInterestPaidFcy().add(transaction.getInterestDue());
+        // Tổng tiền lãi đã trả (bản tệ)
+        BigDecimal totalInterestPaidLcy = totalInterestPaidFcy.multiply(exchangeRate);
         // Tổng tiền lãi phạt đã trả (nguyên tệ)
         BigDecimal totalPenaltyInterestPaidFcy = profile.getTotalPenaltyInterestPaidLcy().add(transaction.getFeeDue());
+        // Tổng tiền lãi phạt đã trả (bản tệ)
+        BigDecimal totalPenaltyInterestPaidLcy = totalPenaltyInterestPaidFcy.multiply(exchangeRate);
 
         profile.setTotalPrincipalPaidLcy(totalPrincipalPaidLcy);
         profile.setTotalPrincipalPaidFcy(totalPrincipalPaidFcy);
@@ -223,10 +275,9 @@ public class TreasuryTransactionService {
         profile.setTotalPenaltyInterestFcy(totalPenaltyInterestPaidFcy);
         profile.setUpdateBy(uid);
         profile.setModifiedDate(Instant.now());
-        profileRepo.save(profile);
     }
 
-    private void normalizedOutput(Long cid, String uid, TreasuryTransactionDTO output){
+    private void normalizedOutput(Long cid, String uid, TreasuryTransactionDTO output, TreasuryTransaction transaction){
         forecastRepo.findByStatusAndCompanyIdAndTreasuryProfileIdAndPeriodFromAndPeriodTo(
                         Constants.ENTITY_ACTIVE,
                         cid,
@@ -234,6 +285,46 @@ public class TreasuryTransactionService {
                         output.getPeriodFrom(),
                         output.getPeriodTo()
                 ).ifPresent(f -> output.setRefForecastId(f.getId()));
+
+        List<String> validStates = List.of("PENDING", "PARTIAL", "OVERDUE");
+        if (validStates.contains(transaction.getState())) {
+            // Normalized feeDue
+            TreasuryProfile profile = profileRepo
+                    .findByIdAndStatus(transaction.getTreasuryProfileId(), Constants.ENTITY_ACTIVE).
+                    orElseThrow(() -> new BusinessException("Treasury Profile not found"));
+            List<TreasuryInterest> interests = treasuryInterestRepo
+                    .findByTreasuryProfileIdAndStateOrderByEffectiveDateAsc(profile.getId(), "ACTIVE");
+            BigDecimal feeDue = calculator
+                    .calculateOverdueInterest(transaction, Instant.now(), interests, profile.getBaseDays());
+            output.setFeeDue(feeDue);
+
+            // Normalized overdueDays
+            ZoneId zone = ZoneId.systemDefault();
+            LocalDate fromDate = transaction.getPeriodTo().atZone(zone).toLocalDate();
+            LocalDate toDate = LocalDate.now();
+            long days = ChronoUnit.DAYS.between(fromDate, toDate);
+            output.setOverdueDays(days);
+        }
+    }
+
+    private void validatePaymentOrder(Long treasuryProfileId, Set<Long> selectedForecastIds) {
+
+        List<TreasuryForecast> forecasts =
+                forecastRepo.findByTreasuryProfileIdOrderByPaymentDateAsc(
+                        treasuryProfileId);
+
+        TreasuryForecast firstUnpaid = forecasts.stream()
+                .filter(f -> !"PAID".equals(f.getState()))
+                .findFirst()
+                .orElse(null);
+
+        if (firstUnpaid == null) {
+            return;
+        }
+
+        if (!selectedForecastIds.contains(firstUnpaid.getId())) {
+            throw new BusinessException("Please pay installment no " + firstUnpaid.getInstallmentNo() + " first");
+        }
     }
 
 }

@@ -3,10 +3,7 @@ package com.xdp.erp.accounting.new_feature.model;
 import com.xdp.erp.accounting.XDPBasePersistModel;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryForecastDTO;
 import com.xdp.lib.annotation.IdSnowflake;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -36,15 +33,19 @@ public class TreasuryForecast extends XDPBasePersistModel<Long> {
     private Integer installmentNo;
 
     // Ngày bắt đầu kỳ tính lãi
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant periodFrom;
 
     // Ngày kết thúc kỳ tính lãi
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant periodTo;
 
     // Ngày hiệu lực
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant effectiveDate;
 
     // Ngày thanh toán dự kiến
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant paymentDate;
 
     // Số ngày tính lãi
@@ -56,8 +57,9 @@ public class TreasuryForecast extends XDPBasePersistModel<Long> {
     // Phương pháp tính lãi
     private Long interestCalculationMethodId;
 
-    // Lãi suất áp dụng (%/năm)
-    private BigDecimal interestRate;
+    // Chi tiết các khoảng lãi
+    @Column(columnDefinition = "jsonb")
+    private String interestCalculationDetail;
 
     // Base tính lãi
     // 360 / 365
@@ -88,6 +90,7 @@ public class TreasuryForecast extends XDPBasePersistModel<Long> {
     private BigDecimal remainingAmount;
 
     // Ngày thanh toán thực tế
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant actualPaymentDate;
 
     // Danh sách chứng từ liên quan
@@ -113,7 +116,7 @@ public class TreasuryForecast extends XDPBasePersistModel<Long> {
                 .interestDays(entity.getInterestDays())
                 .interestType(entity.getInterestType())
                 .interestCalculationMethodId(entity.getInterestCalculationMethodId())
-                .interestRate(entity.getInterestRate())
+                .interestCalculationDetail(entity.getInterestCalculationDetail())
                 .interestBaseDays(entity.getInterestBaseDays())
                 .openingPrincipalBalance(entity.getOpeningPrincipalBalance())
                 .principalDue(entity.getPrincipalDue())

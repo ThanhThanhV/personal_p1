@@ -54,7 +54,7 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
            tr.interestDays as interestDays,
            tr.interestType as interestType,
            tr.interestCalculationMethodId as interestCalculationMethodId,
-           tr.interestRate as interestRate,
+           tr.interestCalculationDetail as interestCalculationDetail,
            tr.interestBaseDays as interestBaseDays,
            tr.openingPrincipalBalance as openingPrincipalBalance,
            tr.principalDue as principalDue,

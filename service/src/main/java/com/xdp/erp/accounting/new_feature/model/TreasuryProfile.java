@@ -4,10 +4,7 @@ import com.xdp.erp.accounting.XDPBasePersistModel;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryProfileDTO;
 import com.xdp.lib.annotation.IdSnowflake;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -38,6 +35,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
     // Mã loại sản phẩm tài chính
     private Long productTypeId;
     // Ngày hiệu lực
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant effectiveDate;
     // Phương thức giải ngân
     private Long disbursementMethod;
@@ -48,10 +46,12 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
     // Loại tiền
     private Long currencyId;
     // Ngày giải ngân
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant disbursementDate;
     // Loại tỷ giá
     private Long exchangeRateTypeId;
     // Ngày đáo hạn
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant maturityDate;
     // Tỷ giá
     private BigDecimal exchangeRate;
@@ -64,10 +64,12 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
     // Chu ky tra goc
     private Long principalRepaymentCycle;
     // Ngay thanh toan goc dau tien
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant firstPrincipalPaymentDate;
     // Chu ky tra lai
     private Long interestRepaymentCycle;
     // Ngay thanh toan lai dau tien
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant firstInterestPaymentDate;
     // Phương thức thanh toán
     private Long paymentMethod;
@@ -169,11 +171,11 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .borrowerBankAccount(dto.getBorrowerBankAccount())
                 .borrowerBank(dto.getBorrowerBank())
 
-                .loanAmountLcy(dto.getAmount())
+                .loanAmountLcy(dto.getAmount().multiply(dto.getExchangeRate()))
                 .loanAmountFcy(dto.getAmount())
                 .totalPrincipalPaidLcy(BigDecimal.ZERO)
                 .totalPrincipalPaidFcy(BigDecimal.ZERO)
-                .remainingPrincipalLcy(dto.getAmount())
+                .remainingPrincipalLcy(dto.getAmount().multiply(dto.getExchangeRate()))
                 .remainingPrincipalFcy(dto.getAmount())
                 .totalInterestLcy(BigDecimal.ZERO)
                 .totalInterestFcy(BigDecimal.ZERO)

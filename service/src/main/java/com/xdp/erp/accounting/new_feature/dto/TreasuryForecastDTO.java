@@ -45,8 +45,8 @@ public class TreasuryForecastDTO extends XDPBaseDTO {
     // Phương pháp tính lãi
     private Long interestCalculationMethodId;
 
-    // Lãi suất áp dụng (%/năm)
-    private BigDecimal interestRate;
+    // Chi tiết các khoảng lãi
+    private String interestCalculationDetail;
 
     // Base tính lãi
     // 360 / 365
