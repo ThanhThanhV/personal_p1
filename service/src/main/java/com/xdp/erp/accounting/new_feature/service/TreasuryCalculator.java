@@ -1,5 +1,7 @@
 package com.xdp.erp.accounting.new_feature.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.xdp.erp.accounting.new_feature.dto.InterestCalculationDetailDTO;
 import com.xdp.erp.accounting.new_feature.dto.InterestParameterDTO;
 import com.xdp.erp.accounting.new_feature.model.TreasuryInterest;
 import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
@@ -21,6 +23,8 @@ import java.util.*;
 @RequiredArgsConstructor
 @Slf4j
 public class TreasuryCalculator {
+
+    private final ObjectMapper objectMapper;
 
     public TreasuryInterest resolveInterestConfig(List<TreasuryInterest> interests, Instant targetDate) {
 
@@ -87,6 +91,7 @@ public class TreasuryCalculator {
         }
 
         List<Instant> timeline = new ArrayList<>(breakPoints);
+        ZoneId zone = ZoneId.systemDefault();
 
         for (int i = 0; i < timeline.size() - 1; i++) {
 
@@ -102,8 +107,9 @@ public class TreasuryCalculator {
             BigDecimal overdueRate = config.getOverdueInterestRate()
                     .divide( BigDecimal.valueOf(100), 10, RoundingMode.HALF_UP );
 
-
-            long days = ChronoUnit.DAYS.between(from, to);
+            LocalDate fromDate = from.atZone(zone).toLocalDate();
+            LocalDate toDate = to.atZone(zone).toLocalDate();
+            long days = ChronoUnit.DAYS.between(fromDate, toDate);
 
             BigDecimal penalty = overdueBase
                             .multiply(overdueRate)
@@ -404,5 +410,56 @@ public class TreasuryCalculator {
         return dates.stream()
                 .map(it -> it.atZone(zoneId).toLocalDate())
                 .anyMatch(it -> it.equals(targetDate));
+    }
+
+    public String buildInterestCalculationDetail(Instant from, Instant to, List<TreasuryInterest> interests) {
+        try {
+            SortedSet<Instant> breakPoints = new TreeSet<>();
+            breakPoints.add(from);
+            breakPoints.add(to);
+
+            for (TreasuryInterest interest : interests) {
+                Instant effectiveDate = interest.getEffectiveDate();
+                if (effectiveDate.isAfter(from) && effectiveDate.isBefore(to)) {
+                    breakPoints.add(effectiveDate);
+                }
+            }
+
+            List<Instant> timeline = new ArrayList<>(breakPoints);
+
+            List<InterestCalculationDetailDTO> details = new ArrayList<>();
+
+            for (int i = 0; i < timeline.size() - 1; i++) {
+
+                Instant segmentFrom = timeline.get(i);
+                Instant segmentTo = timeline.get(i + 1);
+
+                TreasuryInterest config = resolveInterestConfig(interests, segmentFrom);
+
+                if (config == null) {
+                    continue;
+                }
+
+                details.add(InterestCalculationDetailDTO.builder()
+                                .interestId(config.getId())
+                                .periodFrom(segmentFrom)
+                                .periodTo(segmentTo)
+                                .interestDays(
+                                        (int) ChronoUnit.DAYS.between(
+                                                segmentFrom,
+                                                segmentTo))
+                                .interestRate(
+                                        config.getInterestRate())
+                                .interestCalculationMethodId(
+                                        config.getInterestCalculationMethod())
+                                .build()
+                );
+            }
+
+            return objectMapper.writeValueAsString(details);
+
+        } catch (Exception ex) {
+            throw new BusinessException("Cannot build interest calculation detail");
+        }
     }
 }

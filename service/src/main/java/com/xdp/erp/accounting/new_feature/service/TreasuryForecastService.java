@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.new_feature.service;
 
+import com.xdp.erp.accounting.new_feature.constant.SequenceCode;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryForecastDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryForecastFilter;
@@ -43,6 +44,7 @@ public class TreasuryForecastService {
     private final TreasuryInterestRepo treasuryInterestRepo;
     private final TreasuryForecastRepo treasuryForecastRepo;
     private final TreasuryTransactionRepo treasuryTransactionRepo;
+    private final SequenceService sequenceService;
     private final TreasuryCalculator calculator;
 
     public Page<Map<String, Object>> search(TreasuryForecastFilter filter, Pageable pageable) {
@@ -154,10 +156,12 @@ public class TreasuryForecastService {
 
             // Interest rate
             TreasuryInterest appliedInterest = calculator.resolveInterestConfig(interests, paymentDate);
-
             int interestDays = 0;
+            String interestCalculationDetail = null;
 
             if (isInterestPayment) {
+                Instant accrualFrom = interestAccrualFrom;
+                Instant accrualTo = paymentDate;
                 // Số ngày tính lãi cộng dồn
                 interestDays = (int) ChronoUnit.DAYS.between(interestAccrualFrom, paymentDate);
 
@@ -171,6 +175,11 @@ public class TreasuryForecastService {
                                 profile.getBaseDays()
                         );
 
+                interestCalculationDetail =
+                        calculator.buildInterestCalculationDetail(
+                                accrualFrom,
+                                accrualTo,
+                                interests);
                 // Reset accrual period vì đã thu lãi
                 interestAccrualFrom = paymentDate;
             }
@@ -187,7 +196,7 @@ public class TreasuryForecastService {
                             .periodTo(rowPeriodTo)
                             .effectiveDate(rowPeriodFrom)
                             .paymentDate(paymentDate)
-                            .interestRate(appliedInterest.getInterestRate())
+                            .interestCalculationDetail(interestCalculationDetail)
                             .openingPrincipalBalance(remainingPrincipal)
                             .interestDays(interestDays)
                             .principalDue(principalDue)
@@ -221,7 +230,7 @@ public class TreasuryForecastService {
                 .totalPrincipal(profile.getAmount())
                 .totalInterest(totalInterest)
                 .totalPayment(totalPayment)
-                .regenerated(true)
+                .regenerated(false)
                 .build();
     }
 
@@ -262,7 +271,7 @@ public class TreasuryForecastService {
                     .totalPrincipal(profile.getAmount())
                     .totalInterest(BigDecimal.ZERO)
                     .totalPayment(BigDecimal.ZERO)
-                    .regenerated(false)
+                    .regenerated(true)
                     .build();
         }
 
@@ -336,21 +345,31 @@ public class TreasuryForecastService {
 
             // Interest due
             BigDecimal interestDue = BigDecimal.ZERO;
-
             int interestDays = 0;
+            String interestCalculationDetail = null;
 
             if (isInterestPayment) {
-                // Accrual days cộng dồn
-                interestDays = (int) ChronoUnit.DAYS.between(interestAccrualFrom, paymentDate);
 
-                // Segmented accrual engine
+                Instant accrualFrom = interestAccrualFrom;
+                Instant accrualTo = paymentDate;
+
+                interestDays = (int) ChronoUnit.DAYS.between(
+                        accrualFrom,
+                        accrualTo);
+
                 interestDue = calculator.calculateInterestDue(
-                                profile,
-                                interestAccrualFrom,
-                                paymentDate,
-                                interests,
-                                principalDates,
-                                profile.getBaseDays());
+                        profile,
+                        accrualFrom,
+                        accrualTo,
+                        interests,
+                        principalDates,
+                        profile.getBaseDays());
+
+                interestCalculationDetail =
+                        calculator.buildInterestCalculationDetail(
+                                accrualFrom,
+                                accrualTo,
+                                interests);
 
                 // Reset accrual timeline
                 interestAccrualFrom = paymentDate;
@@ -368,7 +387,7 @@ public class TreasuryForecastService {
                             .effectiveDate(rowPeriodFrom)
                             .paymentDate(paymentDate)
                             .openingPrincipalBalance(remainingPrincipal)
-                            .interestRate(appliedInterest.getInterestRate())
+                            .interestCalculationDetail(interestCalculationDetail)
                             .interestDays(interestDays)
                             .principalDue(principalDue)
                             .interestDue(interestDue)
@@ -434,7 +453,7 @@ public class TreasuryForecastService {
                                                                       TreasuryForecastRequest request) {
         // normalized states
         if (request.getStates() == null || request.getStates().isEmpty()) {
-            request.setStates(List.of("PENDING", "PAID"));
+            request.setStates(List.of("PENDING", "PAID", "OVERDUE"));
         }
         List<TreasuryForecast> forecasts = treasuryForecastRepo
                 .findByStatusAndCompanyIdAndTreasuryProfileIdInAndStateIn(
@@ -475,33 +494,8 @@ public class TreasuryForecastService {
                 }).toList();
     }
 
-    private void updateTreasuryProfile(String uid, TreasuryTransaction transaction, TreasuryProfile profile){
-        // Tổng tiền gốc đã trả (bản tệ)
-        BigDecimal totalPrincipalPaidLcy = profile.getTotalPrincipalPaidLcy().add(transaction.getPrincipalDue());
-        // Tổng tiền gốc đã trả (nguyên tệ)
-        BigDecimal totalPrincipalPaidFcy = profile.getTotalPrincipalPaidLcy().add(transaction.getPrincipalDue());
-        // Số dư nợ gốc còn lại (bản tệ)
-        BigDecimal remainingPrincipalLcy = profile.getAmount().subtract(transaction.getPrincipalDue());
-        // Số dư nợ gốc còn lại (nguyên tệ)
-        BigDecimal remainingPrincipalFcy = profile.getAmount().subtract(transaction.getPrincipalDue());
-        // Tổng tiền lãi đã trả (bản tệ)
-        BigDecimal totalInterestPaidLcy = profile.getTotalInterestPaidLcy().add(transaction.getInterestDue());
-        // Tổng tiền lãi đã trả (nguyên tệ)
-        BigDecimal totalInterestPaidFcy = profile.getTotalInterestPaidLcy().add(transaction.getInterestDue());
-
-        profile.setTotalPrincipalPaidLcy(totalPrincipalPaidLcy);
-        profile.setTotalPrincipalPaidFcy(totalPrincipalPaidFcy);
-        profile.setRemainingPrincipalLcy(remainingPrincipalLcy);
-        profile.setRemainingPrincipalFcy(remainingPrincipalFcy);
-        profile.setTotalInterestPaidLcy(totalInterestPaidLcy);
-        profile.setTotalInterestPaidFcy(totalInterestPaidFcy);
-        profile.setUpdateBy(uid);
-        profile.setModifiedDate(Instant.now());
-        treasuryProfileRepo.save(profile);
-    }
-
     private void updateProfile(TreasuryProfile profile, BigDecimal totalInterest) {
-        profile.setTotalInterestLcy(totalInterest);
+        profile.setTotalInterestLcy(totalInterest.multiply(profile.getExchangeRate()));
         profile.setTotalInterestFcy(totalInterest);
         treasuryProfileRepo.save(profile);
     }
@@ -667,8 +661,9 @@ public class TreasuryForecastService {
                 .createBy(uid)
                 .companyId(cid)
                 .updateBy(uid)
-                .state("PENDING")
                 .build();
+
+        transaction.setCode(sequenceService.nextTreasuryProfileCode(cid, SequenceCode.TREASURY_TRANSACTION));
 
         if (profile.getTreasuryType() == 1){ // treasuryType = 1(cho vay) -> gd thu
                 transaction.setCustomerId(profile.getBorrowerId());
@@ -678,6 +673,18 @@ public class TreasuryForecastService {
                 transaction.setVendorId(profile.getLenderId());
                 transaction.setBankAccount(profile.getLenderBankAccount());
                 transaction.setBank(profile.getLenderBank());
+        }
+
+        ZoneId zone = ZoneId.systemDefault();
+        LocalDate today = LocalDate.now(zone);
+        LocalDate periodToDate = transaction.getPeriodTo()
+                .atZone(zone)
+                .toLocalDate();
+
+        if (periodToDate.isBefore(today)) {
+            transaction.setState("OVERDUE");
+        }else {
+            transaction.setState("PENDING");
         }
 
         return transaction;

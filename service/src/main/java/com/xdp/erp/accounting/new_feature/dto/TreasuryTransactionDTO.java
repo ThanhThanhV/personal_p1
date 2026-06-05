@@ -18,6 +18,7 @@ import java.time.Instant;
 @EqualsAndHashCode(callSuper = true)
 public class TreasuryTransactionDTO extends BaseDTO {
     private Long id;
+    private String code;
     private Long forecastId;
 
     @NotNull(message = "Treasury Profile is required")
@@ -70,6 +71,8 @@ public class TreasuryTransactionDTO extends BaseDTO {
     private BigDecimal interestDue;
     // Thu phạt
     private BigDecimal feeDue;
+    // So ngay qua han
+    private Long overdueDays;
     // Tổng phải thu
     private BigDecimal totalDue;
     // So chung tu

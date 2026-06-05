@@ -3,10 +3,7 @@ package com.xdp.erp.accounting.new_feature.model;
 import com.xdp.erp.accounting.XDPBasePersistModel;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.lib.annotation.IdSnowflake;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -29,6 +26,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
     @IdSnowflake
     @GeneratedValue(generator = "id")
     private Long id;
+    private String code;
     private Long forecastId;
     private Long treasuryProfileId;
     // Diễn giải
@@ -52,8 +50,10 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
     // Ngân hàng
     private String bank;
     // Ngày bắt đầu kỳ tính lãi
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant periodFrom;
     // Ngày kết thúc kỳ tính lãi
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant periodTo;
     // Phương thức giải ngân
     private Long paymentMethod;
@@ -72,8 +72,10 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
     // Loai giao dich
     private Long transactionTypeId;
     // Ngay chứng tu
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant docDate;
     // Ngày hạch toán
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant postingDate;
     // So tien da thanh toan
     private BigDecimal paidAmount;
@@ -121,6 +123,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
     public static TreasuryTransactionDTO toDTO(TreasuryTransaction entity) {
         return TreasuryTransactionDTO.builder()
                 .id(entity.getId())
+                .code(entity.getCode())
                 .forecastId(entity.getForecastId())
                 .treasuryProfileId(entity.getTreasuryProfileId())
                 .description(entity.getDescription())
@@ -169,7 +172,6 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
             this.principalDue = dto.getPrincipalDue();
             this.interestDue = dto.getInterestDue();
             this.totalDue = dto.getTotalDue();
-            this.feeDue = dto.getFeeDue();
             this.productTypeId = dto.getProductTypeId();
             this.treasuryType = dto.getTreasuryType();
             this.customerId = dto.getCustomerId();
@@ -190,6 +192,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
         this.paidAmount = dto.getPaidAmount(); // ? should update
         this.treasuryPaymentId = dto.getTreasuryPaymentId(); // ? should update
         this.state = dto.getState(); // ? should update
+        this.feeDue = dto.getFeeDue();
         this.setCompanyId(cid);
         this.setUpdateBy(uid);
     }

@@ -3,10 +3,7 @@ package com.xdp.erp.accounting.new_feature.model;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryInterestDTO;
 import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
 import com.xdp.lib.annotation.IdSnowflake;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -34,6 +31,7 @@ public class TreasuryInterest extends XDPBasePersistModel<Long> {
     private Long treasuryProfileId;
 
     // Ngày hiệu lực
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant effectiveDate;
 
     // Loại lãi suất

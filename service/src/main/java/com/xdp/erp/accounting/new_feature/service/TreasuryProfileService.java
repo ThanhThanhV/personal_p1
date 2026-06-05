@@ -117,13 +117,6 @@ public class TreasuryProfileService {
         return form;
     }
 
-//    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
-//        log.info("get treasury profile cid={}, uid={}", cid, uid);
-//        return treasuryProfileRepo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
-//                .map(TreasuryProfile::getId)
-//                .orElse(null);
-//    }
-
     public TaskCountResponse countTask(RequestContext context) {
         return treasuryProfileRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
     }
@@ -195,7 +188,6 @@ public class TreasuryProfileService {
         header.setType("TREASURY_PROFILE");
         header.setTreasuryProfileState(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         header.setCode(sequenceService.nextTreasuryProfileCode(cid, SequenceCode.TREASURY_PROFILE));
-        // ? documentNumber TODO
         header = treasuryProfileRepo.save(header);
         headerDTO.setId(header.getId());
         return header;
