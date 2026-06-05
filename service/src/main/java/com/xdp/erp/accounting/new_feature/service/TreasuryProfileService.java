@@ -85,6 +85,7 @@ public class TreasuryProfileService {
         workflowConfig.put("refType", Constants.CLASS_NAME.TREASURY_PROFILE.v());
         workflowConfig.put("refApp", Constants.APP_NAME);
         workflowConfig.put("refEntity", "treasury_profile");
+        workflowConfig.put("refId", id);
         result.setWorkflowConfig(workflowConfig);
         return result;
     }

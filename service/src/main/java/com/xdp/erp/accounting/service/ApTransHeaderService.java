@@ -1071,9 +1071,10 @@ public class ApTransHeaderService {
         ApTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElse(new ApTransHeader());
         ApTransHeaderDTO result = obj.toDTO();
         Map<String, Object> workflowConfig = new HashMap<>();
-        workflowConfig.put("refType", Constants.CLASS_NAME.AR.v());
+        workflowConfig.put("refType", Constants.CLASS_NAME.AP.v());
         workflowConfig.put("refApp", Constants.APP_NAME);
         workflowConfig.put("refEntity", "ap_trans_header");
+        workflowConfig.put("refId", id);
         result.setWorkflowConfig(workflowConfig);
         return result;
     }
