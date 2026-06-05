@@ -234,9 +234,9 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
                        OR (+
                           :statusWork IN (1, 2)
                         AND EXISTS (SELECT 1
-                        FROM  workflow_service.workflow_task wt
-                        JOIN workflow_service.workflow_task_involve wi ON wt.id = wi.task_id
-                        WHERE wt.root_id = soh.id
+                        FROM  {h-schema}workflow_task wt
+                        JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                        WHERE wt.root_id = ath.id
                         AND wi.involve_type = 'user'
                         AND wi.role = 'responsible'
                         AND wi.involve_id = :uid
