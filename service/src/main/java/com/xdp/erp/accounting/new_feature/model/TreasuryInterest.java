@@ -43,6 +43,9 @@ public class TreasuryInterest extends XDPBasePersistModel<Long> {
     // Lãi suất
     private BigDecimal interestRate;
 
+    // Lãi suất
+    private BigDecimal overdueInterestRate;
+
     // Phương pháp tính lãi
     // SIMPLE / REDUCING / COMPOUND
     private Long interestCalculationMethod;
@@ -81,6 +84,7 @@ public class TreasuryInterest extends XDPBasePersistModel<Long> {
                 .effectiveDate(request.getEffectiveDate())
                 .interestType(request.getInterestType())
                 .interestRate(request.getInterestRate())
+                .overdueInterestRate(request.getOverdueInterestRate())
                 .interestCalculationMethod(request.getInterestCalculationMethod())
                 .description(request.getDescription())
                 .state(request.getState())
@@ -105,6 +109,7 @@ public class TreasuryInterest extends XDPBasePersistModel<Long> {
                 .effectiveDate(entity.getEffectiveDate())
                 .interestType(entity.getInterestType())
                 .interestRate(entity.getInterestRate())
+                .overdueInterestRate(entity.getOverdueInterestRate())
                 .interestCalculationMethod(entity.getInterestCalculationMethod())
                 .description(entity.getDescription())
                 .state(entity.getState())
@@ -126,6 +131,7 @@ public class TreasuryInterest extends XDPBasePersistModel<Long> {
         this.setEffectiveDate(dto.getEffectiveDate());
         this.setInterestType(dto.getInterestType());
         this.setInterestRate(dto.getInterestRate());
+        this.setOverdueInterestRate(dto.getOverdueInterestRate());
         this.setInterestCalculationMethod(dto.getInterestCalculationMethod());
         this.setDescription(dto.getDescription());
         this.setState(dto.getState());

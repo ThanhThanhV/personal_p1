@@ -69,7 +69,6 @@ public class TreasuryTransactionDTO extends BaseDTO {
     @DecimalMin(value = "0.0", message = "Interest due cannot be negative")
     private BigDecimal interestDue;
     // Thu phạt
-    @DecimalMin(value = "0.0", message = "Fee due cannot be negative")
     private BigDecimal feeDue;
     // Tổng phải thu
     private BigDecimal totalDue;

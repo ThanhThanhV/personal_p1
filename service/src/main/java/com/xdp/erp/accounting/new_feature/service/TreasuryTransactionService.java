@@ -5,9 +5,11 @@ import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryTransactionFilter;
 import com.xdp.erp.accounting.new_feature.dto.request.TreasuryTransactionRequest;
 import com.xdp.erp.accounting.new_feature.model.TreasuryForecast;
+import com.xdp.erp.accounting.new_feature.model.TreasuryInterest;
 import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
 import com.xdp.erp.accounting.new_feature.model.TreasuryTransaction;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryForecastRepo;
+import com.xdp.erp.accounting.new_feature.repo.TreasuryInterestRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryTransactionRepo;
 import com.xdp.erp.accounting.utils.Constants;
@@ -21,10 +23,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -34,6 +33,8 @@ public class TreasuryTransactionService {
     private final TreasuryTransactionRepo transactionRepo;
     private final TreasuryProfileRepo profileRepo;
     private final TreasuryForecastRepo forecastRepo;
+    private final TreasuryCalculator calculator;
+    private final TreasuryInterestRepo treasuryInterestRepo;
 
     @Transactional
     public TreasuryTransactionDTO create(Long cid, String uid, TreasuryTransactionDTO dto) {
@@ -89,15 +90,21 @@ public class TreasuryTransactionService {
                         request.getStates()
                 );
 
-        return transactions.isEmpty()
-                ? Collections.emptyList()
-                : TreasuryTransaction.toListDTO(transactions);
+        List<TreasuryTransactionDTO> result = new ArrayList<>();
+        if (!transactions.isEmpty()){
+            for (TreasuryTransaction transaction : transactions) {
+                TreasuryTransactionDTO dto = TreasuryTransaction.toDTO(transaction);
+                normalizedOutput(cid, uid, dto, transaction);
+                result.add(dto);
+            }
+        }
+        return result;
     }
 
     public TreasuryTransactionDTO getDetail(Long cid, String uid, Long id) {
         TreasuryTransaction transaction = getById(id);
         TreasuryTransactionDTO result = TreasuryTransaction.toDTO(transaction);
-        normalizedOutput(cid, uid, result);
+        normalizedOutput(cid, uid, result, transaction);
         return result;
     }
 
@@ -226,7 +233,7 @@ public class TreasuryTransactionService {
         profileRepo.save(profile);
     }
 
-    private void normalizedOutput(Long cid, String uid, TreasuryTransactionDTO output){
+    private void normalizedOutput(Long cid, String uid, TreasuryTransactionDTO output, TreasuryTransaction transaction){
         forecastRepo.findByStatusAndCompanyIdAndTreasuryProfileIdAndPeriodFromAndPeriodTo(
                         Constants.ENTITY_ACTIVE,
                         cid,
@@ -234,6 +241,15 @@ public class TreasuryTransactionService {
                         output.getPeriodFrom(),
                         output.getPeriodTo()
                 ).ifPresent(f -> output.setRefForecastId(f.getId()));
+
+        TreasuryProfile profile = profileRepo
+                .findByIdAndStatus(transaction.getTreasuryProfileId(), Constants.ENTITY_ACTIVE).
+                orElseThrow(() -> new BusinessException("Treasury Profile not found"));
+        List<TreasuryInterest> interests = treasuryInterestRepo
+                .findByTreasuryProfileIdAndStateOrderByEffectiveDateAsc(profile.getId(), "ACTIVE");
+        BigDecimal feeDue = calculator
+                .calculateOverdueInterest(transaction, Instant.now(), interests, profile.getBaseDays());
+        output.setFeeDue(feeDue);
     }
 
 }

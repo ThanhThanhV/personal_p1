@@ -1,0 +1,408 @@
+package com.xdp.erp.accounting.new_feature.service;
+
+import com.xdp.erp.accounting.new_feature.dto.InterestParameterDTO;
+import com.xdp.erp.accounting.new_feature.model.TreasuryInterest;
+import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
+import com.xdp.erp.accounting.new_feature.model.TreasuryTransaction;
+import com.xdp.lib.exceptions.BusinessException;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class TreasuryCalculator {
+
+    public TreasuryInterest resolveInterestConfig(List<TreasuryInterest> interests, Instant targetDate) {
+
+        ZoneId zoneId = ZoneId.systemDefault();
+        LocalDate target = targetDate.atZone(zoneId).toLocalDate();
+        TreasuryInterest result = null;
+
+        for (TreasuryInterest interest : interests) {
+
+            if (!"ACTIVE".equals(interest.getState())) {
+                continue;
+            }
+
+            LocalDate effectiveDate = interest.getEffectiveDate().atZone(zoneId).toLocalDate();
+
+            if (result == null) {
+                result = interest;
+            }
+
+            if (!effectiveDate.isAfter(target)) {
+                result = interest;
+            }
+        }
+
+        return result;
+    }
+
+    public BigDecimal calculateOverdueInterest(TreasuryTransaction transaction,
+                                               Instant calculationDate,
+                                               List<TreasuryInterest> interests,
+                                               Integer baseDays) {
+
+        if (transaction == null || calculationDate == null || transaction.getPeriodTo() == null) {
+            return BigDecimal.ZERO;
+        }
+
+        if (!calculationDate.isAfter(transaction.getPeriodTo())) {
+            return BigDecimal.ZERO;
+        }
+
+        BigDecimal overdueBase = nvl(transaction.getPrincipalDue())
+                        .add(nvl(transaction.getInterestDue()))
+                        .add(nvl(transaction.getFeeDue()))
+                        .subtract(nvl(transaction.getPaidAmount()));
+
+        if (overdueBase.compareTo(BigDecimal.ZERO) <= 0) {
+            return BigDecimal.ZERO;
+        }
+
+        BigDecimal totalPenalty = BigDecimal.ZERO;
+
+        SortedSet<Instant> breakPoints = new TreeSet<>();
+
+        breakPoints.add(transaction.getPeriodTo());
+        breakPoints.add(calculationDate);
+
+        for (TreasuryInterest interest : interests) {
+
+            Instant effectiveDate = interest.getEffectiveDate();
+
+            if (effectiveDate.isAfter(transaction.getPeriodTo()) && effectiveDate.isBefore(calculationDate)) {
+                breakPoints.add(effectiveDate);
+            }
+        }
+
+        List<Instant> timeline = new ArrayList<>(breakPoints);
+
+        for (int i = 0; i < timeline.size() - 1; i++) {
+
+            Instant from = timeline.get(i);
+            Instant to = timeline.get(i + 1);
+
+            TreasuryInterest config = resolveInterestConfig(interests, from);
+
+            if (config == null || config.getOverdueInterestRate() == null) {
+                continue;
+            }
+
+            BigDecimal overdueRate = config.getOverdueInterestRate()
+                    .divide( BigDecimal.valueOf(100), 10, RoundingMode.HALF_UP );
+
+
+            long days = ChronoUnit.DAYS.between(from, to);
+
+            BigDecimal penalty = overdueBase
+                            .multiply(overdueRate)
+                            .multiply(BigDecimal.valueOf(days))
+                            .divide(BigDecimal.valueOf(baseDays), 2, RoundingMode.HALF_UP);
+
+            totalPenalty = totalPenalty.add(penalty);
+        }
+
+        return totalPenalty;
+    }
+
+    private BigDecimal nvl(BigDecimal value) {
+        return value == null ? BigDecimal.ZERO : value;
+    }
+
+    public InterestParameterDTO resolveInterestParameter(
+            TreasuryInterest config,
+            BigDecimal principal,
+            long days,
+            Integer baseDays) {
+
+        BigDecimal rate =
+                config.getInterestRate()
+                        .divide(
+                                BigDecimal.valueOf(100),
+                                10,
+                                RoundingMode.HALF_UP
+                        );
+
+        InterestParameterDTO.InterestParameterDTOBuilder builder =
+                InterestParameterDTO.builder()
+                        .method(config.getInterestCalculationMethod())
+                        .principal(principal)
+                        .rate(rate)
+                        .days(days)
+                        .baseDays(baseDays)
+                        .referenceRate(config.getReferenceRate())
+                        .marginRate(config.getMarginRate())
+                        .overdueMultiplier(config.getOverdueMultiplier())
+                        .dayCountConvention(config.getDayCountConvention())
+                        .principalBasis(config.getPrincipalBasis())
+                        .compoundFrequency(config.getCompoundFrequency());
+
+        switch (config.getInterestCalculationMethod().intValue()) {
+
+            case 1, 6, 4, 3:
+                break;
+
+            case 2:
+
+                if (config.getReferenceRate() != null
+                        && config.getMarginRate() != null) {
+
+                    rate =
+                            config.getReferenceRate()
+                                    .add(config.getMarginRate())
+                                    .divide(
+                                            BigDecimal.valueOf(100),
+                                            10,
+                                            RoundingMode.HALF_UP
+                                    );
+
+                    builder.rate(rate);
+                }
+
+                break;
+
+            case 5:
+
+                BigDecimal multiplier =
+                        Optional.ofNullable(
+                                        config.getOverdueMultiplier())
+                                .orElse(BigDecimal.valueOf(1.5));
+
+                rate = rate.multiply(multiplier);
+
+                builder.rate(rate);
+
+                break;
+
+            default:
+                throw new BusinessException(
+                        "Unsupported interest calculation method");
+        }
+
+        return builder.build();
+    }
+
+    public BigDecimal calculateOpeningPrincipal(
+            TreasuryProfile profile,
+            List<Instant> principalDates,
+            Instant targetDate
+    ) {
+
+        BigDecimal remainingPrincipal =
+                profile.getAmount();
+
+        for (Instant principalDate : principalDates) {
+
+            // Chỉ giảm những kỳ gốc
+            // trước targetDate
+            if (principalDate.isBefore(targetDate)) {
+
+                BigDecimal principalDue =
+                        calculatePrincipalDue(
+                                profile,
+                                principalDate,
+                                principalDates,
+                                remainingPrincipal
+                        );
+
+                remainingPrincipal =
+                        remainingPrincipal.subtract(
+                                principalDue
+                        );
+            }
+        }
+
+        return remainingPrincipal;
+    }
+
+    public BigDecimal calculatePrincipalDue(
+            TreasuryProfile profile,
+            Instant paymentDate,
+            List<Instant> principalDates,
+            BigDecimal remainingPrincipal
+    ) {
+
+        if (!principalDates.contains(paymentDate)) {
+            return BigDecimal.ZERO;
+        }
+
+        int totalPrincipalInstallments = principalDates.size();
+
+        BigDecimal principalPerInstallment = profile.getAmount()
+                .divide(BigDecimal.valueOf(totalPrincipalInstallments),
+                        2,
+                        RoundingMode.HALF_UP
+                );
+
+        // Last principal payment
+        if (paymentDate.equals(principalDates.getLast())) {
+            return remainingPrincipal;
+        }
+
+        return principalPerInstallment;
+    }
+
+    public BigDecimal calculateInterestDue(
+            TreasuryProfile profile,
+            Instant periodFrom,
+            Instant periodTo,
+            List<TreasuryInterest> interests,
+            List<Instant> principalDates,
+            Integer baseDays
+    ) {
+
+        ZoneId zoneId = ZoneId.systemDefault();
+        BigDecimal totalInterest = BigDecimal.ZERO;
+
+        // những điểm cần phải cắt nhỏ kỳ tính lãi
+        SortedSet<Instant> breakPoints = new TreeSet<>();
+
+        breakPoints.add(periodFrom);
+        breakPoints.add(periodTo);
+
+        // Split theo ngày trả gốc
+        for (Instant principalDate : principalDates) {
+            if (principalDate.isAfter(periodFrom) && principalDate.isBefore(periodTo)) {
+                breakPoints.add(principalDate);
+            }
+        }
+
+        // Split theo ngày đổi lãi suất
+        for (TreasuryInterest interest : interests) {
+            LocalDate fromDate = periodFrom.atZone(zoneId).toLocalDate();
+            LocalDate toDate = periodTo.atZone(zoneId).toLocalDate();
+            LocalDate effectiveDate = interest.getEffectiveDate().atZone(zoneId).toLocalDate();
+
+            if (effectiveDate.isAfter(fromDate) && effectiveDate.isBefore(toDate)) {
+                breakPoints.add(effectiveDate.atStartOfDay(zoneId).toInstant());
+            }
+        }
+
+        List<Instant> timeline = new ArrayList<>(breakPoints);
+
+        // Dư nợ đầu kỳ accrual
+        BigDecimal currentPrincipal = calculateOpeningPrincipal(profile, principalDates, periodFrom);
+
+        // Chạy từng segment accrual
+        for (int i = 0; i < timeline.size() - 1; i++) {
+
+            Instant from = timeline.get(i);
+            Instant to = timeline.get(i + 1);
+
+            // Skip invalid segment
+            if (!to.isAfter(from)) {
+                continue;
+            }
+
+            // Nếu segment bắt đầu đúng ngày trả gốc thì principal repayment đã có hiệu lực
+            BigDecimal segmentPrincipal = currentPrincipal;
+
+            if (containsDate(principalDates, from)) {
+                BigDecimal principalDue = calculatePrincipalDue(
+                        profile,
+                        from,
+                        principalDates,
+                        currentPrincipal);
+
+                segmentPrincipal = segmentPrincipal.subtract(principalDue);
+            }
+
+            // Resolve interest config tại đầu segment
+            TreasuryInterest config = resolveInterestConfig(interests, from);
+
+            LocalDate fromDate = from.atZone(zoneId).toLocalDate();
+            LocalDate toDate = to.atZone(zoneId).toLocalDate();
+            long days = ChronoUnit.DAYS.between(fromDate, toDate);
+
+            InterestParameterDTO parameter = resolveInterestParameter(
+                    config,
+                    segmentPrincipal,
+                    days,
+                    baseDays
+            );
+
+            BigDecimal interest = calculateInterest(parameter);
+
+            totalInterest = totalInterest.add(interest);
+
+            // Update current principal cho segment tiếp theo
+            currentPrincipal = segmentPrincipal;
+        }
+
+        return totalInterest;
+    }
+
+    private BigDecimal calculateInterest(InterestParameterDTO parameter) {
+         /*FIXED = 1L;
+         FLOATING = 2L;
+         REDUCING = 3L;
+         DAILY_ACCRUAL = 4L;
+         OVERDUE = 5L;
+         COMPOUND = 6L;*/
+        if (parameter.getMethod() == 6L) {
+            return calculateCompoundInterest(parameter);
+        }
+
+        return calculateLinearInterest(
+                parameter.getPrincipal(),
+                parameter.getRate(),
+                parameter.getDays(),
+                parameter.getBaseDays()
+        );
+    }
+
+    private BigDecimal calculateCompoundInterest(
+            InterestParameterDTO parameter) {
+
+        int frequency = Optional.ofNullable(parameter.getCompoundFrequency()).orElse(1);
+
+        BigDecimal periodicRate = parameter.getRate()
+                .multiply(BigDecimal.valueOf(frequency))
+                .divide(BigDecimal.valueOf(parameter.getBaseDays()), 10, RoundingMode.HALF_UP);
+
+        int periods = (int) Math.ceil((double) parameter.getDays() / frequency);
+
+        return parameter.getPrincipal()
+                .multiply(BigDecimal.ONE.add(periodicRate).pow(periods).subtract(BigDecimal.ONE))
+                .setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private BigDecimal calculateLinearInterest(
+            BigDecimal principal,
+            BigDecimal rate,
+            long days,
+            Integer baseDays) {
+
+        return principal
+                .multiply(rate)
+                .multiply(BigDecimal.valueOf(days))
+                .divide(
+                        BigDecimal.valueOf(baseDays),
+                        2,
+                        RoundingMode.HALF_UP
+                );
+    }
+
+    public boolean containsDate(List<Instant> dates, Instant target) {
+
+        ZoneId zoneId = ZoneId.systemDefault();
+
+        LocalDate targetDate =
+                target.atZone(zoneId).toLocalDate();
+
+        return dates.stream()
+                .map(it -> it.atZone(zoneId).toLocalDate())
+                .anyMatch(it -> it.equals(targetDate));
+    }
+}

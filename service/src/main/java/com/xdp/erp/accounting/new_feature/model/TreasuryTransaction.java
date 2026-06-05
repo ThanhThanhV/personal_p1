@@ -77,7 +77,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
     private Instant postingDate;
     // So tien da thanh toan
     private BigDecimal paidAmount;
-    // Trạng thai
+    // Trạng thai PENDING/PARTIAL/PAID/OVERDUE/CANCELLED
     private String state;
 
     private Long treasuryPaymentId;
