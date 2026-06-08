@@ -218,7 +218,7 @@ public class CoElementService {
             return new CoElementDTO();
         }
         CoElementDTO coElementDTO = coElement.toDTO();
-        List<CoElementDetail> coElementDetails = detailRepo.findByCompanyIdAndCoElementIdAndType(cid, coElement.getId(), ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()).orElse(new ArrayList<>());
+        List<CoElementDetail> coElementDetails = detailRepo.findByCompanyIdAndCoElementIdAndTypeAndStatus(cid, coElement.getId(), ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v(), Constants.STATUS_ACTIVE).orElse(new ArrayList<>());
         if (!coElementDetails.isEmpty()) {
             coElementDTO.setDetails(MapperUtils.map(coElementDetails, CoElementDetailDTO.class));
         }

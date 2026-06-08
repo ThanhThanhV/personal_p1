@@ -29,7 +29,6 @@ import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.share.dto.*;
 import com.xdp.erp.accounting.utils.*;
 import com.xdp.md.sdk.dto.erp.*;
-import com.xdp.erp.accounting.utils.bkav_helper.ehoadon.*;
 import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
 import com.xdp.fm.sdk.api.ShareTransactionAPI;
 import com.xdp.fm.sdk.dto.BudgetTransactionDTO;
@@ -80,8 +79,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
-import java.util.*; 
-import java.time.*;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -1790,10 +1787,11 @@ public class ArTransHeaderService {
                     );
                     if (!coElement.isNew()) {
                         List<CoElementDetail> coElementDetails =
-                                coElementDetailRepo.findByCompanyIdAndCoElementIdAndType(
+                                coElementDetailRepo.findByCompanyIdAndCoElementIdAndTypeAndStatus(
                                         cid,
                                         coElement.getId(),
-                                        ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()
+                                        ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v(),
+                                        Constants.STATUS_ACTIVE
                                 ).orElse(new ArrayList<>());
                         List<GlTransDetailsSegmentDTO> segmentDTOS =
                                 coElementDetails.stream()
@@ -5856,10 +5854,11 @@ public class ArTransHeaderService {
                     );
                     if (!coElement.isNew()) {
                         List<CoElementDetail> coElementDetails =
-                                coElementDetailRepo.findByCompanyIdAndCoElementIdAndType(
+                                coElementDetailRepo.findByCompanyIdAndCoElementIdAndTypeAndStatus(
                                         cid,
                                         coElement.getId(),
-                                        ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()
+                                        ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v(),
+                                        Constants.STATUS_ACTIVE
                                 ).orElse(new ArrayList<>());
                         List<GlTransDetailsSegmentDTO> segmentDTOS =
                                 coElementDetails.stream()

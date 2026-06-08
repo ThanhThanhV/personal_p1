@@ -100,8 +100,8 @@ public class ApTransDetailsService {
         var dto = new ApTransDetailDTO();
         for (var item : items) {
             var coElement = listCoElements.stream().filter(x -> x.getTransactionItemId().equals(item.getId())).findFirst().orElse(new CoElement());
-            List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdAndType(
-                    cid, coElement.getId(), ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()).orElse(new ArrayList<>());
+            List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdAndTypeAndStatus(
+                    cid, coElement.getId(), ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v(), Constants.STATUS_ACTIVE).orElse(new ArrayList<>());
             List<GlTransDetailsSegmentDTO> coElementDetailDTOS = coElementDetails.stream().map(CoElementDetail::toDTOTrans).toList();
             if (!coElement.isNew()) {
                 dto = ApTransDetailDTO.setSegment(item, coElement, coElementDetailDTOS);
