@@ -128,6 +128,7 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
                 .isTax(glTransDetails.getIsTax())
                 .activityCenterId(coElement.getActivityCenterId())
                 .controllingAreaId(coElement.getControllingAreaId())
+                .secondaryCostElementId(coElement.getSecondaryCostElementId())
                 .segments(coElementDetailDTOS)
 //                .segment01(coElement.getSegment01())
 //                .segment02(coElement.getSegment02())

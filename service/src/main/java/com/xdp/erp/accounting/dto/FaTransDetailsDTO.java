@@ -70,6 +70,7 @@ public class FaTransDetailsDTO extends XDPBaseDTO {
     private List<GlTransDetailsSegmentDTO> segments;
 
     private Long controllingAreaId;
+    private Long secondaryCostElementId;
 
     public static FaTransDetailsDTO setSegment(FaTransDetails faTransDetails, CoElement coElement){
         return FaTransDetailsDTO.builder()
@@ -101,7 +102,7 @@ public class FaTransDetailsDTO extends XDPBaseDTO {
                 .segment09(coElement.getSegment09())
                 .segment10(coElement.getSegment10())
                 .controllingAreaId(coElement.getControllingAreaId())
-
+                .secondaryCostElementId(coElement.getSecondaryCostElementId())
                 .build();
 
     }

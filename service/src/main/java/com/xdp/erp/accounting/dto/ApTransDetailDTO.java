@@ -104,6 +104,7 @@ public class ApTransDetailDTO extends XDPBaseDTO {
     private List<GlTransDetailsSegmentDTO> segments;
 
     private Long controllingAreaId;
+    private Long secondaryCostElementId;
 
     private String orgCode;
 
@@ -140,6 +141,7 @@ public class ApTransDetailDTO extends XDPBaseDTO {
                 .isExchangeRateDiff(apTransDetails.getIsExchangeRateDiff())
                 .indexItem(apTransDetails.getIndexItem())
                 .controllingAreaId(coElement.getControllingAreaId())
+                .secondaryCostElementId(coElement.getSecondaryCostElementId())
                 .segments(coElementDetailDTOS)
                 .activityCenterId(coElement.getActivityCenterId())
                 .taxAmount(apTransDetails.getTaxAmount())

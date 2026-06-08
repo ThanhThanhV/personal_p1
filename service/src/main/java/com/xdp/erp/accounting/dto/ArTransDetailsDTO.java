@@ -102,6 +102,7 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
     private List<GlTransDetailsSegmentDTO> segments;
 
     private Long controllingAreaId;
+    private Long secondaryCostElementId;
     public static ArTransDetailsDTO setSegment(ArTransDetails arTransDetails, CoElement coElement, List<GlTransDetailsSegmentDTO> coElementDetailDTOS){
         return ArTransDetailsDTO.builder()
 
@@ -135,18 +136,8 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
                 .isMoney(arTransDetails.getIsMoney())
                 .isExchangeRateDiff(arTransDetails.getIsExchangeRateDiff())
                 .indexItem(arTransDetails.getIndexItem())
-
-//                .segment01(coElement.getSegment01())
-//                .segment02(coElement.getSegment02())
-//                .segment03(coElement.getSegment03())
-//                .segment04(coElement.getSegment04())
-//                .segment05(coElement.getSegment05())
-//                .segment06(coElement.getSegment06())
-//                .segment07(coElement.getSegment07())
-//                .segment08(coElement.getSegment08())
-//                .segment09(coElement.getSegment09())
-//                .segment10(coElement.getSegment10())
                 .controllingAreaId(coElement.getControllingAreaId())
+                .secondaryCostElementId(coElement.getSecondaryCostElementId())
                 .segments(coElementDetailDTOS)
 
                 .printFormatNumberHeader(arTransDetails.getPrintFormatNumberHeader())

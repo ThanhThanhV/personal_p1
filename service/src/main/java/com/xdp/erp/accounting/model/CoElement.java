@@ -76,6 +76,7 @@ public class CoElement extends XDPBasePersistModel<Long> {
     private Long activityCenterId;
     private Long itemId;
     private Long controllingAreaId;
+    private Long secondaryCostElementId;
 
     public static CoElement of(Long cid, String uid, CoElementDTO request){
         CoElement object = CoElement.builder()
@@ -99,6 +100,7 @@ public class CoElement extends XDPBasePersistModel<Long> {
                 .segment10(request.getSegment10())
                 .activityCenterId(request.getActivityCenterId())
                 .controllingAreaId(request.getControllingAreaId())
+                .secondaryCostElementId(request.getSecondaryCostElementId())
                 .itemId(request.getItemId())
                 .build();
 
@@ -133,6 +135,7 @@ public class CoElement extends XDPBasePersistModel<Long> {
                 .segment10(request.getSegment10())
                 .activityCenterId(request.getActivityCenterId())
                 .controllingAreaId(request.getControllingAreaId())
+                .secondaryCostElementId(request.getSecondaryCostElementId())
                 .itemId(request.getItemId())
                 .build();
     }
