@@ -297,6 +297,8 @@ public class TreasuryTransactionService {
             BigDecimal feeDue = calculator
                     .calculateOverdueInterest(transaction, Instant.now(), interests, profile.getBaseDays());
             output.setFeeDue(feeDue);
+            BigDecimal totalDue = output.getTotalDue().add(feeDue);
+            output.setTotalDue(totalDue);
 
             // Normalized overdueDays
             ZoneId zone = ZoneId.systemDefault();
