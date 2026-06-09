@@ -528,7 +528,7 @@ public class PrePaymentService {
             prePaymentDTO.setAllocationRemain(prePaymentDTO.getPrepaymentSum().subtract(allocatedAmt));
 
             boolean isAllocated = prePaymentHisRepo.existByPrepaymentId(prePayment.getId());
-            prePaymentDTO.setAllocated(isAllocated);
+            prePaymentDTO.setIsAllocated(isAllocated);
             prepaymentDTOs.add(prePaymentDTO);
         }
         return new PageImpl<>(prepaymentDTOs, pageable, prePayments.getTotalElements());
