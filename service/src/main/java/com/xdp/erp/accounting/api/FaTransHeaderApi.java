@@ -7,8 +7,6 @@ import com.xdp.erp.accounting.model.FaTransHeader;
 import com.xdp.erp.accounting.request.*;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.service.FaTransHeaderService;
-import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
-import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.share.dto.DeleteDTO;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
@@ -30,10 +28,13 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.time.Instant;
-import java.time.*;
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static com.xdp.erp.accounting.utils.SqlUtil.processSearchString;
+
 @RestController
 @RequestMapping("fa-trans-header")
 @RequiredArgsConstructor
@@ -58,14 +59,19 @@ public class FaTransHeaderApi {
             , @RequestParam(value = "search", defaultValue = "#") String search
             , @RequestParam(value = "transactionTypeIds", defaultValue = "0") String transactionTypeIds
             , @RequestParam(value = "transactionStages", defaultValue = "0") String transactionStages
-            , @RequestParam(value = "fromDocDate", required = false) Instant fromDocDate
-            , @RequestParam(value = "toDocDate", required = false) Instant toDocDate
-            , @RequestParam(value = "fromPostingDate", required = false) Instant fromPostingDate
-            , @RequestParam(value = "toPostingDate", required = false) Instant toPostingDate
+            , @RequestParam(value = "fromDocDate", required = false) String fromDocDate
+            , @RequestParam(value = "toDocDate", required = false) String toDocDate
+            , @RequestParam(value = "fromPostingDate", required = false) String fromPostingDate
+            , @RequestParam(value = "toPostingDate", required = false) String toPostingDate
             , @RequestParam(value = "statusWork", defaultValue = "-1") Integer statusWork
             , Pageable pageable) {
         try {
-            Page<Map<String, Object>> results = service.search(cid, uid, processSearchString(search), transactionTypeIds, transactionStages, fromDocDate, toDocDate, fromPostingDate, toPostingDate, statusWork, pageable);
+            Instant fromDocDateInstant = service.convertStringToInstant(fromDocDate);
+            Instant toDocDateInstant = service.convertStringToInstant(toDocDate);
+            Instant fromPostingDateInstant = service.convertStringToInstant(fromPostingDate);
+            Instant toPostingDateInstant = service.convertStringToInstant(toPostingDate);
+
+            Page<Map<String, Object>> results = service.search(cid, uid, processSearchString(search), transactionTypeIds, transactionStages, fromDocDateInstant, toDocDateInstant, fromPostingDateInstant, toPostingDateInstant, statusWork, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -361,17 +367,20 @@ public class FaTransHeaderApi {
             , @RequestParam(value = "search", defaultValue = "#") String search
             , @RequestParam(value = "transactionTypeIds", defaultValue = "0") String transactionTypeIds
             , @RequestParam(value = "transactionStages", defaultValue = "0") String transactionStages
-            , @RequestParam(value = "fromDocDate", required = false) Instant fromDocDate
-            , @RequestParam(value = "toDocDate", required = false) Instant toDocDate
-            , @RequestParam(value = "fromPostingDate", required = false) Instant fromPostingDate
-            , @RequestParam(value = "toPostingDate", required = false) Instant toPostingDate
+            , @RequestParam(value = "fromDocDate", required = false) String fromDocDate
+            , @RequestParam(value = "toDocDate", required = false) String toDocDate
+            , @RequestParam(value = "fromPostingDate", required = false) String fromPostingDate
+            , @RequestParam(value = "toPostingDate", required = false) String toPostingDate
             , @RequestParam(value = "assetTypes", required = false, defaultValue = "0") String assetTypes
             , @RequestParam(value = "assetId", required = false) Long assetId
             , @RequestParam(value = "statusWork", defaultValue = "-1") Integer statusWork
             , Pageable pageable) {
         try {
-
-            return ResponseUtils.handlerSuccess(service.searchAllDocument(cid, uid, processSearchString(search), transactionTypeIds, transactionStages, fromDocDate, toDocDate, fromPostingDate, toPostingDate, assetTypes, assetId, statusWork, pageable));
+                Instant fromDocDateInstant = service.convertStringToInstant(fromDocDate);
+                Instant toDocDateInstant = service.convertStringToInstant(toDocDate);
+                Instant fromPostingDateInstant = service.convertStringToInstant(fromPostingDate);
+                Instant toPostingDateInstant = service.convertStringToInstant(toPostingDate);
+            return ResponseUtils.handlerSuccess(service.searchAllDocument(cid, uid, processSearchString(search), transactionTypeIds, transactionStages, fromDocDateInstant, toDocDateInstant, fromPostingDateInstant, toPostingDateInstant, assetTypes, assetId, statusWork, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
