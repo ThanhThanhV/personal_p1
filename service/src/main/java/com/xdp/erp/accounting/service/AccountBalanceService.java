@@ -847,9 +847,13 @@ public class AccountBalanceService {
         }
         if (level != null) {
 
+            // listAccount may be contains account null level?
             Map<Long, AccountBalanceDTO> amountMap = new HashMap<>();
             int maxLevel = listAccount.stream()
-                    .mapToInt(ErpAccountDTO::getLevel)
+                    .filter(Objects::nonNull)
+                    .map(ErpAccountDTO::getLevel)
+                    .filter(Objects::nonNull)
+                    .mapToInt(Integer::intValue)
                     .max()
                     .orElse(0);
             for (ErpAccountDTO acc : listAccount) {
@@ -901,7 +905,7 @@ public class AccountBalanceService {
                 int checkLevel = i;
 
                 var accLevels = listAccount.stream()
-                        .filter(o -> o.getLevel() == checkLevel)
+                        .filter(o -> o != null && o.getLevel() != null && o.getLevel() == checkLevel)
                         .toList();
 
                 for (ErpAccountDTO acc : accLevels) {
@@ -951,7 +955,7 @@ public class AccountBalanceService {
             }
 
             return amountMap.values().stream()
-                    .filter(o -> o.getLevel() <= level)
+                    .filter(o -> o.getLevel() == null || o.getLevel() <= level)
                     .collect(Collectors.toList());
         }
 
