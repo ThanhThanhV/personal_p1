@@ -89,6 +89,12 @@ public class TreasuryForecastService {
 
     @Transactional
     public TreasuryRepaymentScheduleGenerateResponse generate(Long cid, String uid, Long treasuryProfileId) {
+        // Validate old forecast
+        List<TreasuryForecast> oldForecast = treasuryForecastRepo
+                .findByTreasuryProfileIdOrderByPaymentDateAsc(treasuryProfileId);
+        if (!CollectionUtils.isEmpty(oldForecast)) {
+            throw new BusinessException("Treasury profile forecast already exists");
+        }
 
         // Lấy hồ sơ vay
         TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(treasuryProfileId, Constants.STATUS_ACTIVE)
@@ -101,11 +107,6 @@ public class TreasuryForecastService {
         if (CollectionUtils.isEmpty(interests)) {
             throw new BusinessException("Interest config not found");
         }
-
-        // Xóa forecast cũ nếu generate lại
-        treasuryForecastRepo.deleteByTreasuryProfileId(
-                treasuryProfileId
-        );
 
         // Generate ngày trả gốc
         List<Instant> principalDates = generatePrincipalDates(profile);

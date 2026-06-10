@@ -171,7 +171,6 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
             this.profileAmount = dto.getProfileAmount();
             this.principalDue = dto.getPrincipalDue();
             this.interestDue = dto.getInterestDue();
-            this.totalDue = dto.getTotalDue();
             this.productTypeId = dto.getProductTypeId();
             this.treasuryType = dto.getTreasuryType();
             this.customerId = dto.getCustomerId();
@@ -193,6 +192,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
         this.treasuryPaymentId = dto.getTreasuryPaymentId(); // ? should update
         this.state = dto.getState(); // ? should update
         this.feeDue = dto.getFeeDue();
+        this.totalDue = dto.getTotalDue();
         this.setCompanyId(cid);
         this.setUpdateBy(uid);
     }
