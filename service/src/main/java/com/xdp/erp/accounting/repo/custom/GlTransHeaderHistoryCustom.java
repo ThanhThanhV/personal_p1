@@ -45,9 +45,9 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 .append("original_amount, local_amount, description, \n")
                 .append("segment01, segment02, segment03, segment04, segment05, \n")
                 .append("segment06, segment07, segment08, segment09, segment10, \n")
-                .append("activity_center_id, item_id, controlling_area_id \n")
+                .append("activity_center_id, item_id, controlling_area_id, secondary_cost_elementId \n")
                 .append(") VALUES ( \n")
-                .append(StringUtils.generateSymbolByQuantity(28, "?"))
+                .append(StringUtils.generateSymbolByQuantity(29, "?"))
                 .append(" )");
 
         return sql.toString();
@@ -432,6 +432,7 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(26, dto.getActivityCenterId());
                 preparedStatement.setObject(27, dto.getItemId());
                 preparedStatement.setObject(28, dto.getControllingAreaId());
+                preparedStatement.setObject(29, dto.getSecondaryCostElementId());
                 preparedStatement.addBatch();
                 if (count % batchSize == count || (count + 1) == dtos.size()) {
                     preparedStatement.executeBatch();

@@ -9,10 +9,6 @@ import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.dto.ManagementAccountingDTO;
 import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAp;
 import com.xdp.erp.accounting.model.*;
-import com.xdp.erp.accounting.new_feature.dto.TreasuryDetailsDTO;
-import com.xdp.erp.accounting.new_feature.dto.TreasuryHeaderDTO;
-import com.xdp.erp.accounting.new_feature.model.TreasuryHeader;
-import com.xdp.erp.accounting.new_feature.service.TreasuryHeaderService;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.repo.custom.RunningImportRepo;
 import com.xdp.erp.accounting.request.*;
@@ -60,8 +56,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
-import java.util.*; 
-import java.time.*;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicReference;
@@ -2708,10 +2702,10 @@ public class ApTransHeaderService {
                     );
                     if (!coElement.isNew()) {
                         List<CoElementDetail> coElementDetails =
-                                coElementDetailRepo.findByCompanyIdAndCoElementIdAndType(
+                                coElementDetailRepo.findByCompanyIdAndCoElementIdAndTypeAndStatus(
                                         cid,
                                         coElement.getId(),
-                                        ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()
+                                        ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v(), Constants.STATUS_ACTIVE
                                 ).orElse(new ArrayList<>());
                         List<GlTransDetailsSegmentDTO> segmentDTOS =
                                 coElementDetails.stream()
@@ -6146,10 +6140,11 @@ public class ApTransHeaderService {
                     );
                     if (!coElement.isNew()) {
                         List<CoElementDetail> coElementDetails =
-                                coElementDetailRepo.findByCompanyIdAndCoElementIdAndType(
+                                coElementDetailRepo.findByCompanyIdAndCoElementIdAndTypeAndStatus(
                                         cid,
                                         coElement.getId(),
-                                        ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()
+                                        ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v(),
+                                        Constants.STATUS_ACTIVE
                                 ).orElse(new ArrayList<>());
                         List<GlTransDetailsSegmentDTO> segmentDTOS =
                                 coElementDetails.stream()

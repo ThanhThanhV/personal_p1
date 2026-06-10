@@ -57,7 +57,6 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.*; 
 import java.time.*;
-import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
@@ -529,7 +528,7 @@ public class PrePaymentService {
             prePaymentDTO.setAllocationRemain(prePaymentDTO.getPrepaymentSum().subtract(allocatedAmt));
 
             boolean isAllocated = prePaymentHisRepo.existByPrepaymentId(prePayment.getId());
-            prePaymentDTO.setAllocated(isAllocated);
+            prePaymentDTO.setIsAllocated(isAllocated);
             prepaymentDTOs.add(prePaymentDTO);
         }
         return new PageImpl<>(prepaymentDTOs, pageable, prePayments.getTotalElements());
@@ -1047,8 +1046,8 @@ public class PrePaymentService {
             prePayment.setUpdateBy(uid);
             PrePayment savedPrePayment = prePaymentRepo.save(prePayment);
             List<CoElementDetail> saved = new ArrayList<>();
-            List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdAndType(
-                    cid, savedPrePayment.getId(), ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT.v()
+            List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdAndTypeAndStatus(
+                    cid, savedPrePayment.getId(), ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT.v(), Constants.STATUS_ACTIVE
             ).orElse(new ArrayList<>());
             List<CoElementDetailDTO> coElementDetailDTOS = request.getPrepaymentObject().getCoElementDetailDTOS();
             if (coElementDetailDTOS != null) {
@@ -1124,8 +1123,8 @@ public class PrePaymentService {
                                     .orElseThrow(() -> new BusinessException("Prepayment allocation not found"));
                             prePaymentAllo.setPrepaymentSettingId(savedSetting.getId());
                             prePaymentAllo.setUpdateBy(uid);
-                            List<CoElementDetail> coElementDetailList = coElementDetailRepo.findByCompanyIdAndCoElementIdAndType(
-                                    cid, prePaymentAllo.getId(), ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT_ALLO.v()
+                            List<CoElementDetail> coElementDetailList = coElementDetailRepo.findByCompanyIdAndCoElementIdAndTypeAndStatus(
+                                    cid, prePaymentAllo.getId(), ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT_ALLO.v(), Constants.STATUS_ACTIVE
                             ).orElse(new ArrayList<>());
                             List<CoElementDetailDTO> coElementDetailDTOList = alloRequest.getCoElementDetailDTOS();
                             if (coElementDetailDTOList != null) {
@@ -1171,8 +1170,8 @@ public class PrePaymentService {
         PrepaymentDetailDTO prepaymentDetailDTO;
         PrePayment prePayment = prePaymentRepo.findByIdAndStatus(cid, prepaymentId)
                 .orElseThrow(() -> new BusinessException("Prepayment not found"));
-        List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdAndType(
-                cid, prepaymentId, ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT.v()
+        List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdAndTypeAndStatus(
+                cid, prepaymentId, ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT.v(), Constants.STATUS_ACTIVE
         ).orElse(new ArrayList<>());
         List<CoElementDetailDTO> coElementDetailDTOS = coElementDetails.stream()
                 .map(coElementDetail -> mapper.convertValue(coElementDetail, CoElementDetailDTO.class))

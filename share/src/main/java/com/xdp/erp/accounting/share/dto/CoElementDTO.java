@@ -52,4 +52,5 @@ public class CoElementDTO extends XDPBaseDTO {
     private Long itemId;
     private List<CoElementDetailDTO> details;
     private Long controllingAreaId;
+    private Long secondaryCostElementId;
 }

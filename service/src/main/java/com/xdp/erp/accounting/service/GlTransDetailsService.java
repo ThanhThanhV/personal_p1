@@ -39,8 +39,6 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
-import java.util.*; 
-import java.time.*;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -127,7 +125,7 @@ public class GlTransDetailsService {
         for (var item : items) {
             var dto = new GlTransDetailsDTO();
             var co = coElementRepo.findByCompanyIdAndTransactionItemId(cid, item.getId()).orElse(new CoElement());
-            List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdAndType(cid, co.getId(), ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()).orElse(new ArrayList<>());
+            List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdAndTypeAndStatus(cid, co.getId(), ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v(), Constants.STATUS_ACTIVE).orElse(new ArrayList<>());
             List<GlTransDetailsSegmentDTO> coElementDetailDTOS = coElementDetails.stream().map(CoElementDetail::toDTOTrans).toList();
             if (!co.isNew()) {
                 dto = GlTransDetails.setSegment(item, co, coElementDetailDTOS);

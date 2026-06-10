@@ -971,4 +971,18 @@ public class GlTransHeaderApi {
         }
     }
 
+    @GetMapping("/mirage-request/{id}")
+    @ActionMapping(action = Permission.UPDATE)
+    public ResponseEntity<?> mirageRequest(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "") String uid,
+            @PathVariable Long id) {
+        try {
+            service.mirageRequest(RequestContext.of(cid, uid), id);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 }
