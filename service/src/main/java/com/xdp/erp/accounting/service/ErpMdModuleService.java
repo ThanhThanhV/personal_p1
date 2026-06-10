@@ -1581,9 +1581,9 @@ public class ErpMdModuleService {
 
         SimpleDateFormat simpleDateFormat = new SimpleDateFormat("yyyy/MM/dd");
 
-        String fromDateParam = simpleDateFormat.format(fromDate);
+        String fromDateParam = fromDate.toString();
 
-        String toDateParam = simpleDateFormat.format(toDate);
+        String toDateParam = toDate.toString();
 
         RestTemplate restTemplate = new RestTemplate();
 
@@ -1667,10 +1667,7 @@ public class ErpMdModuleService {
     }
 
     public List<PeriodDTO> getBeforePeriodByDate(Long cid, String uid, Instant date) {
-
-        SimpleDateFormat simpleDateFormat = new SimpleDateFormat("yyyy/MM/dd");
-
-        String dateParam = simpleDateFormat.format(Date.from(date));
+        String dateParam = date.toString();
 
         RestTemplate restTemplate = new RestTemplate();
 
