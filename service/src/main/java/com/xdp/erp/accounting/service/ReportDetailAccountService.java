@@ -12,7 +12,8 @@ import com.xdp.md.sdk.dto.erp.PeriodDTO;
 import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.*; 
+import java.time.format.DateTimeFormatter;
+import java.util.*;
 import java.time.*;
 import java.util.*;
 import java.util.function.Function;
@@ -313,5 +314,16 @@ public class ReportDetailAccountService {
             return value.negate();
         }
         return value;
+    }
+
+    public Instant convertStringToInstant(String date) {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
+        Instant dateInstant = null;
+        if (date != null && !date.isBlank()) {
+            dateInstant = LocalDate.parse(date, formatter)
+                    .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
+                    .toInstant();
+        }
+        return dateInstant;
     }
 }

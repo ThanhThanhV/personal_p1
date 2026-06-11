@@ -456,11 +456,11 @@ public class ApTransHeaderApi {
             , @Parameter(description = "Vendor Id") @RequestParam String vendorIds
             , @RequestParam(value = "accountIds", required = false) String accountIds
             , @RequestParam(value = "currencyId", defaultValue = "0") Long currencyId
-            , @RequestParam(value = "toDate", required = false) Instant toDate
+            , @RequestParam(value = "toDate", required = false) String toDate
     ) {
         try {
-            ;
-            return ResponseUtils.handlerSuccess(service.listByVendorIdAndType(cid, uid, vendorIds, accountIds, currencyId, toDate));
+            Instant toDateInstant = service.convertStringToInstant(toDate);
+            return ResponseUtils.handlerSuccess(service.listByVendorIdAndType(cid, uid, vendorIds, accountIds, currencyId, toDateInstant));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -578,11 +578,11 @@ public class ApTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "accountIds") @RequestParam String accountIds
             , @RequestParam(value = "vendorIds", required = false, defaultValue = "0") String vendorIds
-            , @RequestParam(value = "toDate", required = false) Instant toDate
+            , @RequestParam(value = "toDate", required = false) String toDate
     ) {
         try {
-            ;
-            return ResponseUtils.handlerSuccess(service.listAgedTrialBalance(cid, uid, vendorIds, accountIds, toDate));
+            Instant toDateInstant = service.convertStringToInstant(toDate);
+            return ResponseUtils.handlerSuccess(service.listAgedTrialBalance(cid, uid, vendorIds, accountIds, toDateInstant));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

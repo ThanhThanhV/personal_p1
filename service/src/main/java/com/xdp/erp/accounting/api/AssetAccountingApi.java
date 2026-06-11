@@ -21,6 +21,9 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -89,11 +92,19 @@ public class AssetAccountingApi {
             , @RequestParam(value = "assetType", required = false) Integer assetType
             , @RequestParam(value = "sobId", required = false) Long sobId
             , @RequestParam(value = "depSituation", required = false) Boolean depSituation
-            , @RequestParam(value = "toStartDeprDate", required = false) Instant toStartDeprDate
+            , @RequestParam(value = "toStartDeprDate", required = false) String toStartDeprDate
             , @RequestParam(value = "periodId", required = false) Long periodId
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.getAssetByStatus(cid, uid, assetStatus, assetType, sobId, depSituation, toStartDeprDate , periodId));
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
+            Instant toStartDeprDateInstant = null;
+            if (toStartDeprDate != null && !toStartDeprDate.isBlank()) {
+                toStartDeprDateInstant = LocalDate.parse(toStartDeprDate, formatter)
+                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
+                        .toInstant();
+            }
+            
+            return ResponseUtils.handlerSuccess(service.getAssetByStatus(cid, uid, assetStatus, assetType, sobId, depSituation, toStartDeprDateInstant , periodId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
