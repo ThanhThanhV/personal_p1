@@ -53,6 +53,7 @@ import java.text.NumberFormat;
 import java.text.ParseException;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.*; 
 import java.time.*;
@@ -3450,4 +3451,16 @@ public class FaTransHeaderService {
     public TaskCountResponse countTask(RequestContext context) {
         return repo.countTaskSummary(context.getCompanyId(), context.getRequester());
     }
+
+    public Instant convertStringToInstant(String date) {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
+        Instant dateInstant = null;
+        if (date != null && !date.isBlank()) {
+            dateInstant = LocalDate.parse(date, formatter)
+                    .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
+                    .toInstant();
+        }
+        return dateInstant;
+    }
+
 }

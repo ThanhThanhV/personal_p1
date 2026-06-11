@@ -151,15 +151,17 @@ public class ReportApi {
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getDetailReportAccount(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
                                                     @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
-                                                    @RequestParam(value = "fromDate") Instant fromDate,
-                                                    @RequestParam(value = "toDate") Instant toDate,
+                                                    @RequestParam(value = "fromDate") String fromDate,
+                                                    @RequestParam(value = "toDate") String toDate,
                                                     @RequestParam(value = "accountId") Long accountId,
                                                     @RequestParam(value = "accountIdOffset", required = false) Long accountIdOffset,
                                                     @RequestParam(value = "search", required = false) String search
     ) {
         try {
+            Instant fromDateInstant = reportDetailAccountService.convertStringToInstant(fromDate);
+            Instant toDateInstant = reportDetailAccountService.convertStringToInstant(toDate);
             return ResponseUtils.handlerSuccess(reportDetailAccountService.reportDetailAccount(cid, uid,
-                    normalizeFromDate(fromDate), normalizeToDateExclusive(toDate), accountId, accountIdOffset, search));
+                    normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant), accountId, accountIdOffset, search));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
