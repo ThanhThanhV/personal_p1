@@ -4,6 +4,7 @@ import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.dto.AccountBalanceDTO;
 import com.xdp.erp.accounting.dto.CashBookDTO;
+import com.xdp.erp.accounting.dto.OffsettingAccountBalanceSummaryDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.dto.trialBalance.TrialBalanceDTO;
 import com.xdp.erp.accounting.model.*;
@@ -80,6 +81,8 @@ public class AccountBalanceService {
 
     private final AccountHistoryRepo accountHistoryRepo;
 
+    private final OffsettingHistoryQueryService offsettingHistoryQueryService;
+
     private final OffsettingItemRepo offsettingItemRepo;
 
     private final ArTransDetailsRepo arTransDetailsRepo;
@@ -93,11 +96,12 @@ public class AccountBalanceService {
     private final ApTransHeaderRepo apTransHeaderRepo;
     private final GlTransHeaderRepo glTransHeaderRepo;
 
-    public AccountBalanceService(AccountBalanceRepo repo, ErpMdModuleService erpMdModuleService, AccountHistoryRepo accountHistoryRepo, OffsettingItemRepo offsettingItemRepo, ArTransDetailsRepo arTransDetailsRepo, ApTransDetailsRepo apTransDetailsRepo, GlTransDetailsRepo glTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, ApTransHeaderRepo apTransHeaderRepo, GlTransHeaderRepo glTransHeaderRepo) {
+    public AccountBalanceService(AccountBalanceRepo repo, ErpMdModuleService erpMdModuleService, AccountHistoryRepo accountHistoryRepo, OffsettingHistoryQueryService offsettingHistoryQueryService, OffsettingItemRepo offsettingItemRepo, ArTransDetailsRepo arTransDetailsRepo, ApTransDetailsRepo apTransDetailsRepo, GlTransDetailsRepo glTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, ApTransHeaderRepo apTransHeaderRepo, GlTransHeaderRepo glTransHeaderRepo) {
         this.repo = repo;
 
         this.erpMdModuleService = erpMdModuleService;
         this.accountHistoryRepo = accountHistoryRepo;
+        this.offsettingHistoryQueryService = offsettingHistoryQueryService;
         this.offsettingItemRepo = offsettingItemRepo;
         this.arTransDetailsRepo = arTransDetailsRepo;
         this.apTransDetailsRepo = apTransDetailsRepo;
@@ -632,6 +636,11 @@ public class AccountBalanceService {
         for (var account : listAccount) {
             listAccountIds.add(account.getId());
         }
+
+        // id -> accountCode: dung de xac dinh tinh chat tai khoan khi hien thi so du
+        Map<Long, String> idToCodeMap = listAccount.stream()
+                .filter(a -> a.getId() != null && a.getAccountCode() != null)
+                .collect(Collectors.toMap(ErpAccountDTO::getId, ErpAccountDTO::getAccountCode, (a, b) -> a));
 //        List<AccountLevelDTO> listAccountLevel = new ArrayList<>();
         Set<Long> parentIds = new HashSet<>();
         if (level != null) {
@@ -649,15 +658,30 @@ public class AccountBalanceService {
 //            listAccount = listAccount.stream().filter(o -> leafNodes.stream().filter(x -> x.getAccountId().equals(o.getId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
         }
 
-        // lay ky ke toan theo ngay fromDate
+        // lay ky ke toan theo ngay fromDate va toDate
         var periodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
+        var toPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, toDate);
 
-        List<PeriodDTO> listBeforeFromPeriod = erpMdModuleService.getBeforePeriod(cid, uid, periodDTO.getId());
+        // so du dau ky / cuoi ky lay tu offsetting_account_history theo khoang ky [fromPeriod, toPeriod]
+        // hien thi theo tinh chat tai khoan, dong nhat voi TaxObligationReportService
+        List<OffsettingAccountBalanceSummaryDTO> balanceSummaries = offsettingHistoryQueryService
+                .getBalanceByPeriodRange(cid, uid, listAccountIds, periodDTO.getId(), toPeriodDTO.getId());
 
-        var listAllPeriod = erpMdModuleService.getAllPeriodDTO(cid, uid);
-        Map<Long, PeriodDTO> listBeforeFromPeriodMap = listAllPeriod.stream().collect(Collectors.toMap(PeriodDTO::getId, Function.identity()));
-        //sort Date desc in array
-        listBeforeFromPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
+        Map<Long, BigDecimal> openingBalanceMap = balanceSummaries.stream()
+                .collect(Collectors.toMap(
+                        OffsettingAccountBalanceSummaryDTO::getAccountId,
+                        b -> displayBalance(
+                                resolveNature(b.getAccountId(), idToCodeMap),
+                                b.getOpeningDebitBalance(), b.getOpeningCreditBalance()),
+                        (a, b) -> a));
+
+        Map<Long, BigDecimal> closingBalanceMap = balanceSummaries.stream()
+                .collect(Collectors.toMap(
+                        OffsettingAccountBalanceSummaryDTO::getAccountId,
+                        b -> displayBalance(
+                                resolveNature(b.getAccountId(), idToCodeMap),
+                                b.getClosingDebitBalance(), b.getClosingCreditBalance()),
+                        (a, b) -> a));
 
         List<DetailAccountDTO> detailAccountDTOS = offsettingItemRepo.findForReportDetailInAccount(cid, fromDate, toDate, listAccountIds);
 
@@ -685,11 +709,6 @@ public class AccountBalanceService {
         var glTransHeaderIds = detailAccountDTOS.stream().map(o -> o.getTransHeaderId()).collect(Collectors.toList());
         List<GlTransHeader> glTransHeaders = glTransHeaderRepo.findByIdInAndCancelStatusInAndStatus(glTransHeaderIds, new ArrayList<Integer>(Arrays.asList(Constants.CANCEL_STATUS_NORMAL, Constants.CANCEL_STATUS_ADJUSTED)), Constants.STATUS_ACTIVE);
 
-        var listAccountHistoryPeriods = accountHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndStatus(cid, listAccountIds, periodDTO.getId(), Constants.ENTITY_ACTIVE);
-        Map<Long, AccountHistory> listAccountHistoryMap = listAccountHistoryPeriods.stream().collect(Collectors.toMap(AccountHistory::getAccountId, Function.identity()));
-
-        var listAccountHistoryPeriodsBefore = accountHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(cid, listAccountIds, listBeforeFromPeriod.stream().map(PeriodDTO::getId).collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
-        Map<Long, List<AccountHistory>> listAccountHistoryPeriodsBeforeMap = listAccountHistoryPeriodsBefore.stream().collect(Collectors.groupingBy(AccountHistory::getAccountId));
         detailAccountDTOS = detailAccountDTOS.stream().filter(o -> glTransHeaders.stream().filter(x -> x.getId().equals(o.getTransHeaderId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
         for (var account : listAccount) {
             if (account.getId() == 4287381419127176L) {
@@ -786,45 +805,14 @@ public class AccountBalanceService {
 //                }
 //            }
 
-            AccountHistory accountHistory = listAccountHistoryMap.get(account.getId());
-            if (accountHistory != null) {
-                openingBalance = accountHistory.getPtdCreditBalance().add(accountHistory.getPtdDebitBalance());
-            } else if (listAccountHistoryPeriodsBeforeMap.containsKey(account.getId())) {
-                List<AccountHistory> accountHistories = listAccountHistoryPeriodsBeforeMap.get(account.getId());
+            char nature = resolveNature(account.getId(), idToCodeMap);
 
-                if (accountHistories != null && !accountHistories.isEmpty()) {
-                    Comparator<AccountHistory> comParseAccount = (f1, f2) -> {
-                        PeriodDTO periodDTO1 = listBeforeFromPeriodMap.get(f1.getPeriodId());
-                        PeriodDTO periodDTO2 = listBeforeFromPeriodMap.get(f2.getPeriodId());
-                        return periodDTO1.getStartDate().compareTo(periodDTO2.getStartDate());
-                    };
+            openingBalance = openingBalanceMap.getOrDefault(account.getId(), BigDecimal.ZERO);
+            obType = resolveBalanceType(nature, openingBalance);
 
-                    accountHistories.sort(comParseAccount);
-
-                    accountHistory = accountHistories.stream().reduce((first, second) -> second).get();
-
-                    if (!accountHistory.isNew()) {
-                        openingBalance = accountHistory.getEndBalance();
-                    }
-                }
-            }
-
-            if (openingBalance.compareTo(BigDecimal.ZERO) > 0) {
-                obType = 1;
-            } else if (openingBalance.compareTo(BigDecimal.ZERO) < 0) {
-                obType = 2;
-            }
-
-            //du cuoi ky
-            BigDecimal closingBalance;
-            closingBalance = openingBalance.add(transactionDrAmount).subtract(transactionCrAmount);
-
-            //no/co cuoi ky
-            if (closingBalance.compareTo(BigDecimal.ZERO) > 0) {
-                cbType = 1;
-            } else if (closingBalance.compareTo(BigDecimal.ZERO) < 0) {
-                cbType = 2;
-            }
+            //du cuoi ky: lay truc tiep tu offsetting_account_history (theo tinh chat tai khoan)
+            BigDecimal closingBalance = closingBalanceMap.getOrDefault(account.getId(), BigDecimal.ZERO);
+            cbType = resolveBalanceType(nature, closingBalance);
 
             accountBalanceDTO.setAccountId(account.getId());
             accountBalanceDTO.setAccountCode(account.getAccountCode());
@@ -866,23 +854,11 @@ public class AccountBalanceService {
                 BigDecimal transactionDrAmount = vals != null ? vals.getTransactionDrAmount() : BigDecimal.ZERO;
                 BigDecimal transactionCrAmount = vals != null ? vals.getTransactionCrAmount() : BigDecimal.ZERO;
                 BigDecimal openingBalance = vals != null ? vals.getOpeningBalance() : BigDecimal.ZERO;
+                BigDecimal closingBalance = vals != null ? vals.getClosingBalance() : BigDecimal.ZERO;
 
-                int obType = 0;
-                if (openingBalance.compareTo(BigDecimal.ZERO) > 0) {
-                    obType = 1;
-                } else if (openingBalance.compareTo(BigDecimal.ZERO) < 0) {
-                    obType = 2;
-                }
-
-                BigDecimal closingBalance =
-                        openingBalance.add(transactionDrAmount).subtract(transactionCrAmount);
-
-                int cbType = 0;
-                if (closingBalance.compareTo(BigDecimal.ZERO) > 0) {
-                    cbType = 1;
-                } else if (closingBalance.compareTo(BigDecimal.ZERO) < 0) {
-                    cbType = 2;
-                }
+                char nature = resolveNature(acc.getId(), idToCodeMap);
+                int obType = resolveBalanceType(nature, openingBalance);
+                int cbType = resolveBalanceType(nature, closingBalance);
 
                 AccountBalanceDTO accountBalanceDTO = new AccountBalanceDTO();
                 accountBalanceDTO.setAccountId(acc.getId());
@@ -926,31 +902,13 @@ public class AccountBalanceService {
                     parent.setTransactionCrAmount(
                             parent.getTransactionCrAmount().add(child.getTransactionCrAmount())
                     );
+                    parent.setClosingBalance(
+                            parent.getClosingBalance().add(child.getClosingBalance())
+                    );
 
-                    // Tính lại loại dư đầu kỳ
-                    int obType = 0;
-                    if (parent.getOpeningBalance().compareTo(BigDecimal.ZERO) > 0) {
-                        obType = 1;
-                    } else if (parent.getOpeningBalance().compareTo(BigDecimal.ZERO) < 0) {
-                        obType = 2;
-                    }
-
-                    BigDecimal closingBalance =
-                            parent.getOpeningBalance()
-                                    .add(parent.getTransactionDrAmount())
-                                    .subtract(parent.getTransactionCrAmount());
-
-                    // Tính lại loại dư cuối kỳ
-                    int cbType = 0;
-                    if (closingBalance.compareTo(BigDecimal.ZERO) > 0) {
-                        cbType = 1;
-                    } else if (closingBalance.compareTo(BigDecimal.ZERO) < 0) {
-                        cbType = 2;
-                    }
-
-                    parent.setClosingBalance(closingBalance);
-                    parent.setObType(obType);
-                    parent.setCbType(cbType);
+                    char parentNature = resolveNature(parent.getAccountId(), idToCodeMap);
+                    parent.setObType(resolveBalanceType(parentNature, parent.getOpeningBalance()));
+                    parent.setCbType(resolveBalanceType(parentNature, parent.getClosingBalance()));
                 }
             }
 
@@ -961,6 +919,43 @@ public class AccountBalanceService {
 
 
         return result;
+    }
+
+    /**
+     * Tinh so du hien thi theo tinh chat goc cua tai khoan - dong nhat voi TaxObligationReportService.
+     * Nhom No (1,2,6,8): debit - credit  -> duong = du No, am = du Co.
+     * Nhom Co (3,4,5,7): credit - debit  -> duong = du Co, am = du No.
+     */
+    private BigDecimal displayBalance(char nature, BigDecimal debit, BigDecimal credit) {
+        BigDecimal d = debit != null ? debit : BigDecimal.ZERO;
+        BigDecimal c = credit != null ? credit : BigDecimal.ZERO;
+        return switch (nature) {
+            case '1', '2', '6', '8' -> d.subtract(c);
+            default -> c.subtract(d); // 3,4,5,7 va fallback
+        };
+    }
+
+    /** Lay ky tu dau cua so hieu tai khoan de xac dinh tinh chat goc. */
+    private char resolveNature(Long accountId, Map<Long, String> idToCodeMap) {
+        String code = idToCodeMap.get(accountId);
+        return (code != null && !code.isEmpty()) ? code.charAt(0) : '3'; // fallback: Co
+    }
+
+    /**
+     * Quy doi gia tri displayBalance ve obType/cbType (0 = khong co so du, 1 = du No, 2 = du Co).
+     * Nhom No (1,2,6,8): displayBalance duong -> du No (1), am -> du Co (2).
+     * Nhom Co (3,4,5,7) va fallback: displayBalance duong -> du Co (2), am -> du No (1).
+     */
+    private int resolveBalanceType(char nature, BigDecimal value) {
+        int cmp = value.compareTo(BigDecimal.ZERO);
+        if (cmp == 0) {
+            return 0;
+        }
+        boolean debitNature = nature == '1' || nature == '2' || nature == '6' || nature == '8';
+        if (debitNature) {
+            return cmp > 0 ? 1 : 2;
+        }
+        return cmp > 0 ? 2 : 1;
     }
 
     private BigDecimal getAmount(BigDecimal amount, DetailAccountDTO detailAccountDTO) {
