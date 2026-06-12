@@ -16,6 +16,8 @@ public class TaxObligationRowDTO {
     private String itemCode;
     private String itemName;
     private Boolean bold;
+    private Boolean italic;
+    private Boolean hidden;
 
     /** Số phải nộp đầu kỳ */
     private BigDecimal beginningPayable;

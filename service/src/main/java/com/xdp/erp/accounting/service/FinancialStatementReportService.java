@@ -187,6 +187,7 @@ public class FinancialStatementReportService {
                     .itemName(item.getItemName())
                     .bold(Boolean.TRUE.equals(item.getBold()))
                     .italic(Boolean.TRUE.equals(item.getItalic()))
+                    .hidden(item.getHidden())
                     .disclosure(null)
                     .currentYearAmount(BigDecimal.ZERO)
                     .previousYearAmount(BigDecimal.ZERO)

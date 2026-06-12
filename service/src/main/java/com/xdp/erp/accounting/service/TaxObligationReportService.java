@@ -146,6 +146,8 @@ public class TaxObligationReportService {
                     .itemCode(item.getItemCode())
                     .itemName(item.getItemName())
                     .bold(Boolean.TRUE.equals(item.getBold()))
+                    .hidden(item.getHidden())
+                    .italic(item.getItalic())
                     .beginningPayable(BigDecimal.ZERO)
                     .incurredPayable(BigDecimal.ZERO)
                     .incurredPaid(BigDecimal.ZERO)

@@ -17,6 +17,8 @@ public class FinancialStatementRowDTO {
     private String itemName;
     private Boolean bold;
     private Boolean italic;
+    private Boolean hidden;
+
 
     /** Thuyết minh (disclosure note) */
     private String disclosure;
