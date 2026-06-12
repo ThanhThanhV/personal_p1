@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.request.TaxConfigDTO;
+import com.xdp.erp.accounting.service.FinancialStatementReportService;
 import com.xdp.erp.accounting.service.TaxObligationReportService;
 import com.xdp.erp.accounting.service.TaxReportConfigService;
 import com.xdp.lib.annotation.ActionMapping;
@@ -23,7 +24,7 @@ public class TaxReportConfigApi {
 
     private final TaxReportConfigService taxReportConfigService;
     private final TaxObligationReportService taxObligationReportService;
-
+    private final FinancialStatementReportService financialStatementReportService;
     /**
      * Danh sách tất cả báo cáo (màn hình danh mục ngoài).
      */
@@ -93,6 +94,60 @@ Instant fromDateInstant = null;
         }
     }
 
+
+    /**
+     * Bảng cân đối kế toán (Balance Sheet).
+     * Cột "Số cuối năm" = giá trị từ fromPeriodId đến toPeriodId.
+     * Cột "Số đầu năm"  = giá trị toàn bộ kỳ (1–12) của năm tài chính liền trước,
+     *                      tự động xác định dựa theo fiscal year của fromPeriodId.
+     */
+    @GetMapping("/{reportCode}/balance-sheet")
+    @ActionMapping(action = Permission.VIEW)
+    protected ResponseEntity getBalanceSheet(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @PathVariable String reportCode,
+            @Parameter(description = "Từ kỳ (năm nay)") @RequestParam Long fromPeriodId,
+            @Parameter(description = "Đến kỳ (năm nay)") @RequestParam Long toPeriodId,
+            @Parameter(description = "Sob") @RequestParam(required = false) Long sobId) {
+        try {
+            return ResponseUtils.handlerSuccess(
+                    financialStatementReportService.getReport(cid, uid, reportCode, fromPeriodId, toPeriodId, sobId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    /**
+     * Báo cáo kết quả hoạt động kinh doanh (Income Statement).
+     * Cột "Năm nay"    = giá trị từ fromPeriodId đến toPeriodId.
+     * Cột "Năm trước"  = giá trị từ prevFromPeriodId đến prevToPeriodId.
+     * Cả 4 kỳ do người dùng chọn trực tiếp — không tự động suy luận năm trước.
+     */
+    @GetMapping("/{reportCode}/income-statement")
+    @ActionMapping(action = Permission.VIEW)
+    protected ResponseEntity getIncomeStatement(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @PathVariable String reportCode,
+            @Parameter(description = "Từ kỳ — năm nay")    @RequestParam(required = false) Long fromPeriodId,
+            @Parameter(description = "Đến kỳ — năm nay")   @RequestParam(required = false) Long toPeriodId,
+            @Parameter(description = "Từ kỳ — năm trước")  @RequestParam(required = false) Long prevFromPeriodId,
+            @Parameter(description = "Đến kỳ — năm trước") @RequestParam(required = false) Long prevToPeriodId,
+            @Parameter(description = "Sob") @RequestParam(required = false) Long sobId) {
+        try {
+            return ResponseUtils.handlerSuccess(
+                    financialStatementReportService.getReportV2(
+                            cid, uid, reportCode,
+                            fromPeriodId, toPeriodId,
+                            prevFromPeriodId, prevToPeriodId,
+                            sobId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+
     /**
      * Lấy toàn bộ cấu hình chi tiêu của 1 báo cáo theo mã báo cáo.
      */
@@ -108,4 +163,6 @@ Instant fromDateInstant = null;
             return ResponseUtils.handlerException(ex);
         }
     }
+
+
 }
