@@ -16,7 +16,7 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = false)
 @Table(name = "tax_report_item", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_report_item_code", columnNames = {"reportCode", "itemCode"})
+        @UniqueConstraint(name = "uk_report_item_code_tab_code", columnNames = {"reportCode", "itemCode", "tabCode"})
 })
 public class TaxReportItem extends XDPBasePersistModel<Long> {
 

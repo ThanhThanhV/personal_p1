@@ -13,12 +13,12 @@ import com.xdp.erp.accounting.repo.TaxReportFormulaLineRepo;
 import com.xdp.erp.accounting.repo.TaxReportFormulaRepo;
 import com.xdp.erp.accounting.repo.TaxReportItemRepo;
 import com.xdp.erp.accounting.utils.Constants;
+import com.xdp.lib.exceptions.BusinessException;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.collections.CollectionUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import com.xdp.lib.exceptions.BusinessException;
+import org.springframework.util.ObjectUtils;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -40,7 +40,7 @@ public class TaxReportConfigService {
         validate(request.getItems());
 
         // Upsert bảng cha TaxReportConfig
-        TaxReportConfig config = taxReportConfigRepo.findByReportCodeAndCompanyId(reportCode,cid)
+        TaxReportConfig config = taxReportConfigRepo.findByReportCodeAndCompanyId(reportCode, cid)
                 .orElseGet(() -> TaxReportConfig.builder()
                         .reportCode(reportCode)
                         .createBy(uid)
@@ -130,7 +130,7 @@ public class TaxReportConfigService {
     }
 
     public TaxConfigDTO getByReportCode(Long cid, String uid, String reportCode) {
-        TaxReportConfig config = taxReportConfigRepo.findByReportCodeAndCompanyId(reportCode,cid).orElse(null);
+        TaxReportConfig config = taxReportConfigRepo.findByReportCodeAndCompanyId(reportCode, cid).orElse(null);
 
         List<TaxReportItem> items = taxReportItemRepo
                 .findByReportCodeAndCompanyIdOrderBySortOrderAsc(reportCode, cid);
@@ -212,7 +212,7 @@ public class TaxReportConfigService {
                 throw new BusinessException("Tên chỉ tiêu (itemName) không được để trống");
 
             // itemCode có thể null — chỉ check trùng khi có giá trị
-            if (item.getItemCode() != null) {
+            if (!ObjectUtils.isEmpty(item.getItemCode())) {
                 String currentTab = (item.getTabCode() == null || item.getTabCode().trim().isEmpty())
                         ? "DEFAULT_TAB"
                         : item.getTabCode().trim();
@@ -224,6 +224,8 @@ public class TaxReportConfigService {
                             : "mã tab [" + currentTab + "]";
                     throw new BusinessException("Mã chỉ tiêu [" + item.getItemCode() + "] bị trùng lặp trong " + groupName);
                 }
+            } else {
+                item.setItemCode(null);
             }
         }
 
@@ -237,7 +239,7 @@ public class TaxReportConfigService {
             if (CollectionUtils.isEmpty(item.getFormulas())) continue;
 
             // Dùng itemName để hiển thị trong error message khi itemCode null
-            String itemLabel = item.getItemCode() != null
+            String itemLabel = !ObjectUtils.isEmpty(item.getItemCode())
                     ? "Chỉ tiêu [" + item.getItemCode() + "]"
                     : "Chỉ tiêu '" + item.getItemName() + "'";
 
