@@ -1,22 +1,18 @@
 package com.xdp.erp.accounting.service;
 
 import com.esotericsoftware.minlog.Log;
+import com.xdp.erp.accounting.share.dto.*;
 import com.xdp.md.sdk.dto.UnitDTO;
 import tools.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.dto.*;
 
 
 import com.xdp.erp.accounting.dto.ManagementAccountingDTO;
-import com.xdp.erp.accounting.share.dto.BankDTO;
-import com.xdp.erp.accounting.share.dto.CreateAccountForward;
-import com.xdp.erp.accounting.share.dto.ItemGroupDTO;
-import com.xdp.erp.accounting.share.dto.OrganizationDTO;
 import com.xdp.lib.utils.Constants;
 import com.xdp.md.sdk.dto.erp.*;
 import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.utils.MapperUtils;
 import com.xdp.md.sdk.dto.scm.ItemDTO;
-import com.xdp.erp.accounting.share.dto.VendorDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Value;
@@ -30,8 +26,6 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.net.URI;
 import java.text.SimpleDateFormat;
 import java.time.Instant;
-import java.util.*; 
-import java.time.*;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -1803,7 +1797,7 @@ public class ErpMdModuleService {
     }
 
     //-------------------------------------------------AccountRef-------------------------------------------------
-    public List<CreateAccountForward> getAccountRefBySobId(Long cid, String uid, Long sobId) {
+    public List<AccountForwardDTO> getAccountRefBySobId(Long cid, String uid, Long sobId) {
 
         RestTemplate restTemplate = new RestTemplate();
 
@@ -1817,11 +1811,11 @@ public class ErpMdModuleService {
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/account-forward/account-forward-ref/" + sobId);
-        var responseType = new ParameterizedTypeReference<BaseResponse<List<CreateAccountForward>>>() {
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountForwardDTO>>>() {
         };
 
 
-        List<CreateAccountForward> result = null;
+        List<AccountForwardDTO> result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
