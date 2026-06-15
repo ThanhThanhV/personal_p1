@@ -63,3 +63,8 @@ variables:
   PROD_APPLICATION: application-prod.yml
   KUBE_NAMESPACE: erp-accounting
   KUBE_DEPLOYMENT: 	erp-accounting-service-v2
+
+  #Build BETA
+  BETA_TAG: 4.0.0
+  BETA_BUILD: jdk
+  BETA_APPLICATION: application-prod.yml
