@@ -1247,11 +1247,11 @@ public class PrePaymentService {
         PeriodDTO toDatePeriodDTO = mdModuleService.getPeriodByDate(cid, uid, request.getToDate());
         if (toDatePeriodDTO.getId() == null) throw new BusinessException("to-date-period-id-not-found");
         List<PeriodDTO> listPeriod = mdModuleService.getBeforePeriod(cid, uid, toDatePeriodDTO.getId());
-        SimpleDateFormat dateFormat = new SimpleDateFormat("MM/yyyy");
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM/yyyy").withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
         Map<String, Long> mapFormatIdPeriod = new HashMap<>();
         Map<Long, Instant> mapIdDatePeriod = new HashMap<>();
         listPeriod.forEach(p -> {
-            String formatDatePeriod = dateFormat.format(p.getStartDate());
+            String formatDatePeriod = formatter.format(p.getStartDate());
             mapFormatIdPeriod.put(formatDatePeriod, p.getId());
             mapIdDatePeriod.put(p.getId(), p.getStartDate());
         });

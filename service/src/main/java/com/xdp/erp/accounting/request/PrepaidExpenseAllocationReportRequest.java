@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.request;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -13,7 +14,17 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 public class PrepaidExpenseAllocationReportRequest {
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
     private Instant fromDate; // fromDate
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
     private Instant toDate; // toDate
     private Long sobId; // id sổ kế toán
     private Long companyId; // Công Ty
