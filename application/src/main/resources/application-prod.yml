@@ -7,12 +7,13 @@ server:
     enabled: true
     mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json
   shutdown: graceful
-
 spring:
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
   main:
     allow-bean-definition-overriding: true
-    allow-circular-references: true
-    workflowNewVersion: true
   jackson:
     date-format: ${DATE_FORMAT}
     time-zone: ${TZ}
@@ -32,38 +33,34 @@ spring:
       properties:
         hibernate:
           dialect: org.hibernate.dialect.PostgreSQLDialect
-          default_schema: ${dbschema}
+          default_schema: erp_accounting_service_v2
   jpa:
-    #show-sql: true
     open-in-view: false
     hibernate:
       ddl-auto: update
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
-        default_schema: ${dbschema}
-        #format_sql: true
+        default_schema: erp_accounting_service_v2
   datasource:
     driver-class-name: org.postgresql.Driver
     url: ${DB_URL}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    username: postgres
+    password: admin
   flyway:
     schemas:
-      - ${dbschema}
+      - erp_accounting_service_v2
     enabled: false
   kafka:
-    bootstrap-servers: ${KAFKA_URL}
-    group: ${applicationName}
+    bootstrap-servers: 172.16.101.37:9092
+    group: erp-md-service
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
-
 eventuatelocal:
   zookeeper:
     connection:
-      string: ${ZOOKEEPER_URL}
-
+      string: 172.16.101.37:2181
 management:
   endpoints:
     enabled-by-default: false
@@ -81,10 +78,7 @@ management:
       show-components: always
     prometheus:
       enabled: true
-
 logging:
-  pattern:
-    level: "trace_id=%mdc{trace_id} span_id=%mdc{span_id} trace_flags=%mdc{trace_flags} %p"
   level:
     io.eventuate: debug
     io.eventuate.tram: trace
@@ -92,21 +86,17 @@ logging:
     org.hibernate.SQL: debug
     org.springframework.jdbc.core: debug
     org.hibernate.type.descriptor.sql.BasicBinder: trace
-
 cache:
   expries: 5
   expireAfter: write
-
 nspace:
   token: 1
   policy: false
-  workflowNewVersion: true
   cache:
     config: ${REDIS_CONFIG}
     expires: 0
     expireAfter: write
-  application: ${applicationName}
-  erp_accounting_topic: ${applicationName}-v3
+  application: erp-md-service
   service:
     task:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"0"}'
@@ -160,10 +150,6 @@ nspace:
       key: ${API_KEY}
       url: ${ROUTE_CONTEXT}/erp/accounting
     #      url: http://localhost:8093
-    workflow:
-      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
-      key: ${API_KEY}
-      URL: ${ROUTE_CONTEXT}/workflow
     hcm:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
@@ -182,31 +168,22 @@ nspace:
     erp-md:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
-      url: ${ROUTE_CONTEXT}/erp/md
-      # url: http://localhost:8092
+      #      url: ${ROUTE_CONTEXT}/erp/md
+      url: http://localhost:8092
     inv-service:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       url: ${ROUTE_CONTEXT}/erp/inv-service
-    #      url: http://localhost:8093
     erp-inv:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       url: ${ROUTE_CONTEXT}/erp/inv
-    fm-service:
-      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
-      key: ${API_KEY}
-      URL: ${ROUTE_CONTEXT}/fm
-      cid: 137
     inv-co:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       url: ${ROUTE_CONTEXT}/erp/co-service
-    md:
-      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
-      KEY: ${API_KEY}
-      URL: ${ROUTE_CONTEXT}/md
-    asset:
+    workflow:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
-      url: ${ROUTE_CONTEXT}/hcm/asset
+      URL: ${ROUTE_CONTEXT}/workflow
+    #      url: http://localhost:8093
