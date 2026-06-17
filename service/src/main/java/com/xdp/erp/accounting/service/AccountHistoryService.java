@@ -19,11 +19,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.*; 
+import java.util.*;
 import java.time.*;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 
 
 @Service
@@ -73,13 +74,13 @@ public class AccountHistoryService {
     public AccountHistoryDTO create(Long cid, String uid, AccountHistoryDTO request) {
         valid(request);
 
-        AccountHistory exists = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), request.getPeriodId(), Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
+        AccountHistory exists = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), request.getPeriodId(), Constants.ENTITY_ACTIVE).orElse(null);
 
-        if (exists.isNew()) {
+        if (exists == null) {
 
             AccountHistory obj = AccountHistory.of(cid, uid, request);
 
-            AccountHistory lastAccountHistory = new AccountHistory();
+            AccountHistory lastAccountHistory = null;
 
             var listBeforePeriod = erpMdModuleService.getBeforePeriod(cid, uid, request.getPeriodId());
 
@@ -90,15 +91,15 @@ public class AccountHistoryService {
 
             for (var beforePeriod : listBeforePeriod) {
                 if (beforePeriod.getId().compareTo(periodDTO.getId()) != 0) {
-                    var lineAccountHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), beforePeriod.getId(), Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
-                    if (!lineAccountHistory.isNew()) {
+                    var lineAccountHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), beforePeriod.getId(), Constants.ENTITY_ACTIVE).orElse(null);
+                    if (lineAccountHistory != null) {
                         lastAccountHistory = lineAccountHistory;
                         break;
                     }
                 }
             }
 
-            if (lastAccountHistory.isNew()) {
+            if (lastAccountHistory == null) {
                 obj.setPtdCreditBalance(BigDecimal.ZERO);
                 obj.setPtdDebitBalance(BigDecimal.ZERO);
                 obj.setCreditAmount(request.getCreditAmount());
@@ -145,9 +146,9 @@ public class AccountHistoryService {
 
     private AccountHistoryDTO getAccountHistoryDTO(Long cid, AccountHistoryDTO request, AccountHistory exists, List<PeriodDTO> afterDatePeriods) {
         for (PeriodDTO period : afterDatePeriods) {
-            var accountHistoryUpdate = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), period.getId(), Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
+            var accountHistoryUpdate = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), period.getId(), Constants.ENTITY_ACTIVE).orElse(null);
 
-            if (!accountHistoryUpdate.isNew()) {
+            if (accountHistoryUpdate != null) {
                 if (!Objects.equals(request.getDebitAmount(), BigDecimal.ZERO)) {
                     accountHistoryUpdate.setPtdDebitBalance(accountHistoryUpdate.getPtdDebitBalance().add(request.getDebitAmount()));
                 } else if (!Objects.equals(request.getCreditAmount(), BigDecimal.ZERO)) {
@@ -181,7 +182,7 @@ public class AccountHistoryService {
      **/
 
     public AccountHistoryDTO markDelete(Long cid, String uid, Long id) {
-        AccountHistory obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        AccountHistory obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         obj.setStatus(Constants.ENTITY_ACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -198,7 +199,7 @@ public class AccountHistoryService {
 
     public AccountHistory findByCompanyIdAndId(Long cid, Long id) {
 
-        return repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        return repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
 
     }
 
@@ -225,7 +226,7 @@ public class AccountHistoryService {
 
     public List<AccountHistoryDTO> getEndBalance(Long cid, String accountIds, Long carryForwardId) {
 
-        var carryForward = carryForwardRepo.findByCompanyIdAndIdAndStatus(cid, carryForwardId, Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("Item-not-found"));
+        var carryForward = carryForwardRepo.findByCompanyIdAndIdAndStatus(cid, carryForwardId, Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
 
         var result = new ArrayList<AccountHistoryDTO>();
 
@@ -310,9 +311,9 @@ public class AccountHistoryService {
                     glItem.getCompanyId(),
                     glItem.getAccountId(),
                     glItem.getPeriodId(),
-                    Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
+                    Constants.ENTITY_ACTIVE).orElse(null);
 
-            if (exists.isNew()) {
+            if (exists == null) {
 
                 AccountHistory obj = new AccountHistory();
 
@@ -322,7 +323,7 @@ public class AccountHistoryService {
                 obj.setAccountId(glItem.getAccountId());
                 obj.setPeriodId(glItem.getPeriodId());
 
-                AccountHistory lastAccountHistory = new AccountHistory();
+                AccountHistory lastAccountHistory = null;
 
                 var listBeforePeriod = erpMdModuleService.getBeforePeriod(glItem.getCompanyId(), glItem.getCreateBy(), glItem.getPeriodId());
                 //sort Date desc in array
@@ -344,7 +345,7 @@ public class AccountHistoryService {
                     }
                 }
 
-                if (lastAccountHistory.isNew()) {
+                if (lastAccountHistory == null) {
                     obj.setPtdCreditBalance(BigDecimal.ZERO);
                     obj.setPtdDebitBalance(BigDecimal.ZERO);
                     obj.setCreditAmount(glItem.getCreditAmount());
@@ -380,9 +381,9 @@ public class AccountHistoryService {
                             glItem.getCompanyId(),
                             glItem.getAccountId(),
                             period.getId(),
-                            Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
+                            Constants.ENTITY_ACTIVE).orElse(null);
 
-                    if (!accountHistoryUpdate.isNew()) {
+                    if (accountHistoryUpdate != null) {
                         if (obj.getEndBalance().compareTo(BigDecimal.ZERO) > 0) {
                             accountHistoryUpdate.setPtdDebitBalance(accountHistoryUpdate.getPtdDebitBalance().add(obj.getDebitAmount()));
                         } else if (obj.getEndBalance().compareTo(BigDecimal.ZERO) < 0) {
@@ -394,7 +395,7 @@ public class AccountHistoryService {
                 }
             } else {
 
-                AccountHistory lastAccountHistory = new AccountHistory();
+                AccountHistory lastAccountHistory = null;
 
                 var listBeforePeriod = erpMdModuleService.getBeforePeriod(glItem.getCompanyId(), glItem.getCreateBy(), glItem.getPeriodId());
                 //sort Date desc in array
@@ -408,15 +409,15 @@ public class AccountHistoryService {
                                 glItem.getCompanyId(),
                                 glItem.getAccountId(),
                                 beforePeriod.getId(),
-                                Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
-                        if (!lineAccountHistory.isNew()) {
+                                Constants.ENTITY_ACTIVE).orElse(null);
+                        if (lineAccountHistory != null) {
                             lastAccountHistory = lineAccountHistory;
                             break;
                         }
                     }
                 }
 
-                if (lastAccountHistory.isNew()) {
+                if (lastAccountHistory == null) {
                     exists.setPtdCreditBalance(BigDecimal.ZERO);
                     exists.setPtdDebitBalance(BigDecimal.ZERO);
                     exists.setCreditAmount(glItem.getCreditAmount());
@@ -454,9 +455,9 @@ public class AccountHistoryService {
                             glItem.getCompanyId(),
                             glItem.getAccountId(),
                             period.getId(),
-                            Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
+                            Constants.ENTITY_ACTIVE).orElse(null);
 
-                    if (!accountHistoryUpdate.isNew()) {
+                    if (accountHistoryUpdate != null) {
                         if (currentAccountHistory.getEndBalance().compareTo(BigDecimal.ZERO) > 0) {
                             accountHistoryUpdate.setPtdDebitBalance(currentAccountHistory.getEndBalance());
                         } else if (currentAccountHistory.getEndBalance().compareTo(BigDecimal.ZERO) < 0) {
