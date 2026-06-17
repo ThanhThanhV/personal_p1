@@ -1,48 +1,3 @@
-#stages:
-#  - dev-deploy
-#  - qas-deploy
-#  - prod-deploy
-#
-#dev-deploy:
-#  stage: dev-deploy
-#  tags:
-#    - xdp-v2
-#  script:
-#    - gradle :application:build
-#    - docker build -t oci.xdp.vn/dev/erp-accounting-service-v2:1.0.0 --rm=true  -f Dockerfile application/
-#    - docker push oci.xdp.vn/dev/erp-accounting-service-v2:1.0.0
-#    - kubectl -n erp-accounting rollout restart deployment erp-accounting-service-v2
-#  only:
-#    - dev
-#
-#qas-deploy:
-#  stage: qas-deploy
-#  tags:
-#    - xdp-v2
-#  script:
-#    - gradle :application:build
-#    - docker build -t oci.xdp.vn/qas/erp-accounting-service-v2:qas-1.0.0 --rm=true  -f Dockerfile application/
-#    - docker push oci.xdp.vn/qas/erp-accounting-service-v2:qas-1.0.0
-#  only:
-#    - qas
-#  except:
-#    - dev
-#
-#prod-deploy:
-#  stage: prod-deploy
-#  tags:
-#    - xdp-v2
-#  #when: manual
-#  script:
-#    - gradle :application:build
-#    - docker build -t $CI_REGISTRY/$CI_GROUP/erp-accounting-service-v2:$CI_COMMIT_TAG --rm=true -f Dockerfile application/
-#    - docker push $CI_REGISTRY/$CI_GROUP/erp-accounting-service-v2:$CI_COMMIT_TAG
-#    - $HOME/helm_publish.sh sicix $CI_COMMIT_TAG
-#  only:
-#    - /^prod-[0-9]+(?:.[0-9]+)+(?:.[0-9]+)+$/
-#  except:
-#    - qas
-
 include:
   - project: 'template/ci-template'
     file: ['SpringBoot_v3.yaml']
@@ -63,3 +18,8 @@ variables:
   PROD_APPLICATION: application-prod.yml
   KUBE_NAMESPACE: erp-accounting
   KUBE_DEPLOYMENT: 	erp-accounting-service-v2
+
+  #Build BETA
+  BETA_TAG: 4.0.0
+  BETA_BUILD: jdk
+  BETA_APPLICATION: application-prod.yml

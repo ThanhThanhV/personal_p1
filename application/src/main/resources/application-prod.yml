@@ -1,48 +1,30 @@
-dbschema: erp_accounting_service_v2
 applicationName: erp-accounting-service-v2
-
+dbschema: erp_accounting_service_v2
 server:
   port: 8080
   compression:
     enabled: true
     mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json
   shutdown: graceful
-
 spring:
   main:
     allow-bean-definition-overriding: true
-    allow-circular-references: true
-    workflowNewVersion: true
   jackson:
     date-format: ${DATE_FORMAT}
     time-zone: ${TZ}
   application:
-    name: ${applicationName}
+    name: erp-accounting-service-v2
   output:
     ansi:
       enabled: never
-  messages:
-    basename: language/message
-    encoding: UTF-8
-    cache-duration: -1
-    jpa:
-      open-in-view: false
-      hibernate:
-        ddl-auto: update
-      properties:
-        hibernate:
-          dialect: org.hibernate.dialect.PostgreSQLDialect
-          default_schema: ${dbschema}
   jpa:
-    #show-sql: true
     open-in-view: false
     hibernate:
       ddl-auto: update
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
-        default_schema: ${dbschema}
-        #format_sql: true
+        default_schema: erp_accounting_service_v2
   datasource:
     driver-class-name: org.postgresql.Driver
     url: ${DB_URL}
@@ -50,20 +32,18 @@ spring:
     password: ${DB_PASSWORD}
   flyway:
     schemas:
-      - ${dbschema}
+      - ${DB_SCHEMA}
     enabled: false
   kafka:
     bootstrap-servers: ${KAFKA_URL}
-    group: ${applicationName}
+    group: ${APP_NAME}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
-
 eventuatelocal:
   zookeeper:
     connection:
       string: ${ZOOKEEPER_URL}
-
 management:
   endpoints:
     enabled-by-default: false
@@ -81,10 +61,7 @@ management:
       show-components: always
     prometheus:
       enabled: true
-
 logging:
-  pattern:
-    level: "trace_id=%mdc{trace_id} span_id=%mdc{span_id} trace_flags=%mdc{trace_flags} %p"
   level:
     io.eventuate: debug
     io.eventuate.tram: trace
@@ -92,21 +69,28 @@ logging:
     org.hibernate.SQL: debug
     org.springframework.jdbc.core: debug
     org.hibernate.type.descriptor.sql.BasicBinder: trace
-
 cache:
   expries: 5
   expireAfter: write
-
 nspace:
+  bidv:
+    h2h:
+      username: admin
+      password: sicix@2026
+      cid: 137
+      private-key-path: /opt/keys/private_key.asc
+      public-key-path: /opt/keys/public_key.asc
+  scheduleTopic: erp-accounting-service-v2
+  sync-service: accounting-service
   token: 1
   policy: false
-  workflowNewVersion: true
   cache:
     config: ${REDIS_CONFIG}
     expires: 0
     expireAfter: write
-  application: ${applicationName}
-  erp_accounting_topic: ${applicationName}-v3
+  application: "erp-accounting-service-v2"
+  configType: '{"emp_form":{"type":["LEAVE"],"default":"LEAVE"}}'
+  configInvolve: '{"emp_form":{"LEAVE":["RESPONSIBLE","OBSERVER"]}}'
   service:
     task:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"0"}'
@@ -155,23 +139,10 @@ nspace:
     request:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       url: ${ROUTE_CONTEXT}/wf/request
-    erp_accounting_service_v2:
+    hcm-time:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
-      url: ${ROUTE_CONTEXT}/erp/accounting
-    #      url: http://localhost:8093
-    workflow:
-      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
-      key: ${API_KEY}
-      URL: ${ROUTE_CONTEXT}/workflow
-    hcm:
-      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
-      key: ${API_KEY}
-      URL: ${ROUTE_CONTEXT}/hcm/generic
-    hcm-payroll:
-      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
-      key: ${API_KEY}
-      URL: ${ROUTE_CONTEXT}/hcm/payroll
+      URL: ${ROUTE_CONTEXT}/hcm/time
     system:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
@@ -183,12 +154,11 @@ nspace:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       url: ${ROUTE_CONTEXT}/erp/md
-      # url: http://localhost:8092
+    #      url: http://localhost:8093
     inv-service:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       url: ${ROUTE_CONTEXT}/erp/inv-service
-    #      url: http://localhost:8093
     erp-inv:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
@@ -202,6 +172,10 @@ nspace:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       url: ${ROUTE_CONTEXT}/erp/co-service
+    workflow:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      URL: ${ROUTE_CONTEXT}/workflow
     md:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       KEY: ${API_KEY}
@@ -210,3 +184,22 @@ nspace:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       url: ${ROUTE_CONTEXT}/hcm/asset
+    moonstone:
+      cid: 139
+      uid: system
+    vietqr:
+      secretcode: "oHbjY2N9z7OniM+bymZuZswZLhILLbjJ1ahsT8loydc="
+      cid: 137
+    task-center:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      url: ${ROUTE_CONTEXT}/taskcenter
+springdoc:
+  api-docs:
+    enabled: ${SPRING_DOC_ENABLE:true}
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: ${SPRING_DOC_ENABLE:true}
+    path: /swagger-ui.html
+    config-url: /xdp/erp/accounting-v2/v3/api-docs/swagger-config
+    url: /xdp/erp/accounting-v2/v3/api-docs
