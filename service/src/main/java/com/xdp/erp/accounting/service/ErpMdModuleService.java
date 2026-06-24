@@ -2241,6 +2241,34 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public List<TransCoaDTO> getTransCoaByCode(Long cid, String uid, String transTypeCode) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("cid", String.valueOf(cid));
+        headers.set("uid", uid);
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        // 1. Keep the placeholder in the URL string
+        UriComponentsBuilder builder = UriComponentsBuilder
+                .fromUriString(ErpMDServiceURL + "/erp/trans-coa/list-trans-by-code/{transactionTypeCode}");
+
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<TransCoaDTO>>>() {};
+
+        // 2. Pass the variable into buildAndExpand to fill the placeholder
+        var response = restTemplate.exchange(
+                builder.buildAndExpand(transTypeCode).toUri(),
+                HttpMethod.GET,
+                requestHttp,
+                responseType
+        );
+
+        return response.getBody().getData();
+    }
+
     public List<ProcessAutoGetAccountDTO> processGetTransCoaBySobIdAndTransactionTypeId(Long cid, String uid, Long sobId, Long transTypeId) {
 
         RestTemplate restTemplate = new RestTemplate();
