@@ -72,6 +72,10 @@ spring:
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+    consumer:
+      group-id: ${applicationName}
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
 eventuatelocal:
   zookeeper:
     connection:
@@ -112,6 +116,10 @@ nspace:
     expires: 0
     expireAfter: write
   application: erp-md-service
+  sync-handler:
+    topic-sync:
+      pos:
+        do: 'erp.pos.do.event'
   service:
     task:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"0"}'
