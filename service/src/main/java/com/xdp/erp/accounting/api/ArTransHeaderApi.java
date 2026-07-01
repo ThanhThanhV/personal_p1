@@ -562,10 +562,17 @@ public class ArTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "accountIds") @RequestParam String accountIds
             , @RequestParam(value = "customerIds", required = false, defaultValue = "0") String customerIds
-            , @RequestParam(value = "toDate", required = false) Instant toDate
+            , @RequestParam(value = "toDate", required = false) String toDate
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.listAgedTrialBalance(cid, uid, customerIds, accountIds, toDate));
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
+            Instant toDateInstant = null;
+            if (toDate != null && !toDate.isBlank()) {
+                toDateInstant = LocalDate.parse(toDate, formatter)
+                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
+                        .toInstant();
+            }
+            return ResponseUtils.handlerSuccess(service.listAgedTrialBalance(cid, uid, customerIds, accountIds, toDateInstant));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
