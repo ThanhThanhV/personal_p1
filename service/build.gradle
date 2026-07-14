@@ -12,6 +12,7 @@ dependencies {
     implementation "com.xdp:ns-utils"
     implementation "com.esotericsoftware:kryo"
     //implementation 'com.xdp:task-core'
+    implementation 'com.xdp:scm-inv-sdk'
     implementation "com.xdp:ns-utils"
     implementation "com.xdp:ns-permission"
     implementation "com.xdp:ns-document"
