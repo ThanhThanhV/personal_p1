@@ -216,14 +216,14 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
           and (:recordType = 0 or cld.recordType = :recordType)
           and cld.status = 1
 
-          and (:toDate is null or clh.postingDate < :toDate)
-          and (:fromDate is null or clh.postingDate >= :fromDate)
+          and (cast(:toDate as timestamp) is null or clh.postingDate < :toDate)
+          and (cast(:fromDate as timestamp) is null or clh.postingDate >= :fromDate)
 
           and (
-                :search is null
-                or :search = ''
+                cast(:search as string) is null
+                or cast(:search as string) = ''
                 or lower(concat(coalesce(clh.documentNumber,''), coalesce(clh.description,'')))
-                   like lower(concat('%', :search, '%'))
+                   like lower(concat('%', cast(:search as string), '%'))
           )
         """)
     List<Map<String, Object>> searchByVendorId(

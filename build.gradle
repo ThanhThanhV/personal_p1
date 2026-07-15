@@ -73,6 +73,8 @@ subprojects {
             dependency "com.xdp:workflow-sdk:${workflowSDKVersion}"
             dependency "com.xdp:storage-share:${storageShareVersion}"
             dependency "com.xdp:md-sdk:${mdSdkVersion}"
+            dependency "com.xdp:scm-inv-sdk:${scmInvSdkVersion}"
+
 
         }
     }
