@@ -27,8 +27,9 @@ public class OffSettingItemReportAp {
     private Instant postingDate;
     private Instant documentDate;
     private String invoiceNumber;
+    private Long transHeaderId;
 
-    public OffSettingItemReportAp(Long id, Long offsetHeaderId, Long debitAcct, Long creditAcct, BigDecimal localAmount, BigDecimal transactionAmount, Integer postingType, Long referenceDebitId, Long referenceCreditId, String documentNumber, Long accountId, Long vendorId, String description, Instant postingDate, Instant documentDate) {
+    public OffSettingItemReportAp(Long id, Long offsetHeaderId, Long debitAcct, Long creditAcct, BigDecimal localAmount, BigDecimal transactionAmount, Integer postingType, Long referenceDebitId, Long referenceCreditId, String documentNumber, Long accountId, Long vendorId, String description, Instant postingDate, Instant documentDate, Long transHeaderId) {
         this.id = id;
         this.offsetHeaderId = offsetHeaderId;
         this.debitAcct = debitAcct;
@@ -44,9 +45,10 @@ public class OffSettingItemReportAp {
         this.description = description;
         this.postingDate = postingDate;
         this.documentDate = documentDate;
+        this.transHeaderId = transHeaderId;
     }
 
-    public OffSettingItemReportAp(Long id, Long offsetHeaderId, Long debitAcct, Long creditAcct, BigDecimal localAmount, BigDecimal transactionAmount, Integer postingType, Long referenceDebitId, Long referenceCreditId, String documentNumber, Long accountId, Long vendorId, String description, Instant postingDate, Instant documentDate,String invoiceNumber) {
+    public OffSettingItemReportAp(Long id, Long offsetHeaderId, Long debitAcct, Long creditAcct, BigDecimal localAmount, BigDecimal transactionAmount, Integer postingType, Long referenceDebitId, Long referenceCreditId, String documentNumber, Long accountId, Long vendorId, String description, Instant postingDate, Instant documentDate, String invoiceNumber, Long transHeaderId) {
         this.id = id;
         this.offsetHeaderId = offsetHeaderId;
         this.debitAcct = debitAcct;
@@ -63,5 +65,6 @@ public class OffSettingItemReportAp {
         this.postingDate = postingDate;
         this.documentDate = documentDate;
         this.invoiceNumber = invoiceNumber;
+        this.transHeaderId = transHeaderId;
     }
 }
