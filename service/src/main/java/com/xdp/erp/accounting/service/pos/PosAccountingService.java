@@ -1,9 +1,6 @@
 package com.xdp.erp.accounting.service.pos;
 
-import com.xdp.erp.accounting.dto.pos.DoHeaderDTO;
-import com.xdp.erp.accounting.dto.pos.DoPaymentDTO;
 import com.xdp.erp.accounting.dto.pos.PosEventConstants;
-import com.xdp.erp.accounting.dto.pos.PosEventMessage;
 import com.xdp.erp.accounting.model.ArTransHeader;
 import com.xdp.erp.accounting.repo.ArTransHeaderRepo;
 import com.xdp.erp.accounting.service.ArTransHeaderService;
@@ -15,6 +12,8 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.dto.erp.AccountRefDTO;
 import com.xdp.md.sdk.dto.erp.PeriodDTO;
 import com.xdp.md.sdk.dto.erp.TransCoaDTO;
+import com.xdp.scm_inv.sdk.dto.pos.DoHeaderDTO;
+import com.xdp.scm_inv.sdk.dto.pos.DoPaymentDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
@@ -36,13 +35,10 @@ public class PosAccountingService {
     private final ErpMdModuleService erpMdModuleService;
 
     @Transactional
-    public Object processCreate(PosEventMessage message) {
-        Long cid = message.getCompanyId();
-        String uid = message.getUserId();
-        DoHeaderDTO doHeader = message.getPayload();
+    public Object processCreate(Long cid, String userId, DoHeaderDTO doHeader) {
+        String uid = userId;
 
-        log.info("---> PosAccountingService.processCreate() ---> START traceId={}, billId={}, cid={}",
-                message.getTraceId(), doHeader.getBillId(), cid);
+        log.info("---> PosAccountingService.processCreate() ---> START billId={}, cid={}", doHeader.getBillId(), cid);
 
         try {
             // 1. Check duplicate
@@ -176,44 +172,46 @@ public class PosAccountingService {
                 results.add(result);
             }
 
-            log.info("---> PosAccountingService.processCreate() ---> SUCCESS traceId={}, billId={}, count={}",
-                    message.getTraceId(), doHeader.getBillId(), results.size());
+            log.info("---> PosAccountingService.processCreate() ---> SUCCESS billId={}, count={}", doHeader.getBillId(), results.size());
 
             // TODO: Callback update paymentStatus = SUCCESS on DoHeader
 
             return results;
 
         } catch (Exception e) {
-            log.error("---> PosAccountingService.processCreate() ---> ERROR traceId={}, billId={}: {}",
-                    message.getTraceId(), doHeader.getBillId(), e.getMessage(), e);
+            log.error("---> PosAccountingService.processCreate() ---> ERROR billId={}: {}", doHeader.getBillId(), e.getMessage(), e);
             // TODO: Callback update paymentStatus = ERROR on DoHeader
             throw e;
         }
     }
 
     @Transactional
-    public void processCancel(PosEventMessage message) {
-        Long cid = message.getCompanyId();
-        String uid = message.getUserId();
-        DoHeaderDTO doHeader = message.getPayload();
+    public void processCancel(Long cid, String userId, DoHeaderDTO doHeader) {
+        String uid = userId;
 
-        log.info("---> PosAccountingService.processCancel() ---> START traceId={}, billId={}, cid={}",
-                message.getTraceId(), doHeader.getBillId(), cid);
+        log.info("---> PosAccountingService.processCancel() ---> START billId={}, cid={}", doHeader.getBillId(), cid);
 
         try {
             // Revert tất cả ArTransHeader theo deliveryOrderIds (doId)
             arTransHeaderService.processRevertByDo(cid, uid, doHeader.getId().toString());
 
-            log.info("---> PosAccountingService.processCancel() ---> SUCCESS traceId={}, billId={}",
-                    message.getTraceId(), doHeader.getBillId());
-
-            // TODO: Callback update paymentStatus = CANCELLED on DoHeader
+            log.info("---> PosAccountingService.processCancel() ---> SUCCESS billId={}", doHeader.getBillId());
 
         } catch (Exception e) {
-            log.error("---> PosAccountingService.processCancel() ---> ERROR traceId={}, billId={}: {}",
-                    message.getTraceId(), doHeader.getBillId(), e.getMessage(), e);
+            log.error("---> PosAccountingService.processCancel() ---> ERROR billId={}: {}",
+                    doHeader.getBillId(), e.getMessage(), e);
             throw e;
         }
+    }
+
+    /**
+     * Xử lý SYNC_INVOICE event — cập nhật thông tin hóa đơn trên ArTransHeader.
+     */
+    @Transactional
+    public void processSyncInvoice(Long cid, String userId, DoHeaderDTO doHeader) {
+        log.info("---> PosAccountingService.processSyncInvoice() ---> START billId={}, cid={}", doHeader.getBillId(), cid);
+        // TODO: implement sync invoice logic for accounting if needed
+        log.info("---> PosAccountingService.processSyncInvoice() ---> Done billId={}", doHeader.getBillId());
     }
 
     // ===================== Validation =====================

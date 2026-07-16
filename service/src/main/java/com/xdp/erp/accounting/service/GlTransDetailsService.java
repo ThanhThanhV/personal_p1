@@ -40,6 +40,7 @@ import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
@@ -121,18 +122,33 @@ public class GlTransDetailsService {
 
     public List<GlTransDetailsDTO> listByGlTransHeaderId(Long cid, Long transactionHeaderId) {
         List<GlTransDetails> items = repo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, transactionHeaderId, Constants.ENTITY_ACTIVE);
-        var result = new ArrayList<GlTransDetailsDTO>();
+        if (items.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        List<Long> itemIds = items.stream().map(GlTransDetails::getId).collect(Collectors.toList());
+
+        Map<Long, CoElement> coElementByItemId = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, itemIds).stream()
+                .collect(Collectors.toMap(CoElement::getTransactionItemId, Function.identity(), (a, b) -> a));
+
+        List<Long> coElementIds = coElementByItemId.values().stream().map(CoElement::getId).collect(Collectors.toList());
+
+        Map<Long, List<GlTransDetailsSegmentDTO>> segmentsByCoElementId = coElementIds.isEmpty()
+                ? Collections.emptyMap()
+                : coElementDetailRepo.findByCompanyIdAndCoElementIdInAndType(cid, coElementIds, ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v())
+                .orElse(new ArrayList<>()).stream()
+                .collect(Collectors.groupingBy(CoElementDetail::getCoElementId,
+                        Collectors.mapping(CoElementDetail::toDTOTrans, Collectors.toList())));
+
+        var result = new ArrayList<GlTransDetailsDTO>(items.size());
         for (var item : items) {
-            var dto = new GlTransDetailsDTO();
-            var co = coElementRepo.findByCompanyIdAndTransactionItemId(cid, item.getId()).orElse(new CoElement());
-            List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdAndTypeAndStatus(cid, co.getId(), ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v(), Constants.STATUS_ACTIVE).orElse(new ArrayList<>());
-            List<GlTransDetailsSegmentDTO> coElementDetailDTOS = coElementDetails.stream().map(CoElementDetail::toDTOTrans).toList();
-            if (!co.isNew()) {
-                dto = GlTransDetails.setSegment(item, co, coElementDetailDTOS);
+            var co = coElementByItemId.get(item.getId());
+            if (co != null) {
+                List<GlTransDetailsSegmentDTO> coElementDetailDTOS = segmentsByCoElementId.getOrDefault(co.getId(), Collections.emptyList());
+                result.add(GlTransDetails.setSegment(item, co, coElementDetailDTOS));
             } else {
-                dto = item.toDTO();
+                result.add(item.toDTO());
             }
-            result.add(dto);
         }
         return result;
     }
