@@ -88,49 +88,47 @@ public class PosDoHandler extends AbstractHandler<Map<String, Object>> {
         Long cid = message.getCompanyId();
         String uid = message.getUserId();
 
+        int success = 0, failed = 0;
         for (DoHeaderDTO dto : list) {
-            boolean alreadySuccess = PosEventConstants.INTEGRATION_STATUS_SUCCESS.equals(dto.getPaymentStatus());
-            if (alreadySuccess) {
-                log.debug("---> PosDoHandler(accounting).handleCreate() ---> billId={} already SUCCESS, skip", dto.getBillId());
-                continue;
-            }
-
             try {
+                if (PosEventConstants.INTEGRATION_STATUS_SUCCESS.equals(dto.getPaymentStatus())) continue;
                 getPosAccountingService().processCreate(cid, uid, dto);
                 getStatusProducer().sendSuccess(cid, dto.getBillId());
+                success++;
             } catch (Exception e) {
-                log.error("---> PosDoHandler(accounting).handleCreate() ---> billId={} FAILED: {}", dto.getBillId(), e.getMessage());
+                log.error("---> PosDoHandler(accounting).handleCreate() ---> billId={} failed, skip: {}", dto.getBillId(), e.getMessage());
                 getStatusProducer().sendError(cid, dto.getBillId(), e.getMessage());
+                failed++;
             }
+        }
+        if (list.size() > 1) {
+            log.info("---> PosDoHandler(accounting).handleCreate() ---> batch done: success={}, failed={}, traceId={}", success, failed, message.getTraceId());
         }
     }
 
     private void handleCancel(PosEventMessage message) {
-        List<DoHeaderDTO> payloads = message.getPayloads();
-        if (payloads == null || payloads.isEmpty()) return;
-        DoHeaderDTO dto = payloads.get(0);
+        DoHeaderDTO dto = getFirstPayload(message);
+        if (dto == null) return;
 
-        try {
-            getPosAccountingService().processCancel(message.getCompanyId(), message.getUserId(), dto);
-            getStatusProducer().sendCancelled(message.getCompanyId(), dto.getBillId());
-        } catch (Exception e) {
-            log.error("---> PosDoHandler(accounting).handleCancel() ---> billId={} FAILED: {}", dto.getBillId(), e.getMessage());
-            getStatusProducer().sendError(message.getCompanyId(), dto.getBillId(), e.getMessage());
-        }
+        getPosAccountingService().processCancel(message.getCompanyId(), message.getUserId(), dto);
+        getStatusProducer().sendCancelled(message.getCompanyId(), dto.getBillId());
     }
 
     private void handleSyncInvoice(PosEventMessage message) {
-        List<DoHeaderDTO> payloads = message.getPayloads();
-        if (payloads == null || payloads.isEmpty()) return;
-        DoHeaderDTO dto = payloads.get(0);
+        DoHeaderDTO dto = getFirstPayload(message);
+        if (dto == null) return;
 
-        try {
-            getPosAccountingService().processSyncInvoice(message.getCompanyId(), message.getUserId(), dto);
-            getStatusProducer().sendSuccess(message.getCompanyId(), dto.getBillId());
-        } catch (Exception e) {
-            log.error("---> PosDoHandler(accounting).handleSyncInvoice() ---> billId={} FAILED: {}", dto.getBillId(), e.getMessage());
-            getStatusProducer().sendError(message.getCompanyId(), dto.getBillId(), e.getMessage());
+        getPosAccountingService().processSyncInvoice(message.getCompanyId(), message.getUserId(), dto);
+        // sync-invoice không update status
+    }
+
+    private DoHeaderDTO getFirstPayload(PosEventMessage message) {
+        List<DoHeaderDTO> list = message.getPayloads();
+        if (list == null || list.isEmpty()) {
+            log.warn("---> PosDoHandler(accounting) ---> payloads null/rỗng, skip. traceId={}", message.getTraceId());
+            return null;
         }
+        return list.get(0);
     }
 
     private void setTenant(Long cid) throws TenantNotFoundException {

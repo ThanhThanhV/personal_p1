@@ -48,4 +48,8 @@ public class ApAccountsPayablePaymentsReportDTO {
 
     private Long objectId;
 
+    private Long transHeaderId;
+
+    private Integer apDocType;
+
 }

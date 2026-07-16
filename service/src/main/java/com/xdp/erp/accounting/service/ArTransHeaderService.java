@@ -2,8 +2,6 @@ package com.xdp.erp.accounting.service;
 
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
-import io.vertx.core.json.JsonObject;
-import tools.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.config.FmServiceProperties;
 import com.xdp.erp.accounting.config.MoonStoneProperties;
 import com.xdp.erp.accounting.dto.*;
@@ -28,11 +26,9 @@ import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.share.dto.*;
 import com.xdp.erp.accounting.utils.*;
-import com.xdp.md.sdk.dto.erp.*;
-import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
 import com.xdp.fm.sdk.api.ShareTransactionAPI;
 import com.xdp.fm.sdk.dto.BudgetTransactionDTO;
-import com.xdp.md.sdk.dto.UnitDTO;import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
+import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
 import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
 import com.xdp.fm.sdk.utils.AppConstants;
 import com.xdp.kafka.dto.EventRequest;
@@ -44,11 +40,14 @@ import com.xdp.lib.utils.CompareUtil;
 import com.xdp.lib.utils.MapperUtils;
 import com.xdp.lib.utils.MessageContext;
 import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.md.sdk.dto.UnitDTO;
+import com.xdp.md.sdk.dto.erp.*;
 import com.xdp.workflow.sdk.service.WorkflowService;
+import io.vertx.core.json.JsonObject;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.BeanUtils;
@@ -65,6 +64,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -747,8 +747,9 @@ public class ArTransHeaderService {
             transDetail.setCreateBy(uid);
             transDetail = arTransDetailsRepo.save(transDetail);
 
-            List<CoElement> coElements = new ArrayList<>();
-            if (item.getProfitCenter() != null) {
+
+            // tạo vùng quan trị
+            if (ObjectUtils.isEmpty(item.getSegments())) {
                 CoElement coElement = new CoElement();
                 coElement.setTransactionItemId(obj.getId());
                 coElement.setTransactionItemId(transDetail.getId());
@@ -756,16 +757,20 @@ public class ArTransHeaderService {
                 coElement.setDescription(transDetail.getDescription());
                 coElement.setLocalAmount(transDetail.getLocalAmount());
                 coElement.setOriginalAmount(transDetail.getBaseAmount());
-                coElement.setRecordType(2);
+                coElement.setRecordType(item.getRecordType());
                 coElement.setSegment01(item.getProfitCenter());
 
                 coElement.setCompanyId(cid);
                 coElement.setCreateBy(uid);
                 coElement.setUpdateBy(uid);
                 coElement.setStatus(Constants.ENTITY_ACTIVE);
-                coElements.add(coElement);
+                List<GlTransDetailsSegmentDTO> segments = item.getSegments();
+                if (segments != null && !segments.isEmpty()) {
+                    for (GlTransDetailsSegmentDTO segment : segments) {
+                        glTransHeaderService.createCoElementDetail(cid, uid, segment, coElement);
+                    }
+                }
             }
-            coElementRepo.saveAll(coElements);
         }
         return MapperUtils.map(obj, ArTransHeaderShareDto.class);
     }
@@ -1695,7 +1700,7 @@ public class ArTransHeaderService {
             }
 
             if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v()) &&
-                !Objects.equals(arTransHeader.getTransStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+                    !Objects.equals(arTransHeader.getTransStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
                 // Check credit limit
                 var listArDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(
                         cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE);
@@ -2991,6 +2996,7 @@ public class ArTransHeaderService {
 
         return result;
     }
+
     private Boolean isTax(Map<Long, List<TaxCoaDTO>> listTaxCoasMap, Long taxId, Long accountId) {
         List<Long> accountPurchases = listTaxCoasMap.containsKey(taxId) ? listTaxCoasMap.get(taxId).stream().map(TaxCoaDTO::getSaleAccountId).collect(Collectors.toList()) : new ArrayList<>();
         return !accountPurchases.isEmpty() && accountPurchases.contains(accountId);
@@ -3612,6 +3618,8 @@ public class ArTransHeaderService {
                     line.setPostingDate(ar.getPostingDate());
                     line.setDocumentNumber(ar.getDocumentNumber());
                     line.setInvoiceNumber(ar.getInvoiceNumber());
+                    line.setTransHeaderId(ar.getTransHeaderId());
+                    line.setArDocType(ar.getArDocType());
                     Long debitAcct = ar.getDebitAcct();
                     Long creditAcct = ar.getCreditAcct();
                     BigDecimal localAmount = ar.getLocalAmount();
@@ -3680,19 +3688,19 @@ public class ArTransHeaderService {
         return response;
     }
 
-        private Boolean isReportTrialBalance(OffSettingItemReportAr item, Long accountLine, Long customerDebit, Long customerCredit) {
-            Long debitAcc = item.getDebitAcct();
-            Long creditAcc = item.getCreditAcct();
-            if (!debitAcc.equals(creditAcc)) {
-                return debitAcc.equals(accountLine) || creditAcc.equals(accountLine);
-            }
-            if (debitAcc.equals(accountLine)) {
-                if (customerCredit != null || customerDebit != null) {
-                    return true;
-                }
-            }
-            return false;
+    private Boolean isReportTrialBalance(OffSettingItemReportAr item, Long accountLine, Long customerDebit, Long customerCredit) {
+        Long debitAcc = item.getDebitAcct();
+        Long creditAcc = item.getCreditAcct();
+        if (!debitAcc.equals(creditAcc)) {
+            return debitAcc.equals(accountLine) || creditAcc.equals(accountLine);
         }
+        if (debitAcc.equals(accountLine)) {
+            if (customerCredit != null || customerDebit != null) {
+                return true;
+            }
+        }
+        return false;
+    }
 
 
     public List<ArAccountsReceivablePaymentsReportDTO> accountsReceivablePaymentsReport(Long cid, String uid, String customerIds, String accountIds, Instant fromDate, Instant toDate) {
@@ -4194,6 +4202,8 @@ public class ArTransHeaderService {
                             resultLine.setOffsetAccountId(offsetCreditDocumentDetail.getDebitAcct());
                             resultLine.setCustomerId(arDocument.getCustomerId());
                             resultLine.setAccountId(accountLine);
+                            resultLine.setTransHeaderId(arDocument.getId());
+                            resultLine.setArDocType(arDocument.getArDocType());
                             resultTemp.add(resultLine);
                         }
                         for (var offsetDebitDocumentDetail : listOffsetDebitDocumentDetails) {
@@ -4208,6 +4218,8 @@ public class ArTransHeaderService {
                             resultLine.setOffsetAccountId(offsetDebitDocumentDetail.getCreditAcct());
                             resultLine.setCustomerId(arDocument.getCustomerId());
                             resultLine.setAccountId(accountLine);
+                            resultLine.setTransHeaderId(arDocument.getId());
+                            resultLine.setArDocType(arDocument.getArDocType());
                             resultTemp.add(resultLine);
                         }
                     }
@@ -4434,6 +4446,8 @@ public class ArTransHeaderService {
                         resultLine.setCustomerId(offSettingItemReportAr.getCustomerId());
                         resultLine.setPostingDate(offSettingItemReportAr.getPostingDate());
                         resultLine.setDocumentNumber(offSettingItemReportAr.getDocumentNumber());
+                        resultLine.setTransHeaderId(offSettingItemReportAr.getTransHeaderId());
+                        resultLine.setArDocType(offSettingItemReportAr.getArDocType());
 
                         Long debitAcct = offSettingItemReportAr.getDebitAcct();
                         Long creditAcct = offSettingItemReportAr.getCreditAcct();
@@ -5682,7 +5696,7 @@ public class ArTransHeaderService {
                 .orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, rootId));
 
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v()) &&
-            !Objects.equals(arTransHeader.getTransStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+                !Objects.equals(arTransHeader.getTransStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
             try {
                 // Check credit limit
                 var listArDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(
@@ -6089,8 +6103,7 @@ public class ArTransHeaderService {
                 arTransDetailsRepo.save(arDetails);
             }
             arTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
-        }
-        else {
+        } else {
             arTransHeader.setTransStage(state);
             arTransHeader.setApprovedBy(uid);
             arTransHeader.setApprovedDate(Instant.now());
@@ -6640,10 +6653,10 @@ public class ArTransHeaderService {
         arTransHeader.setStatus(Constants.ENTITY_ACTIVE);
         arTransHeader.setType("AR");
         arTransHeader.setId(SnowflakeId.getInstance().nextId());
-        if(request.getBaseLineDate() != null) {
+        if (request.getBaseLineDate() != null) {
             arTransHeader.setBaseLineDate(request.getBaseLineDate());
         }
-        if(request.getTermId() != null){
+        if (request.getTermId() != null) {
             arTransHeader.setTermId(request.getTermId());
             // Lay du lieu Dieu khoan thanh toan Map theo ID
             Map<Long, TermDTO> termDTOByMap = CommonDataUtils.getTermDTOByMap(cid, uid, org.apache.commons.lang3.StringUtils.EMPTY);
@@ -6663,7 +6676,7 @@ public class ArTransHeaderService {
                 arTransHeader.setDueDate(newDate);
             }
         }
-        if(request.getInternalUnit() != null){
+        if (request.getInternalUnit() != null) {
             arTransHeader.setInternalTransaction(1);
             arTransHeader.setInternalUnit(request.getInternalUnit());
         }
@@ -6701,10 +6714,7 @@ public class ArTransHeaderService {
         }
         //insert invoice
         var resultInvoice = new InvoiceDTO();
-        if(request.getInvoiceFormat() != null
-                || request.getInvoiceNo() != null
-                || request.getPartnerIssueId() != null
-                || request.getInvoiceSign() != null){
+        if(request.getInvoiceDate() != null){
             var invoiceDTO = new InvoiceDTO();
             invoiceDTO.setTransHeaderId(arTransHeader.getId());
             invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
@@ -6725,7 +6735,7 @@ public class ArTransHeaderService {
             CoElement coElement;
             List<CoElementDetail> savedCoElementDetailList = new ArrayList<>();
             item.setArTransHeaderId(arTransHeader.getId());
-            if(resultInvoice != null){
+            if (resultInvoice != null) {
                 item.setInvoiceId(resultInvoice.getId());
             }
             ArTransDetails arTransDetails = createTransDetailImport(cid, uid, request.getPostingType(), item, arTransHeader);

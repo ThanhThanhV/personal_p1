@@ -49,14 +49,23 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
             "              AND (:statusWork = -1" +
             "                    OR (:statusWork = 0 AND th.createBy = :uid)" +
             "                    OR (:statusWork IN (1, 2)" +
-            "                        AND EXISTS (SELECT 1 FROM WorkflowTask wt" +
+            "                        AND (EXISTS (SELECT 1 FROM WorkflowTask wt" +
             "                            JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId" +
             "                            WHERE  wt.rootId = th.id " +
             "                            AND wi.involveType = 'user'" +
             "                            AND wi.role = 'responsible'" +
             "                                AND wi.involveId = :uid" +
             "                                AND ((:statusWork = 1 AND wt.status = 0) " +
-            "                                    OR (:statusWork = 2 AND wt.status IN (1, 3)))))) ")
+            "                                    OR (:statusWork = 2 AND wt.status IN (1, 3)))))" +
+            "                              OR exists (select 1 from WorkflowTask wt" +
+            "                            inner join WorkflowTaskInvolve wi on wt.id = wi.taskId" +
+            "                            inner join WorkflowGroup wg on wi.involveId = wg.code and wg.companyId = :companyId" +
+            "                                       where wt.rootId = th.id" +
+            "                                         and wi.involveType = 'group'" +
+            "                                         and wi.role = 'responsible'" +
+            "                                         and function('array_position', wg.involveIds, :uid) is not null" +
+            "                                         and ((:statusWork = 1 AND wt.status = 0) " +
+            "                                             OR (:statusWork = 2 AND wt.status IN (1, 3))))   )) ")
     Page<Map<String, Object>> search(@Param("companyId") Long companyId, @Param("uid") String uid, @Param("search") String search, @Param("transactionTypeIds") List<Long> transactionTypeIds, @Param("currencyIds") List<Long> currencyIds, @Param("statusWork") Integer statusWork, Pageable pageable);
 
     @Query("SELECT th.id as id, " +
@@ -110,12 +119,22 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
                     SUM(
                         CASE WHEN EXISTS (
                             SELECT 1
-                            FROM WorkflowTask wt 
+                            FROM WorkflowTask wt
                             INNER JOIN WorkflowTaskInvolve  wi ON wt.id = wi.taskId
                             WHERE wt.rootId = prd.id
                                         AND wi.involveType = 'user'
                                         AND wi.role = 'responsible'
                                         AND wi.involveId = :uid
+                                        AND wt.status = 0
+                        ) OR EXISTS (
+                            SELECT 1
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                            INNER JOIN WorkflowGroup wg ON wi.involveId = wg.code AND wg.companyId = :cid
+                            WHERE wt.rootId = prd.id
+                                        AND wi.involveType = 'group'
+                                        AND wi.role = 'responsible'
+                                        AND function('array_position', wg.involveIds, :uid) IS NOT NULL
                                         AND wt.status = 0
                         ) THEN 1 ELSE 0 END
                     ) AS countPending,
@@ -126,9 +145,19 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
                                     FROM WorkflowTask wt
                                     INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
                                     WHERE wt.rootId = prd.id
-                                        AND wi.involveId = 'user'
+                                        AND wi.involveType = 'user'
                                         AND wi.role = 'responsible'
                                         AND wi.involveId = :uid
+                                        AND wt.status IN (1, 3)
+                                ) OR EXISTS (
+                                    SELECT 1
+                                    FROM WorkflowTask wt
+                                    INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                    INNER JOIN WorkflowGroup wg ON wi.involveId = wg.code AND wg.companyId = :cid
+                                    WHERE wt.rootId = prd.id
+                                        AND wi.involveType = 'group'
+                                        AND wi.role = 'responsible'
+                                        AND function('array_position', wg.involveIds, :uid) IS NOT NULL
                                         AND wt.status IN (1, 3)
                                 )
                                 THEN 1 ELSE 0

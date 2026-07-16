@@ -2,7 +2,10 @@ package com.xdp.erp.accounting.service.pos;
 
 import com.xdp.erp.accounting.dto.pos.PosEventConstants;
 import com.xdp.erp.accounting.model.ArTransHeader;
+import com.xdp.erp.accounting.model.Invoice;
 import com.xdp.erp.accounting.repo.ArTransHeaderRepo;
+import com.xdp.erp.accounting.repo.InvoiceRepo;
+import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.service.ArTransHeaderService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.share.dto.ArTransDetailShareDto;
@@ -21,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -33,11 +37,10 @@ public class PosAccountingService {
     private final ArTransHeaderService arTransHeaderService;
     private final ArTransHeaderRepo arTransHeaderRepo;
     private final ErpMdModuleService erpMdModuleService;
+    private final InvoiceRepo invoiceRepo;
 
     @Transactional
-    public Object processCreate(Long cid, String userId, DoHeaderDTO doHeader) {
-        String uid = userId;
-
+    public Object processCreate(Long cid, String uid, DoHeaderDTO doHeader) {
         log.info("---> PosAccountingService.processCreate() ---> START billId={}, cid={}", doHeader.getBillId(), cid);
 
         try {
@@ -48,32 +51,44 @@ public class PosAccountingService {
                 return null;
             }
 
-//            Map<Long,ErpAccountDTO> erpAccountDTOS = erpMdModuleService.getAllAccountByCid(cid,uid);
-
             // 2. Validate
             validatePosData(doHeader);
 
             // 3. Lấy master data
             List<TransCoaDTO> transCoaDTOS = erpMdModuleService.getTransCoaByCode(cid, uid, PosEventConstants.TRANSACTION_CODE);
             if (ObjectUtils.isEmpty(transCoaDTOS)) {
-                throw new BusinessException("Not found transCodes by code: " + PosEventConstants.TRANSACTION_CODE);
+                throw new BusinessException("Không tìm thấy loại giao dịch: " + PosEventConstants.TRANSACTION_CODE);
             }
             PeriodDTO periodDTO = erpMdModuleService.getPeriodByDate(cid, uid, doHeader.getDeliDate().toInstant());
+            if (periodDTO == null) {
+                throw new BusinessException("Không tìm thấy kỳ thanh toán: " + doHeader.getDeliDate().toString());
+            }
 
             // 4. Mỗi DoPayment tạo 1 ArTransHeaderShareDto riêng
             List<ArTransHeaderShareDto> dtos = new ArrayList<>();
+            StringBuilder errors = new StringBuilder();
 
             for (DoPaymentDTO doPayment : doHeader.getPayment()) {
-                // Tìm phần tử khớp với phương thức thanh toán
                 TransCoaDTO transCoaDTO = transCoaDTOS.stream()
                         .filter(x -> x.getPaymentMethodCode() != null && x.getPaymentMethodCode().equals(doPayment.getPaymentMethod()))
                         .findFirst()
-                        // Nếu không tìm thấy, lấy ngay phần tử đầu tiên của danh sách (vì danh sách chắc chắn không rỗng)
-                        .orElse(transCoaDTOS.get(0));
+                        .orElse(null);
+                if (transCoaDTO == null) {
+                    errors.append("Không tìm thấy hình thức thanh toán: ")
+                            .append(doPayment.getPaymentMethod())
+                            .append(" của loại giao dịch: ")
+                            .append(PosEventConstants.TRANSACTION_CODE).append("; ");
+                    continue;
+                }
 
                 if (ObjectUtils.isEmpty(transCoaDTO.getItems())) {
-                    throw new BusinessException("Chưa cấu tài khoản cho loại giao dịch: " + PosEventConstants.TRANSACTION_CODE);
+                    errors.append("Chưa cấu hình tài khoản cho hình thức thanh toán: ")
+                            .append(doPayment.getPaymentMethod())
+                            .append(" của loại giao dịch: ")
+                            .append(PosEventConstants.TRANSACTION_CODE).append("; ");
+                    continue;
                 }
+
                 AccountRefDTO accountDebit = transCoaDTO.getItems()
                         .stream().filter(x -> PosEventConstants.DEBIT_1.equals(x.getAccountRefType()))
                         .findFirst().orElse(null);
@@ -81,31 +96,19 @@ public class PosAccountingService {
                         .stream().filter(x -> PosEventConstants.CREDIT_2.equals(x.getAccountRefType()))
                         .findFirst().orElse(null);
                 if (accountDebit == null || accountDebit.getRefAccountId() == null) {
-                    throw new BusinessException("Tài khoản bên nợ cho loại giao dịch: " + PosEventConstants.TRANSACTION_CODE);
+                    errors.append("Không được để trống tài khoản bên nợ của hình thức thanh toán: ").append(doPayment.getPaymentMethod()).append("; ");
+                    continue;
                 }
                 if (accountCredit == null || accountCredit.getRefAccountId() == null) {
-                    throw new BusinessException("Tài khoản bên có cho loại giao dịch: " + PosEventConstants.TRANSACTION_CODE);
+                    errors.append("Không được để trống tài khoản bên có của hình thức thanh toán: ").append(doPayment.getPaymentMethod()).append("; ");
+                    continue;
                 }
-
-                // logic cũ v1 tạm để đây
-                //  Lookup PaymentMethodDTO từ doPayment.getPaymentMethod()
-                // PaymentMethodDTO pm = paymentMethodMap.get(doPayment.getPaymentMethod());
-                // if (pm == null || pm.getPaymentType() == null || pm.getPaymentType() != 2) continue;
-//                if (pm.getCashAccountId() == null || pm.getArAccountId() == null) {
-//                    throw new BusinessException("Thiếu cấu hình TK tiền/công nợ cho phương thức: " + pm.getPaymentCode());
-//                }
-                // Xác định hình thức thanh toán (Tiền mặt/Ngân hàng)
-                // Integer payMethodType = 2; // Mặc định ngân hàng
-                // AccountDTO acc = accountMap.get(pm.getCashAccountId());
-                // if (acc != null && acc.getAccountCode() != null && acc.getAccountCode().startsWith("111")) {
-                //     payMethodType = 1; // Tiền mặt
-                // }
 
                 ArTransHeaderShareDto paymentHeader = new ArTransHeaderShareDto();
                 paymentHeader.setCustomerId(doHeader.getCustomerId());
-                paymentHeader.setDescription("Thu tiền bán hàng: " + doHeader.getDoName());
+                paymentHeader.setDescription("Thu tiền bán hàng billId: " + doHeader.getDoName() + "; phương thức thanh toán: " + doPayment.getPaymentMethod());
                 paymentHeader.setDocDate(doHeader.getDeliDate().toInstant());
-                paymentHeader.setModuleId(2L); // AR
+                paymentHeader.setModuleId(2L);
                 paymentHeader.setPostingType(1);
                 paymentHeader.setTransStage(1);
                 paymentHeader.setStatus(1);
@@ -120,6 +123,7 @@ public class PosAccountingService {
                 paymentHeader.setTaxCal(1);
                 paymentHeader.setReferenceDocument(doHeader.getBillId());
                 paymentHeader.setDeliveryOrderIds(doHeader.getBillId());
+                paymentHeader.setBillId(doHeader.getBillId());
                 paymentHeader.setRootDocumentNumber(null);
                 paymentHeader.setPaymentMethod(doPayment.getPaymentMethodId());
                 paymentHeader.setFromCurrencyId(doHeader.getCurrencyId());
@@ -130,11 +134,9 @@ public class PosAccountingService {
                 paymentHeader.setCompanyId(cid);
                 paymentHeader.setCreateBy(uid);
 
-                // === 2 dòng detail: Nợ TK Tiền + Có TK Công nợ ===
                 List<ArTransDetailShareDto> details = new ArrayList<>();
                 BigDecimal amount = Optional.ofNullable(doPayment.getPaymentAmt()).orElse(BigDecimal.ZERO);
 
-                // Nợ TK Tiền
                 ArTransDetailShareDto d1 = new ArTransDetailShareDto();
                 d1.setAccountId(accountDebit.getRefAccountId());
                 d1.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
@@ -144,11 +146,10 @@ public class PosAccountingService {
                 d1.setDeliveryOrderId(doHeader.getId());
                 d1.setClearingStatus(1);
                 d1.setBlockStatus(1);
-                d1.setDescription("Chi tiết tài khoản nợ TK Tiền ");
+                d1.setDescription("Chi tiết tài khoản nợ TK Tiền");
                 d1.setIndexItem(1);
                 details.add(d1);
 
-                // Có TK Công nợ
                 ArTransDetailShareDto d2 = new ArTransDetailShareDto();
                 d2.setAccountId(accountCredit.getRefAccountId());
                 d2.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
@@ -158,63 +159,85 @@ public class PosAccountingService {
                 d2.setDeliveryOrderId(doHeader.getId());
                 d2.setClearingStatus(1);
                 d2.setBlockStatus(1);
-                d1.setDescription("Chi tiết tài khoản công nợ");
+                d2.setDescription("Chi tiết tài khoản công nợ");
                 d2.setIndexItem(2);
                 details.add(d2);
 
                 paymentHeader.setDetails(details);
                 dtos.add(paymentHeader);
             }
-            // 5. Gọi createByDo cho từng payment header
+
+            if (errors.length() > 0) throw new BusinessException(errors.toString());
+
+            // 5. Tạo và approve từng AR header để GL được sinh
             List<ArTransHeaderShareDto> results = new ArrayList<>();
             for (ArTransHeaderShareDto dto : dtos) {
                 ArTransHeaderShareDto result = arTransHeaderService.createByDo(cid, uid, dto);
                 results.add(result);
+                try {
+                    arTransHeaderService.changeStage(cid, uid, new ApproveRequest(result.getId(), Constants.TRANSACTION_HEADER_STATUS.approved.v()));
+                } catch (ParseException e) {
+                    log.error("---> PosAccountingService.processCreate() ---> changeStage FAILED headerId={}: {}", result.getId(), e.getMessage(), e);
+                    throw new BusinessException("Lỗi approve AR Trans: " + e.getMessage());
+                }
             }
 
             log.info("---> PosAccountingService.processCreate() ---> SUCCESS billId={}, count={}", doHeader.getBillId(), results.size());
-
-            // TODO: Callback update paymentStatus = SUCCESS on DoHeader
-
             return results;
 
         } catch (Exception e) {
             log.error("---> PosAccountingService.processCreate() ---> ERROR billId={}: {}", doHeader.getBillId(), e.getMessage(), e);
-            // TODO: Callback update paymentStatus = ERROR on DoHeader
             throw e;
         }
     }
 
     @Transactional
-    public void processCancel(Long cid, String userId, DoHeaderDTO doHeader) {
-        String uid = userId;
-
+    public void processCancel(Long cid, String uid, DoHeaderDTO doHeader) {
         log.info("---> PosAccountingService.processCancel() ---> START billId={}, cid={}", doHeader.getBillId(), cid);
-
         try {
-            // Revert tất cả ArTransHeader theo deliveryOrderIds (doId)
             arTransHeaderService.processRevertByDo(cid, uid, doHeader.getId().toString());
-
-            log.info("---> PosAccountingService.processCancel() ---> SUCCESS billId={}", doHeader.getBillId());
-
+            log.info("---> PosAccountingService.processCancel() ---> SUCCESS, billId={}", doHeader.getBillId());
         } catch (Exception e) {
-            log.error("---> PosAccountingService.processCancel() ---> ERROR billId={}: {}",
-                    doHeader.getBillId(), e.getMessage(), e);
+            log.error("---> PosAccountingService.processCancel() ---> ERROR billId={}: {}", doHeader.getBillId(), e.getMessage(), e);
             throw e;
         }
     }
 
-    /**
-     * Xử lý SYNC_INVOICE event — cập nhật thông tin hóa đơn trên ArTransHeader.
-     */
     @Transactional
-    public void processSyncInvoice(Long cid, String userId, DoHeaderDTO doHeader) {
+    public void processSyncInvoice(Long cid, String uid, DoHeaderDTO doHeader) {
         log.info("---> PosAccountingService.processSyncInvoice() ---> START billId={}, cid={}", doHeader.getBillId(), cid);
-        // TODO: implement sync invoice logic for accounting if needed
-        log.info("---> PosAccountingService.processSyncInvoice() ---> Done billId={}", doHeader.getBillId());
-    }
 
-    // ===================== Validation =====================
+        List<ArTransHeader> headers = arTransHeaderRepo.findAllByCompanyIdAndBillId(cid, doHeader.getBillId());
+        if (headers.isEmpty()) {
+            log.warn("---> PosAccountingService.processSyncInvoice() ---> NOT FOUND ArTransHeader for billId={}, skip", doHeader.getBillId());
+            return;
+        }
+
+        for (ArTransHeader header : headers) {
+            Invoice invoice = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, header.getId(), 1)
+                    .orElse(null);
+
+            if (invoice == null) {
+                invoice = new Invoice();
+                invoice.setCompanyId(cid);
+                invoice.setTransHeaderId(header.getId());
+                invoice.setCreateBy(uid);
+                invoice.setStatus(1);
+            } else {
+                invoice.setUpdateBy(uid);
+            }
+
+            invoice.setInvoiceNumber(doHeader.getInvoiceNo());
+            invoice.setInvoiceDate(doHeader.getInvoiceDate() != null ? doHeader.getInvoiceDate().toInstant() : null);
+            invoice.setInvoiceSign(doHeader.getInvoiceSerial());
+            invoice.setInvoiceFormat(doHeader.getInvoiceFormat());
+
+            invoiceRepo.save(invoice);
+        }
+
+        log.info("---> PosAccountingService.processSyncInvoice() ---> SUCCESS billId={}, invoiceNo={}",
+                doHeader.getBillId(), doHeader.getInvoiceNo());
+    }
 
     private void validatePosData(DoHeaderDTO doHeader) {
         if (doHeader.getCustomerId() == null) {

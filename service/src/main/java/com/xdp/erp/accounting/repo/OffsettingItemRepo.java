@@ -99,7 +99,9 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "ap.description," +
             "ap.postingDate," +
             "ap.docDate," +
-            "i.invoiceNumber) " +
+            "i.invoiceNumber," +
+            "ap.id," +
+            "ap.apDocType) " +
             "from ApTransHeader ap " +
             "inner join ApTransDetails ad on ap.id = ad.apTransHeaderId " +
             "inner join GlTransHeader gl on gl.documentNumber = ap.documentNumber and gl.postingDate = ap.postingDate " +
@@ -114,7 +116,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "(cast(:fromDate as timestamp) is null or ap.postingDate >= :fromDate) and " +
             "(cast(:toDate as timestamp) is null or ap.postingDate < :toDate) and " +
             "(ad.accountId in :accountIds or 0 in :accountIds) " +
-            "group by oi.id, oi.offsetHeaderId, oi.debitAcct, oi.creditAcct, oi.localAmount, oi.transactionAmount, oi.postingType, oi.referenceDebitId, oi.referenceCreditId, ap.documentNumber, ad.accountId, ad.vendorId  ,ap.description, ap.postingDate, ap.docDate,i.invoiceNumber " +
+            "group by oi.id, oi.offsetHeaderId, oi.debitAcct, oi.creditAcct, oi.localAmount, oi.transactionAmount, oi.postingType, oi.referenceDebitId, oi.referenceCreditId, ap.documentNumber, ad.accountId, ad.vendorId  ,ap.description, ap.postingDate, ap.docDate,i.invoiceNumber, ap.id, ap.apDocType " +
             "order by ap.postingDate, ap.documentNumber ")
     List<OffSettingItemReportAp> getListReport(
             @Param("cid") Long cid,
@@ -141,7 +143,9 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "ar.description," +
             "ar.postingDate," +
             "ar.docDate," +
-            "i.invoiceNumber) " +
+            "i.invoiceNumber," +
+            "ar.id," +
+            "ar.arDocType) " +
             "from ArTransHeader ar " +
             "inner join ArTransDetails ad on ar.id = ad.arTransHeaderId " +
             "inner join GlTransHeader gl on gl.documentNumber = ar.documentNumber and gl.postingDate = ar.postingDate " +
@@ -158,7 +162,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "(cast(:fromDate as timestamp) is null or ar.postingDate >= :fromDate) and" +
             "(cast(:toDate as timestamp) is null or ar.postingDate < :toDate) and " +
             "(ad.accountId in :accountIds or 0 in :accountIds) " +
-            "group by oi.id, oi.offsetHeaderId, oi.debitAcct, oi.creditAcct, oi.localAmount, oi.transactionAmount, oi.postingType, oi.referenceDebitId, oi.referenceCreditId, ar.documentNumber, ad.accountId, ad.customerId  ,ar.description, ar.postingDate, ar.docDate,i.invoiceNumber " +
+            "group by oi.id, oi.offsetHeaderId, oi.debitAcct, oi.creditAcct, oi.localAmount, oi.transactionAmount, oi.postingType, oi.referenceDebitId, oi.referenceCreditId, ar.documentNumber, ad.accountId, ad.customerId  ,ar.description, ar.postingDate, ar.docDate,i.invoiceNumber, ar.id, ar.arDocType " +
             "order by ar.postingDate, ar.documentNumber ")
     List<OffSettingItemReportAr> getListReportAr(
             @Param("cid") Long cid,

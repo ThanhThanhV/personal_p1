@@ -845,6 +845,10 @@ public class PrePaymentService {
         createGlTransHeader.setFiscalYearId(fiscalYearId);
 
         List<GlTransDetailsDTO> transDetailsDTOS = new ArrayList<>();
+        List<Long> segmentIds = mdModuleService.getSegmentIdsByControllingArea(cid, uid);
+        if (segmentIds == null) {
+            segmentIds = new ArrayList<>();
+        }
 
         for (ViewAllocationPeriodDTO allocationPeriodDTO : viewAllocationPeriodDTOS) {
             GlTransDetailsDTO glTransDetailsDTO = new GlTransDetailsDTO();
@@ -853,6 +857,7 @@ public class PrePaymentService {
             glTransDetailsDTO.setLocalAmount(allocationPeriodDTO.getAmount());
             glTransDetailsDTO.setTransactionAmount(allocationPeriodDTO.getAmount());
             glTransDetailsDTO.setDescription(prePayment.getPrepaymentName());
+            glTransDetailsDTO.setControllingAreaId(prePayment.getControllingAreaId());
             if (allocationPeriodDTO.isAccountPrepayment()) {
                 glTransDetailsDTO.setReferenceItemId(allocationPeriodDTO.getPrePaymentId());
             } else {
@@ -860,21 +865,54 @@ public class PrePaymentService {
             }
             PrePaymentAlloDTO prePaymentAllo = allocationPeriodDTO.getPrePaymentAllo();
             if (prePaymentAllo != null) {
-                glTransDetailsDTO.setSegment01(prePaymentAllo.getSegment1ObjectId());
-                glTransDetailsDTO.setSegment02(prePaymentAllo.getSegment2ObjectId());
-                glTransDetailsDTO.setSegment03(prePaymentAllo.getSegment3ObjectId());
-                glTransDetailsDTO.setSegment04(prePaymentAllo.getSegment4ObjectId());
-                glTransDetailsDTO.setSegment05(prePaymentAllo.getSegment5ObjectId());
-                glTransDetailsDTO.setSegment06(prePaymentAllo.getSegment6ObjectId());
-                glTransDetailsDTO.setSegment07(prePaymentAllo.getSegment7ObjectId());
-                glTransDetailsDTO.setSegment08(prePaymentAllo.getSegment8ObjectId());
-                glTransDetailsDTO.setSegment09(prePaymentAllo.getSegment9ObjectId());
-                glTransDetailsDTO.setSegment10(prePaymentAllo.getSegment10ObjectId());
                 glTransDetailsDTO.setActivityCenterId(prePaymentAllo.getActivityCenterObjectId());
+                if (prePaymentAllo.getControllingAreaId() != null) {
+                    glTransDetailsDTO.setControllingAreaId(prePaymentAllo.getControllingAreaId());
+                }
+                List<CoElementDetailDTO> coElementDetailDTOS = prePaymentAllo.getCoElementDetailDTOS();
+                if (coElementDetailDTOS != null && !coElementDetailDTOS.isEmpty()) {
+                    List<GlTransDetailsSegmentDTO> glTransDetailsSegmentDTOS = new ArrayList<>();
+                    for (CoElementDetailDTO detail : coElementDetailDTOS) {
+                        GlTransDetailsSegmentDTO segmentDto = GlTransDetailsSegmentDTO.builder()
+                                .id(detail.getId())
+                                .segmentId(detail.getSegmentId())
+                                .segmentValueId(detail.getSegmentValueId())
+                                .segmentValueName(detail.getSegmentValueName())
+                                .status(detail.getStatus() != null ? detail.getStatus() : Constants.STATUS_ACTIVE)
+                                .companyId(cid)
+                                .build();
+                        glTransDetailsSegmentDTOS.add(segmentDto);
+
+                        int index = -1;
+                        if (detail.getSegmentId() != null) {
+                            if (segmentIds.contains(detail.getSegmentId())) {
+                                index = segmentIds.indexOf(detail.getSegmentId()) + 1;
+                            } else if (detail.getSegmentId() >= 1 && detail.getSegmentId() <= 10) {
+                                index = detail.getSegmentId().intValue();
+                            }
+                        }
+                        if (index >= 1 && index <= 10) {
+                            setSegmentValueOnDTO(glTransDetailsDTO, index, detail.getSegmentValueId());
+                        }
+                    }
+                    glTransDetailsDTO.setSegments(glTransDetailsSegmentDTOS);
+                } else {
+                    glTransDetailsDTO.setSegment01(prePaymentAllo.getSegment1ObjectId());
+                    glTransDetailsDTO.setSegment02(prePaymentAllo.getSegment2ObjectId());
+                    glTransDetailsDTO.setSegment03(prePaymentAllo.getSegment3ObjectId());
+                    glTransDetailsDTO.setSegment04(prePaymentAllo.getSegment4ObjectId());
+                    glTransDetailsDTO.setSegment05(prePaymentAllo.getSegment5ObjectId());
+                    glTransDetailsDTO.setSegment06(prePaymentAllo.getSegment6ObjectId());
+                    glTransDetailsDTO.setSegment07(prePaymentAllo.getSegment7ObjectId());
+                    glTransDetailsDTO.setSegment08(prePaymentAllo.getSegment8ObjectId());
+                    glTransDetailsDTO.setSegment09(prePaymentAllo.getSegment9ObjectId());
+                    glTransDetailsDTO.setSegment10(prePaymentAllo.getSegment10ObjectId());
+                    glTransDetailsDTO.setActivityCenterId(prePaymentAllo.getActivityCenterObjectId());
+                }
             }
             transDetailsDTOS.add(glTransDetailsDTO);
             if (hasSegment(glTransDetailsDTO)) {
-                createCoElement(cid, uid, allocationPeriodDTO, glTransDetailsDTO.getRecordType());
+                createCoElement(cid, uid, allocationPeriodDTO, glTransDetailsDTO.getRecordType(), glTransDetailsDTO);
             }
         }
         createGlTransHeader.setItems(transDetailsDTOS);
@@ -883,31 +921,52 @@ public class PrePaymentService {
         return transHeaderDTO;
     }
 
-    private void createCoElement(Long cid, String uid, ViewAllocationPeriodDTO allocationPeriodDTO, Integer recordType) {
+    private void setSegmentValueOnDTO(GlTransDetailsDTO dto, int index, Long valueId) {
+        if (valueId == null) {
+            valueId = 0L;
+        }
+        switch (index) {
+            case 1 -> dto.setSegment01(valueId);
+            case 2 -> dto.setSegment02(valueId);
+            case 3 -> dto.setSegment03(valueId);
+            case 4 -> dto.setSegment04(valueId);
+            case 5 -> dto.setSegment05(valueId);
+            case 6 -> dto.setSegment06(valueId);
+            case 7 -> dto.setSegment07(valueId);
+            case 8 -> dto.setSegment08(valueId);
+            case 9 -> dto.setSegment09(valueId);
+            case 10 -> dto.setSegment10(valueId);
+        }
+    }
+
+    private void createCoElement(Long cid, String uid, ViewAllocationPeriodDTO allocationPeriodDTO, Integer recordType, GlTransDetailsDTO glTransDetailsDTO) {
         if (allocationPeriodDTO.getPrePaymentAllo() != null) {
             CoElementDTO coElementDTO = new CoElementDTO();
             coElementDTO.setAccountId(allocationPeriodDTO.getAccount());
             coElementDTO.setLocalAmount(allocationPeriodDTO.getAmount());
             coElementDTO.setOriginalAmount(allocationPeriodDTO.getAmount());
             coElementDTO.setRecordType(recordType);
-            PrePaymentAlloDTO prePaymentAllo = allocationPeriodDTO.getPrePaymentAllo();
+            coElementDTO.setControllingAreaId(glTransDetailsDTO.getControllingAreaId());
 
-            coElementDTO.setSegment01(prePaymentAllo.getSegment1ObjectId());
-            coElementDTO.setSegment02(prePaymentAllo.getSegment2ObjectId());
-            coElementDTO.setSegment03(prePaymentAllo.getSegment3ObjectId());
-            coElementDTO.setSegment04(prePaymentAllo.getSegment4ObjectId());
-            coElementDTO.setSegment05(prePaymentAllo.getSegment5ObjectId());
-            coElementDTO.setSegment06(prePaymentAllo.getSegment6ObjectId());
-            coElementDTO.setSegment07(prePaymentAllo.getSegment7ObjectId());
-            coElementDTO.setSegment08(prePaymentAllo.getSegment8ObjectId());
-            coElementDTO.setSegment09(prePaymentAllo.getSegment9ObjectId());
-            coElementDTO.setSegment10(prePaymentAllo.getSegment10ObjectId());
+            coElementDTO.setSegment01(glTransDetailsDTO.getSegment01());
+            coElementDTO.setSegment02(glTransDetailsDTO.getSegment02());
+            coElementDTO.setSegment03(glTransDetailsDTO.getSegment03());
+            coElementDTO.setSegment04(glTransDetailsDTO.getSegment04());
+            coElementDTO.setSegment05(glTransDetailsDTO.getSegment05());
+            coElementDTO.setSegment06(glTransDetailsDTO.getSegment06());
+            coElementDTO.setSegment07(glTransDetailsDTO.getSegment07());
+            coElementDTO.setSegment08(glTransDetailsDTO.getSegment08());
+            coElementDTO.setSegment09(glTransDetailsDTO.getSegment09());
+            coElementDTO.setSegment10(glTransDetailsDTO.getSegment10());
 
             coElementService.create(cid, uid, coElementDTO);
         }
     }
 
     private boolean hasSegment(GlTransDetailsDTO item) {
+        if (item.getSegments() != null && !item.getSegments().isEmpty()) {
+            return true;
+        }
         return hasValue(item.getSegment01()) || hasValue(item.getSegment02()) || hasValue(item.getSegment03())
                 || hasValue(item.getSegment04()) || hasValue(item.getSegment05()) || hasValue(item.getSegment06())
                 || hasValue(item.getSegment07()) || hasValue(item.getSegment08()) || hasValue(item.getSegment09())

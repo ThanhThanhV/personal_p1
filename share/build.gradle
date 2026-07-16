@@ -8,7 +8,7 @@ dependencies {
     implementation "com.xdp:ns-utils"
     implementation "com.xdp:ns-kafka"
     implementation "com.xdp:user-share"
-    implementation "org.hibernate:hibernate-envers"
+    implementation "org.hibernate.orm:hibernate-envers"
     implementation "org.springframework.boot:spring-boot-starter-validation"
 //    implementation "com.vladmihalcea:hibernate-types-60"
     implementation "com.fasterxml.jackson.datatype:jackson-datatype-jsr310"
