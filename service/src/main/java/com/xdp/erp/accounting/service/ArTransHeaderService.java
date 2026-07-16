@@ -3618,6 +3618,8 @@ public class ArTransHeaderService {
                     line.setPostingDate(ar.getPostingDate());
                     line.setDocumentNumber(ar.getDocumentNumber());
                     line.setInvoiceNumber(ar.getInvoiceNumber());
+                    line.setTransHeaderId(ar.getTransHeaderId());
+                    line.setArDocType(ar.getArDocType());
                     Long debitAcct = ar.getDebitAcct();
                     Long creditAcct = ar.getCreditAcct();
                     BigDecimal localAmount = ar.getLocalAmount();
@@ -4201,6 +4203,7 @@ public class ArTransHeaderService {
                             resultLine.setCustomerId(arDocument.getCustomerId());
                             resultLine.setAccountId(accountLine);
                             resultLine.setTransHeaderId(arDocument.getId());
+                            resultLine.setArDocType(arDocument.getArDocType());
                             resultTemp.add(resultLine);
                         }
                         for (var offsetDebitDocumentDetail : listOffsetDebitDocumentDetails) {
@@ -4216,6 +4219,7 @@ public class ArTransHeaderService {
                             resultLine.setCustomerId(arDocument.getCustomerId());
                             resultLine.setAccountId(accountLine);
                             resultLine.setTransHeaderId(arDocument.getId());
+                            resultLine.setArDocType(arDocument.getArDocType());
                             resultTemp.add(resultLine);
                         }
                     }
@@ -4443,6 +4447,7 @@ public class ArTransHeaderService {
                         resultLine.setPostingDate(offSettingItemReportAr.getPostingDate());
                         resultLine.setDocumentNumber(offSettingItemReportAr.getDocumentNumber());
                         resultLine.setTransHeaderId(offSettingItemReportAr.getTransHeaderId());
+                        resultLine.setArDocType(offSettingItemReportAr.getArDocType());
 
                         Long debitAcct = offSettingItemReportAr.getDebitAcct();
                         Long creditAcct = offSettingItemReportAr.getCreditAcct();

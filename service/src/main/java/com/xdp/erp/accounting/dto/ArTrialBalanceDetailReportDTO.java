@@ -35,4 +35,8 @@ public class ArTrialBalanceDetailReportDTO {
 
     private String invoiceNumber;
 
+    private Long transHeaderId;
+
+    private Integer arDocType;
+
 }

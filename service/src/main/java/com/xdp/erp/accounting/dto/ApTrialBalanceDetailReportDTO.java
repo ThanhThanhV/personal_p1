@@ -35,4 +35,8 @@ public class ApTrialBalanceDetailReportDTO {
 
     private String invoiceNumber;
 
+    private Long transHeaderId;
+
+    private Integer apDocType;
+
 }
