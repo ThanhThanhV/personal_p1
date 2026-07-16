@@ -152,6 +152,16 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
                                         AND wi.role = 'responsible'
                                         AND wi.involveId = :uid
                                         AND wt.status = 0
+                        ) OR EXISTS (
+                            SELECT 1
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                            INNER JOIN WorkflowGroup wg ON wi.involveId = wg.code AND wg.companyId = :cid
+                            WHERE wt.rootId = prd.id
+                                        AND wi.involveType = 'group'
+                                        AND wi.role = 'responsible'
+                                        AND function('array_position', wg.involveIds, :uid) IS NOT NULL
+                                        AND wt.status = 0
                         ) THEN 1 ELSE 0 END
                     ) AS countPending,
                     SUM(
@@ -161,9 +171,19 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
                                     FROM WorkflowTask wt
                                     INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
                                     WHERE wt.rootId = prd.id
-                                        AND wi.involveId = 'user'
+                                        AND wi.involveType = 'user'
                                         AND wi.role = 'responsible'
                                         AND wi.involveId = :uid
+                                        AND wt.status IN (1, 3)
+                                ) OR EXISTS (
+                                    SELECT 1
+                                    FROM WorkflowTask wt
+                                    INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                    INNER JOIN WorkflowGroup wg ON wi.involveId = wg.code AND wg.companyId = :cid
+                                    WHERE wt.rootId = prd.id
+                                        AND wi.involveType = 'group'
+                                        AND wi.role = 'responsible'
+                                        AND function('array_position', wg.involveIds, :uid) IS NOT NULL
                                         AND wt.status IN (1, 3)
                                 )
                                 THEN 1 ELSE 0
