@@ -4194,6 +4194,7 @@ public class ArTransHeaderService {
                             resultLine.setOffsetAccountId(offsetCreditDocumentDetail.getDebitAcct());
                             resultLine.setCustomerId(arDocument.getCustomerId());
                             resultLine.setAccountId(accountLine);
+                            resultLine.setTransHeaderId(arDocument.getId());
                             resultTemp.add(resultLine);
                         }
                         for (var offsetDebitDocumentDetail : listOffsetDebitDocumentDetails) {
@@ -4208,6 +4209,7 @@ public class ArTransHeaderService {
                             resultLine.setOffsetAccountId(offsetDebitDocumentDetail.getCreditAcct());
                             resultLine.setCustomerId(arDocument.getCustomerId());
                             resultLine.setAccountId(accountLine);
+                            resultLine.setTransHeaderId(arDocument.getId());
                             resultTemp.add(resultLine);
                         }
                     }
@@ -4434,6 +4436,7 @@ public class ArTransHeaderService {
                         resultLine.setCustomerId(offSettingItemReportAr.getCustomerId());
                         resultLine.setPostingDate(offSettingItemReportAr.getPostingDate());
                         resultLine.setDocumentNumber(offSettingItemReportAr.getDocumentNumber());
+                        resultLine.setTransHeaderId(offSettingItemReportAr.getTransHeaderId());
 
                         Long debitAcct = offSettingItemReportAr.getDebitAcct();
                         Long creditAcct = offSettingItemReportAr.getCreditAcct();

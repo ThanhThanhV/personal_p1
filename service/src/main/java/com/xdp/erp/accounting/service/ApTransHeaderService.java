@@ -4827,6 +4827,7 @@ public class ApTransHeaderService {
                                 resultLine.setAccountId(accountLine);
                                 resultLine.setVendorId(vendorLine);
                                 resultLine.setObjectId(vendorLine);
+                                resultLine.setTransHeaderId(apDocument.getId());
                                 resultAddTempLine.add(resultLine);
                             }
                             for (var offsetDebitDocumentDetail : listOffsetDebitDocumentDetails) {
@@ -4850,6 +4851,7 @@ public class ApTransHeaderService {
                                 resultLine.setAccountId(accountLine);
                                 resultLine.setVendorId(vendorLine);
                                 resultLine.setObjectId(vendorLine);
+                                resultLine.setTransHeaderId(apDocument.getId());
                                 resultAddTempLine.add(resultLine);
                             }
                         }
@@ -5115,6 +5117,7 @@ public class ApTransHeaderService {
                         resultLine.setVendorId(offSettingItemReportAp.getVendorId());
                         resultLine.setPostingDate(offSettingItemReportAp.getPostingDate());
                         resultLine.setDocumentNumber(offSettingItemReportAp.getDocumentNumber());
+                        resultLine.setTransHeaderId(offSettingItemReportAp.getTransHeaderId());
                         Long debitAcct = offSettingItemReportAp.getDebitAcct();
                         Long creditAcct = offSettingItemReportAp.getCreditAcct();
                         BigDecimal localAmount = offSettingItemReportAp.getLocalAmount();
