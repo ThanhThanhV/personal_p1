@@ -35,6 +35,8 @@ public class ArTransHeaderShareDto extends XDPBaseDTO {
 
     private String deliveryOrderIds;
 
+    private String billId;
+
     private String referenceDocument;
 
     private Integer cancelStatus;
