@@ -6854,10 +6854,7 @@ public class ApTransHeaderService {
         }
         //insert invoice
         var resultInvoice = new InvoiceDTO();
-        if(request.getInvoiceFormat() != null
-                || request.getInvoiceNo() != null
-                || request.getPartnerIssueId() != null
-                || request.getInvoiceSign() != null){
+        if(request.getInvoiceDate() != null){
             var invoiceDTO = new InvoiceDTO();
             invoiceDTO.setTransHeaderId(apTransHeader.getId());
             invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
