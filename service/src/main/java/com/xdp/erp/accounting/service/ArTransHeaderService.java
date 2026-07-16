@@ -3618,6 +3618,8 @@ public class ArTransHeaderService {
                     line.setPostingDate(ar.getPostingDate());
                     line.setDocumentNumber(ar.getDocumentNumber());
                     line.setInvoiceNumber(ar.getInvoiceNumber());
+                    line.setTransHeaderId(ar.getTransHeaderId());
+                    line.setArDocType(ar.getArDocType());
                     Long debitAcct = ar.getDebitAcct();
                     Long creditAcct = ar.getCreditAcct();
                     BigDecimal localAmount = ar.getLocalAmount();

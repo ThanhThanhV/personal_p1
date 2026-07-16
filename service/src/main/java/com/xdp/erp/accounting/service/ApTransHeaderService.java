@@ -4199,6 +4199,8 @@ public class ApTransHeaderService {
                     line.setPostingDate(ap.getPostingDate());
                     line.setDocumentNumber(ap.getDocumentNumber());
                     line.setInvoiceNumber(ap.getInvoiceNumber());
+                    line.setTransHeaderId(ap.getTransHeaderId());
+                    line.setApDocType(ap.getApDocType());
                     Long debitAcct = ap.getDebitAcct();
                     Long creditAcct = ap.getCreditAcct();
                     BigDecimal localAmount = ap.getLocalAmount();
