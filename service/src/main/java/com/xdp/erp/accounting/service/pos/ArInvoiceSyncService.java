@@ -8,10 +8,12 @@ import com.xdp.erp.accounting.service.ArTransHeaderService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.share.dto.ArTransDetailShareDto;
 import com.xdp.erp.accounting.share.dto.ArTransHeaderShareDto;
+import com.xdp.erp.accounting.share.dto.GlTransDetailsSegmentDTO;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
 import com.xdp.md.sdk.dto.erp.PeriodDTO;
+import com.xdp.md.sdk.dto.erp.SegmentDTO;
 import com.xdp.md.sdk.dto.erp.TransCoaDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -63,6 +65,13 @@ public class ArInvoiceSyncService {
                         (existing, replacement) -> existing
                 ));
 
+        // đổi tượng quan tri
+//        List<SegmentValueDTO> segmentValueDTOS = mdService.getAllSegmentValue(cid, uid);
+        // chiều quan trị
+        Map<Long, SegmentDTO> segmentDTOMap = mdService.getAllSegment(cid, uid)
+                .stream()
+                .collect(Collectors.toMap(SegmentDTO::getId, segmentDTO -> segmentDTO));
+
         List<ArTransDetailShareDto> details = new ArrayList<>();
         if (message.getDetails() != null) {
             int index = 1;
@@ -79,6 +88,21 @@ public class ArInvoiceSyncService {
                 BigDecimal amount = "CREDIT".equalsIgnoreCase(d.getType())
                         ? (d.getLocalAmount() != null ? d.getLocalAmount().negate() : BigDecimal.ZERO)
                         : (d.getLocalAmount() != null ? d.getLocalAmount() : BigDecimal.ZERO);
+
+                //map vùng quan trị từ invoice
+                List<GlTransDetailsSegmentDTO> segments = new ArrayList<>();
+                if (!isTax && !d.getElements().isEmpty()) {
+                    d.getElements().forEach((segmentId, segmentValueId) -> {
+                        GlTransDetailsSegmentDTO segmentDTO = new GlTransDetailsSegmentDTO();
+                        segmentDTO.setSegmentId(segmentId);
+                        segmentDTO.setSegmentValueId(segmentValueId);
+                        SegmentDTO segment = segmentDTOMap.get(segmentId);
+                        if (segment != null) {
+                            segment.setSegmentName(segment.getSegmentName());
+                        }
+                        segments.add(segmentDTO);
+                    });
+                }
 
                 ArTransDetailShareDto detail = new ArTransDetailShareDto();
                 detail.setAccountId(accountId);

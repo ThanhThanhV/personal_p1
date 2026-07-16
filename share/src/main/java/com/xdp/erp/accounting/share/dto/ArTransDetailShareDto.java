@@ -5,6 +5,7 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 @Builder
 @AllArgsConstructor
@@ -79,4 +80,6 @@ public class ArTransDetailShareDto  {
 
     private Long profitCenter; // segmentId
     private Long profitAccountId;
+
+    List<GlTransDetailsSegmentDTO> segments;
 }

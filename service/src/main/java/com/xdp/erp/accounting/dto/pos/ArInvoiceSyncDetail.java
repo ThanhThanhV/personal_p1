@@ -5,6 +5,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.util.Map;
 
 @Data
 @NoArgsConstructor
@@ -18,4 +19,5 @@ public class ArInvoiceSyncDetail {
     private String type;
     private BigDecimal localAmount;
     private BigDecimal originalAmount;
+    private Map<Long, Long> elements;
 }

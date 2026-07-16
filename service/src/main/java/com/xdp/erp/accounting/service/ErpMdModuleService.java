@@ -105,6 +105,27 @@ public class ErpMdModuleService {
         return responseBody.getData();
     }
 
+    public List<SegmentDTO> getAllSegment(Long cid, String uid) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        HttpEntity requestHttp = new HttpEntity<>(headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/segment/list");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<SegmentDTO>>>() {
+        };
+
+        List<SegmentDTO> result;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body != null ? body.getData() : new ArrayList<>();
+        return result;
+    }
 
     public List<TaxDTO> getListTaxByIds(Long cid, String uid, List<Long> ids, Integer status) {
         RestTemplate restTemplate = new RestTemplate();
