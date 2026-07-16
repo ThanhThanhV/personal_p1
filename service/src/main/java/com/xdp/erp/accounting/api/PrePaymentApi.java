@@ -233,9 +233,9 @@ public class PrePaymentApi {
     }
 
     @PutMapping(value = "/update",produces = "application/json")
-    @ActionMapping(action = Permission.CREATE)
-    @Operation(summary = "Create PrePayment"
-            , description = "Create PrePayment"
+    @ActionMapping(action = Permission.UPDATE)
+    @Operation(summary = "Update PrePayment"
+            , description = "Update PrePayment"
             , tags = { "PrePayment" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"

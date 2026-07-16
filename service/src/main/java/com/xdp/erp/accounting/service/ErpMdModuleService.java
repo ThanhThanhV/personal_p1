@@ -313,6 +313,40 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public List<Long> getSegmentIdsByControllingArea(Long cid, String uid) {
+        RestTemplate restTemplate = new RestTemplate();
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+        HttpEntity<?> requestHttp = new HttpEntity<>(headers);
+        UriComponentsBuilder builder = UriComponentsBuilder
+                .fromUriString(ErpMDServiceURL + "/erp/controlling-area/get-by-status")
+                .queryParam("status", 1);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>>() {};
+        try {
+            var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+            var body = response.getBody();
+            if (body != null && body.getData() != null && !body.getData().isEmpty()) {
+                Map<String, Object> activeArea = body.getData().get(0);
+                Object segmentIdsObj = activeArea.get("segmentIds");
+                if (segmentIdsObj instanceof List) {
+                    List<?> list = (List<?>) segmentIdsObj;
+                    List<Long> segmentIds = new ArrayList<>();
+                    for (Object obj : list) {
+                        if (obj instanceof Number) {
+                            segmentIds.add(((Number) obj).longValue());
+                        }
+                    }
+                    return segmentIds;
+                }
+            }
+        } catch (Exception e) {
+            log.error("Error getting controlling area segments: ", e);
+        }
+        return Collections.emptyList();
+    }
+
     public CurrencyDetailDTO getCurrencyByCode(Long cid, String uid, String code) {
         RestTemplate restTemplate = new RestTemplate();
 
