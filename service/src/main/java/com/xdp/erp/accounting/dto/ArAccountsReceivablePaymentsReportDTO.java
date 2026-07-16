@@ -50,4 +50,6 @@ public class ArAccountsReceivablePaymentsReportDTO {
 
     private Long transHeaderId;
 
+    private Integer arDocType;
+
 }
