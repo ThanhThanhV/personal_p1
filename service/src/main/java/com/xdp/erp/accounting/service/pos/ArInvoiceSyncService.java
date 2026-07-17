@@ -34,12 +34,19 @@ public class ArInvoiceSyncService {
 
     private final ErpMdModuleService mdService;
     private final ArTransHeaderService arTransHeaderService;
+    private final ArTransHeaderRepo repo;
 
     public void syncInvoiceToAr(Long cid, ArInvoiceSyncMessage message) {
         String uid = message.getUid() != null ? message.getUid() : "system";
         log.info("---> ArInvoiceSyncService.syncInvoiceToAr() START cid={}, invoiceId={}, docNo={}, detailCount={}",
                 cid, message.getInvoiceId(), message.getDocNo(),
                 message.getDetails() != null ? message.getDetails().size() : 0);
+
+        ArTransHeader arTransHeader = repo.findByCompanyIdAndReferenceDocumentAndBillId(cid,message.getDocNo(),message.getPartnerInvoiceId());
+        if (arTransHeader != null){
+            log.info("Exist arTransHeader billId{} refDoc {} ", arTransHeader.getBillId(), arTransHeader.getReferenceDocument());
+            return;
+        }
 
         List<TransCoaDTO> transCoaDTOS = mdService.getTransCoaByCode(cid, uid, message.getTransCode());
         if (ObjectUtils.isEmpty(transCoaDTOS)) {
@@ -91,14 +98,14 @@ public class ArInvoiceSyncService {
 
                 //map vùng quan trị từ invoice
                 List<GlTransDetailsSegmentDTO> segments = new ArrayList<>();
-                if (!isTax && !d.getElements().isEmpty()) {
+                if (!isTax && d.getElements() != null && !d.getElements().isEmpty()) {
                     d.getElements().forEach((segmentId, segmentValueId) -> {
                         GlTransDetailsSegmentDTO segmentDTO = new GlTransDetailsSegmentDTO();
                         segmentDTO.setSegmentId(segmentId);
                         segmentDTO.setSegmentValueId(segmentValueId);
                         SegmentDTO segment = segmentDTOMap.get(segmentId);
                         if (segment != null) {
-                            segment.setSegmentName(segment.getSegmentName());
+                            segmentDTO.setSegmentValueName(segment.getSegmentName());
                         }
                         segments.add(segmentDTO);
                     });
