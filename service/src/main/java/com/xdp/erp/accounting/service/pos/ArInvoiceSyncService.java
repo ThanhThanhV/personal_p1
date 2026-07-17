@@ -3,6 +3,8 @@ package com.xdp.erp.accounting.service.pos;
 import com.xdp.erp.accounting.dto.CurrencyDetailDTO;
 import com.xdp.erp.accounting.dto.pos.ArInvoiceSyncDetail;
 import com.xdp.erp.accounting.dto.pos.ArInvoiceSyncMessage;
+import com.xdp.erp.accounting.model.ArTransHeader;
+import com.xdp.erp.accounting.repo.ArTransHeaderRepo;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.service.ArTransHeaderService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
