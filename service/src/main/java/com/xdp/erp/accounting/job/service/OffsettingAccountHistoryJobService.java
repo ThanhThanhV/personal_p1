@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.job.service;
 
+import com.xdp.erp.accounting.model.OahJobLog;
 import com.xdp.erp.accounting.model.OffsettingAccountHistory;
 import com.xdp.erp.accounting.model.OffsettingAccountItem;
 import com.xdp.erp.accounting.repo.OffsettingAccountHistoryRepo;
@@ -7,7 +8,6 @@ import com.xdp.erp.accounting.repo.OffsettingItemRepo;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
-import com.xdp.md.sdk.dto.erp.ExtendPeriodDTO;
 import com.xdp.md.sdk.dto.erp.PeriodDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
@@ -31,13 +31,16 @@ public class OffsettingAccountHistoryJobService {
     private final OffsettingItemRepo offsettingItemRepo;
     private final OffsettingAccountHistoryRepo historyRepo;
     private final ErpMdModuleService erpMdModuleService;
+    private final OahJobLogService jobLogService;
 
     public OffsettingAccountHistoryJobService(OffsettingItemRepo offsettingItemRepo,
                                               OffsettingAccountHistoryRepo historyRepo,
-                                              ErpMdModuleService erpMdModuleService) {
+                                              ErpMdModuleService erpMdModuleService,
+                                              OahJobLogService jobLogService) {
         this.offsettingItemRepo = offsettingItemRepo;
         this.historyRepo = historyRepo;
         this.erpMdModuleService = erpMdModuleService;
+        this.jobLogService = jobLogService;
     }
 
     // =========================================================================
@@ -50,46 +53,15 @@ public class OffsettingAccountHistoryJobService {
     @Transactional
     public void computeAndSaveHistory(Long cid, String uid, Long periodId, Long fiscalYearId) {
         log.info("[OffsettingHistory] Start – cid={}, periodId={}, fiscalYearId={}", cid, periodId, fiscalYearId);
+        OahJobLog jobLog = jobLogService.startLog(cid, uid, OahJobLog.ACTION_COMPUTE, periodId, fiscalYearId, null);
         try {
             doCompute(cid, uid, periodId, fiscalYearId);
+            jobLogService.markSuccess(jobLog.getId(), uid);
             log.info("[OffsettingHistory] Done  – cid={}, periodId={}, fiscalYearId={}", cid, periodId, fiscalYearId);
         } catch (Exception e) {
             log.error("[OffsettingHistory] Error – cid={}, periodId={}, fiscalYearId={}: {}",
                     cid, periodId, fiscalYearId, e.getMessage(), e);
-        }
-    }
-
-    /**
-     * Chỉ xử lý tháng trước tính từ thời điểm Job chạy.
-     *
-     * <ul>
-     *   <li>Job chạy ngày 1/2 → xử lý tháng 1 (startDate = 1/1, endDate = 1/2 exclusive)</li>
-     *   <li>Job chạy cuối tháng 1 → xử lý tháng 12 năm trước</li>
-     * </ul>
-     *
-     * <p>Cơ chế upsert: mỗi bản ghi trong {@code offsetting_account_history} được tính lại
-     * từ đầu (SET, không cộng dồn) → chạy lại nhiều lần vẫn ra cùng một kết quả.</p>
-     */
-    public void computePreviousMonthForAllCompanies() {
-        Date[] range = buildPreviousMonthRange();
-        log.info("[OffsettingHistory] Previous-month window: {} → {} (exclusive)", range[0], range[1]);
-
-        List<Object[]> groups = offsettingItemRepo.findDistinctGroupsByPostingDateRange(
-                Constants.ENTITY_ACTIVE, range[0], range[1]);
-
-        if (groups.isEmpty()) {
-            log.info("[OffsettingHistory] No offsetting items found in previous-month window.");
-            return;
-        }
-
-        log.info("[OffsettingHistory] Found {} (cid, period, FY) group(s) to process.", groups.size());
-        for (Object[] row : groups) {
-            Long cid          = toLong(row[0]);
-            Long fiscalYearId = toLong(row[1]);
-            Long periodId     = toLong(row[2]);
-            if (cid != null && fiscalYearId != null && periodId != null) {
-                computeAndSaveHistory(cid, SYSTEM_UID, periodId, fiscalYearId);
-            }
+            jobLogService.markFailed(jobLog.getId(), uid, e.getMessage());
         }
     }
 
@@ -175,6 +147,10 @@ public class OffsettingAccountHistoryJobService {
         Map<Long, BigDecimal> periodCreditMap = new HashMap<>();
 
         for (OffsettingAccountItem item : items) {
+            if (item.getDebitAcct().equals(653089055403265L)) {
+                log.info("debug account");
+            }
+
             BigDecimal amount = item.getLocalAmount() != null
                     ? item.getLocalAmount().abs()
                     : BigDecimal.ZERO;
@@ -191,14 +167,20 @@ public class OffsettingAccountHistoryJobService {
         accountIds.addAll(periodDebitMap.keySet());
         accountIds.addAll(periodCreditMap.keySet());
 
+        // ── Bước 2: Load tất cả kỳ 1 lần, tách thành quá khứ / tương lai ─────
+        List<PeriodDTO> allPeriodsSorted = loadAllPeriodsSorted(cid, uid);
+        List<Long> pastPeriodIds   = new ArrayList<>();
+        List<Long> futurePeriodIds = new ArrayList<>();
+        splitPeriods(allPeriodsSorted, periodId, pastPeriodIds, futurePeriodIds);
+
+        // ── Bước 3: Kéo (Pull) số dư Đầu kỳ — batch 1 query cho tất cả account
+        Map<Long, OffsettingAccountHistory> nearestPastByAccount =
+                loadNearestPastHistories(cid, new ArrayList<>(accountIds), pastPeriodIds);
+
         // Load account metadata để xác định nhóm tính chất Nợ/Có
         Map<Long, ErpAccountDTO> accountMap = loadAccountMap(cid, uid);
 
-        // Xác định kỳ tiếp theo (cho Bước 3)
-        NextPeriod nextPeriod = resolveNextPeriod(cid, uid, periodId, fiscalYearId);
-
-        List<OffsettingAccountHistory> currentPeriodRecords = new ArrayList<>();
-        List<OffsettingAccountHistory> nextPeriodRecords = new ArrayList<>();
+        List<OffsettingAccountHistory> toSave = new ArrayList<>();
 
         for (Long accountId : accountIds) {
             BigDecimal periodDebit = periodDebitMap.getOrDefault(accountId, BigDecimal.ZERO);
@@ -210,53 +192,41 @@ public class OffsettingAccountHistoryJobService {
                             cid, accountId, periodId, fiscalYearId, Constants.ENTITY_ACTIVE)
                     .orElseGet(() -> buildNewHistory(cid, uid, accountId, periodId, fiscalYearId));
 
-            BigDecimal openingDebit = nullSafe(current.getOpeningDebitBalance());
+            // Áp số dư Đầu kỳ từ Cuối kỳ của bản ghi quá khứ gần nhất
+            OffsettingAccountHistory past = nearestPastByAccount.get(accountId);
+            if (past != null) {
+                current.setOpeningDebitBalance(nullSafe(past.getClosingDebitBalance()));
+                current.setOpeningCreditBalance(nullSafe(past.getClosingCreditBalance()));
+            } else {
+                current.setOpeningDebitBalance(BigDecimal.ZERO);
+                current.setOpeningCreditBalance(BigDecimal.ZERO);
+            }
+
+            BigDecimal openingDebit  = nullSafe(current.getOpeningDebitBalance());
             BigDecimal openingCredit = nullSafe(current.getOpeningCreditBalance());
 
             current.setPeriodDebitAmount(periodDebit);
             current.setPeriodCreditAmount(periodCredit);
             current.setUpdateBy(uid);
 
-            // ── Bước 2: Tính Số dư Cuối kỳ ───────────────────────────────────
+            // ── Bước 4: Tính Số dư Cuối kỳ ───────────────────────────────────
             char accountNature = resolveAccountNature(accountId, accountMap);
             applyClosingBalance(current, accountNature, openingDebit, openingCredit, periodDebit, periodCredit);
 
-            currentPeriodRecords.add(current);
-
-            // ── Bước 3: Chuyển giao kỳ tiếp theo ─────────────────────────────
-            if (nextPeriod != null) {
-                OffsettingAccountHistory nextRec = historyRepo
-                        .findByCompanyIdAndAccountIdAndPeriodIdAndFiscalYearIdAndStatus(
-                                cid, accountId, nextPeriod.periodId(), nextPeriod.fiscalYearId(), Constants.ENTITY_ACTIVE)
-                        .orElseGet(() -> buildNewHistory(cid, uid, accountId, nextPeriod.periodId(), nextPeriod.fiscalYearId()));
-
-                // Opening của kỳ sau = Closing của kỳ hiện tại
-                nextRec.setOpeningDebitBalance(current.getClosingDebitBalance());
-                nextRec.setOpeningCreditBalance(current.getClosingCreditBalance());
-                nextRec.setUpdateBy(uid);
-
-                // Tái tính Closing của kỳ sau dựa trên Opening mới + phát sinh hiện có
-                BigDecimal nextPeriodDebit = nullSafe(nextRec.getPeriodDebitAmount());
-                BigDecimal nextPeriodCredit = nullSafe(nextRec.getPeriodCreditAmount());
-                applyClosingBalance(nextRec, accountNature,
-                        nextRec.getOpeningDebitBalance(), nextRec.getOpeningCreditBalance(),
-                        nextPeriodDebit, nextPeriodCredit);
-
-                nextPeriodRecords.add(nextRec);
-            }
+            toSave.add(current);
         }
 
-        historyRepo.saveAll(currentPeriodRecords);
-        if (!nextPeriodRecords.isEmpty()) {
-            historyRepo.saveAll(nextPeriodRecords);
-        }
+        historyRepo.saveAll(toSave);
+        log.info("[OffsettingHistory] Saved {} record(s) for cid={} period={} FY={}",
+                toSave.size(), cid, periodId, fiscalYearId);
 
-        log.info("[OffsettingHistory] Saved {} current + {} next-period records for cid={} period={}",
-                currentPeriodRecords.size(), nextPeriodRecords.size(), cid, periodId);
+        // ── Bước 5: Lan truyền về tương lai — cập nhật opening cho các kỳ tương lai
+        // đã tồn tại trong DB, không tạo mới bản ghi cho kỳ trống.
+        propagateForward(cid, uid, toSave, futurePeriodIds, accountMap);
     }
 
     // =========================================================================
-    // Bước 2 – Thuật toán tính số dư cuối kỳ
+    // Thuật toán tính số dư cuối kỳ
     // =========================================================================
 
     /**
@@ -305,6 +275,90 @@ public class OffsettingAccountHistoryJobService {
     }
 
     // =========================================================================
+    // Lan truyền về tương lai (Forward Propagation)
+    // =========================================================================
+
+    /**
+     * Cập nhật lan truyền số dư Đầu kỳ / Cuối kỳ cho tất cả các kỳ tương lai
+     * ĐÃ TỒN TẠI bản ghi trong DB của các tài khoản bị ảnh hưởng.
+     *
+     * <p>Thuật toán:
+     * <ol>
+     *   <li>Query batch 1 lần: tất cả bản ghi tương lai của tất cả account.</li>
+     *   <li>Duyệt tuần tự theo thứ tự startDate tăng dần (futurePeriodIds đã sort).</li>
+     *   <li>Với mỗi kỳ tương lai có dữ liệu: gán opening = closing của kỳ liền trước
+     *       (trong map {@code lastByAccount}), tính lại closing, cập nhật map.</li>
+     *   <li>Lưu batch 1 lần sau khi xử lý xong tất cả.</li>
+     * </ol>
+     * Không tạo bản ghi mới cho kỳ trống. Không vòng lặp query (zero N+1).
+     * </p>
+     *
+     * @param updatedRecords  các bản ghi vừa được tính/cập nhật ở kỳ hiện tại
+     * @param futurePeriodIds danh sách periodId tương lai đã sắp xếp tăng dần theo startDate
+     */
+    private void propagateForward(Long cid, String uid,
+                                  List<OffsettingAccountHistory> updatedRecords,
+                                  List<Long> futurePeriodIds,
+                                  Map<Long, ErpAccountDTO> accountMap) {
+        if (futurePeriodIds.isEmpty() || updatedRecords.isEmpty()) return;
+
+        // Map: accountId → bản ghi "closing mới nhất" (bắt đầu từ kỳ vừa tính)
+        Map<Long, OffsettingAccountHistory> lastByAccount = new HashMap<>();
+        for (OffsettingAccountHistory h : updatedRecords) {
+            lastByAccount.put(h.getAccountId(), h);
+        }
+
+        List<Long> affectedAccountIds = new ArrayList<>(lastByAccount.keySet());
+
+        // ONE batch query — tất cả bản ghi tương lai cho tất cả account
+        List<OffsettingAccountHistory> allFutureRecords = historyRepo
+                .findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(
+                        cid, affectedAccountIds, futurePeriodIds, Constants.ENTITY_ACTIVE);
+
+        if (allFutureRecords.isEmpty()) return;
+
+        // Group theo periodId để duyệt tuần tự
+        Map<Long, List<OffsettingAccountHistory>> byPeriod = allFutureRecords.stream()
+                .collect(Collectors.groupingBy(OffsettingAccountHistory::getPeriodId));
+
+        List<OffsettingAccountHistory> toSave = new ArrayList<>();
+
+        // Duyệt theo thứ tự startDate tăng dần (futurePeriodIds đã sort sẵn)
+        for (Long futurePeriodId : futurePeriodIds) {
+            List<OffsettingAccountHistory> periodRecords = byPeriod.get(futurePeriodId);
+            if (periodRecords == null) continue; // kỳ trống — bỏ qua, KHÔNG tạo mới
+
+            for (OffsettingAccountHistory futureRec : periodRecords) {
+                Long accountId = futureRec.getAccountId();
+                OffsettingAccountHistory prev = lastByAccount.get(accountId);
+                if (prev == null) continue; // account này không bị ảnh hưởng
+
+                // Gán opening = closing của kỳ ngay trước đó
+                futureRec.setOpeningDebitBalance(nullSafe(prev.getClosingDebitBalance()));
+                futureRec.setOpeningCreditBalance(nullSafe(prev.getClosingCreditBalance()));
+                futureRec.setUpdateBy(uid);
+
+                // Tính lại closing dựa trên opening mới + phát sinh sẵn có của kỳ đó
+                char nature = resolveAccountNature(accountId, accountMap);
+                applyClosingBalance(futureRec, nature,
+                        nullSafe(futureRec.getOpeningDebitBalance()),
+                        nullSafe(futureRec.getOpeningCreditBalance()),
+                        nullSafe(futureRec.getPeriodDebitAmount()),
+                        nullSafe(futureRec.getPeriodCreditAmount()));
+
+                // Cập nhật map để kỳ tiếp theo dùng closing mới này làm mốc
+                lastByAccount.put(accountId, futureRec);
+                toSave.add(futureRec);
+            }
+        }
+
+        if (toSave.isEmpty()) return;
+
+        historyRepo.saveAll(toSave);
+        log.info("[OffsettingHistory] Forward-propagated {} future record(s) for cid={}", toSave.size(), cid);
+    }
+
+    // =========================================================================
     // Rollback: trừ ngược khi chứng từ bị Hủy hoặc Gỡ đối ứng (realtime)
     // =========================================================================
 
@@ -317,12 +371,15 @@ public class OffsettingAccountHistoryJobService {
      */
     public void rollbackHistoryForTransHeader(Long cid, String uid, Long transHeaderId) {
         log.info("[OffsettingHistory] Rollback start – cid={}, transHeaderId={}", cid, transHeaderId);
+        OahJobLog jobLog = jobLogService.startLog(cid, uid, OahJobLog.ACTION_ROLLBACK, null, null, transHeaderId);
         try {
             doRollback(cid, uid, transHeaderId);
+            jobLogService.markSuccess(jobLog.getId(), uid);
             log.info("[OffsettingHistory] Rollback done  – cid={}, transHeaderId={}", cid, transHeaderId);
         } catch (Exception e) {
             log.error("[OffsettingHistory] Rollback error – cid={}, transHeaderId={}: {}",
                     cid, transHeaderId, e.getMessage(), e);
+            jobLogService.markFailed(jobLog.getId(), uid, e.getMessage());
         }
     }
 
@@ -346,20 +403,23 @@ public class OffsettingAccountHistoryJobService {
             return;
         }
 
-        Map<Long, ErpAccountDTO> accountMap = loadAccountMap(cid, uid);
+        // Load shared data 1 lần cho tất cả kỳ trong cùng transHeader
+        Map<Long, ErpAccountDTO> accountMap     = loadAccountMap(cid, uid);
+        List<PeriodDTO>          allPeriodsSorted = loadAllPeriodsSorted(cid, uid);
 
         for (Map.Entry<String, List<OffsettingAccountItem>> entry : grouped.entrySet()) {
-            String[] parts     = entry.getKey().split("_");
+            String[] parts    = entry.getKey().split("_");
             Long periodId     = Long.parseLong(parts[0]);
             Long fiscalYearId = Long.parseLong(parts[1]);
-            doRollbackForPeriod(cid, uid, periodId, fiscalYearId, entry.getValue(), accountMap);
+            doRollbackForPeriod(cid, uid, periodId, fiscalYearId, entry.getValue(), accountMap, allPeriodsSorted);
         }
     }
 
     private void doRollbackForPeriod(Long cid, String uid,
                                      Long periodId, Long fiscalYearId,
                                      List<OffsettingAccountItem> items,
-                                     Map<Long, ErpAccountDTO> accountMap) {
+                                     Map<Long, ErpAccountDTO> accountMap,
+                                     List<PeriodDTO> allPeriodsSorted) {
         // Tính số tiền cần trừ theo từng account
         Map<Long, BigDecimal> debitToSubtract  = new HashMap<>();
         Map<Long, BigDecimal> creditToSubtract = new HashMap<>();
@@ -404,7 +464,7 @@ public class OffsettingAccountHistoryJobService {
             h.setPeriodCreditAmount(newCredit);
             h.setUpdateBy(uid);
 
-            // Tính lại số dư Cuối kỳ
+            // Tính lại số dư Cuối kỳ (opening không đổi — được Pull từ quá khứ lúc doCompute chạy)
             char nature = resolveAccountNature(accountId, accountMap);
             applyClosingBalance(h, nature,
                     nullSafe(h.getOpeningDebitBalance()),
@@ -421,40 +481,101 @@ public class OffsettingAccountHistoryJobService {
         log.info("[OffsettingHistory] Rollback saved {} record(s) for cid={} period={} FY={}",
                 toSave.size(), cid, periodId, fiscalYearId);
 
-        // ── Bước 3 (giống doCompute): Cập nhật opening kỳ T+1 = closing kỳ T ──
-        NextPeriod nextPeriod = resolveNextPeriod(cid, uid, periodId, fiscalYearId);
-        if (nextPeriod == null) return;
+        // Lan truyền về tương lai: cập nhật opening cho các kỳ sau đã có dữ liệu
+        List<Long> futurePeriodIds = new ArrayList<>();
+        splitPeriods(allPeriodsSorted, periodId, new ArrayList<>(), futurePeriodIds);
+        propagateForward(cid, uid, toSave, futurePeriodIds, accountMap);
+    }
 
-        List<OffsettingAccountHistory> nextPeriodRecords = new ArrayList<>();
-        for (OffsettingAccountHistory current : toSave) {
-            historyRepo.findByCompanyIdAndAccountIdAndPeriodIdAndFiscalYearIdAndStatus(
-                            cid, current.getAccountId(),
-                            nextPeriod.periodId(), nextPeriod.fiscalYearId(),
-                            Constants.ENTITY_ACTIVE)
-                    .ifPresent(nextRec -> {
-                        nextRec.setOpeningDebitBalance(current.getClosingDebitBalance());
-                        nextRec.setOpeningCreditBalance(current.getClosingCreditBalance());
-                        nextRec.setUpdateBy(uid);
-                        char nature = resolveAccountNature(current.getAccountId(), accountMap);
-                        applyClosingBalance(nextRec, nature,
-                                nextRec.getOpeningDebitBalance(),
-                                nextRec.getOpeningCreditBalance(),
-                                nullSafe(nextRec.getPeriodDebitAmount()),
-                                nullSafe(nextRec.getPeriodCreditAmount()));
-                        nextPeriodRecords.add(nextRec);
-                    });
+    // =========================================================================
+    // Helpers – Period
+    // =========================================================================
+
+    /**
+     * Gọi API lấy tất cả kỳ của company, sắp xếp tăng dần theo startDate.
+     * Kết quả dùng chung cho cả Pull (quá khứ) lẫn Forward Propagation (tương lai).
+     */
+    private List<PeriodDTO> loadAllPeriodsSorted(Long cid, String uid) {
+        try {
+            List<PeriodDTO> all = erpMdModuleService.getAllPeriodDTO(cid, uid);
+            if (ObjectUtils.isEmpty(all)) return Collections.emptyList();
+            all.sort(Comparator.comparing(PeriodDTO::getStartDate,
+                    Comparator.nullsLast(Comparator.naturalOrder())));
+            return all;
+        } catch (Exception e) {
+            log.warn("[OffsettingHistory] Could not load all periods for cid={}: {}", cid, e.getMessage());
+            return Collections.emptyList();
         }
+    }
 
-        if (!nextPeriodRecords.isEmpty()) {
-            historyRepo.saveAll(nextPeriodRecords);
-            log.info("[OffsettingHistory] Rollback propagated {} next-period record(s) for cid={} period={} FY={}",
-                    nextPeriodRecords.size(), cid, nextPeriod.periodId(), nextPeriod.fiscalYearId());
+    /**
+     * Tách danh sách kỳ đã sort thành 2 nhóm so với kỳ hiện tại.
+     * Kỳ hiện tại không được đưa vào nhóm nào.
+     *
+     * @param outPast   nhận danh sách periodId TRƯỚC kỳ hiện tại (tăng dần theo startDate)
+     * @param outFuture nhận danh sách periodId SAU kỳ hiện tại (tăng dần theo startDate)
+     */
+    private void splitPeriods(List<PeriodDTO> allSorted, Long currentPeriodId,
+                              List<Long> outPast, List<Long> outFuture) {
+        boolean foundCurrent = false;
+        for (PeriodDTO p : allSorted) {
+            if (p.getId() == null) continue;
+            if (currentPeriodId.equals(p.getId())) {
+                foundCurrent = true;
+                continue;
+            }
+            if (!foundCurrent) {
+                outPast.add(p.getId());
+            } else {
+                outFuture.add(p.getId());
+            }
         }
     }
 
     // =========================================================================
-    // Helpers
+    // Helpers – History
     // =========================================================================
+
+    /**
+     * Query batch 1 lần tất cả bản ghi quá khứ cho tất cả account,
+     * rồi tìm bản ghi gần nhất (vị trí cao nhất trong pastPeriodIds) cho từng account trong memory.
+     *
+     * @param pastPeriodIds danh sách periodId quá khứ đã sắp xếp tăng dần theo startDate
+     * @return map: accountId → bản ghi history gần nhất trong quá khứ
+     */
+    private Map<Long, OffsettingAccountHistory> loadNearestPastHistories(
+            Long cid, List<Long> accountIds, List<Long> pastPeriodIds) {
+        if (pastPeriodIds.isEmpty() || accountIds.isEmpty()) return Collections.emptyMap();
+
+        List<OffsettingAccountHistory> records = historyRepo
+                .findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(
+                        cid, accountIds, pastPeriodIds, Constants.ENTITY_ACTIVE);
+
+        if (records.isEmpty()) return Collections.emptyMap();
+
+        // Index thứ tự theo startDate: vị trí càng cao = càng gần kỳ hiện tại
+        Map<Long, Integer> periodOrder = new HashMap<>();
+        for (int i = 0; i < pastPeriodIds.size(); i++) {
+            periodOrder.put(pastPeriodIds.get(i), i);
+        }
+
+        // Với mỗi account, giữ lại bản ghi có vị trí cao nhất (gần nhất)
+        Map<Long, OffsettingAccountHistory> nearest = new HashMap<>();
+        for (OffsettingAccountHistory h : records) {
+            Long accountId = h.getAccountId();
+            OffsettingAccountHistory cur = nearest.get(accountId);
+            if (cur == null) {
+                nearest.put(accountId, h);
+            } else {
+                int newPos = periodOrder.getOrDefault(h.getPeriodId(), -1);
+                int curPos = periodOrder.getOrDefault(cur.getPeriodId(), -1);
+                if (newPos > curPos) {
+                    nearest.put(accountId, h);
+                }
+            }
+        }
+        return nearest;
+    }
 
     private char resolveAccountNature(Long accountId, Map<Long, ErpAccountDTO> accountMap) {
         ErpAccountDTO dto = accountMap.get(accountId);
@@ -462,65 +583,6 @@ public class OffsettingAccountHistoryJobService {
             return dto.getAccountCode().charAt(0);
         }
         return '1'; // fallback: treat as debit nature
-    }
-
-    /**
-     * Xác định kỳ kế toán tiếp theo.
-     * Ưu tiên tìm trong cùng năm tài chính; nếu là kỳ cuối năm thì dùng getAfterPeriod.
-     */
-    private NextPeriod resolveNextPeriod(Long cid, String uid, Long periodId, Long fiscalYearId) {
-        try {
-            // Lấy toàn bộ kỳ trong năm tài chính hiện tại, sort theo startDate
-            List<ExtendPeriodDTO> periodsInFY = erpMdModuleService.getPeriodByFiscalYearId(cid, uid, fiscalYearId);
-            if (!ObjectUtils.isEmpty(periodsInFY)) {
-                periodsInFY.sort(Comparator.comparing(ExtendPeriodDTO::getStartDate));
-                for (int i = 0; i < periodsInFY.size() - 1; i++) {
-                    if (periodsInFY.get(i).getId().equals(periodId)) {
-                        // Kỳ tiếp theo nằm trong cùng năm tài chính
-                        return new NextPeriod(periodsInFY.get(i + 1).getId(), fiscalYearId);
-                    }
-                }
-            }
-
-            // Đây là kỳ cuối cùng trong năm tài chính → tìm qua getAfterPeriod
-            List<PeriodDTO> afterPeriods = erpMdModuleService.getAfterPeriod(cid, uid, periodId);
-            if (!ObjectUtils.isEmpty(afterPeriods)) {
-                PeriodDTO next = afterPeriods.stream()
-                        .filter(p -> p.getStartDate() != null)
-                        .min(Comparator.comparing(PeriodDTO::getStartDate))
-                        .orElse(null);
-                if (next != null) {
-                    // Kỳ tiếp theo thuộc năm tài chính mới – fiscalYearId sẽ được xác định
-                    // từ dữ liệu thực tế khi Job của kỳ đó chạy; tạm thời dùng null.
-                    // TODO: gọi thêm API để lấy fiscalYearId của kỳ thuộc năm tài chính khác
-                    Long nextFiscalYearId = resolveNextFiscalYearId(cid, uid, fiscalYearId);
-                    return new NextPeriod(next.getId(), nextFiscalYearId);
-                }
-            }
-        } catch (Exception e) {
-            log.warn("[OffsettingHistory] Could not resolve next period for cid={} period={}: {}", cid, periodId, e.getMessage());
-        }
-        return null;
-    }
-
-    /**
-     * Tìm fiscalYearId của năm tài chính kế tiếp (dùng khi kỳ hiện tại là kỳ cuối năm).
-     * SnowflakeId là time-ordered nên sort tăng dần theo id tương đương sort theo thứ tự tạo.
-     */
-    private Long resolveNextFiscalYearId(Long cid, String uid, Long currentFiscalYearId) {
-        try {
-            var fiscalYears = erpMdModuleService.getFiscalYearDTOs(cid, uid);
-            if (ObjectUtils.isEmpty(fiscalYears)) return null;
-            fiscalYears.sort(Comparator.comparing(fy -> fy.getId() != null ? fy.getId() : 0L));
-            for (int i = 0; i < fiscalYears.size() - 1; i++) {
-                if (fiscalYears.get(i).getId().equals(currentFiscalYearId)) {
-                    return fiscalYears.get(i + 1).getId();
-                }
-            }
-        } catch (Exception e) {
-            log.warn("[OffsettingHistory] Could not resolve next fiscal year for cid={} FY={}: {}", cid, currentFiscalYearId, e.getMessage());
-        }
-        return null;
     }
 
     private Map<Long, ErpAccountDTO> loadAccountMap(Long cid, String uid) {
@@ -558,37 +620,7 @@ public class OffsettingAccountHistoryJobService {
         return value != null ? value : BigDecimal.ZERO;
     }
 
-    /**
-     * Trả về [startDate, endDate) của THÁNG TRƯỚC tính từ thời điểm gọi.
-     * endDate = ngày 1 tháng hiện tại 00:00:00 (exclusive upper bound).
-     *
-     * Ví dụ (Job chạy ngày 1/2/2025):
-     *   startDate = 1/1/2025 00:00:00
-     *   endDate   = 1/2/2025 00:00:00  (exclusive)
-     * → quét toàn bộ postingDate trong tháng 1
-     */
-    private Date[] buildPreviousMonthRange() {
-        Calendar cal = Calendar.getInstance();
-        cal.set(Calendar.DAY_OF_MONTH, 1);
-        cal.set(Calendar.HOUR_OF_DAY, 0);
-        cal.set(Calendar.MINUTE, 0);
-        cal.set(Calendar.SECOND, 0);
-        cal.set(Calendar.MILLISECOND, 0);
-        Date endDate = cal.getTime();   // exclusive: đầu tháng hiện tại
-
-        cal.add(Calendar.MONTH, -1);
-        Date startDate = cal.getTime(); // inclusive: đầu tháng trước
-
-        return new Date[]{startDate, endDate};
-    }
-
     private Long toLong(Object val) {
         return val != null ? ((Number) val).longValue() : null;
-    }
-
-    /**
-     * Immutable holder cho kỳ kế tiếp
-     */
-    private record NextPeriod(Long periodId, Long fiscalYearId) {
     }
 }
