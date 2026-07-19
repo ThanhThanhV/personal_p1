@@ -448,20 +448,20 @@ public class TrialBalanceService {
                     .toList();
         }
         List<Long> accountIds = listAccount.stream().map(ErpAccountDTO::getId).collect(Collectors.toList());
-//        List<AccountLevelDTO> listAccountLevel = new ArrayList<>();
+        List<AccountLevelDTO> listAccountLevel = new ArrayList<>();
         Set<Long> parentIds = new HashSet<>();
         if (level != null) {
-//            var _listAccountLevel = erpMdModuleService.listAccountLevelByAccountIds(cid, uid, accountIds);
-//            listAccountLevel = _listAccountLevel;
+            var _listAccountLevel = erpMdModuleService.listAccountLevelByAccountIds(cid, uid, accountIds);
+            listAccountLevel = _listAccountLevel;
             parentIds = listAccount.stream()
                     .map(ErpAccountDTO::getParentId)
                     .filter(Objects::nonNull)
                     .collect(Collectors.toSet());
 
             var _parentIds = parentIds;
-            List<ErpAccountDTO> leafNodes = listAccount.stream()
-                    .filter(a -> !_parentIds.contains(a.getId()))
-                    .toList();
+            List<AccountLevelDTO> leafNodes = listAccountLevel.stream()
+                    .filter(a -> !_parentIds.contains(a.getAccountId()))
+                    .collect(Collectors.toList());
 //            var _listAccountLevelChild = _listAccountLevel.stream().filter(o -> o.getLevel() == level + 1).collect(Collectors.toList());
 //            listAccount = listAccount.stream().filter(o -> leafNodes.stream().filter(x -> x.getAccountId().equals(o.getId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
         }
@@ -716,8 +716,8 @@ public class TrialBalanceService {
 
             Map<Long, AccountTrialBalanceDTO> amountMap = new HashMap<>();
 
-            int maxLevel = listAccount.stream()
-                    .mapToInt(ErpAccountDTO::getLevel)
+            int maxLevel = listAccountLevel.stream()
+                    .mapToInt(AccountLevelDTO::getLevel)
                     .max()
                     .orElse(0);
 
@@ -726,17 +726,17 @@ public class TrialBalanceService {
             // Nếu account đã có dữ liệu -> giữ nguyên
             // Nếu chưa có -> gán ZERO
             // =========================
-            for (ErpAccountDTO acc : listAccount) {
+            for (AccountLevelDTO acc : listAccountLevel) {
 
                 AccountTrialBalanceDTO accountTrial = new AccountTrialBalanceDTO();
-                accountTrial.setAccountId(acc.getId());
+                accountTrial.setAccountId(acc.getAccountId());
                 accountTrial.setParentId(acc.getParentId());
                 accountTrial.setLevel(acc.getLevel());
                 accountTrial.setAccountName(acc.getAccountName());
                 accountTrial.setAccountCode(acc.getAccountCode());
 
                 var vals = accountTrialBalanceDTOS.stream()
-                        .filter(o -> o.getAccountId().equals(acc.getId()))
+                        .filter(o -> o.getAccountId().equals(acc.getAccountId()))
                         .findFirst()
                         .orElse(null);
 
@@ -747,7 +747,7 @@ public class TrialBalanceService {
                 accountTrial.setEndDebitAmount(vals != null ? vals.getEndDebitAmount() : BigDecimal.ZERO);
                 accountTrial.setEndCreditAmount(vals != null ? vals.getEndCreditAmount() : BigDecimal.ZERO);
 
-                amountMap.put(acc.getId(), accountTrial);
+                amountMap.put(acc.getAccountId(), accountTrial);
             }
 
             // =========================
@@ -756,13 +756,13 @@ public class TrialBalanceService {
             for (int i = maxLevel; i > 1; i--) {
                 int checkLevel = i;
 
-                var accLevels = listAccount.stream()
+                var accLevels = listAccountLevel.stream()
                         .filter(o -> o.getLevel() == checkLevel)
-                        .toList();
+                        .collect(Collectors.toList());
 
-                for (ErpAccountDTO acc : accLevels) {
+                for (AccountLevelDTO acc : accLevels) {
 
-                    AccountTrialBalanceDTO child = amountMap.get(acc.getId());
+                    AccountTrialBalanceDTO child = amountMap.get(acc.getAccountId());
                     AccountTrialBalanceDTO parent = amountMap.get(acc.getParentId());
 
                     if (parent == null || child == null) {

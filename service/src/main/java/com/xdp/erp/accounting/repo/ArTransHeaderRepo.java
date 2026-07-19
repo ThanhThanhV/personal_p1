@@ -16,6 +16,8 @@ import java.util.*;
 public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
     Optional<ArTransHeader> findByCompanyIdAndReferenceDocument(Long companyId, String referenceDocument);
 
+    ArTransHeader findByCompanyIdAndReferenceDocumentAndBillId(Long companyId, String referenceDocument, String billId);
+
     Optional<ArTransHeader> findByCompanyIdAndId(long cid, Long id);
 
     List<ArTransHeader> findByCompanyIdAndDocumentNumber(Long cid, String documentNumber);

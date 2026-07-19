@@ -1,8 +1,10 @@
 package com.xdp.erp.accounting.service.pos;
 
 import com.xdp.erp.accounting.dto.pos.PosEventConstants;
+import com.xdp.erp.accounting.model.ArTransDetails;
 import com.xdp.erp.accounting.model.ArTransHeader;
 import com.xdp.erp.accounting.model.Invoice;
+import com.xdp.erp.accounting.repo.ArTransDetailsRepo;
 import com.xdp.erp.accounting.repo.ArTransHeaderRepo;
 import com.xdp.erp.accounting.repo.InvoiceRepo;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
@@ -27,7 +29,9 @@ import java.math.BigDecimal;
 import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -36,6 +40,7 @@ public class PosAccountingService {
 
     private final ArTransHeaderService arTransHeaderService;
     private final ArTransHeaderRepo arTransHeaderRepo;
+    private final ArTransDetailsRepo arTransDetailsRepo;
     private final ErpMdModuleService erpMdModuleService;
     private final InvoiceRepo invoiceRepo;
 
@@ -195,12 +200,109 @@ public class PosAccountingService {
     public void processCancel(Long cid, String uid, DoHeaderDTO doHeader) {
         log.info("---> PosAccountingService.processCancel() ---> START billId={}, cid={}", doHeader.getBillId(), cid);
         try {
-            arTransHeaderService.processRevertByDo(cid, uid, doHeader.getId().toString());
+            reverseByBillId(cid, uid, doHeader.getBillId());
             log.info("---> PosAccountingService.processCancel() ---> SUCCESS, billId={}", doHeader.getBillId());
         } catch (Exception e) {
             log.error("---> PosAccountingService.processCancel() ---> ERROR billId={}: {}", doHeader.getBillId(), e.getMessage(), e);
             throw e;
         }
+    }
+
+    private void reverseByBillId(Long cid, String uid, String billId) {
+        List<ArTransHeader> headers = arTransHeaderRepo.findAllByCompanyIdAndBillId(cid, billId);
+        if (headers.isEmpty()) {
+            log.warn("---> PosAccountingService.reverseByBillId() ---> NOT FOUND billId={}, skip", billId);
+            return;
+        }
+
+        int approvedStage = Constants.TRANSACTION_HEADER_STATUS.approved.v();
+
+        List<ArTransHeader> approved = headers.stream()
+                .filter(h -> Objects.equals(h.getTransStage(), approvedStage))
+                .toList();
+        List<ArTransHeader> nonApproved = headers.stream()
+                .filter(h -> !Objects.equals(h.getTransStage(), approvedStage))
+                .collect(Collectors.toList());
+
+        if (!nonApproved.isEmpty()) {
+            arTransHeaderRepo.deleteAll(nonApproved);
+            log.info("---> PosAccountingService.reverseByBillId() ---> deleted {} non-approved AR(s) for billId={}", nonApproved.size(), billId);
+        }
+
+        for (ArTransHeader header : approved) {
+            List<ArTransDetails> details = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, header.getId(), 1);
+            if (details.isEmpty()) {
+                log.warn("---> PosAccountingService.reverseByBillId() ---> no active details for headerId={}, skip", header.getId());
+                continue;
+            }
+
+            List<ArTransDetailShareDto> reversedDetails = new ArrayList<>();
+            int index = 1;
+            for (ArTransDetails d : details) {
+                int reversedRecordType = Objects.equals(d.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_DEBIT)
+                        ? Constants.TRANSACTION_RECORD_TYPE_CREDIT
+                        : Constants.TRANSACTION_RECORD_TYPE_DEBIT;
+                BigDecimal reversedAmount = d.getLocalAmount() != null ? d.getLocalAmount().negate() : BigDecimal.ZERO;
+
+                ArTransDetailShareDto rd = new ArTransDetailShareDto();
+                rd.setAccountId(d.getAccountId());
+                rd.setRecordType(reversedRecordType);
+                rd.setLocalAmount(reversedAmount);
+                rd.setBaseAmount(reversedAmount);
+                rd.setCustomerId(d.getCustomerId());
+                rd.setDeliveryOrderId(d.getDeliveryOrderId());
+                rd.setTaxId(d.getTaxId());
+                rd.setIsTax(d.getIsTax());
+                rd.setQuantity(d.getQuantity());
+                rd.setReferenceItemId(d.getReferenceItemId());
+                rd.setClearingStatus(1);
+                rd.setBlockStatus(1);
+                rd.setIndexItem(index++);
+                reversedDetails.add(rd);
+            }
+
+            ArTransHeaderShareDto reversalDto = new ArTransHeaderShareDto();
+            reversalDto.setCustomerId(header.getCustomerId());
+            reversalDto.setDocDate(header.getDocDate());
+            reversalDto.setPostingDate(header.getPostingDate());
+            reversalDto.setDueDate(header.getDueDate());
+            reversalDto.setDescription("Đảo bút toán: " + header.getDocumentNumber() + " billId=" + billId);
+            reversalDto.setReferenceDocument(header.getReferenceDocument());
+            reversalDto.setRootDocumentNumber(header.getDocumentNumber());
+            reversalDto.setTransactionTypeId(header.getTransactionTypeId());
+            reversalDto.setSobId(header.getSobId());
+            reversalDto.setFromCurrencyId(header.getFromCurrencyId());
+            reversalDto.setPeriodId(header.getPeriodId());
+            reversalDto.setFiscalYearId(header.getFiscalYearId());
+            reversalDto.setExchangeRate(header.getExchangeRate() != null ? header.getExchangeRate() : BigDecimal.ONE);
+            reversalDto.setModuleId(header.getModuleId());
+            reversalDto.setPostingType(header.getPostingType());
+            reversalDto.setArDocType(header.getArDocType());
+            reversalDto.setCancelStatus(1);
+            reversalDto.setIsClearing(false);
+            reversalDto.setTaxCal(header.getTaxCal() != null ? header.getTaxCal() : 1);
+            reversalDto.setTransStage(1);
+            reversalDto.setStatus(1);
+            reversalDto.setCompanyId(cid);
+            reversalDto.setCreateBy(uid);
+            reversalDto.setDetails(reversedDetails);
+
+            ArTransHeaderShareDto result = arTransHeaderService.createByDo(cid, uid, reversalDto);
+            log.info("---> PosAccountingService.reverseByBillId() ---> created reversal headerId={} for original headerId={}", result.getId(), header.getId());
+
+            try {
+                arTransHeaderService.changeStage(cid, uid, new ApproveRequest(result.getId(), approvedStage));
+            } catch (ParseException e) {
+                log.error("---> PosAccountingService.reverseByBillId() ---> approve reversal FAILED headerId={}: {}", result.getId(), e.getMessage(), e);
+                throw new BusinessException("Lỗi approve đảo bút toán AR: " + e.getMessage());
+            }
+
+            header.setCancelStatus(2);
+            header.setUpdateBy(uid);
+            arTransHeaderRepo.save(header);
+        }
+
+        log.info("---> PosAccountingService.reverseByBillId() ---> DONE billId={}, reversed={}, deleted={}", billId, approved.size(), nonApproved.size());
     }
 
     @Transactional

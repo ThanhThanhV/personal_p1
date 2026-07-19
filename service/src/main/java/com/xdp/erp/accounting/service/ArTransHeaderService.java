@@ -638,14 +638,19 @@ public class ArTransHeaderService {
         return result;
     }
 
+    // api dùng cho tích hợp POS
     @Transactional
     public ArTransHeaderShareDto createByDo(Long cid, String uid, ArTransHeaderShareDto request) {
+        ArTransHeader arTransHeader = repo.findByCompanyIdAndReferenceDocumentAndBillId(cid, request.getReferenceDocument(), request.getBillId());
+        if (arTransHeader != null) {
+            throw new BusinessException("Đã tồn tài billId: " + request.getBillId() + " tham chiếu mã đối tượng: " + request.getReferenceDocument());
+        }
 
         List<Long> accountIds = request.getDetails().stream().map(ArTransDetailShareDto::getAccountId).filter(Objects::nonNull)  // Skip null values
                 .collect(Collectors.toList());
         List<Long> longList = repo.checkCreateAPByAccountId(accountIds);
         if (longList == null || longList.isEmpty()) {
-            throw new BusinessException(errorMessage("a-transaction-must-include-at-least-one-customer-account-object"));
+            throw new BusinessException(errorMessage("Phải có ít nhất 1 tài khoản là đối tượng khác hàng"));
         }
         validateTransactionRequestV2(cid, uid, request);
 
@@ -749,9 +754,9 @@ public class ArTransHeaderService {
 
 
             // tạo vùng quan trị
-            if (ObjectUtils.isEmpty(item.getSegments())) {
+            if (!ObjectUtils.isEmpty(item.getSegments())) {
                 CoElement coElement = new CoElement();
-                coElement.setTransactionItemId(obj.getId());
+                coElement.setTransactionHeaderId(obj.getId());
                 coElement.setTransactionItemId(transDetail.getId());
                 coElement.setAccountId(item.getProfitAccountId());
                 coElement.setDescription(transDetail.getDescription());
@@ -764,6 +769,7 @@ public class ArTransHeaderService {
                 coElement.setCreateBy(uid);
                 coElement.setUpdateBy(uid);
                 coElement.setStatus(Constants.ENTITY_ACTIVE);
+                coElementRepo.save(coElement);
                 List<GlTransDetailsSegmentDTO> segments = item.getSegments();
                 if (segments != null && !segments.isEmpty()) {
                     for (GlTransDetailsSegmentDTO segment : segments) {
@@ -5567,40 +5573,6 @@ public class ArTransHeaderService {
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
 
-    public String processRevertByDo(Long cid, String uid, String doId) {
-        List<ArTransHeader> arTransHeaders = repo.findByCompanyIdAndDeliveryOrderIds(cid, doId);
-        Set<Long> transHeaders = arTransHeaders.stream().map(ArTransHeader::getId).collect(Collectors.toSet());
-        List<Invoice> invoices = invoiceRepo.findAllByCompanyIdAndTransHeaderIdIn(cid, transHeaders).parallelStream().map(x -> {
-            x.setCompanyId(51712l);
-            return x;
-        }).toList();
-        arTransHeaders.forEach(arTransHeader -> {
-            arTransHeader.setCompanyId(51712l);
-        });
-        repo.saveAll(arTransHeaders);
-        invoiceRepo.saveAll(invoices);
-        return "SUCESS";
-    }
-
-    public String processRevertByListAr(Long cid, String uid, List<Long> arIds) {
-        List<ArTransHeader> arTransHeaders = repo.findAllByIdIn(arIds);
-        Set<Long> transHeaders = arTransHeaders.stream().map(ArTransHeader::getId).collect(Collectors.toSet());
-        List<Invoice> invoices = invoiceRepo.findAllByCompanyIdAndTransHeaderIdIn(cid, transHeaders).parallelStream().map(x -> {
-            x.setCompanyId(51712l);
-            return x;
-        }).toList();
-        arTransHeaders.forEach(arTransHeader -> {
-            arTransHeader.setCompanyId(51712l);
-        });
-        repo.saveAll(arTransHeaders);
-        invoiceRepo.saveAll(invoices);
-        return "SUCESS";
-    }
-
-    public List<ArTransHeaderShareDto> listByDo(Long cid, String uid, String doId) {
-        return repo.findByCompanyIdAndDeliveryOrderIds(cid, doId)
-                .stream().map(ar -> MapperUtils.map(ar, ArTransHeaderShareDto.class)).toList();
-    }
 
     public ArTransHeaderDTO changeStatus(Long cid, String uid, Long id, String state) {
         ArTransHeader courseHeader = repo.findByCompanyIdAndId(cid, id)
@@ -6714,7 +6686,7 @@ public class ArTransHeaderService {
         }
         //insert invoice
         var resultInvoice = new InvoiceDTO();
-        if(request.getInvoiceDate() != null){
+        if (request.getInvoiceDate() != null) {
             var invoiceDTO = new InvoiceDTO();
             invoiceDTO.setTransHeaderId(arTransHeader.getId());
             invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
