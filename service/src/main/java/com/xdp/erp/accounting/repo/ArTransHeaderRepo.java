@@ -47,6 +47,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
 
     List<ArTransHeader> findAllByCompanyIdAndBillId(Long companyId, String billId);
 
+    List<ArTransHeader> findAllByCompanyIdAndBillIdAndArDocType(Long companyId, String billId, Integer arDocType);
+
     Long countByCompanyIdAndSalePersonIdInAndStatus(Long cid, List<Long> salePersonIds, Integer status);
 
     Long countByCompanyIdAndExchangeRateIdInAndStatus(Long cid, List<Long> exchangeRateIds, Integer status);

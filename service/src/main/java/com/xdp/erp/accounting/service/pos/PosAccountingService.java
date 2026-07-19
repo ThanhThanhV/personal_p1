@@ -50,7 +50,7 @@ public class PosAccountingService {
 
         try {
             // 1. Check duplicate
-            List<ArTransHeader> existing = arTransHeaderRepo.findByCompanyIdAndDeliveryOrderIds(cid, doHeader.getBillId());
+            List<ArTransHeader> existing = arTransHeaderRepo.findAllByCompanyIdAndBillIdAndArDocType(cid, doHeader.getBillId(), Constants.AR_DOC_TYPE.incomingPayment.v());
             if (!existing.isEmpty()) {
                 log.warn("---> PosAccountingService.processCreate() ---> DUPLICATE billId={}, skip", doHeader.getBillId());
                 return null;
