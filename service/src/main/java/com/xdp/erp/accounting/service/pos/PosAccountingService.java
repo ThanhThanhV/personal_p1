@@ -126,7 +126,7 @@ public class PosAccountingService {
                 paymentHeader.setSobId(transCoaDTO.getSetOfBooksId());
                 paymentHeader.setArDocType(Constants.AR_DOC_TYPE.incomingPayment.v());
                 paymentHeader.setTaxCal(1);
-                paymentHeader.setReferenceDocument(doHeader.getBillId());
+                paymentHeader.setReferenceDocument(doPayment.getPaymentMethod());
                 paymentHeader.setDeliveryOrderIds(doHeader.getBillId());
                 paymentHeader.setBillId(doHeader.getBillId());
                 paymentHeader.setRootDocumentNumber(null);
