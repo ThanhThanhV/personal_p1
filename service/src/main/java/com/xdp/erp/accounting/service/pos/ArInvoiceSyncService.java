@@ -126,6 +126,7 @@ public class ArInvoiceSyncService {
                 detail.setClearingStatus(1);
                 detail.setBlockStatus(1);
                 detail.setIndexItem(index++);
+                detail.setSegments(segments);
                 details.add(detail);
             }
         }
@@ -141,6 +142,7 @@ public class ArInvoiceSyncService {
         dto.setDueDate(message.getDueDate());
         dto.setDescription("scm-invoice :" + message.getDocNo() + " " + message.getDescription());
         dto.setReferenceDocument(message.getDocNo());
+        dto.setBillId(message.getPartnerInvoiceId());
         dto.setDeliveryOrderIds(message.getPartnerInvoiceId());
         dto.setTransactionTypeId(transCoaDTO.getTransactionTypeId());
         dto.setSobId(transCoaDTO.getSetOfBooksId());
@@ -166,6 +168,7 @@ public class ArInvoiceSyncService {
         dto.setDetails(details);
 
         ArTransHeaderShareDto result = arTransHeaderService.createByDo(cid, uid, dto);
+        if (result == null) return;
         log.info("---> ArInvoiceSyncService: created AR headerId={}", result.getId());
 
         try {

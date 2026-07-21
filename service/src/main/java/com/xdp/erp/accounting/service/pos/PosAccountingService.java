@@ -50,7 +50,7 @@ public class PosAccountingService {
 
         try {
             // 1. Check duplicate
-            List<ArTransHeader> existing = arTransHeaderRepo.findByCompanyIdAndDeliveryOrderIds(cid, doHeader.getBillId());
+            List<ArTransHeader> existing = arTransHeaderRepo.findAllByCompanyIdAndBillIdAndArDocType(cid, doHeader.getBillId(), Constants.AR_DOC_TYPE.incomingPayment.v());
             if (!existing.isEmpty()) {
                 log.warn("---> PosAccountingService.processCreate() ---> DUPLICATE billId={}, skip", doHeader.getBillId());
                 return null;
@@ -126,7 +126,7 @@ public class PosAccountingService {
                 paymentHeader.setSobId(transCoaDTO.getSetOfBooksId());
                 paymentHeader.setArDocType(Constants.AR_DOC_TYPE.incomingPayment.v());
                 paymentHeader.setTaxCal(1);
-                paymentHeader.setReferenceDocument(doHeader.getBillId());
+                paymentHeader.setReferenceDocument(doPayment.getPaymentMethod());
                 paymentHeader.setDeliveryOrderIds(doHeader.getBillId());
                 paymentHeader.setBillId(doHeader.getBillId());
                 paymentHeader.setRootDocumentNumber(null);
