@@ -52,7 +52,7 @@ public class SalesInvoiceListReportDTO {
 
     private String taxName;
 
-    private BigDecimal TaxRate;
+    private BigDecimal taxRate;
 
     private Integer arDocType;
 
