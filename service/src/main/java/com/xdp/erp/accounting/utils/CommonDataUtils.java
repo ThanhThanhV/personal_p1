@@ -179,7 +179,10 @@ public class CommonDataUtils {
                 customerDTOs,
                 CustomerDTO::getId,
                 Function.identity(),
-                Comparator.comparing(CustomerDTO::getCreateDate).reversed()
+                Comparator.comparing(
+                        CustomerDTO::getCreateDate,
+                        Comparator.nullsLast(Comparator.reverseOrder())
+                )
         );
     }
 
