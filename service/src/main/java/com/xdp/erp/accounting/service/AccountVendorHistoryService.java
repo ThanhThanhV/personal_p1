@@ -85,9 +85,9 @@ public class AccountVendorHistoryService {
     public AccountVendorHistoryDTO create(Long cid, String uid, AccountVendorHistoryDTO request) {
         valid(request);
 
-        AccountVendorHistory exists = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, request.getAccountId(), request.getPeriodId(), request.getVendorId(), Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
+        AccountVendorHistory exists = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, request.getAccountId(), request.getPeriodId(), request.getVendorId(), Constants.ENTITY_ACTIVE).orElse(null);
 
-        if (exists.isNew()) {
+        if (exists == null) {
 
             AccountVendorHistory obj = AccountVendorHistory.of(cid, uid, request);
 
@@ -103,8 +103,8 @@ public class AccountVendorHistoryService {
             for (var beforePeriod : listBeforePeriod) {
 //                if (beforePeriod.getFiscalYearId().equals(periodDTO.getFiscalYearId()) && beforePeriod.getId().compareTo(periodDTO.getId()) != 0) {
                 if (beforePeriod.getId().compareTo(periodDTO.getId()) != 0) {
-                    var lineAccountVendorHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, request.getAccountId(), beforePeriod.getId(), request.getVendorId(), Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
-                    if (!lineAccountVendorHistory.isNew()) {
+                    var lineAccountVendorHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, request.getAccountId(), beforePeriod.getId(), request.getVendorId(), Constants.ENTITY_ACTIVE).orElse(null);
+                    if (lineAccountVendorHistory == null) {
                         lastAccountVendorHistory = lineAccountVendorHistory;
                         break;
                     }
@@ -117,7 +117,7 @@ public class AccountVendorHistoryService {
 //
 //                var lastAccountVendorHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), maxBeforeAccountVendorHistory.getId(), Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
 
-            if (lastAccountVendorHistory.isNew()) {
+            if (lastAccountVendorHistory == null) {
                 obj.setOpenCreditBalance(BigDecimal.ZERO);
                 obj.setOpenDebitBalance(BigDecimal.ZERO);
                 obj.setCreditAmount(request.getCreditAmount());
@@ -155,9 +155,9 @@ public class AccountVendorHistoryService {
 
             var afterDatePeriods = erpMdModuleService.getAfterPeriod(cid, uid, request.getPeriodId());
             for (PeriodDTO period : afterDatePeriods) {
-                var accountVendorHistoryUpdate = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, request.getAccountId(), period.getId(), request.getVendorId(), Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
+                var accountVendorHistoryUpdate = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, request.getAccountId(), period.getId(), request.getVendorId(), Constants.ENTITY_ACTIVE).orElse(null);
 
-                if (!accountVendorHistoryUpdate.isNew()) {
+                if (accountVendorHistoryUpdate != null) {
                     if (request.getDebitAmount() != BigDecimal.ZERO) {
                         accountVendorHistoryUpdate.setOpenDebitBalance(accountVendorHistoryUpdate.getOpenDebitBalance().add(request.getDebitAmount()));
                     } else if (request.getCreditAmount() != BigDecimal.ZERO) {
@@ -180,9 +180,9 @@ public class AccountVendorHistoryService {
 
             var afterDatePeriods = erpMdModuleService.getAfterPeriod(cid, uid, request.getPeriodId());
             for (PeriodDTO period : afterDatePeriods) {
-                var accountVendorHistoryUpdate = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, request.getAccountId(), period.getId(), request.getVendorId(), Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
+                var accountVendorHistoryUpdate = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, request.getAccountId(), period.getId(), request.getVendorId(), Constants.ENTITY_ACTIVE).orElse(null);
 
-                if (!accountVendorHistoryUpdate.isNew()) {
+                if (accountVendorHistoryUpdate != null) {
                     if (request.getDebitAmount() != BigDecimal.ZERO) {
                         accountVendorHistoryUpdate.setOpenDebitBalance(accountVendorHistoryUpdate.getOpenDebitBalance().add(request.getDebitAmount()));
                     } else if (request.getCreditAmount() != BigDecimal.ZERO) {
@@ -311,8 +311,8 @@ public class AccountVendorHistoryService {
                 }
                 for (var beforeToPeriod : listBeforeToPeriod) {
 //                    if (toPeriodDTO.getId().compareTo(beforeToPeriod.getId()) != 0) {
-                    var lineToAccountVendorHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, beforeToPeriod.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
-                    if (!lineToAccountVendorHistory.isNew()) {
+                    var lineToAccountVendorHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, beforeToPeriod.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(null);
+                    if (lineToAccountVendorHistory != null) {
                         lastToAccountVendorHistory = lineToAccountVendorHistory;
                         break;
                     }
@@ -968,9 +968,9 @@ public class AccountVendorHistoryService {
                     apItem.getAccountId(),
                     apItem.getPeriodId(),
                     apItem.getVendorItemId(),
-                    Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
+                    Constants.ENTITY_ACTIVE).orElse(null);
 
-            if (exists.isNew()) {
+            if (exists == null) {
 
                 AccountVendorHistory obj = new AccountVendorHistory();
 
@@ -1070,15 +1070,15 @@ public class AccountVendorHistoryService {
                                 apItem.getAccountId(),
                                 beforePeriod.getId(),
                                 apItem.getVendorItemId(),
-                                Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
-                        if (!lineAccountVendorHistory.isNew()) {
+                                Constants.ENTITY_ACTIVE).orElse(null);
+                        if (lineAccountVendorHistory != null) {
                             lastAccountVendorHistory = lineAccountVendorHistory;
                             break;
                         }
                     }
                 }
 
-                if (lastAccountVendorHistory.isNew()) {
+                if (lastAccountVendorHistory == null) {
                     exists.setOpenCreditBalance(BigDecimal.ZERO);
                     exists.setOpenDebitBalance(BigDecimal.ZERO);
                     exists.setCreditAmount(apItem.getCreditAmount());

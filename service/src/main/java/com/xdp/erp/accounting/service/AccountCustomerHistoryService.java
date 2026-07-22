@@ -97,9 +97,9 @@ public class AccountCustomerHistoryService {
     public AccountCustomerHistoryDTO create(Long cid, String uid, AccountCustomerHistoryDTO request) {
         valid(request);
 
-        AccountCustomerHistory exists = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, request.getAccountId(), request.getPeriodId(), request.getCustomerId(), Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
+        AccountCustomerHistory exists = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, request.getAccountId(), request.getPeriodId(), request.getCustomerId(), Constants.ENTITY_ACTIVE).orElse(null);
 
-        if (exists.isNew()) {
+        if (exists == null) {
 
             AccountCustomerHistory obj = AccountCustomerHistory.of(cid, uid, request);
 
@@ -520,9 +520,9 @@ public class AccountCustomerHistoryService {
                     arItem.getAccountId(),
                     arItem.getPeriodId(),
                     arItem.getCustomerItemId(),
-                    Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
+                    Constants.ENTITY_ACTIVE).orElse(null);
 
-            if (exists.isNew()) {
+            if (exists == null) {
 
                 AccountCustomerHistory obj = new AccountCustomerHistory();
 
