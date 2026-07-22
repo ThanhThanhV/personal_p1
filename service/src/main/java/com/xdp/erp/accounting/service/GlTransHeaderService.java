@@ -3369,11 +3369,9 @@ public class GlTransHeaderService {
 
         List<CoElement> listCoElement = referenceItemIds.isEmpty()
                 ? new ArrayList<>()
-                : coElementRepo.findByCompanyIdAndTransactionItemIdInAndStatus(
+                : coElementRepo.findByCompanyIdAndTransactionItemIdIn(
                 cid,
-                new ArrayList<>(referenceItemIds),
-                Constants.ENTITY_ACTIVE
-        );
+                new ArrayList<>(referenceItemIds));
 
         Map<Long, CoElement> mapCoElementByTransactionItemId = listCoElement.stream()
                 .collect(Collectors.toMap(CoElement::getTransactionItemId, Function.identity(), (a, b) -> a));
