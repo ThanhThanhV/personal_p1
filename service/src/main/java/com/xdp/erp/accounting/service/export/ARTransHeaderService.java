@@ -51,6 +51,7 @@ import java.util.*;
 import java.time.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BinaryOperator;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -121,7 +122,16 @@ public class ARTransHeaderService {
         Map<Long, CustomerDTO> customerDTOMap =
                 erpMdModuleService.getAllCustomerByCid(cid, uid)
                         .stream()
-                        .collect(Collectors.toMap(CustomerDTO::getId, Function.identity()));
+                        .collect(Collectors.toMap(
+                                CustomerDTO::getId,
+                                Function.identity(),
+                                BinaryOperator.maxBy(
+                                        Comparator.comparing(
+                                                CustomerDTO::getCreateDate,
+                                                Comparator.nullsFirst(Comparator.naturalOrder())
+                                        )
+                                )
+                        ));
 
         BigDecimal totalEndDebit = BigDecimal.ZERO;
         BigDecimal totalEndCredit = BigDecimal.ZERO;
