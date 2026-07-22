@@ -110,7 +110,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             " and (cast(:toDate as timestamp) is null or th.postingDate < :toDate)" +
             " and (lower(concat(coalesce(th.documentNumber, ''), coalesce(th.printFormatNumber,''), coalesce(th.description, ''), coalesce(th.referenceDocument, '')))" +
             " like lower(concat('%',:search,'%')) or (coalesce(:search, '#') = '#') )" +
-            "              AND (:statusWork = -1" +
+            "              AND (:statusWork = 0" +
             "                    OR (:statusWork = 0 AND th.createBy = :uid)" +
             "                    OR (:statusWork IN (1, 2)" +
             "                        AND (EXISTS (SELECT 1 FROM WorkflowTask wt" +
