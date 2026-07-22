@@ -94,6 +94,12 @@ public class GLTransHeaderService {
         BigDecimal totalAmountOwned = BigDecimal.ZERO;
 
         for (Map<String, Object> item : reportDTOs) {
+            // Bỏ qua dòng tổng cộng mà GLGeneralLedger() đã tự append sẵn (không có key "accountingDate"),
+            // vì bên dưới sẽ tự tính và thêm dòng tổng cộng riêng cho báo cáo export
+            if (!item.containsKey("accountingDate")) {
+                continue;
+            }
+
             // Giữ nguyên tất cả key từ item
             Map<String, Object> rowData = new LinkedHashMap<>(item);
             rowData.put("stt", rowIndex.getAndIncrement());
