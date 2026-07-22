@@ -117,7 +117,7 @@ public class AccountVendorHistoryService {
 //
 //                var lastAccountVendorHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), maxBeforeAccountVendorHistory.getId(), Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
 
-            if (lastAccountVendorHistory.isNew()) {
+            if (lastAccountVendorHistory == null) {
                 obj.setOpenCreditBalance(BigDecimal.ZERO);
                 obj.setOpenDebitBalance(BigDecimal.ZERO);
                 obj.setCreditAmount(request.getCreditAmount());
