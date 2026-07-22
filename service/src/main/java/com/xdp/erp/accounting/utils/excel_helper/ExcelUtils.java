@@ -40,7 +40,8 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.text.SimpleDateFormat;
 import java.time.Instant;
-import java.util.*; 
+import java.time.format.DateTimeFormatter;
+import java.util.*;
 import java.time.*;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -134,12 +135,12 @@ public class ExcelUtils {
         rowData.put(key, number);
     }
 
+    private static final DateTimeFormatter FORMATTER =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy")
+                    .withZone(ZoneOffset.UTC);
+
     public static String formatDate(Instant date) {
-        if (date == null) {
-            return "";
-        }
-        SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
-        return sdf.format(date);
+        return date == null ? "" : FORMATTER.format(date);
     }
 
     public static String getAccountNames(Map<Long, ErpAccountDTO> ErpAccountDTOS, Set<Long> accountIds) {
