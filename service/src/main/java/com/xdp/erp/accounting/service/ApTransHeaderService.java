@@ -6047,6 +6047,32 @@ public class ApTransHeaderService {
     }
 
     @Transactional
+    public Map<String, Object> finishRequestMulti(Long cid, String uid, List<Long> rootIds, Integer state) {
+        List<Long> successRootIds = new ArrayList<>();
+        List<Map<String, Object>> failedItems = new ArrayList<>();
+
+        for (Long rootId : rootIds) {
+            try {
+                Map<String, Object> payload = new HashMap<>();
+                payload.put("rootId", rootId);
+                finishRequest(cid, uid, payload, state);
+                successRootIds.add(rootId);
+            } catch (Exception e) {
+                Map<String, Object> failedItem = new HashMap<>();
+                failedItem.put("rootId", rootId);
+                failedItem.put("message", e.getMessage());
+                failedItems.add(failedItem);
+            }
+        }
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("success", successRootIds);
+        result.put("failed", failedItems);
+        return result;
+    }
+
+
+    @Transactional
     public void finishRequest(Long cid, String uid, Map<String, Object> payload, Integer state) {
         Long rootId = org.apache.commons.collections.MapUtils.getLong(payload, "rootId", 0L);
         Long processInstanceId = org.apache.commons.collections.MapUtils.getLong(payload, "processInstanceId", 0L);
@@ -6407,9 +6433,9 @@ public class ApTransHeaderService {
             apTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
         }
         else {
-            apTransHeader.setTransStage(state);
-            apTransHeader.setApproveBy(uid);
-            apTransHeader.setApproveDate(Instant.now());
+//            apTransHeader.setTransStage(state);
+//            apTransHeader.setApproveBy(uid);
+//            apTransHeader.setApproveDate(Instant.now());
         }
         log.info("---> AP.finishRequest() ---> state: {}", state);
         log.info("---> AP.finishRequest() ---> form: {}", apTransHeader);

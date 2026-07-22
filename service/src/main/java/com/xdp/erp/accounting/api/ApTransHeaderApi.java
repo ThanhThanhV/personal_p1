@@ -1096,6 +1096,23 @@ public class ApTransHeaderApi {
         }
     }
 
+    @PostMapping("/finish-request/multi")
+    @ActionMapping(action = Permission.UPDATE)
+    protected ResponseEntity<?> finishRequestMulti(@RequestHeader(name = "cid") Long cid
+            , @RequestHeader(name = "uid") String uid
+            , @RequestParam(value = "state") int state
+            , @RequestBody Map<String, Object> data) {
+        try {
+            List<Long> rootIds = ((List<?>) data.getOrDefault("rootIds", List.of()))
+                    .stream()
+                    .map(id -> Long.parseLong(id.toString()))
+                    .toList();
+            return ResponseUtils.handlerSuccess(service.finishRequestMulti(cid, uid, rootIds, state));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 //    @GetMapping("/byProcessInstance/{id}")
 //    @ActionMapping(action = Permission.VIEW)
 //    protected ResponseEntity<?> get(@RequestHeader(name = "cid") Long cid
