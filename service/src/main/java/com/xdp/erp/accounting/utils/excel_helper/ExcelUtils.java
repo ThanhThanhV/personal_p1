@@ -140,7 +140,12 @@ public class ExcelUtils {
                     .withZone(ZoneOffset.UTC);
 
     public static String formatDate(Instant date) {
-        return date == null ? "" : FORMATTER.format(date);
+        if (date == null) {
+            return "";
+        }
+
+        return date.atZone(ZoneId.of("Asia/Ho_Chi_Minh"))
+                .format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
     }
 
     public static String getAccountNames(Map<Long, ErpAccountDTO> ErpAccountDTOS, Set<Long> accountIds) {
