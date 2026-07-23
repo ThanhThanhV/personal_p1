@@ -6852,6 +6852,7 @@ public class ArTransHeaderService {
         arTransDetails.setCreateBy(uid);
         arTransDetails.setUpdateBy(uid);
         arTransDetails.setStatus(Constants.ENTITY_ACTIVE);
+        arTransDetails.setCustomerId(arTransHeader.getCustomerId());
         if (arTransHeader.getModuleId().equals(Constants.MODULE_ID.AR.v())) {
             arTransDetails.setReferenceItemId(arTransDetails.getId());
         } else {
