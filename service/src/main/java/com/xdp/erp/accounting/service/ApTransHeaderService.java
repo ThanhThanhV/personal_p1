@@ -7021,6 +7021,7 @@ public class ApTransHeaderService {
         apTransDetails.setCreateBy(uid);
         apTransDetails.setUpdateBy(uid);
         apTransDetails.setStatus(Constants.ENTITY_ACTIVE);
+        apTransDetails.setVendorId(apTransHeader.getVendorId());
         if (apTransHeader.getModuleId().equals(Constants.MODULE_ID.AP.v())) {
             apTransDetails.setReferenceItemId(apTransDetails.getId());
         }
