@@ -12,6 +12,7 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Time;
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -32,6 +33,10 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
 
     public Session currentSession() {
         return entityManager.unwrap(Session.class);
+    }
+
+    private static Timestamp toTimestamp(Instant instant) {
+        return instant != null ? Timestamp.from(instant) : null;
     }
 
     public String insertCoElementSql() {
@@ -317,8 +322,8 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(14, dto.getDescription());
                 preparedStatement.setObject(15, dto.getDocumentNumber());
                 preparedStatement.setObject(16, dto.getReferenceDocument());
-                preparedStatement.setObject(17, Timestamp.from(dto.getDocDate()));
-                preparedStatement.setObject(18, Timestamp.from(dto.getPostingDate()));
+                preparedStatement.setObject(17, toTimestamp(dto.getDocDate()));
+                preparedStatement.setObject(18, toTimestamp(dto.getPostingDate()));
                 preparedStatement.setObject(19, dto.getSobId());
                 preparedStatement.setObject(20, dto.getPeriodId());
                 preparedStatement.setObject(21, dto.getTransactionStage());
@@ -328,7 +333,7 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(25, dto.getFuncType());
                 preparedStatement.setObject(26, dto.getFuncId());
                 preparedStatement.setObject(27, dto.getApprovedBy());
-                preparedStatement.setObject(28, Timestamp.from(dto.getApprovedDate()));
+                preparedStatement.setObject(28, toTimestamp(dto.getApprovedDate()));
                 preparedStatement.setObject(29, dto.getModuleId());
                 preparedStatement.setObject(30, dto.getFiscalYearId());
                 preparedStatement.setObject(31, dto.getPaymentMethod());
@@ -510,8 +515,8 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(16, dto.getReferenceDocument());
                 preparedStatement.setObject(17, dto.getPostingType());
                 preparedStatement.setObject(18, dto.getEditFromId());
-                preparedStatement.setObject(19, Timestamp.from(dto.getDocDate()));
-                preparedStatement.setObject(20, Timestamp.from(dto.getPostingDate()));
+                preparedStatement.setObject(19, toTimestamp(dto.getDocDate()));
+                preparedStatement.setObject(20, toTimestamp(dto.getPostingDate()));
                 preparedStatement.setObject(21, dto.getSobId());
                 preparedStatement.setObject(22, dto.getTransactionTypeId());
                 preparedStatement.setObject(23, dto.getFuncType());
@@ -521,12 +526,12 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(27, dto.getNewAssetGroupId());
                 preparedStatement.setObject(28, dto.getSalePersonId());
                 preparedStatement.setObject(29, dto.getApprovedBy());
-                preparedStatement.setObject(30, Timestamp.from(dto.getApprovedDate()));
+                preparedStatement.setObject(30, toTimestamp(dto.getApprovedDate()));
                 preparedStatement.setObject(31, dto.getFiscalYearId());
                 preparedStatement.setObject(32, dto.getPrintFormatNumber());
                 preparedStatement.setObject(33, dto.getCancelStatus());
                 preparedStatement.setObject(34, dto.getCancelFromId());
-                preparedStatement.setObject(35, Timestamp.from(dto.getStartDeprDate()));
+                preparedStatement.setObject(35, toTimestamp(dto.getStartDeprDate()));
                 preparedStatement.setObject(36, dto.getPositive());
                 preparedStatement.setObject(37, dto.getIdFrom());
                 preparedStatement.setObject(38, dto.getRefExportEtc());
@@ -611,14 +616,14 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(14, dto.getDescription());
                 preparedStatement.setObject(15, dto.getDocumentNumber());
                 preparedStatement.setObject(16, dto.getReferenceDocument());
-                preparedStatement.setObject(17, Timestamp.from(dto.getDocDate()));
-                preparedStatement.setObject(18, Timestamp.from(dto.getPostingDate()));
+                preparedStatement.setObject(17, toTimestamp(dto.getDocDate()));
+                preparedStatement.setObject(18, toTimestamp(dto.getPostingDate()));
                 preparedStatement.setObject(19, dto.getSobId());
                 preparedStatement.setObject(20, dto.getPeriodId());
                 preparedStatement.setObject(21, dto.getSalePersonId());
                 preparedStatement.setObject(22, dto.getPostingType());
                 preparedStatement.setObject(23, dto.getApprovedBy());
-                preparedStatement.setObject(24, Timestamp.from(dto.getApprovedDate()));
+                preparedStatement.setObject(24, toTimestamp(dto.getApprovedDate()));
                 preparedStatement.setObject(25, dto.getModuleId());
                 preparedStatement.setObject(26, dto.getFiscalYearId());
                 preparedStatement.setObject(27, dto.getPaymentMethod());
@@ -631,11 +636,11 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(34, dto.getType());
                 preparedStatement.setObject(35, dto.getTransStage());
                 preparedStatement.setObject(36, dto.getCustomerId());
-                preparedStatement.setObject(37, Timestamp.from(dto.getBaseLineDate()));
+                preparedStatement.setObject(37, toTimestamp(dto.getBaseLineDate()));
                 preparedStatement.setObject(38, dto.getTermId());
                 preparedStatement.setObject(39, dto.getInternalUnit());
                 preparedStatement.setObject(40, dto.getInternalTransaction());
-                preparedStatement.setObject(41, Timestamp.from(dto.getDueDate()));
+                preparedStatement.setObject(41, toTimestamp(dto.getDueDate()));
                 preparedStatement.addBatch();
                 if (count % batchSize == count || (count + 1) == dtos.size()) {
                     preparedStatement.executeBatch();
@@ -716,8 +721,8 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(14, dto.getDescription());
                 preparedStatement.setObject(15, dto.getDocumentNumber());
                 preparedStatement.setObject(16, dto.getReferenceDocument());
-                preparedStatement.setObject(17, Timestamp.from(dto.getDocDate()));
-                preparedStatement.setObject(18, Timestamp.from(dto.getPostingDate()));
+                preparedStatement.setObject(17, toTimestamp(dto.getDocDate()));
+                preparedStatement.setObject(18, toTimestamp(dto.getPostingDate()));
                 preparedStatement.setObject(19, dto.getSobId());
                 preparedStatement.setObject(20, dto.getPeriodId());
                 preparedStatement.setObject(21, dto.getSalePersonId());
@@ -735,8 +740,8 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(33, dto.getTermId());
                 preparedStatement.setObject(34, dto.getInternalUnit());
                 preparedStatement.setObject(35, dto.getInternalTransaction());
-                preparedStatement.setObject(36, Timestamp.from(dto.getBaseLineDate()));
-                preparedStatement.setObject(37, Timestamp.from(dto.getDueDate()));
+                preparedStatement.setObject(36, toTimestamp(dto.getBaseLineDate()));
+                preparedStatement.setObject(37, toTimestamp(dto.getDueDate()));
                 preparedStatement.setObject(38, dto.getType());
                 preparedStatement.addBatch();
                 if (count % batchSize == count || (count + 1) == dtos.size()) {
@@ -814,8 +819,8 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(11, dto.getPrepaymentType());
                 preparedStatement.setObject(12, dto.getTransactionTypeId());
                 preparedStatement.setObject(13, dto.getDocumentTypeId());
-                preparedStatement.setObject(14, Timestamp.from(dto.getStartDate()));
-                preparedStatement.setObject(15, Timestamp.from(dto.getEndDate()));
+                preparedStatement.setObject(14, toTimestamp(dto.getStartDate()));
+                preparedStatement.setObject(15, toTimestamp(dto.getEndDate()));
                 preparedStatement.setObject(16, dto.getCurrencyId());
                 preparedStatement.setObject(17, dto.getPrepaymentSum());
                 preparedStatement.setObject(18, dto.getDescription());

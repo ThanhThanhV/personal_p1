@@ -35,7 +35,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "where th.companyId = :cid and oah.offsetStatus = 1 " +
             "and th.transactionStage = 3 " +
             "and (cast(:fromDate as timestamp) is null or th.postingDate >= :fromDate) " +
-            "and (cast(:toDate as timestamp) is null or th.postingDate <= :toDate) " +
+            "and (cast(:toDate as timestamp) is null or th.postingDate <:toDate) " +
             "and (oai.creditAcct = :accountId or oai.debitAcct = :accountId)" +
             "and (-1L = :accountIdOffset or oai.creditAcct = :accountIdOffset or oai.debitAcct = :accountIdOffset)"
     )
@@ -59,7 +59,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "   WHERE th.companyId = :cid AND oah.offsetStatus = 1 " +
             "       AND th.transactionStage = 3 " +
             "and (cast(:fromDate as timestamp) is null or th.postingDate >= :fromDate) " +
-            "and (cast(:toDate as timestamp) is null or th.postingDate <= :toDate) " +
+            "and (cast(:toDate as timestamp) is null or th.postingDate <:toDate) " +
             "       and (oai.creditAcct IN (:accountIds) OR oai.debitAcct IN (:accountIds)) ")
     Optional<List<DetailAccountDTO>> findForReportDetailAccount(
             @Param("cid") Long cid,
@@ -181,7 +181,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "where th.companyId = :cid and oah.offsetStatus = 1 " +
             "and th.transactionStage = 3 " +
             "and (cast(:fromDate as timestamp) is null or th.postingDate >= :fromDate) " +
-            "and (cast(:toDate as timestamp) is null or th.postingDate <= :toDate) " +
+            "and (cast(:toDate as timestamp) is null or th.postingDate <:toDate) " +
             "and (oai.creditAcct in :accountId or oai.debitAcct in :accountId) order by th.postingDate asc, th.docDate asc"
     )
     List<DetailAccountDTO> findForReportDetailInAccount(
@@ -201,7 +201,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "and th.cancelStatus = 0 " +
             "and (th.currencyId = :currencyId or -1 = :currencyId) " +
             "and (cast(:fromDate as timestamp) is null or th.postingDate >= :fromDate) " +
-            "and (cast(:toDate as timestamp) is null or th.postingDate <= :toDate) " +
+            "and (cast(:toDate as timestamp) is null or th.postingDate <:toDate) " +
             "and (oai.creditAcct in :accountId or oai.debitAcct in :accountId) order by th.postingDate asc, th.docDate asc"
     )
     List<DetailAccountDTO> findForReportDetailInAccountV2(
