@@ -2670,8 +2670,24 @@ public class ArTransHeaderService {
             }
         }
 
-        result.sort(Comparator.comparing(ArAgedTrialBalanceReportDTO::getCustomerId).thenComparing(ArAgedTrialBalanceReportDTO::getBillingDate).thenComparing(ArAgedTrialBalanceReportDTO::getPostingDate).thenComparing(ArAgedTrialBalanceReportDTO::getDocumentNumber));
-        //sum total by CompanyId
+        result.sort(
+                Comparator.comparing(
+                                ArAgedTrialBalanceReportDTO::getCustomerId,
+                                Comparator.nullsLast(Comparator.naturalOrder())
+                        )
+                        .thenComparing(
+                                ArAgedTrialBalanceReportDTO::getBillingDate,
+                                Comparator.nullsLast(Comparator.naturalOrder())
+                        )
+                        .thenComparing(
+                                ArAgedTrialBalanceReportDTO::getPostingDate,
+                                Comparator.nullsLast(Comparator.naturalOrder())
+                        )
+                        .thenComparing(
+                                ArAgedTrialBalanceReportDTO::getDocumentNumber,
+                                Comparator.nullsLast(Comparator.naturalOrder())
+                        )
+        );        //sum total by CompanyId
         var _atNewCompanyId = 0L;
         var resultLineTotal = new ArAgedTrialBalanceReportDTO();
         //clone arraylist
