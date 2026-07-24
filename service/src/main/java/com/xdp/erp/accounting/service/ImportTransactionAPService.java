@@ -5,6 +5,7 @@ import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
 import com.xdp.erp.accounting.dto.ExtendAccountDTO;
 import com.xdp.erp.accounting.dto.ExtendTransCoaDTO;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
+import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
@@ -191,6 +192,9 @@ public class ImportTransactionAPService {
                 && p.getTransactionTypeId().equals(request.getTransactionTypeId())).collect(Collectors.toList());
         Set<Long> accountIds = accountDTOs.stream().map(ExtendAccountDTO::getId).collect(Collectors.toSet());
 
+        // indexItem có thể không có trong file import — tự gán cho dòng còn thiếu (giữ nguyên dòng đã có).
+        CommonUtils.assignMissingIndexItems(request.getItems(), ApTransDetailDTO::getIndexItem, ApTransDetailDTO::setIndexItem);
+
         BigDecimal debit = BigDecimal.ZERO;
         BigDecimal credit = BigDecimal.ZERO;
         for (var item : request.getItems()) {
@@ -216,9 +220,9 @@ public class ImportTransactionAPService {
                 message.append(msg).append(";");
             }
 
+            // clearingStatus/blockStatus có thể không có trong file import — mặc định 1 khi thiếu.
             if (Objects.isNull(item.getClearingStatus())) {
-                String msg = "clearing_status_"+ item.getId()+"_is_null";
-                message.append(msg).append(";");
+                item.setClearingStatus(Constants.CONTRA_STATUS_OPEN);
             }
 
             if (Objects.isNull(item.getVendorId())) {
@@ -227,13 +231,7 @@ public class ImportTransactionAPService {
             }
 
             if (Objects.isNull(item.getBlockStatus())) {
-                String msg = "block_status_"+ item.getId()+"_is_null";
-                message.append(msg).append(";");
-            }
-
-            if (Objects.isNull(item.getIndexItem())) {
-                String msg = "index_"+ item.getId()+"_is_null";
-                message.append(msg).append(";");
+                item.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
             }
 
             //validate credit - debit = 0

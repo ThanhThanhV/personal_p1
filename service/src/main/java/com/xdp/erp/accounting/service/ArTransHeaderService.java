@@ -1454,6 +1454,9 @@ public class ArTransHeaderService {
         //getBaseCurrency
         ExchangeRateDTO baseExchangeRate = erpMdModuleService.getBaseExchangeRate(cid, uid);
 
+        // indexItem có thể không được FE truyền — tự gán cho item còn thiếu (giữ nguyên item đã có).
+        CommonUtils.assignMissingIndexItems(request.getItems(), ArTransDetailsDTO::getIndexItem, ArTransDetailsDTO::setIndexItem);
+
         Set<Long> listAccountIds = new HashSet<Long>();
         for (var item : request.getItems()) {
             if (item.getAccountId() != null) {
@@ -1462,16 +1465,13 @@ public class ArTransHeaderService {
                 throw new BusinessException("account_id_is_null");
             }
 
+            // clearingStatus/blockStatus có thể không được FE truyền — mặc định 1 khi thiếu.
             if (Objects.isNull(item.getClearingStatus())) {
-                throw new BusinessException("clearing_status_is_null");
+                item.setClearingStatus(Constants.CONTRA_STATUS_OPEN);
             }
 
             if (Objects.isNull(item.getBlockStatus())) {
-                throw new BusinessException("block_status_is_null");
-            }
-
-            if (Objects.isNull(item.getIndexItem())) {
-                throw new BusinessException("index_is_null");
+                item.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
             }
         }
         List<ErpAccountDTO> accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds);
@@ -1579,6 +1579,9 @@ public class ArTransHeaderService {
         //getBaseCurrency
         ExchangeRateDTO baseExchangeRate = erpMdModuleService.getBaseExchangeRate(cid, uid);
 
+        // indexItem có thể không được FE truyền — tự gán cho item còn thiếu (giữ nguyên item đã có).
+        CommonUtils.assignMissingIndexItems(request.getDetails(), ArTransDetailShareDto::getIndexItem, ArTransDetailShareDto::setIndexItem);
+
         Set<Long> listAccountIds = new HashSet<Long>();
         for (var item : request.getDetails()) {
             if (item.getAccountId() != null) {
@@ -1587,16 +1590,13 @@ public class ArTransHeaderService {
                 throw new BusinessException("account_id_is_null");
             }
 
+            // clearingStatus/blockStatus có thể không được FE truyền — mặc định 1 khi thiếu.
             if (Objects.isNull(item.getClearingStatus())) {
-                throw new BusinessException("clearing_status_is_null");
+                item.setClearingStatus(Constants.CONTRA_STATUS_OPEN);
             }
 
             if (Objects.isNull(item.getBlockStatus())) {
-                throw new BusinessException("block_status_is_null");
-            }
-
-            if (Objects.isNull(item.getIndexItem())) {
-                throw new BusinessException("index_is_null");
+                item.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
             }
         }
         List<ErpAccountDTO> accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds);
@@ -6663,9 +6663,19 @@ public class ArTransHeaderService {
         } else {
             salePersonId = 1L;
         }
+        // Batch fetch period 1 lần cho cả import thay vì gọi getPeriod() per-row (tránh N+1 REST call).
+        List<Long> periodIds = requests.stream()
+                .map(CreateArTransHeader::getPeriodId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        Map<Long, Long> periodFiscalYearMap = periodIds.isEmpty() ? Collections.emptyMap()
+                : erpMdModuleService.listPeriodByIds(cid, uid, periodIds).stream()
+                        .filter(p -> p.getId() != null && p.getFiscalYearId() != null)
+                        .collect(Collectors.toMap(PeriodDTO::getId, PeriodDTO::getFiscalYearId, (a, b) -> a));
         for (CreateArTransHeader request : requests) {
             request.setSalePersonId(salePersonId);
-            ArTransImport arByImport = createArByImport(cid, uid, request);
+            ArTransImport arByImport = createArByImport(cid, uid, request, periodFiscalYearMap);
             ArTransHeader arTransHeader = arByImport.getArTransHeader();
             if (arTransHeader != null) {
                 savedHeaders.add(arTransHeader);
@@ -6690,8 +6700,22 @@ public class ArTransHeaderService {
         return requests;
     }
 
+    /**
+     * fiscalYearId có thể không có trong CreateArTransHeader (DTO import) — derive từ periodId trước khi lưu,
+     * tra trong map đã batch-fetch sẵn (xem importAr()) thay vì gọi REST per-row.
+     */
+    private void syncFiscalYearId(ArTransHeader arTransHeader, Map<Long, Long> periodFiscalYearMap) {
+        if (arTransHeader.getPeriodId() == null) {
+            return;
+        }
+        Long fiscalYearId = periodFiscalYearMap.get(arTransHeader.getPeriodId());
+        if (fiscalYearId != null) {
+            arTransHeader.setFiscalYearId(fiscalYearId);
+        }
+    }
+
     @Transactional
-    public ArTransImport createArByImport(Long cid, String uid, CreateArTransHeader request) {
+    public ArTransImport createArByImport(Long cid, String uid, CreateArTransHeader request, Map<Long, Long> periodFiscalYearMap) {
         ArTransImport mapResult = new ArTransImport();
         List<ArTransDetails> listDetails = new ArrayList<>();
         ArTransHeader arTransHeader = ArTransHeader.of(cid, uid, request);
@@ -6701,6 +6725,7 @@ public class ArTransHeaderService {
         arTransHeader.setUpdateBy(uid);
         arTransHeader.setStatus(Constants.ENTITY_ACTIVE);
         arTransHeader.setType("AR");
+        syncFiscalYearId(arTransHeader, periodFiscalYearMap);
         arTransHeader.setId(SnowflakeId.getInstance().nextId());
         if (request.getBaseLineDate() != null) {
             arTransHeader.setBaseLineDate(request.getBaseLineDate());
