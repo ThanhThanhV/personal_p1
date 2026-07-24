@@ -173,6 +173,36 @@ public class GlTransHeaderService {
         );
     }
 
+    /**
+     * fiscalYearId có thể không được truyền (FE chỉ gửi periodId, hoặc periodId đổi mà
+     * fiscalYearId cũ không theo kịp) — derive lại từ periodId trước khi lưu.
+     * Best-effort: nếu không tra được period/fiscalYear thì giữ nguyên giá trị hiện có, không throw,
+     * để không phá vỡ các luồng tạo/import GL đang chạy.
+     */
+    private void syncFiscalYearId(Long cid, String uid, GlTransHeader glTransHeader) {
+        if (glTransHeader.getPeriodId() == null) {
+            return;
+        }
+        var period = erpMdModuleService.getPeriod(cid, uid, glTransHeader.getPeriodId());
+        if (period != null && period.getFiscalYearId() != null) {
+            glTransHeader.setFiscalYearId(period.getFiscalYearId());
+        }
+    }
+
+    /**
+     * Overload dùng cho luồng import theo lô (xem importGl()): tra map đã batch-fetch sẵn
+     * thay vì gọi REST getPeriod() cho từng dòng (tránh N+1 khi import nhiều dòng cùng kỳ).
+     */
+    private void syncFiscalYearId(GlTransHeader glTransHeader, Map<Long, Long> periodFiscalYearMap) {
+        if (glTransHeader.getPeriodId() == null) {
+            return;
+        }
+        Long fiscalYearId = periodFiscalYearMap.get(glTransHeader.getPeriodId());
+        if (fiscalYearId != null) {
+            glTransHeader.setFiscalYearId(fiscalYearId);
+        }
+    }
+
     public GlTransHeaderDTO createSingleTransactionHeader(Long cid, String uid, GlTransHeaderDTO request) {
 
 
@@ -192,6 +222,7 @@ public class GlTransHeaderService {
         obj.setUpdateBy(uid);
         obj.setStatus(Constants.ENTITY_ACTIVE);
         obj.setType("GL");
+        syncFiscalYearId(cid, uid, obj);
         obj = repo.save(obj);
 
         // call api create invoiceFormatLog
@@ -410,6 +441,7 @@ public class GlTransHeaderService {
                 throw new RuntimeException("GL Transaction Header with ID " + request.getId() + " not found");
             }
             // Save header
+            syncFiscalYearId(cid, uid, glTransHeader);
             glTransHeader = repo.save(glTransHeader);
         } else {
             // CREATE: New record
@@ -419,6 +451,7 @@ public class GlTransHeaderService {
             glTransHeader.setSalePersonId(salePersonId);
             glTransHeader.setUpdateBy(uid);
             // Save header
+            syncFiscalYearId(cid, uid, glTransHeader);
             glTransHeader = repo.save(glTransHeader);
 
 //            DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
@@ -963,6 +996,7 @@ public class GlTransHeaderService {
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj.setCompanyId(cid);
+        syncFiscalYearId(cid, uid, obj);
         obj = repo.save(obj);
 
         Set<Long> requestIdSet = request.getItems()
@@ -1409,6 +1443,7 @@ public class GlTransHeaderService {
         glTransHeader.setSalePersonId(salePersonId);
         glTransHeader.setStatus(Constants.ENTITY_ACTIVE);
         glTransHeader.setType("GL");
+        syncFiscalYearId(cid, uid, glTransHeader);
         glTransHeader = repo.save(glTransHeader);
         request.setDocumentNumber(glTransHeader.getDocumentNumber());
         // invoice
@@ -1503,7 +1538,7 @@ public class GlTransHeaderService {
     }
 
     @Transactional
-    public GlTransImport createGLByImport(Long cid, String uid, CreateGlTransHeader request, boolean postFm) {
+    public GlTransImport createGLByImport(Long cid, String uid, CreateGlTransHeader request, boolean postFm, Map<Long, Long> periodFiscalYearMap) {
         GlTransImport mapResult = new GlTransImport();
         List<GlTransDetails> listDetails = new ArrayList<>();
         GlTransHeader glTransHeader = GlTransHeader.of(cid, uid, request);
@@ -1518,6 +1553,7 @@ public class GlTransHeaderService {
         glTransHeader.setStatus(Constants.ENTITY_ACTIVE);
         glTransHeader.setType("GL");
         glTransHeader.setId(SnowflakeId.getInstance().nextId());
+        syncFiscalYearId(glTransHeader, periodFiscalYearMap);
         request.setDocumentNumber(glTransHeader.getDocumentNumber());
         //funcID
         if (glTransHeader.getFuncType().equals(Constants.FUNC_TYPE.gl.v())) {
@@ -1618,6 +1654,7 @@ public class GlTransHeaderService {
         glTransHeader.setSalePersonId(salePersonId);
         glTransHeader.setStatus(Constants.ENTITY_ACTIVE);
         glTransHeader.setType("GL");
+        syncFiscalYearId(cid, uid, glTransHeader);
         glTransHeader = repo.save(glTransHeader);
         //funcID
         if (glTransHeader.getFuncType().equals(Constants.FUNC_TYPE.gl.v())) {
@@ -1715,6 +1752,7 @@ public class GlTransHeaderService {
         glTransHeader.setUpdateBy(uid);
         glTransHeader.setSalePersonId(salePersonDTO.getId());
         glTransHeader.setStatus(Constants.ENTITY_ACTIVE);
+        syncFiscalYearId(cid, uid, glTransHeader);
         glTransHeader = repo.save(glTransHeader);
         //funcID
         if (glTransHeader.getFuncType().equals(Constants.FUNC_TYPE.gl.v())) {
@@ -2409,9 +2447,19 @@ public class GlTransHeaderService {
         } else {
             salePersonId = 1L;
         }
+        // Batch fetch period 1 lần cho cả import thay vì gọi getPeriod() per-row (tránh N+1 REST call).
+        List<Long> periodIds = requests.stream()
+                .map(CreateGlTransHeader::getPeriodId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        Map<Long, Long> periodFiscalYearMap = periodIds.isEmpty() ? Collections.emptyMap()
+                : erpMdModuleService.listPeriodByIds(cid, uid, periodIds).stream()
+                        .filter(p -> p.getId() != null && p.getFiscalYearId() != null)
+                        .collect(Collectors.toMap(PeriodDTO::getId, PeriodDTO::getFiscalYearId, (a, b) -> a));
         for (CreateGlTransHeader request : requests) {
             request.setSalePersonId(salePersonId);
-            GlTransImport glByImport = createGLByImport(cid, uid, request, false);
+            GlTransImport glByImport = createGLByImport(cid, uid, request, false, periodFiscalYearMap);
             GlTransHeader glTransHeader = glByImport.getGlTransHeader();
             if (glTransHeader != null) {
                 savedHeaders.add(glTransHeader);

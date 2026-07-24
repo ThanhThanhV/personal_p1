@@ -5,6 +5,7 @@ import com.xdp.erp.accounting.model.OffsettingAccountHistory;
 import com.xdp.erp.accounting.model.OffsettingAccountItem;
 import com.xdp.erp.accounting.repo.OffsettingAccountHistoryRepo;
 import com.xdp.erp.accounting.repo.OffsettingItemRepo;
+import com.xdp.erp.accounting.service.AccountHistoryLockService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
@@ -32,15 +33,18 @@ public class OffsettingAccountHistoryJobService {
     private final OffsettingAccountHistoryRepo historyRepo;
     private final ErpMdModuleService erpMdModuleService;
     private final OahJobLogService jobLogService;
+    private final AccountHistoryLockService accountHistoryLockService;
 
     public OffsettingAccountHistoryJobService(OffsettingItemRepo offsettingItemRepo,
                                               OffsettingAccountHistoryRepo historyRepo,
                                               ErpMdModuleService erpMdModuleService,
-                                              OahJobLogService jobLogService) {
+                                              OahJobLogService jobLogService,
+                                              AccountHistoryLockService accountHistoryLockService) {
         this.offsettingItemRepo = offsettingItemRepo;
         this.historyRepo = historyRepo;
         this.erpMdModuleService = erpMdModuleService;
         this.jobLogService = jobLogService;
+        this.accountHistoryLockService = accountHistoryLockService;
     }
 
     // =========================================================================
@@ -166,6 +170,12 @@ public class OffsettingAccountHistoryJobService {
         Set<Long> accountIds = new HashSet<>();
         accountIds.addAll(periodDebitMap.keySet());
         accountIds.addAll(periodCreditMap.keySet());
+
+        // Advisory xact lock theo account, acquire theo thứ tự tăng dần trước khi đọc/ghi
+        // bất kỳ row OffsettingAccountHistory nào (kể cả các kỳ tương lai trong propagateForward).
+        // Tránh race read-modify-write giữa các finishRequest chạy song song trên cùng account/kỳ
+        // (nguyên nhân StaleObjectStateException khi update version-checked row).
+        lockAccounts(cid, accountIds);
 
         // ── Bước 2: Load tất cả kỳ 1 lần, tách thành quá khứ / tương lai ─────
         List<PeriodDTO> allPeriodsSorted = loadAllPeriodsSorted(cid, uid);
@@ -439,6 +449,10 @@ public class OffsettingAccountHistoryJobService {
         accountIds.addAll(debitToSubtract.keySet());
         accountIds.addAll(creditToSubtract.keySet());
 
+        // Same advisory lock as doCompute — serializes rollback against any concurrent
+        // computeAndSaveHistory/rollback touching the same accounts.
+        lockAccounts(cid, accountIds);
+
         List<OffsettingAccountHistory> toSave = new ArrayList<>();
 
         for (Long accountId : accountIds) {
@@ -622,5 +636,15 @@ public class OffsettingAccountHistoryJobService {
 
     private Long toLong(Object val) {
         return val != null ? ((Number) val).longValue() : null;
+    }
+
+    /**
+     * Acquire pg_advisory_xact_lock cho mỗi account theo thứ tự key tăng dần (tránh deadlock
+     * giữa 2 transaction lock chéo thứ tự nhau). Lock tự giải phóng khi transaction kết thúc.
+     */
+    private void lockAccounts(Long cid, Set<Long> accountIds) {
+        if (accountIds.isEmpty()) return;
+        new TreeSet<>(accountIds).forEach(accountId ->
+                accountHistoryLockService.acquire(accountHistoryLockService.offsettingKey(cid, accountId)));
     }
 }

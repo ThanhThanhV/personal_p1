@@ -7,9 +7,10 @@ import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.time.LocalTime;
-import java.util.*; 
+import java.util.*;
 import java.time.*;
 import java.util.*;
+import java.util.function.BiConsumer;
 import java.util.function.BinaryOperator;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -238,6 +239,26 @@ public class CommonUtils {
                 .filter(Objects::nonNull)
                 .map(Object::toString)
                 .collect(Collectors.joining(delimiter));
+    }
+
+    /**
+     * Gán indexItem cho các item chưa có (null), giữ nguyên item đã được FE truyền sẵn.
+     * Bắt đầu từ max(indexItem hiện có) + 1 để không đụng giá trị FE đã gửi.
+     */
+    public static <T> void assignMissingIndexItems(List<T> items,
+                                                    Function<T, Integer> getter,
+                                                    BiConsumer<T, Integer> setter) {
+        int nextIndex = items.stream()
+                .map(getter)
+                .filter(Objects::nonNull)
+                .mapToInt(Integer::intValue)
+                .max()
+                .orElse(0) + 1;
+        for (T item : items) {
+            if (getter.apply(item) == null) {
+                setter.accept(item, nextIndex++);
+            }
+        }
     }
 
     public static <T> void sortListByField(List<T> reportDTOs,

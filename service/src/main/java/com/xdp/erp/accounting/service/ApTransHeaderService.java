@@ -1624,6 +1624,9 @@ public class ApTransHeaderService {
         //getBaseCurrency
         ExchangeRateDTO baseExchangeRate = erpMdModuleService.getBaseExchangeRate(cid, uid);
 
+        // indexItem có thể không được FE truyền — tự gán cho item còn thiếu (giữ nguyên item đã có).
+        CommonUtils.assignMissingIndexItems(request.getItems(), ApTransDetailDTO::getIndexItem, ApTransDetailDTO::setIndexItem);
+
         Set<Long> listAccountIds = new HashSet<Long>();
         for (var item : request.getItems()) {
             if (item.getAccountId() != null) {
@@ -1632,8 +1635,9 @@ public class ApTransHeaderService {
                 throw new BusinessException("account_id_is_null");
             }
 
+            // clearingStatus/blockStatus có thể không được FE truyền — mặc định 1 khi thiếu.
             if (Objects.isNull(item.getClearingStatus())) {
-                throw new BusinessException("clearing_status_is_null");
+                item.setClearingStatus(Constants.CONTRA_STATUS_OPEN);
             }
 
             if (Objects.isNull(item.getVendorId()) && request.getApDocType() != Constants.AP_DOC_TYPE.postWithClearing.v()) {
@@ -1641,11 +1645,7 @@ public class ApTransHeaderService {
             }
 
             if (Objects.isNull(item.getBlockStatus())) {
-                throw new BusinessException("block_status_is_null");
-            }
-
-            if (Objects.isNull(item.getIndexItem())) {
-                throw new BusinessException("index_is_null");
+                item.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
             }
         }
         List<ErpAccountDTO> accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds);
@@ -6814,9 +6814,19 @@ public class ApTransHeaderService {
         } else {
             salePersonId = 1L;
         }
+        // Batch fetch period 1 lần cho cả import thay vì gọi getPeriod() per-row (tránh N+1 REST call).
+        List<Long> periodIds = requests.stream()
+                .map(CreateApTransHeader::getPeriodId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        Map<Long, Long> periodFiscalYearMap = periodIds.isEmpty() ? Collections.emptyMap()
+                : erpMdModuleService.listPeriodByIds(cid, uid, periodIds).stream()
+                        .filter(p -> p.getId() != null && p.getFiscalYearId() != null)
+                        .collect(Collectors.toMap(PeriodDTO::getId, PeriodDTO::getFiscalYearId, (a, b) -> a));
         for (CreateApTransHeader request : requests) {
             request.setSalePersonId(salePersonId);
-            ApTransImport apByImport = createApByImport(cid, uid, request, false);
+            ApTransImport apByImport = createApByImport(cid, uid, request, false, periodFiscalYearMap);
             ApTransHeader apTransHeader = apByImport.getApTransHeader();
             if (apTransHeader != null) {
                 savedHeaders.add(apTransHeader);
@@ -6841,8 +6851,22 @@ public class ApTransHeaderService {
         return requests;
     }
 
+    /**
+     * fiscalYearId không có trong CreateApTransHeader (DTO import) — derive từ periodId trước khi lưu,
+     * tra trong map đã batch-fetch sẵn (xem importAp()) thay vì gọi REST per-row.
+     */
+    private void syncFiscalYearId(ApTransHeader apTransHeader, Map<Long, Long> periodFiscalYearMap) {
+        if (apTransHeader.getPeriodId() == null) {
+            return;
+        }
+        Long fiscalYearId = periodFiscalYearMap.get(apTransHeader.getPeriodId());
+        if (fiscalYearId != null) {
+            apTransHeader.setFiscalYearId(fiscalYearId);
+        }
+    }
+
     @Transactional
-    public ApTransImport createApByImport(Long cid, String uid, CreateApTransHeader request, boolean postFm) {
+    public ApTransImport createApByImport(Long cid, String uid, CreateApTransHeader request, boolean postFm, Map<Long, Long> periodFiscalYearMap) {
         ApTransImport mapResult = new ApTransImport();
         List<ApTransDetails> listDetails = new ArrayList<>();
         ApTransHeader apTransHeader = ApTransHeader.of(cid, uid, request);
@@ -6852,6 +6876,7 @@ public class ApTransHeaderService {
         apTransHeader.setUpdateBy(uid);
         apTransHeader.setStatus(Constants.ENTITY_ACTIVE);
         apTransHeader.setType("AP");
+        syncFiscalYearId(apTransHeader, periodFiscalYearMap);
         apTransHeader.setId(SnowflakeId.getInstance().nextId());
         request.setDocumentNumber(apTransHeader.getDocumentNumber());
         if(request.getBaseLineDate() != null) {

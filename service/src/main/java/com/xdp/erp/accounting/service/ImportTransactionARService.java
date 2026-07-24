@@ -4,6 +4,7 @@ import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
 
 
+import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.utils.MapperUtils;
 import com.xdp.md.sdk.dto.erp.*;
@@ -192,6 +193,9 @@ public class ImportTransactionARService {
                 && p.getTransactionTypeId().equals(request.getTransactionTypeId())).collect(Collectors.toList());
         Set<Long> accountIds = accountDTOs.stream().map(ExtendAccountDTO::getId).collect(Collectors.toSet());
 
+        // indexItem có thể không có trong file import — tự gán cho dòng còn thiếu (giữ nguyên dòng đã có).
+        CommonUtils.assignMissingIndexItems(request.getItems(), ArTransDetailsDTO::getIndexItem, ArTransDetailsDTO::setIndexItem);
+
         BigDecimal debit = BigDecimal.ZERO;
         BigDecimal credit = BigDecimal.ZERO;
         for (var item : request.getItems()) {
@@ -213,8 +217,9 @@ public class ImportTransactionARService {
                 }
             }
 
+            // clearingStatus/blockStatus có thể không có trong file import — mặc định 1 khi thiếu.
             if (Objects.isNull(item.getClearingStatus())) {
-                message.append("clearing_status_is_null").append(";");
+                item.setClearingStatus(Constants.CONTRA_STATUS_OPEN);
             }
 
             if (Objects.isNull(item.getCustomerId())) {
@@ -222,11 +227,7 @@ public class ImportTransactionARService {
             }
 
             if (Objects.isNull(item.getBlockStatus())) {
-                message.append("block_status_is_null").append(";");
-            }
-
-            if (Objects.isNull(item.getIndexItem())) {
-                message.append("index_is_null").append(";");
+                item.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
             }
 
             if (item.getLocalAmount() == null || item.getLocalAmount().compareTo(BigDecimal.ZERO) == 0) {

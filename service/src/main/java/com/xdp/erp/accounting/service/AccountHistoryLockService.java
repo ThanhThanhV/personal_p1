@@ -30,6 +30,10 @@ public class AccountHistoryLockService {
         return Objects.hash("account_history", cid, accountId);
     }
 
+    public long offsettingKey(Long cid, Long accountId) {
+        return Objects.hash("offsetting_account_history", cid, accountId);
+    }
+
     public void acquire(long key) {
         repo.acquireLock(key);
     }
