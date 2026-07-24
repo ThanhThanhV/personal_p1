@@ -12,6 +12,11 @@ public interface AccountCustomerHistoryRepo extends BaseRepo<AccountCustomerHist
     Optional<AccountCustomerHistory> findByCompanyIdAndId(long cid, Long id);
     Optional<AccountCustomerHistory> findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(Long cid, Long accountId, Long periodId, Long customerId, Integer status);
 
+    // Postgres transaction-scoped advisory lock: serializes concurrent create() calls for the same (cid, accountId, customerId)
+    // key, preventing the find-then-insert race that can create duplicate active history rows.
+    @Query(value = "select pg_advisory_xact_lock(:lockKey)", nativeQuery = true)
+    void acquireLock(@Param("lockKey") long lockKey);
+
     @Query(value = "select ah " +
             "from AccountCustomerHistory ah " +
             "where ah.companyId =:companyId " +

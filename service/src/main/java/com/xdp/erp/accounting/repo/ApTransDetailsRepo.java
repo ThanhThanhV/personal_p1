@@ -12,6 +12,7 @@ import java.util.*;
 public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
 
     Optional<ApTransDetails> findByCompanyIdAndId(long cid, Long id);
+    Optional<ApTransDetails> findByCompanyIdAndIdAndReferenceItemIdNot(long cid, Long id, long referenceItemId);
     Optional<ApTransDetails> findByCompanyIdAndApTransHeaderIdAndIndexItemAndStatus(Long cid, Long id, Integer index, Integer status);
     List<ApTransDetails> findByCompanyIdAndIdIn(long cid, Set<Long> ids);
     List<ApTransDetails> findByCompanyIdAndAccountIdInAndClearingStatus(long cid, List<Long> accountIds, Integer clearingStatus);

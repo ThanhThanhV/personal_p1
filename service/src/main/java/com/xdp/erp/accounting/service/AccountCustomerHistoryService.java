@@ -64,14 +64,16 @@ public class AccountCustomerHistoryService {
 
     private final GlTransDetailsRepo glTransDetailsRepo;
 
+    private final AccountHistoryLockService accountHistoryLockService;
 
-    public AccountCustomerHistoryService(AccountCustomerHistoryRepo repo, ErpMdModuleService erpMdModuleService, ArTransHeaderRepo arTransHeaderRepo, ArTransDetailsRepo arTransDetailsRepo, OffsettingItemRepo offsettingItemRepo, GlTransDetailsRepo glTransDetailsRepo, ImportTransactionGLService importTransactionGLService) {
+    public AccountCustomerHistoryService(AccountCustomerHistoryRepo repo, ErpMdModuleService erpMdModuleService, ArTransHeaderRepo arTransHeaderRepo, ArTransDetailsRepo arTransDetailsRepo, OffsettingItemRepo offsettingItemRepo, GlTransDetailsRepo glTransDetailsRepo, ImportTransactionGLService importTransactionGLService, AccountHistoryLockService accountHistoryLockService) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
         this.arTransHeaderRepo = arTransHeaderRepo;
         this.arTransDetailsRepo = arTransDetailsRepo;
         this.offsettingItemRepo = offsettingItemRepo;
         this.glTransDetailsRepo = glTransDetailsRepo;
+        this.accountHistoryLockService = accountHistoryLockService;
     }
 
     /**
@@ -87,6 +89,10 @@ public class AccountCustomerHistoryService {
         }
     }
 
+    private long lockKey(Long cid, Long accountId, Long customerId) {
+        return Objects.hash("account_customer_history", cid, accountId, customerId);
+    }
+
     /**
      * create Account
      * cid : id of company update
@@ -96,6 +102,10 @@ public class AccountCustomerHistoryService {
 
     public AccountCustomerHistoryDTO create(Long cid, String uid, AccountCustomerHistoryDTO request) {
         valid(request);
+
+        // Serialize concurrent create() calls for the same (cid, accountId, customerId) so the find-then-insert
+        // below can't race across periods and create duplicate active history rows.
+        repo.acquireLock(lockKey(cid, request.getAccountId(), request.getCustomerId()));
 
         AccountCustomerHistory exists = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, request.getAccountId(), request.getPeriodId(), request.getCustomerId(), Constants.ENTITY_ACTIVE).orElse(null);
 

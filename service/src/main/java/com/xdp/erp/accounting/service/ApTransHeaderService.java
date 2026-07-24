@@ -43,7 +43,9 @@ import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
@@ -137,6 +139,9 @@ public class ApTransHeaderService {
     private final RunningImportRepo runningImportRepo;
 
     private SupportService supportService;
+
+    private final ApplicationContext applicationContext;
+    private final AccountHistoryLockService accountHistoryLockService;
 
     @Autowired
     EventPublish eventPublish;
@@ -1451,8 +1456,8 @@ public class ApTransHeaderService {
             }
 
             if (item.getReferenceItemId() != null) {
-                var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
-                var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
+                var arTransDetails = arTransDetailsRepo.findByCompanyIdAndIdAndReferenceItemIdNot(cid, item.getReferenceItemId(), item.getReferenceItemId());
+                var apTransDetails = apTransDetailsRepo.findByCompanyIdAndIdAndReferenceItemIdNot(cid, item.getReferenceItemId(), item.getReferenceItemId());
 
                 if (arTransDetails.isPresent()) {
                     arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_CLOSE);
@@ -2796,8 +2801,8 @@ public class ApTransHeaderService {
                     }
 
                     if (apDetails.getReferenceItemId() != null && Objects.equals(apTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)) {
-                        var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
-                        var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
+                        var arTransDetails = arTransDetailsRepo.findByCompanyIdAndIdAndReferenceItemIdNot(cid, apDetails.getReferenceItemId(), apDetails.getReferenceItemId());
+                        var apTransDetails = apTransDetailsRepo.findByCompanyIdAndIdAndReferenceItemIdNot(cid, apDetails.getReferenceItemId(), apDetails.getReferenceItemId());
 
                         if (arTransDetails.isPresent()) {
                             arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
@@ -5601,8 +5606,8 @@ public class ApTransHeaderService {
 
             }
             if (item.getReferenceItemId() != null) {
-                var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
-                var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
+                var arTransDetails = arTransDetailsRepo.findByCompanyIdAndIdAndReferenceItemIdNot(cid, item.getReferenceItemId(), item.getReferenceItemId());
+                var apTransDetails = apTransDetailsRepo.findByCompanyIdAndIdAndReferenceItemIdNot(cid, item.getReferenceItemId(), item.getReferenceItemId());
 
                 if (arTransDetails.isPresent()) {
                     arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_CLOSE);
@@ -6046,16 +6051,21 @@ public class ApTransHeaderService {
         workflowService.startRequest(RequestContext.of(cid, uid), apTransHeader.getId(), "ap_trans_header", apTransHeader.getType(), Constants.CLASS_NAME.AP.v(), variables);
     }
 
-    @Transactional
+    // No @Transactional here: each rootId must commit/rollback independently (see finishRequest's
+    // REQUIRES_NEW), so this method must not hold an outer transaction spanning the whole batch.
     public Map<String, Object> finishRequestMulti(Long cid, String uid, List<Long> rootIds, Integer state) {
         List<Long> successRootIds = new ArrayList<>();
         List<Map<String, Object>> failedItems = new ArrayList<>();
+
+        // Go through the Spring proxy (not a plain `this` call) so finishRequest's own
+        // @Transactional(REQUIRES_NEW) actually applies per item.
+        ApTransHeaderService self = applicationContext.getBean(ApTransHeaderService.class);
 
         for (Long rootId : rootIds) {
             try {
                 Map<String, Object> payload = new HashMap<>();
                 payload.put("rootId", rootId);
-                finishRequest(cid, uid, payload, state);
+                self.finishRequest(cid, uid, payload, state);
                 successRootIds.add(rootId);
             } catch (Exception e) {
                 Map<String, Object> failedItem = new HashMap<>();
@@ -6072,7 +6082,10 @@ public class ApTransHeaderService {
     }
 
 
-    @Transactional
+    // REQUIRES_NEW: each call (single API hit or one item of finishRequestMulti) is its own atomic
+    // unit of work — GL creation and the header state change must commit or roll back together, and
+    // one item's failure must never affect another item's already-committed transaction.
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void finishRequest(Long cid, String uid, Map<String, Object> payload, Integer state) {
         Long rootId = org.apache.commons.collections.MapUtils.getLong(payload, "rootId", 0L);
         Long processInstanceId = org.apache.commons.collections.MapUtils.getLong(payload, "processInstanceId", 0L);
@@ -6091,6 +6104,11 @@ public class ApTransHeaderService {
                 var listAccountVendor = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
 
                 var listAccountCustomer = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
+
+                // O(1) membership checks below instead of re-scanning listAccountVendor/listAccountCustomer
+                // (each an O(n) linear scan) for every ap detail line, twice per line.
+                Set<Long> vendorAccountIds = listAccountVendor.stream().map(ErpAccountDTO::getId).collect(Collectors.toSet());
+                Set<Long> customerAccountIds = listAccountCustomer.stream().map(ErpAccountDTO::getId).collect(Collectors.toSet());
 
                 createAcquisition(cid, uid, apTransHeader);
 
@@ -6225,10 +6243,25 @@ public class ApTransHeaderService {
                     }
                 }
 
+                // Pre-acquire every AccountVendorHistory / AccountCustomerHistory lock this transaction
+                // will need, in one fixed ascending order, before touching any of them below. This is
+                // what prevents a deadlock between two concurrent finishRequest calls whose detail lines
+                // reference the same accounts/vendors/customers in a different order.
+                Set<Long> historyLockKeys = new TreeSet<>();
+                for (var d : listApDetails) {
+                    if (vendorAccountIds.contains(d.getAccountId())) {
+                        historyLockKeys.add(accountHistoryLockService.vendorKey(cid, d.getAccountId(), d.getVendorId()));
+                    }
+                    if (customerAccountIds.contains(d.getAccountId())) {
+                        historyLockKeys.add(accountHistoryLockService.customerKey(cid, d.getAccountId(), d.getCustomerId()));
+                    }
+                }
+                accountHistoryLockService.acquireAll(historyLockKeys);
+
                 for (var apDetails : listApDetails) {
-                    var accountVendor = listAccountVendor.stream().filter(x -> x.getId().equals(apDetails.getAccountId())).findFirst().orElse(null);
+                    boolean isVendorAccount = vendorAccountIds.contains(apDetails.getAccountId());
                     //Save account vendor history
-                    if (accountVendor != null) {
+                    if (isVendorAccount) {
                         AccountVendorHistoryDTO dtoVendor = new AccountVendorHistoryDTO();
                         dtoVendor.setAccountId(apDetails.getAccountId());
                         dtoVendor.setPeriodId(glHeaderDTO.getPeriodId());
@@ -6246,9 +6279,9 @@ public class ApTransHeaderService {
                         accountVendorHistoryService.create(cid, uid, dtoVendor);
                     }
 
-                    var accountCustomer = listAccountCustomer.stream().filter(x -> x.getId().equals(apDetails.getAccountId())).findFirst().orElse(null);
+                    boolean isCustomerAccount = customerAccountIds.contains(apDetails.getAccountId());
                     //Save account customer history
-                    if (accountCustomer != null) {
+                    if (isCustomerAccount) {
                         AccountCustomerHistoryDTO dtoCustomer = new AccountCustomerHistoryDTO();
                         dtoCustomer.setAccountId(apDetails.getAccountId());
                         dtoCustomer.setPeriodId(glHeaderDTO.getPeriodId());
@@ -6267,8 +6300,8 @@ public class ApTransHeaderService {
                     }
 
                     if (apDetails.getReferenceItemId() != null && Objects.equals(apTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)) {
-                        var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
-                        var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
+                        var arTransDetails = arTransDetailsRepo.findByCompanyIdAndIdAndReferenceItemIdNot(cid, apDetails.getReferenceItemId(), apDetails.getReferenceItemId());
+                        var apTransDetails = apTransDetailsRepo.findByCompanyIdAndIdAndReferenceItemIdNot(cid, apDetails.getReferenceItemId(), apDetails.getReferenceItemId());
 
                         if (arTransDetails.isPresent()) {
                             arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
@@ -6384,6 +6417,10 @@ public class ApTransHeaderService {
                 }
             } catch (Exception e) {
                 log.error("Error while creating integrated transaction request: {}", e.getMessage(), e);
+                // Must rethrow: this block creates the GL entry and mutates apTransHeader's approval
+                // state. Swallowing the error here would let repo.save(apTransHeader) below persist
+                // the header as approved even though the GL was never created.
+                throw (e instanceof RuntimeException re) ? re : new BusinessException(e.getMessage());
             }
         } else if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
             var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, apTransHeader.getId(), Constants.ENTITY_ACTIVE);

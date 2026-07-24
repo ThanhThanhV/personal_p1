@@ -53,13 +53,16 @@ public class AccountVendorHistoryService {
 
     private final GlTransDetailsRepo glTransDetailsRepo;
 
-    public AccountVendorHistoryService(AccountVendorHistoryRepo repo, ErpMdModuleService erpMdModuleService, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, OffsettingItemRepo offsettingItemRepo, GlTransDetailsRepo glTransDetailsRepo) {
+    private final AccountHistoryLockService accountHistoryLockService;
+
+    public AccountVendorHistoryService(AccountVendorHistoryRepo repo, ErpMdModuleService erpMdModuleService, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, OffsettingItemRepo offsettingItemRepo, GlTransDetailsRepo glTransDetailsRepo, AccountHistoryLockService accountHistoryLockService) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
         this.apTransHeaderRepo = apTransHeaderRepo;
         this.apTransDetailsRepo = apTransDetailsRepo;
         this.offsettingItemRepo = offsettingItemRepo;
         this.glTransDetailsRepo = glTransDetailsRepo;
+        this.accountHistoryLockService = accountHistoryLockService;
     }
 
     /**
@@ -84,6 +87,13 @@ public class AccountVendorHistoryService {
 
     public AccountVendorHistoryDTO create(Long cid, String uid, AccountVendorHistoryDTO request) {
         valid(request);
+
+        // Serialize concurrent create() calls for the same (cid, accountId, vendorId) so the find-then-insert
+        // below can't race across periods and create duplicate active history rows. Callers that need several
+        // of these locks at once (e.g. finishRequest) should pre-acquire them all via
+        // AccountHistoryLockService#acquireAll instead of relying on this single-key lock, to avoid deadlocks;
+        // this call is then a harmless no-op re-lock of a key the transaction already holds.
+        accountHistoryLockService.acquire(accountHistoryLockService.vendorKey(cid, request.getAccountId(), request.getVendorId()));
 
         AccountVendorHistory exists = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, request.getAccountId(), request.getPeriodId(), request.getVendorId(), Constants.ENTITY_ACTIVE).orElse(null);
 

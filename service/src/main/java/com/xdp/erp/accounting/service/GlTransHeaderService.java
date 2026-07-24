@@ -44,6 +44,7 @@ import org.apache.commons.collections.MapUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
@@ -51,6 +52,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
@@ -96,6 +98,10 @@ public class GlTransHeaderService {
     private final ErpMdModuleService erpMdModuleService;
 
     private final AccountHistoryService accountHistoryService;
+
+    private final AccountHistoryLockService accountHistoryLockService;
+
+    private final ApplicationContext applicationContext;
 
     private final CreateInvoiceFormatService createInvoiceFormatService;
 
@@ -4647,7 +4653,40 @@ public class GlTransHeaderService {
         workflowService.startRequest(requestContext, glTransHeader.getId(), "gl_trans_header", glTransHeader.getType(), Constants.CLASS_NAME.GL.v(), variables);
     }
 
-    @Transactional
+    // No @Transactional here: each rootId must commit/rollback independently (see finishRequest's
+    // REQUIRES_NEW), so this method must not hold an outer transaction spanning the whole batch.
+    public Map<String, Object> finishRequestMulti(Long cid, String uid, List<Long> rootIds, Integer state) {
+        List<Long> successRootIds = new ArrayList<>();
+        List<Map<String, Object>> failedItems = new ArrayList<>();
+
+        // Go through the Spring proxy (not a plain `this` call) so finishRequest's own
+        // @Transactional(REQUIRES_NEW) actually applies per item.
+        GlTransHeaderService self = applicationContext.getBean(GlTransHeaderService.class);
+
+        for (Long rootId : rootIds) {
+            try {
+                Map<String, Object> payload = new HashMap<>();
+                payload.put("rootId", rootId);
+                self.finishRequest(cid, uid, payload, state);
+                successRootIds.add(rootId);
+            } catch (Exception e) {
+                Map<String, Object> failedItem = new HashMap<>();
+                failedItem.put("rootId", rootId);
+                failedItem.put("message", e.getMessage());
+                failedItems.add(failedItem);
+            }
+        }
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("success", successRootIds);
+        result.put("failed", failedItems);
+        return result;
+    }
+
+    // REQUIRES_NEW: each call (single API hit or one item of finishRequestMulti) is its own atomic
+    // unit of work — AccountHistory creation and the header state change must commit or roll back
+    // together, and one item's failure must never affect another item's already-committed transaction.
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void finishRequest(Long cid, String uid, Map<String, Object> payload, Integer state) {
         log.info("---> GL.finishRequest() ---> payload: {}", payload);
         Long rootId = MapUtils.getLong(payload, "rootId", 0L);
@@ -4671,9 +4710,19 @@ public class GlTransHeaderService {
                 var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, form.getId(), Constants.ENTITY_ACTIVE);
 
                 //Auto doi ung
-                if (listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {
+                if (listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).count() == 1 || listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).count() == 1) {
                     offsettingAccountService.autoOffsettingDocument(cid, uid, Arrays.asList(form.getId()));
                 }
+
+                // Pre-acquire every AccountHistory lock this transaction will need, in one fixed
+                // ascending order, before touching any of them below. This is what prevents a deadlock
+                // between two concurrent finishRequest calls whose detail lines reference the same
+                // accounts in a different order.
+                Set<Long> historyLockKeys = new TreeSet<>();
+                for (var item : listTransactionItem) {
+                    historyLockKeys.add(accountHistoryLockService.glKey(cid, item.getAccountId()));
+                }
+                accountHistoryLockService.acquireAll(historyLockKeys);
 
                 for (var item : listTransactionItem) {
 
@@ -4696,6 +4745,10 @@ public class GlTransHeaderService {
                 }
             } catch (Exception e) {
                 log.error("Error while creating integrated transaction request: {}", e.getMessage(), e);
+                // Must rethrow: this block mutates form's approval state and creates AccountHistory rows.
+                // Swallowing the error here would let repo.save(form) below persist the header as
+                // approved even though the AccountHistory update never completed.
+                throw (e instanceof RuntimeException re) ? re : new BusinessException(e.getMessage());
             }
         }
         try {

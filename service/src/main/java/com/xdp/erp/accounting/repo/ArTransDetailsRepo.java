@@ -14,6 +14,7 @@ import java.util.*;
 public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
     List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdAndStatus(Long cid, Long apTransHeaderId, Integer status);
     Optional<ArTransDetails> findByCompanyIdAndId(long cid, Long id);
+    Optional<ArTransDetails> findByCompanyIdAndIdAndReferenceItemIdNot(long cid, Long id, Long referenceItemIdNot);
     Optional<ArTransDetails> findByCompanyIdAndArTransHeaderIdAndIndexItemAndStatus(Long cid, Long id, Integer index, Integer status);
     List<ArTransDetails> findByCompanyIdAndIdIn(long cid, Set<Long> ids);
     List<ArTransDetails> findByCompanyIdAndAccountIdInAndClearingStatus(long cid, List<Long> accountIds, Integer clearingStatus);
