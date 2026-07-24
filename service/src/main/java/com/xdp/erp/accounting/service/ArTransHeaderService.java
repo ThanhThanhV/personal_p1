@@ -60,7 +60,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
@@ -154,6 +156,8 @@ public class ArTransHeaderService {
     private final RunningImportRepo runningImportRepo;
     private SupportService supportService;
     private final TreasuryHeaderService treasuryHeaderService;
+    private final ApplicationContext applicationContext;
+    private final AccountHistoryLockService accountHistoryLockService;
 
     @Autowired
     EventPublish eventPublish;
@@ -882,8 +886,8 @@ public class ArTransHeaderService {
             }
 
             if (item.getReferenceItemId() != null) {
-                var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
-                var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
+                var arTransDetails = arTransDetailsRepo.findByCompanyIdAndIdAndReferenceItemIdNot(cid, item.getReferenceItemId(), item.getReferenceItemId());
+                var apTransDetails = apTransDetailsRepo.findByCompanyIdAndIdAndReferenceItemIdNot(cid, item.getReferenceItemId(), item.getReferenceItemId());
 
                 if (arTransDetails.isPresent()) {
                     arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_CLOSE);
@@ -1895,8 +1899,8 @@ public class ArTransHeaderService {
                     }
 
                     if (arDetails.getReferenceItemId() != null && Objects.equals(arTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)) {
-                        var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
-                        var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
+                        var arTransDetails = arTransDetailsRepo.findByCompanyIdAndIdAndReferenceItemIdNot(cid, arDetails.getReferenceItemId(), arDetails.getReferenceItemId());
+                        var apTransDetails = apTransDetailsRepo.findByCompanyIdAndIdAndReferenceItemIdNot(cid, arDetails.getReferenceItemId(), arDetails.getReferenceItemId());
 
                         if (arTransDetails.isPresent()) {
                             arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
@@ -5673,16 +5677,21 @@ public class ArTransHeaderService {
         workflowService.startRequest(RequestContext.of(cid, uid), arTransHeader.getId(), "ar_trans_header", arTransHeader.getType(), Constants.CLASS_NAME.AR.v(), variables);
     }
 
-    @Transactional
+    // No @Transactional here: each rootId must commit/rollback independently (see finishRequest's
+    // REQUIRES_NEW), so this method must not hold an outer transaction spanning the whole batch.
     public Map<String, Object> finishRequestMulti(Long cid, String uid, List<Long> rootIds, Integer state) {
         List<Long> successRootIds = new ArrayList<>();
         List<Map<String, Object>> failedItems = new ArrayList<>();
+
+        // Go through the Spring proxy (not a plain `this` call) so finishRequest's own
+        // @Transactional(REQUIRES_NEW) actually applies per item.
+        ArTransHeaderService self = applicationContext.getBean(ArTransHeaderService.class);
 
         for (Long rootId : rootIds) {
             try {
                 Map<String, Object> payload = new HashMap<>();
                 payload.put("rootId", rootId);
-                finishRequest(cid, uid, payload, state);
+                self.finishRequest(cid, uid, payload, state);
                 successRootIds.add(rootId);
             } catch (Exception e) {
                 Map<String, Object> failedItem = new HashMap<>();
@@ -5698,6 +5707,10 @@ public class ArTransHeaderService {
         return result;
     }
 
+    // REQUIRES_NEW: each call (single API hit or one item of finishRequestMulti) is its own atomic
+    // unit of work — GL creation and the header state change must commit or roll back together, and
+    // one item's failure must never affect another item's already-committed transaction.
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void finishRequest(Long cid, String uid, Map<String, Object> payload, Integer state) {
         Long rootId = org.apache.commons.collections.MapUtils.getLong(payload, "rootId", 0L);
         Long processInstanceId = org.apache.commons.collections.MapUtils.getLong(payload, "processInstanceId", 0L);
@@ -5720,6 +5733,11 @@ public class ArTransHeaderService {
                 var listAccountVendor = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
 
                 var listAccountCustomer = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
+
+                // O(1) membership checks below instead of re-scanning listAccountVendor/listAccountCustomer
+                // (each an O(n) linear scan) for every ar detail line, twice per line.
+                Set<Long> vendorAccountIds = listAccountVendor.stream().map(ErpAccountDTO::getId).collect(Collectors.toSet());
+                Set<Long> customerAccountIds = listAccountCustomer.stream().map(ErpAccountDTO::getId).collect(Collectors.toSet());
 
                 if (extendPeriod.size() > 1) {
                     throw new BusinessException("period is invalid");
@@ -5932,11 +5950,26 @@ public class ArTransHeaderService {
                     }
                 }
 
+                // Pre-acquire every AccountVendorHistory / AccountCustomerHistory lock this transaction
+                // will need, in one fixed ascending order, before touching any of them below. This is
+                // what prevents a deadlock between two concurrent finishRequest calls whose detail lines
+                // reference the same accounts/vendors/customers in a different order.
+                Set<Long> historyLockKeys = new TreeSet<>();
+                for (var d : listArDetails) {
+                    if (customerAccountIds.contains(d.getAccountId())) {
+                        historyLockKeys.add(accountHistoryLockService.customerKey(cid, d.getAccountId(), d.getCustomerId()));
+                    }
+                    if (vendorAccountIds.contains(d.getAccountId())) {
+                        historyLockKeys.add(accountHistoryLockService.vendorKey(cid, d.getAccountId(), d.getVendorId()));
+                    }
+                }
+                accountHistoryLockService.acquireAll(historyLockKeys);
+
                 for (var arDetails : listArDetails) {
 
-                    var accountCustomer = listAccountCustomer.stream().filter(x -> x.getId().equals(arDetails.getAccountId())).findFirst().orElse(null);
+                    boolean isCustomerAccount = customerAccountIds.contains(arDetails.getAccountId());
                     //Save account customer history
-                    if (accountCustomer != null) {
+                    if (isCustomerAccount) {
                         AccountCustomerHistoryDTO dtoCustomer = new AccountCustomerHistoryDTO();
                         dtoCustomer.setAccountId(arDetails.getAccountId());
                         dtoCustomer.setPeriodId(glHeaderDTO.getPeriodId());
@@ -5954,9 +5987,9 @@ public class ArTransHeaderService {
                         accountCustomerHistoryService.create(cid, uid, dtoCustomer);
                     }
 
-                    var accountVendor = listAccountVendor.stream().filter(x -> x.getId().equals(arDetails.getAccountId())).findFirst().orElse(null);
+                    boolean isVendorAccount = vendorAccountIds.contains(arDetails.getAccountId());
                     //Save account vendor history
-                    if (accountVendor != null) {
+                    if (isVendorAccount) {
                         AccountVendorHistoryDTO dtoVendor = new AccountVendorHistoryDTO();
                         dtoVendor.setAccountId(arDetails.getAccountId());
                         dtoVendor.setPeriodId(glHeaderDTO.getPeriodId());
@@ -6071,6 +6104,10 @@ public class ArTransHeaderService {
 
             } catch (Exception e) {
                 log.error("Error while creating integrated transaction request: {}", e.getMessage(), e);
+                // Must rethrow: this block creates the GL entry and mutates arTransHeader's approval
+                // state. Swallowing the error here would let repo.save(arTransHeader) below persist
+                // the header as approved even though the GL was never created.
+                throw (e instanceof RuntimeException re) ? re : new BusinessException(e.getMessage());
             }
         } else if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
             var listArDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE);

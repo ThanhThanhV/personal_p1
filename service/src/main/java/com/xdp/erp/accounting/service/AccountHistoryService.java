@@ -41,13 +41,15 @@ public class AccountHistoryService {
 
     private final GlTransDetailsRepo glTransDetailsRepo;
 
+    private final AccountHistoryLockService accountHistoryLockService;
 
-    public AccountHistoryService(AccountHistoryRepo repo, ErpMdModuleService erpMdModuleService, CarryForwardRepo carryForwardRepo, GlTransHeaderRepo glTransHeaderRepo, GlTransDetailsRepo glTransDetailsRepo) {
+    public AccountHistoryService(AccountHistoryRepo repo, ErpMdModuleService erpMdModuleService, CarryForwardRepo carryForwardRepo, GlTransHeaderRepo glTransHeaderRepo, GlTransDetailsRepo glTransDetailsRepo, AccountHistoryLockService accountHistoryLockService) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
         this.carryForwardRepo = carryForwardRepo;
         this.glTransHeaderRepo = glTransHeaderRepo;
         this.glTransDetailsRepo = glTransDetailsRepo;
+        this.accountHistoryLockService = accountHistoryLockService;
     }
 
 
@@ -73,6 +75,14 @@ public class AccountHistoryService {
 
     public AccountHistoryDTO create(Long cid, String uid, AccountHistoryDTO request) {
         valid(request);
+
+        // Serialize concurrent create() calls for the same (cid, accountId) so the find-then-insert
+        // below can't race across periods and create duplicate active history rows. Callers that need
+        // several of these locks at once (e.g. GlTransHeaderService#finishRequest) should pre-acquire
+        // them all via AccountHistoryLockService#acquireAll instead of relying on this single-key lock,
+        // to avoid deadlocks; this call is then a harmless no-op re-lock of a key the transaction
+        // already holds.
+        accountHistoryLockService.acquire(accountHistoryLockService.glKey(cid, request.getAccountId()));
 
         AccountHistory exists = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), request.getPeriodId(), Constants.ENTITY_ACTIVE).orElse(null);
 
