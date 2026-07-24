@@ -34,7 +34,6 @@ dependencies {
     implementation "jakarta.validation:jakarta.validation-api"
     implementation "org.springframework.kafka:spring-kafka"
     implementation group: 'com.lmax', name: 'disruptor', version: '3.4.4'
-    implementation "org.apache.poi:poi:4.1.2"
     implementation "org.springframework.boot:spring-boot-starter-quartz"
     implementation 'org.jetbrains:annotations:23.0.0'
     // https://mvnrepository.com/artifact/com.google.code.gson/gson
@@ -56,7 +55,6 @@ dependencies {
     implementation "org.springframework.kafka:spring-kafka"
     implementation "org.springframework.boot:spring-boot-kafka"
 
-    implementation 'org.apache.poi:poi:5.0.0'
     implementation group: 'org.apache.poi', name: 'poi-ooxml', version: '5.4.0'
     implementation "com.xdp:fm-sdk"
 

@@ -30,7 +30,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
-import java.util.*; 
+import java.math.BigInteger;
+import java.util.*;
 import java.time.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -87,28 +88,28 @@ public class GLPrePaymentService {
                     Map<String, Object> rowData = new LinkedHashMap<>(item);
                     rowData.put("stt", rowIndex.getAndIncrement());
 
-                    String xPrepaymentSum = getAmountInRowData(rowData, "prepaymentSum");
+                    BigDecimal xPrepaymentSum = getAmountInRowData(rowData, "prepaymentSum");
                     rowData.put("prepaymentSum", xPrepaymentSum);
 
-                    String xPreValue = getAmountInRowData(rowData, "preValue");
+                    BigDecimal xPreValue = getAmountInRowData(rowData, "preValue");
                     rowData.put("preValue", xPreValue);
 
-                    String xValueEachMonth = getAmountInRowData(rowData, "valueEachMonth");
+                    BigDecimal xValueEachMonth = getAmountInRowData(rowData, "valueEachMonth");
                     rowData.put("valueEachMonth", xValueEachMonth);
 
-                    String xEndValue = getAmountInRowData(rowData, "endValue");
+                    BigDecimal xEndValue = getAmountInRowData(rowData, "endValue");
                     rowData.put("endValue", xEndValue);
 
-                    String xResidualValue = getAmountInRowData(rowData, "residualValue");
+                    BigDecimal xResidualValue = getAmountInRowData(rowData, "residualValue");
                     rowData.put("residualValue", xResidualValue);
 
                     String xTotalValueMonths = MapUtils.getString(rowData, "totalValueMonths", StringUtils.EMPTY);
 
-                    lengthPrepaymentSum.updateAndGet(v -> Math.max(v, xPrepaymentSum.length()));
-                    lengthPreValue.updateAndGet(v -> Math.max(v, xPreValue.length()));
-                    lengthValueEachMonth.updateAndGet(v -> Math.max(v, xValueEachMonth.length()));
-                    lengthEndValue.updateAndGet(v -> Math.max(v, xEndValue.length()));
-                    lengthResidualValue.updateAndGet(v -> Math.max(v, xResidualValue.length()));
+                    lengthPrepaymentSum.updateAndGet(v -> Math.max(v, amountDisplayLength(xPrepaymentSum)));
+                    lengthPreValue.updateAndGet(v -> Math.max(v, amountDisplayLength(xPreValue)));
+                    lengthValueEachMonth.updateAndGet(v -> Math.max(v, amountDisplayLength(xValueEachMonth)));
+                    lengthEndValue.updateAndGet(v -> Math.max(v, amountDisplayLength(xEndValue)));
+                    lengthResidualValue.updateAndGet(v -> Math.max(v, amountDisplayLength(xResidualValue)));
                     lengthTotalValueMonths.updateAndGet(v -> Math.max(v, xTotalValueMonths.length()));
 
                     String total = MapUtils.getString(rowData, "total", StringUtils.EMPTY);
@@ -151,7 +152,7 @@ public class GLPrePaymentService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
-        return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
+            return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
     /**
@@ -207,25 +208,23 @@ public class GLPrePaymentService {
                             : StringUtils.EMPTY);
 
                     BigDecimal prepaymentSum = item.getPrepaymentSum().abs();
-                    String xPrepaymentSum = CommonUtils.formatAmount(prepaymentSum);
-                    rowData.put("prepaymentSum", xPrepaymentSum);
+                    ExcelUtils.putAmountToRowData(rowData, "prepaymentSum", prepaymentSum);
 
                     // So tien da phan bo
                     List<PrePaymentHis> prePaymentHis = prePaymentHisByMap.getOrDefault(item.getId(), new ArrayList<>());
 
                     BigDecimal allocationAmt = BigDecimal.ZERO;
                     allocationAmt = prePaymentHis.stream().map(PrePaymentHis::getAllowcationAmt).reduce(allocationAmt, BigDecimal::add);
-                    String xAllocationAmt = CommonUtils.formatAmount(allocationAmt.abs());
-                    rowData.put("allocationAmt", xAllocationAmt);
+                    BigDecimal xAllocationAmt = allocationAmt.abs();
+                    ExcelUtils.putAmountToRowData(rowData, "allocationAmt", xAllocationAmt);
 
                     // So tien con lai
-                    BigDecimal allocationRemain = prepaymentSum.subtract(allocationAmt);
-                    String xAllocationRemain = CommonUtils.formatAmount(allocationRemain.abs());
-                    rowData.put("allocationRemain", xAllocationRemain);
+                    BigDecimal xAllocationRemain = prepaymentSum.subtract(allocationAmt).abs();
+                    ExcelUtils.putAmountToRowData(rowData, "allocationRemain", xAllocationRemain);
 
-                    lengthPrepaymentSum.updateAndGet(v -> Math.max(v, xPrepaymentSum.length()));
-                    lengthAllocationAmt.updateAndGet(v -> Math.max(v, xAllocationAmt.length()));
-                    lengthAllocationRemain.updateAndGet(v -> Math.max(v, xAllocationRemain.length()));
+                    lengthPrepaymentSum.updateAndGet(v -> Math.max(v, amountDisplayLength(prepaymentSum)));
+                    lengthAllocationAmt.updateAndGet(v -> Math.max(v, amountDisplayLength(xAllocationAmt)));
+                    lengthAllocationRemain.updateAndGet(v -> Math.max(v, amountDisplayLength(xAllocationRemain)));
 
                     ExcelRow excelRow = new ExcelRow();
                     excelRow.setStyle(styleAlignLeft);
@@ -319,13 +318,47 @@ public class GLPrePaymentService {
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
-    private String getAmountInRowData(Map<String, Object> rowData, String key) {
-        String value = MapUtils.getString(rowData, key, StringUtils.EMPTY);
-        if (ObjectUtils.isNotEmpty(value)) {
-            BigDecimal amount = new BigDecimal(value);
-            value = formatValue(amount.abs()) != null ? String.valueOf(formatValue(amount.abs())) : "";
+    private BigDecimal getAmountInRowData(Map<String, Object> rowData, String key) {
+        Object value = rowData.get(key);
+
+        if (value instanceof java.util.concurrent.atomic.AtomicReference<?> ref) {
+            value = ref.get();
         }
-        return value;
+
+        if (ObjectUtils.isEmpty(value)) {
+            return null;
+        }
+
+        try {
+            if (value instanceof BigDecimal decimal) {
+                return decimal.abs();
+            }
+
+            if (value instanceof BigInteger integer) {
+                return new BigDecimal(integer).abs();
+            }
+
+            if (value instanceof Byte
+                    || value instanceof Short
+                    || value instanceof Integer
+                    || value instanceof Long) {
+                return BigDecimal.valueOf(((Number) value).longValue()).abs();
+            }
+
+            if (value instanceof Number number) {
+                return new BigDecimal(number.toString()).abs();
+            }
+
+            String text = value.toString().trim();
+            return text.isEmpty() ? null : new BigDecimal(text).abs();
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    private static int amountDisplayLength(BigDecimal amount) {
+        Object formatted = formatValue(amount);
+        return formatted != null ? formatted.toString().length() : 0;
     }
 
     private void mergeData(Map<String, Object> item, Set<String> months) {
@@ -348,10 +381,10 @@ public class GLPrePaymentService {
                         String fieldName = MapUtils.getString(monthMap, "name", StringUtils.EMPTY);
                         Object value = monthMap.get("value");
 
-                        String newValue = StringUtils.EMPTY;
+                        BigDecimal newValue = null;
                         if (ObjectUtils.isNotEmpty(value)) {
                             BigDecimal amount = new BigDecimal(value.toString()).abs();
-                            newValue = CommonUtils.formatAmount(amount);
+                            newValue = amount;
 
                             totalAmount.updateAndGet(v -> v + amount.doubleValue());
                         }
@@ -364,10 +397,10 @@ public class GLPrePaymentService {
             String fieldName = MapUtils.getString(monthMap, "name", StringUtils.EMPTY);
             Object value = monthMap.get("value");
 
-            String newValue = StringUtils.EMPTY;
+            BigDecimal newValue = null;
             if (ObjectUtils.isNotEmpty(value)) {
                 BigDecimal amount = new BigDecimal(value.toString()).abs();
-                newValue = CommonUtils.formatAmount(amount);
+                newValue = amount;
 
                 totalAmount.updateAndGet(v -> v + amount.doubleValue());
             }
@@ -376,7 +409,7 @@ public class GLPrePaymentService {
             months.add(fieldName);
         }
 
-        String totalValue = CommonUtils.formatAmount(BigDecimal.valueOf(totalAmount.get()));
+        BigDecimal totalValue = BigDecimal.valueOf(totalAmount.get());
         item.put("totalMonth", totalValue);
         months.add("totalMonth");
     }
