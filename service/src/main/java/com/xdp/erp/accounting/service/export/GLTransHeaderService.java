@@ -221,10 +221,10 @@ public class GLTransHeaderService {
                             ? currencyDTO.getCode()
                             : StringUtils.EMPTY);
 
-                    String valueTotalLocalAmount = getAmountInRowData(rowData, "totalLocalAmount", true);
+                    BigDecimal valueTotalLocalAmount = getAmountInRowData(rowData, "totalLocalAmount", true);
                     rowData.put("totalLocalAmount", valueTotalLocalAmount);
 
-                    lengthTotalLocalAmount.updateAndGet(v -> Math.max(v, valueTotalLocalAmount.length()));
+                    lengthTotalLocalAmount.updateAndGet(v -> Math.max(v, amountDisplayLength(valueTotalLocalAmount)));
 
                     ExcelRow excelRow = new ExcelRow();
                     excelRow.setStyle(styleAlignLeft);
@@ -310,10 +310,10 @@ public class GLTransHeaderService {
                             ? currencyDTO.getCode()
                             : StringUtils.EMPTY);
 
-                    String valueTotalLocalAmount = getAmountInRowData(rowData, "totalLocalAmount", true);
+                    BigDecimal valueTotalLocalAmount = getAmountInRowData(rowData, "totalLocalAmount", true);
                     rowData.put("totalLocalAmount", valueTotalLocalAmount);
 
-                    lengthTotalLocalAmount.updateAndGet(v -> Math.max(v, valueTotalLocalAmount.length()));
+                    lengthTotalLocalAmount.updateAndGet(v -> Math.max(v, amountDisplayLength(valueTotalLocalAmount)));
 
                     ExcelRow excelRow = new ExcelRow();
                     excelRow.setStyle(styleAlignLeft);
@@ -492,13 +492,18 @@ public class GLTransHeaderService {
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
-    private String getAmountInRowData(Map<String, Object> rowData, String key, boolean isAbs) {
+    private BigDecimal getAmountInRowData(Map<String, Object> rowData, String key, boolean isAbs) {
         String value = MapUtils.getString(rowData, key, StringUtils.EMPTY);
         if (ObjectUtils.isNotEmpty(value)) {
             BigDecimal amount = new BigDecimal(value);
-            value = CommonUtils.formatAmount(isAbs ? amount.abs() : amount);
+            return isAbs ? amount.abs() : amount;
         }
-        return value;
+        return null;
+    }
+
+    private static int amountDisplayLength(BigDecimal amount) {
+        String formatted = amount != null ? CommonUtils.formatAmount(amount) : null;
+        return formatted != null ? formatted.length() : 0;
     }
 
     private GLGeneralLedgerReq convertJsonToRequest(String jsonData) {

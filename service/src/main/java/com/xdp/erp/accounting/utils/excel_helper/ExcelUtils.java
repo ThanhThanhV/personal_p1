@@ -108,13 +108,13 @@ public class ExcelUtils {
 
     public static void putAmountToRowData(Map<String, Object> rowData, String key, double amount) {
         rowData.put(key, ObjectUtils.isNotEmpty(amount) && amount != 0
-                ? CommonUtils.formatAmount(BigDecimal.valueOf(amount))
+                ? BigDecimal.valueOf(amount)
                 : BigDecimal.ZERO
         );
     }
 
     public static void putAmountToRowData(Map<String, Object> rowData, String key, BigDecimal amount) {
-        rowData.put(key, ObjectUtils.isNotEmpty(amount) ? CommonUtils.formatAmount(amount) : StringUtils.EMPTY);
+        rowData.put(key, ObjectUtils.isNotEmpty(amount) ? amount : BigDecimal.ZERO);
     }
 
     public static void putAmountToRowDataV2(Map<String, Object> rowData, String key, BigDecimal amount) {
