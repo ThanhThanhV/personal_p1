@@ -48,4 +48,14 @@ public interface OffsettingAccountHistoryRepo extends JpaRepository<OffsettingAc
             @Param("fromPeriodId") Long fromPeriodId,
             @Param("toPeriodId") Long toPeriodId,
             @Param("status") Integer status);
+
+    // Used by rebuild/reconcile: fetches ALL active rows across ALL periods for the given account scope
+    // (0 = wildcard/"all"), so orphaned rows left over from a corrected periodId are still found.
+    @Query("select h from OffsettingAccountHistory h " +
+            "where h.status = :status and h.companyId = :cid " +
+            "and (h.accountId in :accountIds or 0 in :accountIds)")
+    List<OffsettingAccountHistory> findAllForReconcile(
+            @Param("cid") Long cid,
+            @Param("accountIds") List<Long> accountIds,
+            @Param("status") Integer status);
 }

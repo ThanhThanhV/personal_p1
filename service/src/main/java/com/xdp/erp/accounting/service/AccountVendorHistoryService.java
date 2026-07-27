@@ -3,6 +3,8 @@ package com.xdp.erp.accounting.service;
 import com.xdp.erp.accounting.dto.APTrialBalanceReportDTO;
 import com.xdp.erp.accounting.dto.AccountVendorHistoryDTO;
 import com.xdp.erp.accounting.dto.ApUpdateAccountHistoryDTO;
+import com.xdp.erp.accounting.dto.HistoryReconcileChangeDTO;
+import com.xdp.erp.accounting.dto.HistoryReconcileResultDTO;
 import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAp;
 import com.xdp.erp.accounting.model.AccountVendorHistory;
 import com.xdp.erp.accounting.model.ApTransDetails;
@@ -889,6 +891,235 @@ public class AccountVendorHistoryService {
             }
         }
         return false;
+    }
+
+    /**
+     * Full reconciliation of AccountVendorHistory (AP) against the current ApTransHeader/ApTransDetails
+     * data. Unlike {@link #reUpdateAccountVendorHistory}, this scans ALL periods for the given
+     * account/vendor scope (not just periods that still have matching source rows), so it correctly
+     * finds and cleans up orphaned rows left over from a since-corrected periodId. Runs strictly within cid.
+     *
+     * @param accountIds empty/null = all AP recon accounts
+     * @param vendorIds  empty/null = all vendors
+     * @param dryRun     when true (default), computes and returns the diff without writing to the DB
+     */
+    public HistoryReconcileResultDTO rebuildAccountVendorHistory(Long cid, String uid, List<Long> accountIds, List<Long> vendorIds, Boolean dryRun) {
+
+        boolean isDryRun = dryRun == null || dryRun;
+
+        List<Long> scopeAccountIds = orWildcard(accountIds);
+        List<Long> scopeVendorIds = orWildcard(vendorIds);
+
+        var listAccountVendor = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
+        if (scopeAccountIds.get(0) == 0L) {
+            scopeAccountIds = new ArrayList<>(listAccountVendor.stream().map(ErpAccountDTO::getId).collect(Collectors.toList()));
+            if (scopeAccountIds.isEmpty()) {
+                scopeAccountIds.add(0L);
+            }
+        } else {
+            scopeAccountIds.removeIf(accountId -> listAccountVendor.stream().noneMatch(account -> account.getId().equals(accountId)));
+        }
+
+        List<ApUpdateAccountHistoryDTO> rawItems = apTransHeaderRepo.listByApUpdateHistory(scopeVendorIds, Collections.singletonList(0L), scopeAccountIds);
+
+        Map<ApKey, BigDecimal[]> correctMap = new HashMap<>();
+        for (ApUpdateAccountHistoryDTO item : rawItems) {
+            if (!cid.equals(item.getCompanyId())) {
+                continue;
+            }
+            ApKey key = new ApKey(item.getAccountId(), item.getVendorItemId(), item.getPeriodId());
+            BigDecimal[] amounts = correctMap.computeIfAbsent(key, k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+            if (Constants.TRANSACTION_RECORD_TYPE_DEBIT.equals(item.getRecordType())) {
+                amounts[0] = amounts[0].add(item.getLocalAmount());
+            } else {
+                amounts[1] = amounts[1].add(item.getLocalAmount());
+            }
+        }
+
+        List<AccountVendorHistory> existingRows = repo.findAllForReconcile(cid, scopeAccountIds, scopeVendorIds, Constants.ENTITY_ACTIVE);
+        Map<ApKey, AccountVendorHistory> existingMap = new HashMap<>();
+        for (AccountVendorHistory row : existingRows) {
+            existingMap.put(new ApKey(row.getAccountId(), row.getVendorId(), row.getPeriodId()), row);
+        }
+
+        Set<ApKey> allKeys = new HashSet<>();
+        allKeys.addAll(correctMap.keySet());
+        allKeys.addAll(existingMap.keySet());
+
+        List<HistoryReconcileChangeDTO> changes = new ArrayList<>();
+        List<AccountVendorHistory> toDelete = new ArrayList<>();
+        Map<ApAccountVendorKey, List<ApChainRow>> survivorsByAccountVendor = new HashMap<>();
+        int created = 0, updated = 0, deleted = 0, unchanged = 0;
+
+        for (ApKey key : allKeys) {
+            Long accountId = key.accountId();
+            Long vendorId = key.vendorId();
+            Long periodId = key.periodId();
+            BigDecimal[] correctAmounts = correctMap.get(key);
+            AccountVendorHistory existing = existingMap.get(key);
+
+            if (correctAmounts == null) {
+                deleted++;
+                changes.add(HistoryReconcileChangeDTO.builder()
+                        .action("DELETE")
+                        .accountId(accountId)
+                        .subKeyId(vendorId)
+                        .periodId(periodId)
+                        .before(balanceMap(existing.getDebitAmount(), existing.getCreditAmount()))
+                        .build());
+                toDelete.add(existing);
+                continue;
+            }
+
+            ApChainRow row = new ApChainRow();
+            row.accountId = accountId;
+            row.vendorId = vendorId;
+            row.periodId = periodId;
+            row.debit = correctAmounts[0];
+            row.credit = correctAmounts[1];
+            row.entity = existing;
+
+            if (existing == null) {
+                created++;
+                changes.add(HistoryReconcileChangeDTO.builder()
+                        .action("CREATE")
+                        .accountId(accountId)
+                        .subKeyId(vendorId)
+                        .periodId(periodId)
+                        .after(balanceMap(row.debit, row.credit))
+                        .build());
+            } else if (existing.getDebitAmount().compareTo(row.debit) != 0 || existing.getCreditAmount().compareTo(row.credit) != 0) {
+                updated++;
+                changes.add(HistoryReconcileChangeDTO.builder()
+                        .action("UPDATE")
+                        .accountId(accountId)
+                        .subKeyId(vendorId)
+                        .periodId(periodId)
+                        .before(balanceMap(existing.getDebitAmount(), existing.getCreditAmount()))
+                        .after(balanceMap(row.debit, row.credit))
+                        .build());
+            } else {
+                unchanged++;
+            }
+
+            survivorsByAccountVendor.computeIfAbsent(new ApAccountVendorKey(accountId, vendorId), k -> new ArrayList<>()).add(row);
+        }
+
+        if (!survivorsByAccountVendor.isEmpty()) {
+            Map<Long, Integer> periodOrder = buildPeriodOrder(erpMdModuleService.getAllPeriodDTO(cid, uid));
+            for (List<ApChainRow> rows : survivorsByAccountVendor.values()) {
+                rows.sort(Comparator.comparing(r -> periodOrder.getOrDefault(r.periodId, Integer.MAX_VALUE)));
+                ApChainRow prev = null;
+                for (ApChainRow row : rows) {
+                    if (prev == null || prev.endBalance.compareTo(BigDecimal.ZERO) == 0) {
+                        row.openDebit = BigDecimal.ZERO;
+                        row.openCredit = BigDecimal.ZERO;
+                    } else if (prev.endBalance.compareTo(BigDecimal.ZERO) > 0) {
+                        row.openDebit = prev.endBalance;
+                        row.openCredit = BigDecimal.ZERO;
+                    } else {
+                        row.openCredit = prev.endBalance;
+                        row.openDebit = BigDecimal.ZERO;
+                    }
+                    row.endBalance = row.openDebit.add(row.openCredit).add(row.debit).add(row.credit);
+                    prev = row;
+                }
+            }
+        }
+
+        if (!isDryRun) {
+            // Serialize against concurrent create() calls on the same (account, vendor) keys before writing.
+            // Acquire in a stable ascending order to avoid deadlocking against another concurrent rebuild/create().
+            survivorsByAccountVendor.keySet().stream()
+                    .sorted(Comparator.comparing(ApAccountVendorKey::accountId, Comparator.nullsFirst(Comparator.naturalOrder()))
+                            .thenComparing(ApAccountVendorKey::vendorId, Comparator.nullsFirst(Comparator.naturalOrder())))
+                    .forEach(k -> accountHistoryLockService.acquire(accountHistoryLockService.vendorKey(cid, k.accountId(), k.vendorId())));
+            toDelete.forEach(d -> accountHistoryLockService.acquire(accountHistoryLockService.vendorKey(cid, d.getAccountId(), d.getVendorId())));
+
+            for (AccountVendorHistory del : toDelete) {
+                del.setStatus(Constants.ENTITY_INACTIVE);
+                del.setUpdateBy(uid);
+            }
+            if (!toDelete.isEmpty()) repo.saveAll(toDelete);
+
+            List<AccountVendorHistory> toSave = new ArrayList<>();
+            for (List<ApChainRow> rows : survivorsByAccountVendor.values()) {
+                for (ApChainRow row : rows) {
+                    AccountVendorHistory entity = row.entity;
+                    if (entity == null) {
+                        entity = new AccountVendorHistory();
+                        entity.setCompanyId(cid);
+                        entity.setCreateBy(uid);
+                        entity.setAccountId(row.accountId);
+                        entity.setVendorId(row.vendorId);
+                        entity.setPeriodId(row.periodId);
+                        entity.setStatus(Constants.ENTITY_ACTIVE);
+                    }
+                    entity.setDebitAmount(row.debit);
+                    entity.setCreditAmount(row.credit);
+                    entity.setOpenDebitBalance(row.openDebit);
+                    entity.setOpenCreditBalance(row.openCredit);
+                    entity.setEndBalance(row.endBalance);
+                    entity.setUpdateBy(uid);
+                    toSave.add(entity);
+                }
+            }
+            if (!toSave.isEmpty()) repo.saveAll(toSave);
+        }
+
+        return HistoryReconcileResultDTO.builder()
+                .companyId(cid)
+                .dryRun(isDryRun)
+                .groupsScanned(allKeys.size())
+                .created(created)
+                .updated(updated)
+                .deleted(deleted)
+                .unchanged(unchanged)
+                .changes(changes)
+                .build();
+    }
+
+    /** Null-safe composite key — never parsed back from a string, so a null vendorId can't blow up. */
+    private record ApKey(Long accountId, Long vendorId, Long periodId) {
+    }
+
+    private record ApAccountVendorKey(Long accountId, Long vendorId) {
+    }
+
+    private static class ApChainRow {
+        Long accountId;
+        Long vendorId;
+        Long periodId;
+        BigDecimal debit;
+        BigDecimal credit;
+        BigDecimal openDebit = BigDecimal.ZERO;
+        BigDecimal openCredit = BigDecimal.ZERO;
+        BigDecimal endBalance = BigDecimal.ZERO;
+        AccountVendorHistory entity;
+    }
+
+    private static Map<Long, Integer> buildPeriodOrder(List<PeriodDTO> periods) {
+        List<PeriodDTO> sorted = new ArrayList<>(periods);
+        sorted.sort(Comparator.comparing(PeriodDTO::getStartDate));
+        Map<Long, Integer> order = new HashMap<>();
+        for (int i = 0; i < sorted.size(); i++) {
+            order.put(sorted.get(i).getId(), i);
+        }
+        return order;
+    }
+
+    private static Map<String, BigDecimal> balanceMap(BigDecimal debit, BigDecimal credit) {
+        Map<String, BigDecimal> m = new LinkedHashMap<>();
+        m.put("debitAmount", debit);
+        m.put("creditAmount", credit);
+        return m;
+    }
+
+    private static List<Long> orWildcard(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Collections.singletonList(0L);
+        }
+        return ids;
     }
 
     public ApUpdateAccountHistoryDTO reUpdateAccountVendorHistory(String periodIds, String vendorIds, String accountIds) {

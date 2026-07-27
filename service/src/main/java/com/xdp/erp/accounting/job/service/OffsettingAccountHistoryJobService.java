@@ -1,5 +1,7 @@
 package com.xdp.erp.accounting.job.service;
 
+import com.xdp.erp.accounting.dto.HistoryReconcileChangeDTO;
+import com.xdp.erp.accounting.dto.HistoryReconcileResultDTO;
 import com.xdp.erp.accounting.model.OahJobLog;
 import com.xdp.erp.accounting.model.OffsettingAccountHistory;
 import com.xdp.erp.accounting.model.OffsettingAccountItem;
@@ -128,6 +130,228 @@ public class OffsettingAccountHistoryJobService {
                 computeAndSaveHistory(cid, SYSTEM_UID, periodId, fiscalYearId);
             }
         }
+    }
+
+    // =========================================================================
+    // Rebuild/reconcile: full diff against current OffsettingAccountItem data (manual API trigger)
+    // =========================================================================
+
+    /**
+     * Full reconciliation of OffsettingAccountHistory against the current OffsettingAccountItem data.
+     * Unlike {@link #computeAndSaveHistory}, this scans ALL periods for the given account scope (not just
+     * a single periodId/fiscalYearId), so it correctly finds and cleans up orphaned rows left over from a
+     * since-corrected periodId/fiscalYearId on OffsettingAccountItem. Runs strictly within cid.
+     *
+     * @param accountIds empty/null = all accounts
+     * @param dryRun     when true (default), computes and returns the diff without writing to the DB
+     */
+    @Transactional
+    public HistoryReconcileResultDTO rebuildOffsettingAccountHistory(
+            Long cid, String uid, List<Long> accountIds, Boolean dryRun) {
+
+        boolean isDryRun = dryRun == null || dryRun;
+        List<Long> scopeAccountIds = orWildcard(accountIds);
+
+        List<OffsettingAccountItem> items = offsettingItemRepo.findValidItemsForReconcile(cid, scopeAccountIds, Constants.ENTITY_ACTIVE);
+
+        Map<OahKey, BigDecimal[]> correctMap = new HashMap<>();
+        for (OffsettingAccountItem item : items) {
+            BigDecimal amount = item.getLocalAmount() != null ? item.getLocalAmount().abs() : BigDecimal.ZERO;
+            if (item.getPeriodId() == null || item.getFiscalYearId() == null) {
+                continue;
+            }
+            if (item.getDebitAcct() != null) {
+                OahKey key = new OahKey(item.getDebitAcct(), item.getPeriodId(), item.getFiscalYearId());
+                BigDecimal[] amounts = correctMap.computeIfAbsent(key, k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+                amounts[0] = amounts[0].add(amount);
+            }
+            if (item.getCreditAcct() != null) {
+                OahKey key = new OahKey(item.getCreditAcct(), item.getPeriodId(), item.getFiscalYearId());
+                BigDecimal[] amounts = correctMap.computeIfAbsent(key, k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+                amounts[1] = amounts[1].add(amount);
+            }
+        }
+
+        List<OffsettingAccountHistory> existingRows = historyRepo.findAllForReconcile(cid, scopeAccountIds, Constants.ENTITY_ACTIVE);
+        Map<OahKey, OffsettingAccountHistory> existingMap = new HashMap<>();
+        for (OffsettingAccountHistory row : existingRows) {
+            existingMap.put(new OahKey(row.getAccountId(), row.getPeriodId(), row.getFiscalYearId()), row);
+        }
+
+        Set<OahKey> allKeys = new HashSet<>();
+        allKeys.addAll(correctMap.keySet());
+        allKeys.addAll(existingMap.keySet());
+
+        List<HistoryReconcileChangeDTO> changes = new ArrayList<>();
+        List<OffsettingAccountHistory> toDelete = new ArrayList<>();
+        Map<Long, List<OahChainRow>> survivorsByAccount = new HashMap<>();
+        int created = 0, updated = 0, deleted = 0, unchanged = 0;
+
+        for (OahKey key : allKeys) {
+            Long accountId = key.accountId();
+            Long periodId = key.periodId();
+            Long fiscalYearId = key.fiscalYearId();
+            BigDecimal[] correctAmounts = correctMap.get(key);
+            OffsettingAccountHistory existing = existingMap.get(key);
+
+            if (correctAmounts == null) {
+                deleted++;
+                changes.add(HistoryReconcileChangeDTO.builder()
+                        .action("DELETE")
+                        .accountId(accountId)
+                        .periodId(periodId)
+                        .fiscalYearId(fiscalYearId)
+                        .before(periodMap(nullSafe(existing.getPeriodDebitAmount()), nullSafe(existing.getPeriodCreditAmount())))
+                        .build());
+                toDelete.add(existing);
+                continue;
+            }
+
+            OahChainRow row = new OahChainRow();
+            row.accountId = accountId;
+            row.periodId = periodId;
+            row.fiscalYearId = fiscalYearId;
+            row.periodDebit = correctAmounts[0];
+            row.periodCredit = correctAmounts[1];
+            row.entity = existing;
+
+            if (existing == null) {
+                created++;
+                changes.add(HistoryReconcileChangeDTO.builder()
+                        .action("CREATE")
+                        .accountId(accountId)
+                        .periodId(periodId)
+                        .fiscalYearId(fiscalYearId)
+                        .after(periodMap(row.periodDebit, row.periodCredit))
+                        .build());
+            } else if (nullSafe(existing.getPeriodDebitAmount()).compareTo(row.periodDebit) != 0
+                    || nullSafe(existing.getPeriodCreditAmount()).compareTo(row.periodCredit) != 0) {
+                updated++;
+                changes.add(HistoryReconcileChangeDTO.builder()
+                        .action("UPDATE")
+                        .accountId(accountId)
+                        .periodId(periodId)
+                        .fiscalYearId(fiscalYearId)
+                        .before(periodMap(nullSafe(existing.getPeriodDebitAmount()), nullSafe(existing.getPeriodCreditAmount())))
+                        .after(periodMap(row.periodDebit, row.periodCredit))
+                        .build());
+            } else {
+                unchanged++;
+            }
+
+            survivorsByAccount.computeIfAbsent(accountId, k -> new ArrayList<>()).add(row);
+        }
+
+        if (!survivorsByAccount.isEmpty()) {
+            List<PeriodDTO> allPeriodsSorted = loadAllPeriodsSorted(cid, uid);
+            Map<Long, Integer> periodOrder = new HashMap<>();
+            for (int i = 0; i < allPeriodsSorted.size(); i++) {
+                periodOrder.put(allPeriodsSorted.get(i).getId(), i);
+            }
+            Map<Long, ErpAccountDTO> accountMap = loadAccountMap(cid, uid);
+
+            for (Map.Entry<Long, List<OahChainRow>> entry : survivorsByAccount.entrySet()) {
+                Long accountId = entry.getKey();
+                List<OahChainRow> rows = entry.getValue();
+                rows.sort(Comparator.comparing(r -> periodOrder.getOrDefault(r.periodId, Integer.MAX_VALUE)));
+                char nature = resolveAccountNature(accountId, accountMap);
+
+                OahChainRow prev = null;
+                for (OahChainRow row : rows) {
+                    if (prev == null) {
+                        row.openingDebit = BigDecimal.ZERO;
+                        row.openingCredit = BigDecimal.ZERO;
+                    } else {
+                        row.openingDebit = nullSafe(prev.closingDebit);
+                        row.openingCredit = nullSafe(prev.closingCredit);
+                    }
+                    applyClosingBalanceForChain(row, nature);
+                    prev = row;
+                }
+            }
+        }
+
+        if (!isDryRun) {
+            // Serialize against concurrent computeAndSaveHistory()/rollback calls on the same accounts.
+            lockAccounts(cid, survivorsByAccount.keySet());
+            lockAccounts(cid, toDelete.stream().map(OffsettingAccountHistory::getAccountId).collect(Collectors.toSet()));
+
+            for (OffsettingAccountHistory del : toDelete) {
+                del.setStatus(Constants.ENTITY_INACTIVE);
+                del.setUpdateBy(uid);
+            }
+            if (!toDelete.isEmpty()) historyRepo.saveAll(toDelete);
+
+            List<OffsettingAccountHistory> toSave = new ArrayList<>();
+            for (List<OahChainRow> rows : survivorsByAccount.values()) {
+                for (OahChainRow row : rows) {
+                    OffsettingAccountHistory entity = row.entity;
+                    if (entity == null) {
+                        entity = buildNewHistory(cid, uid, row.accountId, row.periodId, row.fiscalYearId);
+                    }
+                    entity.setPeriodDebitAmount(row.periodDebit);
+                    entity.setPeriodCreditAmount(row.periodCredit);
+                    entity.setOpeningDebitBalance(row.openingDebit);
+                    entity.setOpeningCreditBalance(row.openingCredit);
+                    entity.setClosingDebitBalance(row.closingDebit);
+                    entity.setClosingCreditBalance(row.closingCredit);
+                    entity.setUpdateBy(uid);
+                    toSave.add(entity);
+                }
+            }
+            if (!toSave.isEmpty()) historyRepo.saveAll(toSave);
+        }
+
+        return HistoryReconcileResultDTO.builder()
+                .companyId(cid)
+                .dryRun(isDryRun)
+                .groupsScanned(allKeys.size())
+                .created(created)
+                .updated(updated)
+                .deleted(deleted)
+                .unchanged(unchanged)
+                .changes(changes)
+                .build();
+    }
+
+    private void applyClosingBalanceForChain(OahChainRow row, char nature) {
+        OffsettingAccountHistory temp = new OffsettingAccountHistory();
+        temp.setOpeningDebitBalance(row.openingDebit);
+        temp.setOpeningCreditBalance(row.openingCredit);
+        applyClosingBalance(temp, nature, row.openingDebit, row.openingCredit, row.periodDebit, row.periodCredit);
+        row.closingDebit = nullSafe(temp.getClosingDebitBalance());
+        row.closingCredit = nullSafe(temp.getClosingCreditBalance());
+    }
+
+    /** Null-safe composite key — never parsed back from a string, so a null fiscalYearId can't blow up. */
+    private record OahKey(Long accountId, Long periodId, Long fiscalYearId) {
+    }
+
+    private static class OahChainRow {
+        Long accountId;
+        Long periodId;
+        Long fiscalYearId;
+        BigDecimal periodDebit = BigDecimal.ZERO;
+        BigDecimal periodCredit = BigDecimal.ZERO;
+        BigDecimal openingDebit = BigDecimal.ZERO;
+        BigDecimal openingCredit = BigDecimal.ZERO;
+        BigDecimal closingDebit = BigDecimal.ZERO;
+        BigDecimal closingCredit = BigDecimal.ZERO;
+        OffsettingAccountHistory entity;
+    }
+
+    private static Map<String, BigDecimal> periodMap(BigDecimal debit, BigDecimal credit) {
+        Map<String, BigDecimal> m = new LinkedHashMap<>();
+        m.put("periodDebitAmount", debit);
+        m.put("periodCreditAmount", credit);
+        return m;
+    }
+
+    private static List<Long> orWildcard(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Collections.singletonList(0L);
+        }
+        return ids;
     }
 
     // =========================================================================

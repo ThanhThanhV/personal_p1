@@ -32,4 +32,17 @@ public interface AccountVendorHistoryRepo extends BaseRepo<AccountVendorHistory,
 
     List<AccountVendorHistory> findByCompanyIdAndAccountIdInAndPeriodIdAndVendorIdInAndStatus(Long cid, List<Long> accountId, Long periodId, List<Long> vendorIds, Integer status);
     List<AccountVendorHistory> findByCompanyIdAndAccountIdInAndPeriodIdInAndVendorIdInAndStatus(Long cid, List<Long> accountId, List<Long> periodIds, List<Long> vendorIds, Integer status);
+
+    // Used by rebuild/reconcile: fetches ALL active rows across ALL periods for the given account/vendor
+    // scope (0 = wildcard/"all"), so orphaned rows left over from a corrected periodId are still found.
+    @Query(value = "select ah from AccountVendorHistory ah " +
+            "where ah.status = :status and ah.companyId = :cid " +
+            "and (ah.accountId in :accountIds or 0 in :accountIds) " +
+            "and (ah.vendorId in :vendorIds or 0 in :vendorIds)")
+    List<AccountVendorHistory> findAllForReconcile(
+            @Param("cid") Long cid,
+            @Param("accountIds") List<Long> accountIds,
+            @Param("vendorIds") List<Long> vendorIds,
+            @Param("status") Integer status
+    );
 }

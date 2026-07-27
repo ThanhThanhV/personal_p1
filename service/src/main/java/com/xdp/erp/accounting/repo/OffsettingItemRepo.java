@@ -305,6 +305,25 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             @Param("fiscalYearId") Long fiscalYearId,
             @Param("status") Integer status);
 
+    /**
+     * Same eligibility rule as {@link #findValidItemsForHistory}, but across ALL periods for a given
+     * account scope (debitAcct or creditAcct in :accountIds; 0 = wildcard/"all"). Used by the
+     * rebuild/reconcile endpoint to find orphaned OffsettingAccountHistory rows left over from a
+     * since-corrected periodId/fiscalYearId on OffsettingAccountItem.
+     */
+    @Query("SELECT oai FROM OffsettingAccountItem oai " +
+            "JOIN OffsettingAccountHeader oah ON oai.offsetHeaderId = oah.id " +
+            "JOIN GlTransHeader th ON oah.transHeaderId = th.id " +
+            "WHERE oai.companyId = :cid " +
+            "AND oai.status = :status " +
+            "AND oah.offsetStatus = 1 " +
+            "AND th.cancelStatus = 0 " +
+            "AND (oai.debitAcct in :accountIds or oai.creditAcct in :accountIds or 0 in :accountIds)")
+    List<OffsettingAccountItem> findValidItemsForReconcile(
+            @Param("cid") Long cid,
+            @Param("accountIds") List<Long> accountIds,
+            @Param("status") Integer status);
+
     @Query("SELECT DISTINCT o.companyId FROM OffsettingAccountItem o " +
             "WHERE o.status = :status AND o.periodId IS NOT NULL AND o.fiscalYearId IS NOT NULL")
     List<Long> findDistinctCompanyIds(@Param("status") Integer status);

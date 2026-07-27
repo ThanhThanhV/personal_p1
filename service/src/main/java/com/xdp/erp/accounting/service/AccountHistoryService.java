@@ -1,6 +1,8 @@
 package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.GlUpdateAccountHistoryDTO;
+import com.xdp.erp.accounting.dto.HistoryReconcileChangeDTO;
+import com.xdp.erp.accounting.dto.HistoryReconcileResultDTO;
 import com.xdp.erp.accounting.model.AccountCustomerHistory;
 import com.xdp.erp.accounting.model.AccountHistory;
 import com.xdp.erp.accounting.model.CarryForward;
@@ -485,5 +487,207 @@ public class AccountHistoryService {
 
     public List<AccountHistory> getListAccountHistoryByAccountIds(Long cid ,List<Long> accountIds, List<Long> periodIds) {
         return repo.findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(cid, accountIds, periodIds, Constants.ENTITY_ACTIVE);
+    }
+
+    /**
+     * Full reconciliation of AccountHistory (GL) against the current GlTransHeader/GlTransDetails data.
+     * Unlike {@link #reUpdateAccountHistory}, this scans ALL periods for the given account scope (not just
+     * periods that still have matching source rows), so it correctly finds and cleans up orphaned rows left
+     * over from a since-corrected periodId. Runs strictly within cid.
+     *
+     * @param accountIds empty/null = all accounts
+     * @param dryRun     when true (default), computes and returns the diff without writing to the DB
+     */
+    public HistoryReconcileResultDTO rebuildAccountHistory(Long cid, String uid, List<Long> accountIds, Boolean dryRun) {
+
+        boolean isDryRun = dryRun == null || dryRun;
+        List<Long> scopeAccountIds = orWildcard(accountIds);
+
+        List<GlUpdateAccountHistoryDTO> rawItems = glTransHeaderRepo.listByGlUpdateHistory(Collections.singletonList(0L), scopeAccountIds);
+
+        Map<GlKey, BigDecimal[]> correctMap = new HashMap<>();
+        for (GlUpdateAccountHistoryDTO item : rawItems) {
+            if (!cid.equals(item.getCompanyId())) {
+                continue;
+            }
+            GlKey key = new GlKey(item.getAccountId(), item.getPeriodId());
+            BigDecimal[] amounts = correctMap.computeIfAbsent(key, k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+            if (Constants.TRANSACTION_RECORD_TYPE_DEBIT.equals(item.getRecordType())) {
+                amounts[0] = amounts[0].add(item.getLocalAmount());
+            } else {
+                amounts[1] = amounts[1].add(item.getLocalAmount());
+            }
+        }
+
+        List<AccountHistory> existingRows = repo.findAllForReconcile(cid, scopeAccountIds, Constants.ENTITY_ACTIVE);
+        Map<GlKey, AccountHistory> existingMap = new HashMap<>();
+        for (AccountHistory row : existingRows) {
+            existingMap.put(new GlKey(row.getAccountId(), row.getPeriodId()), row);
+        }
+
+        Set<GlKey> allKeys = new HashSet<>();
+        allKeys.addAll(correctMap.keySet());
+        allKeys.addAll(existingMap.keySet());
+
+        List<HistoryReconcileChangeDTO> changes = new ArrayList<>();
+        List<AccountHistory> toDelete = new ArrayList<>();
+        Map<Long, List<GlChainRow>> survivorsByAccount = new HashMap<>();
+        int created = 0, updated = 0, deleted = 0, unchanged = 0;
+
+        for (GlKey key : allKeys) {
+            Long accountId = key.accountId();
+            Long periodId = key.periodId();
+            BigDecimal[] correctAmounts = correctMap.get(key);
+            AccountHistory existing = existingMap.get(key);
+
+            if (correctAmounts == null) {
+                deleted++;
+                changes.add(HistoryReconcileChangeDTO.builder()
+                        .action("DELETE")
+                        .accountId(accountId)
+                        .periodId(periodId)
+                        .before(balanceMap(existing.getDebitAmount(), existing.getCreditAmount()))
+                        .build());
+                toDelete.add(existing);
+                continue;
+            }
+
+            GlChainRow row = new GlChainRow();
+            row.accountId = accountId;
+            row.periodId = periodId;
+            row.debit = correctAmounts[0];
+            row.credit = correctAmounts[1];
+            row.entity = existing;
+
+            if (existing == null) {
+                created++;
+                changes.add(HistoryReconcileChangeDTO.builder()
+                        .action("CREATE")
+                        .accountId(accountId)
+                        .periodId(periodId)
+                        .after(balanceMap(row.debit, row.credit))
+                        .build());
+            } else if (existing.getDebitAmount().compareTo(row.debit) != 0 || existing.getCreditAmount().compareTo(row.credit) != 0) {
+                updated++;
+                changes.add(HistoryReconcileChangeDTO.builder()
+                        .action("UPDATE")
+                        .accountId(accountId)
+                        .periodId(periodId)
+                        .before(balanceMap(existing.getDebitAmount(), existing.getCreditAmount()))
+                        .after(balanceMap(row.debit, row.credit))
+                        .build());
+            } else {
+                unchanged++;
+            }
+
+            survivorsByAccount.computeIfAbsent(accountId, k -> new ArrayList<>()).add(row);
+        }
+
+        if (!survivorsByAccount.isEmpty()) {
+            Map<Long, Integer> periodOrder = buildPeriodOrder(erpMdModuleService.getAllPeriodDTO(cid, uid));
+            for (List<GlChainRow> rows : survivorsByAccount.values()) {
+                rows.sort(Comparator.comparing(r -> periodOrder.getOrDefault(r.periodId, Integer.MAX_VALUE)));
+                GlChainRow prev = null;
+                for (GlChainRow row : rows) {
+                    if (prev == null || prev.endBalance.compareTo(BigDecimal.ZERO) == 0) {
+                        row.ptdDebit = BigDecimal.ZERO;
+                        row.ptdCredit = BigDecimal.ZERO;
+                    } else if (prev.endBalance.compareTo(BigDecimal.ZERO) > 0) {
+                        row.ptdDebit = prev.endBalance;
+                        row.ptdCredit = BigDecimal.ZERO;
+                    } else {
+                        row.ptdCredit = prev.endBalance;
+                        row.ptdDebit = BigDecimal.ZERO;
+                    }
+                    row.endBalance = row.ptdDebit.add(row.ptdCredit).add(row.debit).add(row.credit);
+                    prev = row;
+                }
+            }
+        }
+
+        if (!isDryRun) {
+            // Serialize against concurrent create() calls on the same accounts before writing anything.
+            new TreeSet<>(survivorsByAccount.keySet()).forEach(accId -> accountHistoryLockService.acquire(accountHistoryLockService.glKey(cid, accId)));
+            toDelete.forEach(d -> accountHistoryLockService.acquire(accountHistoryLockService.glKey(cid, d.getAccountId())));
+
+            for (AccountHistory del : toDelete) {
+                del.setStatus(Constants.ENTITY_INACTIVE);
+                del.setUpdateBy(uid);
+            }
+            if (!toDelete.isEmpty()) repo.saveAll(toDelete);
+
+            List<AccountHistory> toSave = new ArrayList<>();
+            for (List<GlChainRow> rows : survivorsByAccount.values()) {
+                for (GlChainRow row : rows) {
+                    AccountHistory entity = row.entity;
+                    if (entity == null) {
+                        entity = new AccountHistory();
+                        entity.setCompanyId(cid);
+                        entity.setCreateBy(uid);
+                        entity.setAccountId(row.accountId);
+                        entity.setPeriodId(row.periodId);
+                        entity.setStatus(Constants.ENTITY_ACTIVE);
+                    }
+                    entity.setDebitAmount(row.debit);
+                    entity.setCreditAmount(row.credit);
+                    entity.setPtdDebitBalance(row.ptdDebit);
+                    entity.setPtdCreditBalance(row.ptdCredit);
+                    entity.setEndBalance(row.endBalance);
+                    entity.setUpdateBy(uid);
+                    toSave.add(entity);
+                }
+            }
+            if (!toSave.isEmpty()) repo.saveAll(toSave);
+        }
+
+        return HistoryReconcileResultDTO.builder()
+                .companyId(cid)
+                .dryRun(isDryRun)
+                .groupsScanned(allKeys.size())
+                .created(created)
+                .updated(updated)
+                .deleted(deleted)
+                .unchanged(unchanged)
+                .changes(changes)
+                .build();
+    }
+
+    /** Null-safe composite key — never parsed back from a string, so a null accountId/periodId can't blow up. */
+    private record GlKey(Long accountId, Long periodId) {
+    }
+
+    private static class GlChainRow {
+        Long accountId;
+        Long periodId;
+        BigDecimal debit;
+        BigDecimal credit;
+        BigDecimal ptdDebit = BigDecimal.ZERO;
+        BigDecimal ptdCredit = BigDecimal.ZERO;
+        BigDecimal endBalance = BigDecimal.ZERO;
+        AccountHistory entity;
+    }
+
+    private static Map<Long, Integer> buildPeriodOrder(List<PeriodDTO> periods) {
+        List<PeriodDTO> sorted = new ArrayList<>(periods);
+        sorted.sort(Comparator.comparing(PeriodDTO::getStartDate));
+        Map<Long, Integer> order = new HashMap<>();
+        for (int i = 0; i < sorted.size(); i++) {
+            order.put(sorted.get(i).getId(), i);
+        }
+        return order;
+    }
+
+    private static Map<String, BigDecimal> balanceMap(BigDecimal debit, BigDecimal credit) {
+        Map<String, BigDecimal> m = new LinkedHashMap<>();
+        m.put("debitAmount", debit);
+        m.put("creditAmount", credit);
+        return m;
+    }
+
+    private static List<Long> orWildcard(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Collections.singletonList(0L);
+        }
+        return ids;
     }
 }

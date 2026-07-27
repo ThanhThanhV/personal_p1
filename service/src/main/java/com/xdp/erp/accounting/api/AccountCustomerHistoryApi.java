@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.request.RebuildAccountCustomerHistoryRequest;
 import com.xdp.erp.accounting.request.TrialBalanceReport2Request;
 import com.xdp.erp.accounting.service.AccountCustomerHistoryService;
 import com.xdp.erp.accounting.service.export.ARAccountCustomerHistoryService;
@@ -88,6 +89,31 @@ public class AccountCustomerHistoryApi {
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.reUpdateAccountCustomerHistory(periodIds, customerIds, accountIds));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/rebuild-account-customer-history")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Rebuild/reconcile AccountCustomerHistory"
+            , description = "Quét toàn bộ kỳ của các accountIds/customerIds (0 = tất cả) trong công ty cid, " +
+            "đối chiếu với ArTransHeader/ArTransDetails hiện tại rồi thêm bản ghi thiếu, sửa bản ghi sai, " +
+            "xoá (soft-delete) bản ghi thừa còn sót lại do periodId cũ bị sai, sau đó tính lại chuỗi số dư luỹ kế. " +
+            "dryRun=true (mặc định) chỉ trả về preview, không ghi DB."
+            , tags = { "AccountCustomerHistory" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity rebuildAccountCustomerHistory(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @RequestBody(required = false) RebuildAccountCustomerHistoryRequest request
+    ) {
+        try {
+            RebuildAccountCustomerHistoryRequest req = request != null ? request : RebuildAccountCustomerHistoryRequest.builder().build();
+            Boolean dryRun = req.getDryRun() == null || req.getDryRun();
+            return ResponseUtils.handlerSuccess(service.rebuildAccountCustomerHistory(cid, uid, req.getAccountIds(), req.getCustomerIds(), dryRun));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
