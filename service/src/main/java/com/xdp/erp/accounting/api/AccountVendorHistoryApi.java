@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.request.ListTrialBalanceReq;
+import com.xdp.erp.accounting.request.RebuildAccountVendorHistoryRequest;
 import com.xdp.erp.accounting.request.ReportExportRequest;
 import com.xdp.erp.accounting.service.AccountVendorHistoryService;
 import com.xdp.erp.accounting.service.export.APAccountVendorHistoryService;
@@ -67,6 +68,31 @@ public class AccountVendorHistoryApi {
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.reUpdateAccountVendorHistory(periodIds, vendorIds, accountIds));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/rebuild-account-vendor-history")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Rebuild/reconcile AccountVendorHistory"
+            , description = "Quét toàn bộ kỳ của các accountIds/vendorIds (0 = tất cả) trong công ty cid, " +
+            "đối chiếu với ApTransHeader/ApTransDetails hiện tại rồi thêm bản ghi thiếu, sửa bản ghi sai, " +
+            "xoá (soft-delete) bản ghi thừa còn sót lại do periodId cũ bị sai, sau đó tính lại chuỗi số dư luỹ kế. " +
+            "dryRun=true (mặc định) chỉ trả về preview, không ghi DB."
+            , tags = {"AccountVendorHistory"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity rebuildAccountVendorHistory(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @RequestBody(required = false) RebuildAccountVendorHistoryRequest request
+    ) {
+        try {
+            RebuildAccountVendorHistoryRequest req = request != null ? request : RebuildAccountVendorHistoryRequest.builder().build();
+            Boolean dryRun = req.getDryRun() == null || req.getDryRun();
+            return ResponseUtils.handlerSuccess(service.rebuildAccountVendorHistory(cid, uid, req.getAccountIds(), req.getVendorIds(), dryRun));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

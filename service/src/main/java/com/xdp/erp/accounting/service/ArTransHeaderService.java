@@ -2829,9 +2829,9 @@ public class ArTransHeaderService {
                             resultLine.setInvoiceDate(invoice.getInvoiceDate());
                             resultLine.setNoted(glTransHeader.getDescription());
 
-                            if (invoice.getPartnerIssueId() != null) {
-                                var customer = listCustomer.stream().filter(x -> x.getId().equals(invoice.getPartnerIssueId())).findFirst();
-                                resultLine.setCustomerId(invoice.getPartnerIssueId());
+                            if (glTransHeader.getObjectId() != null) {
+                                var customer = listCustomer.stream().filter(x -> x.getId().equals(glTransHeader.getObjectId())).findFirst();
+                                resultLine.setCustomerId(glTransHeader.getObjectId());
                                 resultLine.setSalesPersonName(customer.get().getAccountCode());
                                 resultLine.setSalesPersonTaxCode(customer.get().getTaxCode());
                                 resultLine.setAddress(customer.get().getAddress1() != null ? customer.get().getAddress1() : customer.get().getAddress2());

@@ -54,5 +54,17 @@ public interface AccountHistoryRepo extends BaseRepo<AccountHistory, Long> {
     List<AccountHistory> findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(Long cid, List<Long> accountId, List<Long> periodIds, Integer status);
 
     List<AccountHistory> findByCompanyIdAndAccountIdAndPeriodIdInAndStatus(Long cid, Long accountId, List<Long> periodIds, Integer status);
+
+    // Used by rebuild/reconcile: fetches ALL active rows across ALL periods for the given account scope
+    // (accountIds = [0] means "all accounts"), so orphaned rows left over from a corrected periodId
+    // (a period that no longer has any matching source data) are still found and can be cleaned up.
+    @Query(value = "select ah from AccountHistory ah " +
+            "where ah.status = :status and ah.companyId = :cid " +
+            "and (ah.accountId in :accountIds or 0 in :accountIds)")
+    List<AccountHistory> findAllForReconcile(
+            @Param("cid") Long cid,
+            @Param("accountIds") List<Long> accountIds,
+            @Param("status") Integer status
+    );
 }
 

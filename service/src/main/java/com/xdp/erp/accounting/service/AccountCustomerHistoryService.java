@@ -5,6 +5,8 @@ import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.dto.ARTrialBalanceReportDTO;
 import com.xdp.erp.accounting.dto.AccountCustomerHistoryDTO;
 import com.xdp.erp.accounting.dto.ArUpdateAccountHistoryDTO;
+import com.xdp.erp.accounting.dto.HistoryReconcileChangeDTO;
+import com.xdp.erp.accounting.dto.HistoryReconcileResultDTO;
 import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAr;
 import com.xdp.erp.accounting.model.AccountCustomerHistory;
 import com.xdp.erp.accounting.model.ArTransDetails;
@@ -441,6 +443,235 @@ public class AccountCustomerHistoryService {
         }
 
         return result;
+    }
+
+    /**
+     * Full reconciliation of AccountCustomerHistory (AR) against the current ArTransHeader/ArTransDetails
+     * data. Unlike {@link #reUpdateAccountCustomerHistory}, this scans ALL periods for the given
+     * account/customer scope (not just periods that still have matching source rows), so it correctly
+     * finds and cleans up orphaned rows left over from a since-corrected periodId. Runs strictly within cid.
+     *
+     * @param accountIds  empty/null = all AR recon accounts
+     * @param customerIds empty/null = all customers
+     * @param dryRun      when true (default), computes and returns the diff without writing to the DB
+     */
+    public HistoryReconcileResultDTO rebuildAccountCustomerHistory(Long cid, String uid, List<Long> accountIds, List<Long> customerIds, Boolean dryRun) {
+
+        boolean isDryRun = dryRun == null || dryRun;
+
+        List<Long> scopeAccountIds = orWildcard(accountIds);
+        List<Long> scopeCustomerIds = orWildcard(customerIds);
+
+        var listAccountCustomer = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
+        if (scopeAccountIds.get(0) == 0L) {
+            scopeAccountIds = new ArrayList<>(listAccountCustomer.stream().map(ErpAccountDTO::getId).collect(Collectors.toList()));
+            if (scopeAccountIds.isEmpty()) {
+                scopeAccountIds.add(0L);
+            }
+        } else {
+            scopeAccountIds.removeIf(accountId -> listAccountCustomer.stream().noneMatch(account -> account.getId().equals(accountId)));
+        }
+
+        List<ArUpdateAccountHistoryDTO> rawItems = arTransHeaderRepo.listByArUpdateHistory(scopeCustomerIds, Collections.singletonList(0L), scopeAccountIds);
+
+        Map<ArKey, BigDecimal[]> correctMap = new HashMap<>();
+        for (ArUpdateAccountHistoryDTO item : rawItems) {
+            if (!cid.equals(item.getCompanyId())) {
+                continue;
+            }
+            ArKey key = new ArKey(item.getAccountId(), item.getCustomerItemId(), item.getPeriodId());
+            BigDecimal[] amounts = correctMap.computeIfAbsent(key, k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+            if (Constants.TRANSACTION_RECORD_TYPE_DEBIT.equals(item.getRecordType())) {
+                amounts[0] = amounts[0].add(item.getLocalAmount());
+            } else {
+                amounts[1] = amounts[1].add(item.getLocalAmount());
+            }
+        }
+
+        List<AccountCustomerHistory> existingRows = repo.findAllForReconcile(cid, scopeAccountIds, scopeCustomerIds, Constants.ENTITY_ACTIVE);
+        Map<ArKey, AccountCustomerHistory> existingMap = new HashMap<>();
+        for (AccountCustomerHistory row : existingRows) {
+            existingMap.put(new ArKey(row.getAccountId(), row.getCustomerId(), row.getPeriodId()), row);
+        }
+
+        Set<ArKey> allKeys = new HashSet<>();
+        allKeys.addAll(correctMap.keySet());
+        allKeys.addAll(existingMap.keySet());
+
+        List<HistoryReconcileChangeDTO> changes = new ArrayList<>();
+        List<AccountCustomerHistory> toDelete = new ArrayList<>();
+        Map<ArAccountCustomerKey, List<ArChainRow>> survivorsByAccountCustomer = new HashMap<>();
+        int created = 0, updated = 0, deleted = 0, unchanged = 0;
+
+        for (ArKey key : allKeys) {
+            Long accountId = key.accountId();
+            Long customerId = key.customerId();
+            Long periodId = key.periodId();
+            BigDecimal[] correctAmounts = correctMap.get(key);
+            AccountCustomerHistory existing = existingMap.get(key);
+
+            if (correctAmounts == null) {
+                deleted++;
+                changes.add(HistoryReconcileChangeDTO.builder()
+                        .action("DELETE")
+                        .accountId(accountId)
+                        .subKeyId(customerId)
+                        .periodId(periodId)
+                        .before(balanceMap(existing.getDebitAmount(), existing.getCreditAmount()))
+                        .build());
+                toDelete.add(existing);
+                continue;
+            }
+
+            ArChainRow row = new ArChainRow();
+            row.accountId = accountId;
+            row.customerId = customerId;
+            row.periodId = periodId;
+            row.debit = correctAmounts[0];
+            row.credit = correctAmounts[1];
+            row.entity = existing;
+
+            if (existing == null) {
+                created++;
+                changes.add(HistoryReconcileChangeDTO.builder()
+                        .action("CREATE")
+                        .accountId(accountId)
+                        .subKeyId(customerId)
+                        .periodId(periodId)
+                        .after(balanceMap(row.debit, row.credit))
+                        .build());
+            } else if (existing.getDebitAmount().compareTo(row.debit) != 0 || existing.getCreditAmount().compareTo(row.credit) != 0) {
+                updated++;
+                changes.add(HistoryReconcileChangeDTO.builder()
+                        .action("UPDATE")
+                        .accountId(accountId)
+                        .subKeyId(customerId)
+                        .periodId(periodId)
+                        .before(balanceMap(existing.getDebitAmount(), existing.getCreditAmount()))
+                        .after(balanceMap(row.debit, row.credit))
+                        .build());
+            } else {
+                unchanged++;
+            }
+
+            survivorsByAccountCustomer.computeIfAbsent(new ArAccountCustomerKey(accountId, customerId), k -> new ArrayList<>()).add(row);
+        }
+
+        if (!survivorsByAccountCustomer.isEmpty()) {
+            Map<Long, Integer> periodOrder = buildPeriodOrder(erpMdModuleService.getAllPeriodDTO(cid, uid));
+            for (List<ArChainRow> rows : survivorsByAccountCustomer.values()) {
+                rows.sort(Comparator.comparing(r -> periodOrder.getOrDefault(r.periodId, Integer.MAX_VALUE)));
+                ArChainRow prev = null;
+                for (ArChainRow row : rows) {
+                    if (prev == null || prev.endBalance.compareTo(BigDecimal.ZERO) == 0) {
+                        row.openDebit = BigDecimal.ZERO;
+                        row.openCredit = BigDecimal.ZERO;
+                    } else if (prev.endBalance.compareTo(BigDecimal.ZERO) > 0) {
+                        row.openDebit = prev.endBalance;
+                        row.openCredit = BigDecimal.ZERO;
+                    } else {
+                        row.openCredit = prev.endBalance;
+                        row.openDebit = BigDecimal.ZERO;
+                    }
+                    row.endBalance = row.openDebit.add(row.openCredit).add(row.debit).add(row.credit);
+                    prev = row;
+                }
+            }
+        }
+
+        if (!isDryRun) {
+            // Serialize against concurrent create() calls on the same (account, customer) keys before writing.
+            // Acquire in a stable ascending order to avoid deadlocking against another concurrent rebuild/create().
+            survivorsByAccountCustomer.keySet().stream()
+                    .sorted(Comparator.comparing(ArAccountCustomerKey::accountId, Comparator.nullsFirst(Comparator.naturalOrder()))
+                            .thenComparing(ArAccountCustomerKey::customerId, Comparator.nullsFirst(Comparator.naturalOrder())))
+                    .forEach(k -> repo.acquireLock(lockKey(cid, k.accountId(), k.customerId())));
+            toDelete.forEach(d -> repo.acquireLock(lockKey(cid, d.getAccountId(), d.getCustomerId())));
+
+            for (AccountCustomerHistory del : toDelete) {
+                del.setStatus(Constants.ENTITY_INACTIVE);
+                del.setUpdateBy(uid);
+            }
+            if (!toDelete.isEmpty()) repo.saveAll(toDelete);
+
+            List<AccountCustomerHistory> toSave = new ArrayList<>();
+            for (List<ArChainRow> rows : survivorsByAccountCustomer.values()) {
+                for (ArChainRow row : rows) {
+                    AccountCustomerHistory entity = row.entity;
+                    if (entity == null) {
+                        entity = new AccountCustomerHistory();
+                        entity.setCompanyId(cid);
+                        entity.setCreateBy(uid);
+                        entity.setAccountId(row.accountId);
+                        entity.setCustomerId(row.customerId);
+                        entity.setPeriodId(row.periodId);
+                        entity.setStatus(Constants.ENTITY_ACTIVE);
+                    }
+                    entity.setDebitAmount(row.debit);
+                    entity.setCreditAmount(row.credit);
+                    entity.setOpenDebitBalance(row.openDebit);
+                    entity.setOpenCreditBalance(row.openCredit);
+                    entity.setEndBalance(row.endBalance);
+                    entity.setUpdateBy(uid);
+                    toSave.add(entity);
+                }
+            }
+            if (!toSave.isEmpty()) repo.saveAll(toSave);
+        }
+
+        return HistoryReconcileResultDTO.builder()
+                .companyId(cid)
+                .dryRun(isDryRun)
+                .groupsScanned(allKeys.size())
+                .created(created)
+                .updated(updated)
+                .deleted(deleted)
+                .unchanged(unchanged)
+                .changes(changes)
+                .build();
+    }
+
+    /** Null-safe composite key — never parsed back from a string, so a null customerId can't blow up. */
+    private record ArKey(Long accountId, Long customerId, Long periodId) {
+    }
+
+    private record ArAccountCustomerKey(Long accountId, Long customerId) {
+    }
+
+    private static class ArChainRow {
+        Long accountId;
+        Long customerId;
+        Long periodId;
+        BigDecimal debit;
+        BigDecimal credit;
+        BigDecimal openDebit = BigDecimal.ZERO;
+        BigDecimal openCredit = BigDecimal.ZERO;
+        BigDecimal endBalance = BigDecimal.ZERO;
+        AccountCustomerHistory entity;
+    }
+
+    private static Map<Long, Integer> buildPeriodOrder(List<PeriodDTO> periods) {
+        List<PeriodDTO> sorted = new ArrayList<>(periods);
+        sorted.sort(Comparator.comparing(PeriodDTO::getStartDate));
+        Map<Long, Integer> order = new HashMap<>();
+        for (int i = 0; i < sorted.size(); i++) {
+            order.put(sorted.get(i).getId(), i);
+        }
+        return order;
+    }
+
+    private static Map<String, BigDecimal> balanceMap(BigDecimal debit, BigDecimal credit) {
+        Map<String, BigDecimal> m = new LinkedHashMap<>();
+        m.put("debitAmount", debit);
+        m.put("creditAmount", credit);
+        return m;
+    }
+
+    private static List<Long> orWildcard(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Collections.singletonList(0L);
+        }
+        return ids;
     }
 
     public ArUpdateAccountHistoryDTO reUpdateAccountCustomerHistory(String periodIds, String customerIds, String accountIds) {

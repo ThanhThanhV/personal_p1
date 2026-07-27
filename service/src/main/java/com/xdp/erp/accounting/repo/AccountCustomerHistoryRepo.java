@@ -33,6 +33,19 @@ public interface AccountCustomerHistoryRepo extends BaseRepo<AccountCustomerHist
     List<AccountCustomerHistory> findByCompanyIdAndAccountIdInAndPeriodIdAndCustomerIdInAndStatus(Long cid, List<Long> accountId, Long periodId, List<Long> customerIds, Integer status);
     List<AccountCustomerHistory> findByCompanyIdAndAccountIdInAndPeriodIdInAndCustomerIdInAndStatus(Long cid, List<Long> accountId, List<Long> periodIds, List<Long> customerIds, Integer status);
 
+    // Used by rebuild/reconcile: fetches ALL active rows across ALL periods for the given account/customer
+    // scope (0 = wildcard/"all"), so orphaned rows left over from a corrected periodId are still found.
+    @Query(value = "select ah from AccountCustomerHistory ah " +
+            "where ah.status = :status and ah.companyId = :cid " +
+            "and (ah.accountId in :accountIds or 0 in :accountIds) " +
+            "and (ah.customerId in :customerIds or 0 in :customerIds)")
+    List<AccountCustomerHistory> findAllForReconcile(
+            @Param("cid") Long cid,
+            @Param("accountIds") List<Long> accountIds,
+            @Param("customerIds") List<Long> customerIds,
+            @Param("status") Integer status
+    );
+
 //    @Query(value = "select  * from erp_md_service.account tt  where tt.company_id=:cid ",nativeQuery = true)
 //    List<Map<String,Object>> findAllAccountByCompanyId(@Param("cid") Long cid);
 

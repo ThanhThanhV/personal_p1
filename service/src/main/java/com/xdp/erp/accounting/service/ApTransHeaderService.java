@@ -3698,14 +3698,12 @@ public class ApTransHeaderService {
                                 line.setInvoiceNumber(invoice.getInvoiceNumber());
                                 line.setInvoiceDate(invoice.getInvoiceDate());
                                 line.setNoted(glTransHeader.getDescription());
-
-                                if (invoice.getPartnerIssueId() != null) {
+                                if(glTransHeader.getObjectId() != null) {
                                     var vendor = listVendor.stream()
-                                            .filter(x -> x.getId().equals(invoice.getPartnerIssueId()))
+                                            .filter(x -> x.getId().equals(glTransHeader.getObjectId()))
                                             .findFirst();
-
                                     if (vendor.isPresent()) {
-                                        line.setVendorId(invoice.getPartnerIssueId());
+                                        line.setVendorId(glTransHeader.getObjectId());
                                         line.setSalesPersonName(vendor.get().getVendorName());
                                         line.setSalesPersonTaxCode(vendor.get().getTaxCode());
                                         line.setAddress(vendor.get().getAddress1() != null
@@ -3713,6 +3711,20 @@ public class ApTransHeaderService {
                                                 : vendor.get().getAddress2());
                                     }
                                 }
+//                                if (invoice.getPartnerIssueId() != null) {
+//                                    var vendor = listVendor.stream()
+//                                            .filter(x -> x.getId().equals(invoice.getPartnerIssueId()))
+//                                            .findFirst();
+//
+//                                    if (vendor.isPresent()) {
+//                                        line.setVendorId(invoice.getPartnerIssueId());
+//                                        line.setSalesPersonName(vendor.get().getVendorName());
+//                                        line.setSalesPersonTaxCode(vendor.get().getTaxCode());
+//                                        line.setAddress(vendor.get().getAddress1() != null
+//                                                ? vendor.get().getAddress1()
+//                                                : vendor.get().getAddress2());
+//                                    }
+//                                }
 
                                 line.setTaxCategoryId(invoice.getTaxCategory());
                                 line.setTaxId(k);

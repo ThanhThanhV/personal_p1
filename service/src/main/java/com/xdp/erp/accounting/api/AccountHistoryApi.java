@@ -44,6 +44,7 @@
 
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.request.RebuildAccountHistoryRequest;
 import com.xdp.erp.accounting.service.AccountHistoryService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.lib.annotation.ActionMapping;
@@ -141,6 +142,31 @@ public class AccountHistoryApi {
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.reUpdateAccountHistory(periodIds, accountIds));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/rebuild-account-history")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Rebuild/reconcile AccountHistory"
+            , description = "Quét toàn bộ kỳ của các accountIds (0 = tất cả) trong công ty cid, đối chiếu với " +
+            "GlTransHeader/GlTransDetails hiện tại rồi thêm bản ghi thiếu, sửa bản ghi sai, xoá (soft-delete) " +
+            "bản ghi thừa còn sót lại do periodId cũ bị sai, sau đó tính lại chuỗi số dư luỹ kế. " +
+            "dryRun=true (mặc định) chỉ trả về preview, không ghi DB."
+            , tags = { "AccountHistory" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity rebuildAccountHistory(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @RequestBody(required = false) RebuildAccountHistoryRequest request
+    ) {
+        try {
+            RebuildAccountHistoryRequest req = request != null ? request : RebuildAccountHistoryRequest.builder().build();
+            Boolean dryRun = req.getDryRun() == null || req.getDryRun();
+            return ResponseUtils.handlerSuccess(service.rebuildAccountHistory(cid, uid, req.getAccountIds(), dryRun));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
