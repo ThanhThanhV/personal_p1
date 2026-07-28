@@ -10,6 +10,7 @@ import com.xdp.erp.accounting.utils.FormulaSymbol;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
 import com.xdp.md.sdk.dto.erp.ExtendPeriodDTO;
+import com.xdp.md.sdk.dto.erp.PeriodDTO;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.collections.CollectionUtils;
 import org.springframework.stereotype.Service;
@@ -105,11 +106,14 @@ public class TaxObligationReportService {
 
         // ── 4 + 5. Opening + Closing balance từ OffsettingAccountHistory ────────
         // getBalanceByPeriodRange trả về opening của kỳ đầu và closing của kỳ cuối
-        // trong khoảng [fromPeriodId, toPeriodId]. Không có fallback — nếu chưa có
-        // dữ liệu trong history thì mặc định = 0.
+        // trong danh sách periodIds nằm giữa [fromDate, toDate]. Không có fallback —
+        // nếu chưa có dữ liệu trong history thì mặc định = 0.
+        List<Long> periodIds = erpMdModuleService.getBetweenPeriod(cid, uid, fromDate, toDate).stream()
+                .sorted(Comparator.comparing(PeriodDTO::getStartDate))
+                .map(PeriodDTO::getId)
+                .collect(Collectors.toList());
         List<OffsettingAccountBalanceSummaryDTO> balanceSummaries = historyQueryService
-                .getBalanceByPeriodRange(cid, uid, accountIdList,
-                        fromPeriod.getId(), toPeriod.getId());
+                .getBalanceByPeriodRange(cid, uid, accountIdList, periodIds);
 
         // Hiển thị số dư theo tính chất tài khoản (đồng nhất với computeClosing() ở job):
         //   đầu '1','2','6','8' (Nợ) → debit - credit;  đầu '3','4','5','7' (Có) → credit - debit

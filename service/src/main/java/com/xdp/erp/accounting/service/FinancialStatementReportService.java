@@ -13,6 +13,7 @@ import com.xdp.erp.accounting.utils.FormulaSymbol;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
 import com.xdp.md.sdk.dto.erp.ExtendPeriodDTO;
+import com.xdp.md.sdk.dto.erp.PeriodDTO;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.collections.CollectionUtils;
 import org.springframework.stereotype.Service;
@@ -134,9 +135,14 @@ public class FinancialStatementReportService {
         Map<Long, BigDecimal> currentOpeningMap = new HashMap<>();
         Map<Long, BigDecimal> currentClosingMap = new HashMap<>();
         if (hasCurrent) {
+            List<Long> currentPeriodIds = erpMdModuleService
+                    .getBetweenPeriod(cid, uid, fromPeriod.getStartDate(), toPeriod.getEndDate()).stream()
+                    .sorted(Comparator.comparing(PeriodDTO::getStartDate))
+                    .map(PeriodDTO::getId)
+                    .collect(Collectors.toList());
             List<OffsettingAccountBalanceSummaryDTO> currentSummaries =
                     historyQueryService.getBalanceByPeriodRange(
-                            cid, uid, cfg.accountIdList, fromPeriod.getId(), toPeriod.getId());
+                            cid, uid, cfg.accountIdList, currentPeriodIds);
             for (OffsettingAccountBalanceSummaryDTO s : currentSummaries) {
                 char nature = resolveNature(s.getAccountId(), cfg.idToCodeMap);
                 currentOpeningMap.put(s.getAccountId(),
@@ -150,9 +156,14 @@ public class FinancialStatementReportService {
         Map<Long, BigDecimal> prevOpeningMap = new HashMap<>();
         Map<Long, BigDecimal> prevClosingMap = new HashMap<>();
         if (hasPrev) {
+            List<Long> prevPeriodIds = erpMdModuleService
+                    .getBetweenPeriod(cid, uid, prevFromPeriod.getStartDate(), prevToPeriod.getEndDate()).stream()
+                    .sorted(Comparator.comparing(PeriodDTO::getStartDate))
+                    .map(PeriodDTO::getId)
+                    .collect(Collectors.toList());
             List<OffsettingAccountBalanceSummaryDTO> prevSummaries =
                     historyQueryService.getBalanceByPeriodRange(
-                            cid, uid, cfg.accountIdList, prevFromPeriod.getId(), prevToPeriod.getId());
+                            cid, uid, cfg.accountIdList, prevPeriodIds);
             for (OffsettingAccountBalanceSummaryDTO s : prevSummaries) {
                 char nature = resolveNature(s.getAccountId(), cfg.idToCodeMap);
                 prevOpeningMap.put(s.getAccountId(),

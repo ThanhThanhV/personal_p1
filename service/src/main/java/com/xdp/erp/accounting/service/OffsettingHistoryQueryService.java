@@ -12,6 +12,7 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -123,33 +124,41 @@ public class OffsettingHistoryQueryService {
 
     /**
      * Trả về số dư đầu kỳ / phát sinh tích lũy / cuối kỳ theo danh sách tài khoản
-     * và khoảng kỳ kế toán {@code [fromPeriodId, toPeriodId]}.
+     * và danh sách kỳ kế toán {@code periodIds} (caller tự xác định các kỳ cần lấy).
      *
      * <ul>
-     *   <li><b>Số dư đầu kỳ</b>: opening của kỳ đầu tiên trong khoảng ({@code fromPeriodId}).</li>
-     *   <li><b>Phát sinh</b>: tổng cộng dồn {@code periodDebit/Credit} của tất cả kỳ trong khoảng.</li>
-     *   <li><b>Số dư cuối kỳ</b>: closing của kỳ cuối cùng trong khoảng ({@code toPeriodId}) —
+     *   <li><b>Số dư đầu kỳ</b>: opening của kỳ sớm nhất trong {@code periodIds}.</li>
+     *   <li><b>Phát sinh</b>: tổng cộng dồn {@code periodDebit/Credit} của tất cả kỳ trong danh sách.</li>
+     *   <li><b>Số dư cuối kỳ</b>: closing của kỳ muộn nhất trong {@code periodIds} —
      *       đã được tính sẵn trong history, không cần tính lại.</li>
      * </ul>
      *
-     * <p>Thứ tự kỳ dựa trên {@code periodId} (SnowflakeId → time-ordered).</p>
+     * <p>Thứ tự kỳ đầu/cuối dựa theo vị trí của từng periodId trong {@code periodIds}
+     * — caller phải truyền vào đúng thứ tự thời gian (vd: kết quả từ {@code getBetweenPeriod}).</p>
      *
-     * @param cid          công ty
-     * @param uid          người dùng
-     * @param accountIds   danh sách accountId cần truy vấn
-     * @param fromPeriodId kỳ bắt đầu (inclusive)
-     * @param toPeriodId   kỳ kết thúc (inclusive)
+     * @param cid        công ty
+     * @param uid        người dùng
+     * @param accountIds danh sách accountId cần truy vấn
+     * @param periodIds  danh sách kỳ kế toán cần lấy, theo đúng thứ tự thời gian
      */
     public List<OffsettingAccountBalanceSummaryDTO> getBalanceByPeriodRange(
             Long cid, String uid, List<Long> accountIds,
-            Long fromPeriodId, Long toPeriodId) {
+            List<Long> periodIds) {
 
         List<OffsettingAccountHistory> allHistory = historyRepo
-                .findByCompanyIdAndAccountIdInAndPeriodIdBetween(
-                        cid, accountIds, fromPeriodId, toPeriodId, Constants.ENTITY_ACTIVE);
+                .findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(
+                        cid, accountIds, periodIds, Constants.ENTITY_ACTIVE);
 
         Map<Long, List<OffsettingAccountHistory>> byAccount = allHistory.stream()
                 .collect(Collectors.groupingBy(OffsettingAccountHistory::getAccountId));
+
+        // Thứ tự kỳ đầu/cuối dựa theo vị trí trong periodIds (do caller truyền vào theo
+        // đúng thứ tự thời gian, vd: từ getBetweenPeriod) — không suy luận từ giá trị periodId,
+        // vì periodId là SnowflakeId nên độ lớn không đảm bảo phản ánh đúng thứ tự kỳ kế toán.
+        Map<Long, Integer> periodOrderIndex = new HashMap<>();
+        for (int i = 0; i < periodIds.size(); i++) {
+            periodOrderIndex.putIfAbsent(periodIds.get(i), i);
+        }
 
         return accountIds.stream().distinct().map(accountId -> {
             List<OffsettingAccountHistory> records = byAccount.getOrDefault(accountId, List.of());
@@ -166,8 +175,8 @@ public class OffsettingHistoryQueryService {
                         .build();
             }
 
-            // Sắp xếp theo periodId (SnowflakeId → thứ tự thời gian)
-            records.sort(Comparator.comparing(OffsettingAccountHistory::getPeriodId));
+            // Sắp xếp theo vị trí trong periodIds (thứ tự thời gian thực do caller cung cấp)
+            records.sort(Comparator.comparing(h -> periodOrderIndex.getOrDefault(h.getPeriodId(), Integer.MAX_VALUE)));
             OffsettingAccountHistory first = records.get(0);
             OffsettingAccountHistory last  = records.get(records.size() - 1);
 
