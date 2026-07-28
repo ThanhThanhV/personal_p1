@@ -3571,7 +3571,7 @@ public class ApTransHeaderService {
             listTaxCategory.add(taxCategory);
         }
 
-        List<Long> srcApp = List.of(Constants.MODULE_ID.GL.v(), Constants.MODULE_ID.AP.v());
+        List<Long> srcApp = List.of(Constants.MODULE_ID.AP.v());
 
         var listDocumentInvoice = invoiceRepo.listByApListOfDocumentReport(
                 cid,
