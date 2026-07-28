@@ -281,6 +281,22 @@ public class AccountBalanceService {
         if (details != null && !details.isEmpty() && details.getFirst().getExchangeRate() != null) {
             exchangeRate = details.getFirst().getExchangeRate();
         }
+
+        /*LẤY CHỨNG TỪ GỐC AR/AP (receiptId/paymentId, doctype, vendorId/customerId) qua funcId*/
+        List<Long> funcIds = details == null ? Collections.emptyList() : details.stream()
+                .map(DetailAccountDTO::getFuncId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+
+        Map<Long, ArTransHeader> arTransHeaderMap = arTransHeaderRepo
+                .findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, funcIds)
+                .stream().collect(Collectors.toMap(ArTransHeader::getId, Function.identity()));
+
+        Map<Long, ApTransHeader> apTransHeaderMap = apTransHeaderRepo
+                .findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, funcIds)
+                .stream().collect(Collectors.toMap(ApTransHeader::getId, Function.identity()));
+
         /*GROUP PHÁT SINH THEO ACCOUNT TIỀN*/
         List<Long> finalAccountIds1 = accountIds;
         Map<Long, List<DetailAccountDTO>> detailByAccount = new HashMap<>();
@@ -377,6 +393,7 @@ public class AccountBalanceService {
                     r.setTransactionCrAmount(BigDecimal.ZERO);
                     r.setContraAccount(accountCodeMapLocal.getOrDefault(d.getCreditAccountId(), ""));
                     r.setExchangeRate(d.getExchangeRate());
+                    applyDocumentInfo(r, d, arTransHeaderMap, apTransHeaderMap, true);
                     runningBalance = runningBalance.add(amount);
                     totalDebit = totalDebit.add(amount);
                     r.setClosingBalance(runningBalance);
@@ -392,6 +409,7 @@ public class AccountBalanceService {
                     p.setTransactionCrAmount(amount);
                     r.setContraAccount(accountCodeMapLocal.getOrDefault(d.getDebitAccountId(), ""));
                     p.setExchangeRate(d.getExchangeRate());
+                    applyDocumentInfo(p, d, arTransHeaderMap, apTransHeaderMap, false);
 
                     runningBalance = runningBalance.subtract(amount);
                     totalCredit = totalCredit.add(amount);
@@ -412,12 +430,14 @@ public class AccountBalanceService {
                 if (isDebitCash) {
                     row.setReceiptNumber(d.getDocumentNumber());
                     row.setTransactionDrAmount(amount);
+                    applyDocumentInfo(row, d, arTransHeaderMap, apTransHeaderMap, true);
 
                     runningBalance = runningBalance.add(amount);
                     totalDebit = totalDebit.add(amount);
                 } else {
                     row.setPaymentNumber(d.getDocumentNumber());
                     row.setTransactionCrAmount(amount);
+                    applyDocumentInfo(row, d, arTransHeaderMap, apTransHeaderMap, false);
 
                     runningBalance = runningBalance.subtract(amount);
                     totalCredit = totalCredit.add(amount);
@@ -448,6 +468,45 @@ public class AccountBalanceService {
         row.setDescription(d.getDescription());
         row.setAccountCode(accountCode);
         return row;
+    }
+
+    /**
+     * Gán receiptId/paymentId, receiptDoctype/paymentDoctype, vendorId/customerId cho dòng sổ quỹ
+     * dựa trên chứng từ gốc AR/AP (tra theo funcId). isReceipt=true → dòng THU, false → dòng CHI.
+     */
+    private void applyDocumentInfo(CashBookDTO row, DetailAccountDTO d,
+                                   Map<Long, ArTransHeader> arTransHeaderMap,
+                                   Map<Long, ApTransHeader> apTransHeaderMap,
+                                   boolean isReceipt) {
+        Long funcId = d.getFuncId();
+        if (funcId == null) {
+            return;
+        }
+
+        ArTransHeader ar = arTransHeaderMap.get(funcId);
+        if (ar != null) {
+            row.setCustomerId(ar.getCustomerId());
+            if (isReceipt) {
+                row.setReceiptId(ar.getId());
+                row.setReceiptDoctype(ar.getArDocType());
+            } else {
+                row.setPaymentId(ar.getId());
+                row.setPaymentDoctype(ar.getArDocType());
+            }
+            return;
+        }
+
+        ApTransHeader ap = apTransHeaderMap.get(funcId);
+        if (ap != null) {
+            row.setVendorId(ap.getVendorId());
+            if (isReceipt) {
+                row.setReceiptId(ap.getId());
+                row.setReceiptDoctype(ap.getApDocType());
+            } else {
+                row.setPaymentId(ap.getId());
+                row.setPaymentDoctype(ap.getApDocType());
+            }
+        }
     }
 
     private boolean passFilter(
