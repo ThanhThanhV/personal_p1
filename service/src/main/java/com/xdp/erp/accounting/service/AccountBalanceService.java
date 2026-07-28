@@ -719,14 +719,16 @@ public class AccountBalanceService {
 //            listAccount = listAccount.stream().filter(o -> leafNodes.stream().filter(x -> x.getAccountId().equals(o.getId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
         }
 
-        // lay ky ke toan theo ngay fromDate va toDate
-        var periodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
-        var toPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, toDate);
+        // lay danh sach ky ke toan nam trong khoang [fromDate, toDate], sap theo thu tu thoi gian
+        List<Long> periodIds = erpMdModuleService.getBetweenPeriod(cid, uid, fromDate, toDate).stream()
+                .sorted(Comparator.comparing(PeriodDTO::getStartDate))
+                .map(PeriodDTO::getId)
+                .collect(Collectors.toList());
 
-        // so du dau ky / cuoi ky lay tu offsetting_account_history theo khoang ky [fromPeriod, toPeriod]
+        // so du dau ky / cuoi ky lay tu offsetting_account_history theo danh sach ky [periodIds]
         // hien thi theo tinh chat tai khoan, dong nhat voi TaxObligationReportService
         List<OffsettingAccountBalanceSummaryDTO> balanceSummaries = offsettingHistoryQueryService
-                .getBalanceByPeriodRange(cid, uid, listAccountIds, periodDTO.getId(), toPeriodDTO.getId());
+                .getBalanceByPeriodRange(cid, uid, listAccountIds, periodIds);
 
         Map<Long, BigDecimal> openingBalanceMap = balanceSummaries.stream()
                 .collect(Collectors.toMap(
@@ -772,9 +774,6 @@ public class AccountBalanceService {
 
         detailAccountDTOS = detailAccountDTOS.stream().filter(o -> glTransHeaders.stream().filter(x -> x.getId().equals(o.getTransHeaderId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
         for (var account : listAccount) {
-            if (account.getId() == 4287381419127176L) {
-                log.info("Debug");
-            }
             var accountBalanceDTO = new AccountBalanceDTO();
 
             List<DetailAccountDTO> detailAccountDTOList = detailAccountDTOS
