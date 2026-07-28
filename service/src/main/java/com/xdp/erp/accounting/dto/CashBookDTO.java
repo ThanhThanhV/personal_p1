@@ -19,6 +19,14 @@ public class CashBookDTO {
     private String receiptNumber;   // Số phiếu thu
     private String paymentNumber;   // Số phiếu chi
 
+    private Long receiptId;         // Id chứng từ AR/AP gốc của phiếu thu
+    private Long paymentId;         // Id chứng từ AR/AP gốc của phiếu chi
+    private Integer receiptDoctype;    // documentTypeId của phiếu thu
+    private Integer paymentDoctype;    // documentTypeId của phiếu chi
+
+    private Long vendorId;
+    private Long customerId;
+
     private String description;
 
     private String accountCode;         // TK tiền

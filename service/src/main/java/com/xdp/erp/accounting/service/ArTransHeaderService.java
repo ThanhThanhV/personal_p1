@@ -2785,7 +2785,7 @@ public class ArTransHeaderService {
             listTaxIds.add(tax.getId());
         }
 
-        List<Long> srcApp = List.of(Constants.MODULE_ID.GL.v(), Constants.MODULE_ID.AR.v());
+        List<Long> srcApp = List.of(Constants.MODULE_ID.AR.v());
         var listDocumentInvoice = invoiceRepo.listByArListOfDocumentReport(cid, fromDate, toDate, fromDateInvoice, toDateInvoice, srcApp);
 
         if (listDocumentInvoice.size() == 0) {
