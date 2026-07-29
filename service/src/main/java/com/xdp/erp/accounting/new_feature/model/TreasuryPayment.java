@@ -63,6 +63,9 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
     // Số tài khoản chi
     private String paymentAccountNumber;
 
+    // Tên người gửi
+    private String senderName;
+
     // Ngân hàng chi
     private String paymentBankName;
 
@@ -71,6 +74,9 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
 
     // Ngân hàng nhận
     private String receiveBankName;
+
+    // Tên người nhận
+    private String receiverName;
 
     // Số tiền nguyên tệ
     private BigDecimal transactionAmount;
@@ -117,9 +123,11 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
                 .transactionStage(request.getTransactionStage())
                 .localAmount(request.getLocalAmount())
                 .paymentAccountNumber(request.getPaymentAccountNumber())
+                .senderName(request.getSenderName())
                 .paymentBankName(request.getPaymentBankName())
                 .receiveAccountNumber(request.getReceiveAccountNumber())
                 .receiveBankName(request.getReceiveBankName())
+                .receiverName(request.getReceiverName())
                 .treasuryProfileId(request.getTreasuryProfileId())
                 .referenceNumber(request.getReferenceNumber())
                 .productTypeId(request.getProductTypeId())
@@ -147,9 +155,11 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
                 .transactionStage(dto.getTransactionStage())
                 .localAmount(dto.getLocalAmount())
                 .paymentAccountNumber(dto.getPaymentAccountNumber())
+                .senderName(dto.getSenderName())
                 .paymentBankName(dto.getPaymentBankName())
                 .receiveAccountNumber(dto.getReceiveAccountNumber())
                 .receiveBankName(dto.getReceiveBankName())
+                .receiverName(dto.getReceiverName())
                 .treasuryProfileId(dto.getTreasuryProfileId())
                 .referenceNumber(dto.getReferenceNumber())
                 .productTypeId(dto.getProductTypeId())
@@ -174,9 +184,11 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
                 .type(entity.getType())
                 .localAmount(entity.getLocalAmount())
                 .paymentAccountNumber(entity.getPaymentAccountNumber())
+                .senderName(entity.getSenderName())
                 .paymentBankName(entity.getPaymentBankName())
                 .receiveAccountNumber(entity.getReceiveAccountNumber())
                 .receiveBankName(entity.getReceiveBankName())
+                .receiverName(entity.getReceiverName())
                 .treasuryProfileId(entity.getTreasuryProfileId())
                 .productTypeId(entity.getProductTypeId())
                 .paymentMethod(entity.getPaymentMethod())
@@ -202,9 +214,11 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
 
         this.setLocalAmount(dto.getLocalAmount());
         this.setPaymentAccountNumber(dto.getPaymentAccountNumber());
+        this.setSenderName(dto.getSenderName());
         this.setPaymentBankName(dto.getPaymentBankName());
         this.setReceiveAccountNumber(dto.getReceiveAccountNumber());
         this.setReceiveBankName(dto.getReceiveBankName());
+        this.setReceiverName(dto.getReceiverName());
         this.setTreasuryProfileId(dto.getTreasuryProfileId());
         this.setReferenceNumber(dto.getReferenceNumber());
         this.setProductTypeId(dto.getProductTypeId());

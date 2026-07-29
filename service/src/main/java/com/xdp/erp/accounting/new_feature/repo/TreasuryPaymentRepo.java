@@ -20,9 +20,11 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
             "th.documentNumber as documentNumber, " +
             "th.currencyId as currencyId, " +
             "th.paymentAccountNumber as paymentAccountNumber, " +
+            "th.senderName as senderName, " +
             "th.paymentBankName as paymentBankName, " +
             "th.receiveAccountNumber as receiveAccountNumber, " +
             "th.receiveBankName as receiveBankName, " +
+            "th.receiverName as receiverName, " +
             "th.treasuryProfileId as treasuryProfileId, " +
             "th.referenceNumber as referenceNumber, " +
             "th.localAmount as localAmount, " +
@@ -66,9 +68,11 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
             "th.documentNumber as documentNumber, " +
             "th.currencyId as currencyId, " +
             "th.paymentAccountNumber as paymentAccountNumber, " +
+            "th.senderName as senderName, " +
             "th.paymentBankName as paymentBankName, " +
             "th.receiveAccountNumber as receiveAccountNumber, " +
             "th.receiveBankName as receiveBankName, " +
+            "th.receiverName as receiverName, " +
             "th.treasuryProfileId as treasuryProfileId, " +
             "th.referenceNumber as referenceNumber, "  +
             "th.localAmount as localAmount, " +
