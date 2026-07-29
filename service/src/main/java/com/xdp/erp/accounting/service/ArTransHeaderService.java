@@ -2832,7 +2832,7 @@ public class ArTransHeaderService {
                             if (glTransHeader.getObjectId() != null) {
                                 var customer = listCustomer.stream().filter(x -> x.getId().equals(glTransHeader.getObjectId())).findFirst();
                                 resultLine.setCustomerId(glTransHeader.getObjectId());
-                                resultLine.setSalesPersonName(customer.get().getAccountCode());
+                                resultLine.setSalesPersonName(customer.get().getAccountName());
                                 resultLine.setSalesPersonTaxCode(customer.get().getTaxCode());
                                 resultLine.setAddress(customer.get().getAddress1() != null ? customer.get().getAddress1() : customer.get().getAddress2());
                             }
@@ -2918,7 +2918,7 @@ public class ArTransHeaderService {
                                         .orElse(new CustomerDTO());
 
                                 resultLine.setCustomerId(customerId);
-                                resultLine.setSalesPersonName(customer.getContactName());
+                                resultLine.setSalesPersonName(customer.getAccountName());
                                 resultLine.setSalesPersonTaxCode(customer.getTaxCode());
                                 resultLine.setAddress(customer.getAddress1() != null ? customer.getAddress1() : customer.getAddress2());
                             }
