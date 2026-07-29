@@ -189,11 +189,8 @@ public class TreasuryPaymentService {
             if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v()) && treasuryPayment.getTreasuryType() == 1) {
                 treasuryPayment.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
                 Map<String, Object> data = new HashMap<>();
-                data.put("houseBankId", treasuryPayment.getHouseBankId());
-                data.put("exchangeRateId", treasuryPayment.getExchangeRateId());
-                data.put("exchangeRateType", treasuryPayment.getExchangeRateType());
                 data.put("baseAmount", treasuryPayment.getTransactionAmount());
-                data.put("localAmount", treasuryPayment.getTotalAmount());
+                data.put("localAmount", treasuryPayment.getLocalAmount());
                 data.put("effectiveDate", treasuryPayment.getPostingDate());
                 eventPublish.publish(
                         "md-service-v2",
