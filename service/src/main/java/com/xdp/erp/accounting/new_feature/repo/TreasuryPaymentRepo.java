@@ -17,20 +17,15 @@ import java.util.Optional;
 public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
 
     @Query("SELECT th.id as id, " +
-            "th.transactionTypeId as transactionTypeId, " +
             "th.documentNumber as documentNumber, " +
-            "th.fiscalYearId as fiscalYearId, " +
-            "th.periodId as periodId, " +
-            "th.exchangeRateType as exchangeRateType, " +
-            "th.exchangeRate as exchangeRate, " +
             "th.currencyId as currencyId, " +
-            "th.houseBankId as houseBankId, " +
-            "th.accountBankId as accountBankId, " +
+            "th.paymentAccountNumber as paymentAccountNumber, " +
+            "th.paymentBankName as paymentBankName, " +
+            "th.receiveAccountNumber as receiveAccountNumber, " +
+            "th.receiveBankName as receiveBankName, " +
             "th.treasuryProfileId as treasuryProfileId, " +
             "th.referenceNumber as referenceNumber, " +
-            "th.customerId as customerId, " +
-            "th.vendorId as vendorId, " +
-            "th.totalAmount as totalAmount, " +
+            "th.localAmount as localAmount, " +
             "th.transactionAmount as transactionAmount, " +
             "th.description as description, " +
             "th.status as status, " +
@@ -44,7 +39,6 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
             "AND (CAST(:search AS string) IS NULL OR :search = '' OR :search = '#' OR " +
             "LOWER(th.documentNumber) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
             "LOWER(th.description) LIKE LOWER(CONCAT('%', :search, '%')))" +
-            "AND (0L in :transactionTypeIds OR th.transactionTypeId IN :transactionTypeIds) " +
             "AND (0L in :currencyIds OR th.currencyId IN :currencyIds) " +
             "              AND (:statusWork = -1" +
             "                    OR (:statusWork = 0 AND th.createBy = :uid)" +
@@ -69,20 +63,15 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
     Page<Map<String, Object>> search(@Param("companyId") Long companyId, @Param("uid") String uid, @Param("search") String search, @Param("transactionTypeIds") List<Long> transactionTypeIds, @Param("currencyIds") List<Long> currencyIds, @Param("statusWork") Integer statusWork, Pageable pageable);
 
     @Query("SELECT th.id as id, " +
-            "th.transactionTypeId as transactionTypeId, " +
             "th.documentNumber as documentNumber, " +
-            "th.fiscalYearId as fiscalYearId, " +
-            "th.periodId as periodId, " +
-            "th.exchangeRateType as exchangeRateType, " +
-            "th.exchangeRate as exchangeRate, " +
             "th.currencyId as currencyId, " +
-            "th.houseBankId as houseBankId, " +
-            "th.accountBankId as accountBankId, " +
+            "th.paymentAccountNumber as paymentAccountNumber, " +
+            "th.paymentBankName as paymentBankName, " +
+            "th.receiveAccountNumber as receiveAccountNumber, " +
+            "th.receiveBankName as receiveBankName, " +
             "th.treasuryProfileId as treasuryProfileId, " +
             "th.referenceNumber as referenceNumber, "  +
-            "th.customerId as customerId, " +
-            "th.vendorId as vendorId, " +
-            "th.totalAmount as totalAmount, " +
+            "th.localAmount as localAmount, " +
             "th.transactionAmount as transactionAmount, " +
             "th.description as description, " +
             "th.status as status, " +
@@ -96,7 +85,6 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
             "AND (CAST(:search AS string) IS NULL OR :search = '' OR :search = '#' OR " +
             "LOWER(th.documentNumber) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
             "LOWER(th.description) LIKE LOWER(CONCAT('%', :search, '%')))" +
-            "AND (0L in :transactionTypeIds OR th.transactionTypeId IN :transactionTypeIds) " +
             "AND (0L in :currencyIds OR th.currencyId IN :currencyIds) ")
     Page<Map<String, Object>> searchAll(@Param("companyId") Long companyId, @Param("uid") String uid, @Param("search") String search, @Param("transactionTypeIds") List<Long> transactionTypeIds, @Param("currencyIds") List<Long> currencyIds, Pageable pageable);
 
