@@ -29,6 +29,8 @@ public class TreasuryTransactionDTO extends BaseDTO {
     // Mã loại sản phẩm tài chính
     @NotNull(message = "Product type is required")
     private Long productTypeId;
+    // Loại dòng tiền
+    private Long castFlowTypeId;
     // Loại tiền
     @NotNull(message = "currency is required")
     private Long currencyId;

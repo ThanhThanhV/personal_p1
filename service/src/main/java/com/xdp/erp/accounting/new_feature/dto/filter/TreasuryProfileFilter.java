@@ -20,6 +20,8 @@ public class TreasuryProfileFilter {
     private String contractCode;
     // Loại sản phẩm tài chính
     private Long productTypeId;
+    // Loại dòng tiền
+    private Long castFlowTypeId;
     // Trạng thái hồ sơ
     private String loanProfileStatus;
     // Loại lãi suất

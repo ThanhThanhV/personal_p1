@@ -645,6 +645,7 @@ public class TreasuryForecastService {
                 .treasuryProfileId(profile.getId())
                 .description(forecast.getDescription())
                 .productTypeId(profile.getProductTypeId())
+                .castFlowTypeId(profile.getCastFlowTypeId())
                 .currencyId(profile.getCurrencyId())
                 .exchangeRateTypeId(profile.getExchangeRateTypeId())
                 .exchangeRate(profile.getExchangeRate())

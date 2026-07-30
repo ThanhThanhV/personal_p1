@@ -17,6 +17,8 @@ public class TreasuryPaymentDTO extends XDPBaseDTO {
     private Long id;
     // Loại sản phẩm tài chính
     private Long productTypeId;
+    // Loại dòng tiền
+    private Long castFlowTypeId;
     // so chung tu
     private String documentNumber;
     // Ngày chung tu

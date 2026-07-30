@@ -23,6 +23,7 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
                     lp.name as name,
                     lp.contractCode as contractCode,
                     lp.productTypeId as productTypeId,
+                    lp.castFlowTypeId as castFlowTypeId,
                     lp.treasuryType as treasuryType,
                     lp.effectiveDate as effectiveDate,
                     lp.disbursementDate as disbursementDate,
@@ -70,6 +71,11 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
         and (
             :#{#filter.productTypeId} is null
             or lp.productTypeId = :#{#filter.productTypeId}
+        )
+
+        and (
+            :#{#filter.castFlowTypeId} is null
+            or lp.castFlowTypeId = :#{#filter.castFlowTypeId}
         )
 
         and (

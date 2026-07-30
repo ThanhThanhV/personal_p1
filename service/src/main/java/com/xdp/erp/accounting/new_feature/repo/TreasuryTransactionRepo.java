@@ -31,6 +31,7 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
                 t.forecastId as forecastId,
                 t.description as description,
                 t.productTypeId as productTypeId,
+                t.castFlowTypeId as castFlowTypeId,
                 t.currencyId as currencyId,
                 t.exchangeRateTypeId as exchangeRateTypeId,
                 t.exchangeRate as exchangeRate,
@@ -70,6 +71,11 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
         AND (
             :#{#filter.productTypeId} IS NULL
             OR t.productTypeId = :#{#filter.productTypeId}
+        )
+
+        AND (
+            :#{#filter.castFlowTypeId} IS NULL
+            OR t.castFlowTypeId = :#{#filter.castFlowTypeId}
         )
 
         AND (
