@@ -21,7 +21,7 @@ public class TreasuryProfileFilter {
     // Loại sản phẩm tài chính
     private Long productTypeId;
     // Loại dòng tiền
-    private Long castFlowTypeId;
+    private Long cashFlowTypeId;
     // Trạng thái hồ sơ
     private String loanProfileStatus;
     // Loại lãi suất

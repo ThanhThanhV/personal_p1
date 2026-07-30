@@ -30,7 +30,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
     private Long forecastId;
     private Long treasuryProfileId;
     // Loại dòng tiền
-    private Long castFlowTypeId;
+    private Long cashFlowTypeId;
     // Diễn giải
     private String description;
     // Mã loại sản phẩm tài chính
@@ -93,7 +93,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .treasuryProfileId(dto.getTreasuryProfileId())
                 .description(dto.getDescription())
                 .productTypeId(dto.getProductTypeId())
-                .castFlowTypeId(dto.getCastFlowTypeId())
+                .cashFlowTypeId(dto.getCashFlowTypeId())
                 .currencyId(dto.getCurrencyId())
                 .exchangeRateTypeId(dto.getExchangeRateTypeId())
                 .exchangeRate(dto.getExchangeRate())
@@ -131,7 +131,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .treasuryProfileId(entity.getTreasuryProfileId())
                 .description(entity.getDescription())
                 .productTypeId(entity.getProductTypeId())
-                .castFlowTypeId(entity.getCastFlowTypeId())
+                .cashFlowTypeId(entity.getCashFlowTypeId())
                 .currencyId(entity.getCurrencyId())
                 .exchangeRateTypeId(entity.getExchangeRateTypeId())
                 .exchangeRate(entity.getExchangeRate())
@@ -176,7 +176,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
             this.principalDue = dto.getPrincipalDue();
             this.interestDue = dto.getInterestDue();
             this.productTypeId = dto.getProductTypeId();
-            this.castFlowTypeId = dto.getCastFlowTypeId();
+            this.cashFlowTypeId = dto.getCashFlowTypeId();
             this.treasuryType = dto.getTreasuryType();
             this.customerId = dto.getCustomerId();
             this.vendorId = dto.getVendorId();

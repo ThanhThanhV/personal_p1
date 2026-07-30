@@ -31,7 +31,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
     // Tên hồ sơ vay/tiền gửi
     private String name;
     // Loại dòng tiền
-    private Long castFlowTypeId;
+    private Long cashFlowTypeId;
     // Mã hợp đồng vay/tiền gửi
     private String contractCode;
     // Mã loại sản phẩm tài chính
@@ -138,7 +138,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .id(dto.getId())
                 .code(dto.getCode())
                 .name(dto.getName())
-                .castFlowTypeId(dto.getCastFlowTypeId())
+                .cashFlowTypeId(dto.getCashFlowTypeId())
                 .contractCode(dto.getContractCode())
                 .productTypeId(dto.getProductTypeId())
                 .effectiveDate(dto.getEffectiveDate())
@@ -199,7 +199,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
         return TreasuryProfile.builder()
                 .code(dto.getCode())
                 .name(dto.getName())
-                .castFlowTypeId(dto.getCastFlowTypeId())
+                .cashFlowTypeId(dto.getCashFlowTypeId())
                 .contractCode(dto.getContractCode())
                 .productTypeId(dto.getProductTypeId())
                 .effectiveDate(dto.getEffectiveDate())
@@ -261,7 +261,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .id(entity.getId())
                 .code(entity.getCode())
                 .name(entity.getName())
-                .castFlowTypeId(entity.getCastFlowTypeId())
+                .cashFlowTypeId(entity.getCashFlowTypeId())
                 .contractCode(entity.getContractCode())
                 .productTypeId(entity.getProductTypeId())
                 .effectiveDate(entity.getEffectiveDate())
@@ -312,13 +312,19 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .totalPenaltyInterestPaidLcy(entity.getTotalPenaltyInterestPaidLcy())
                 .totalPenaltyInterestPaidFcy(entity.getTotalPenaltyInterestPaidFcy())
 
+                .status(entity.getStatus())
+                .createBy(entity.getCreateBy())
+                .updateBy(entity.getUpdateBy())
+                .createDate(entity.getCreateDate())
+                .modifiedDate(entity.getModifiedDate())
+
                 .build();
     }
 
     public void updateFromDTO(Long cid, String uid, TreasuryProfileDTO dto) {
 
         this.setName(dto.getName());
-        this.setCastFlowTypeId(dto.getCastFlowTypeId());
+        this.setCashFlowTypeId(dto.getCashFlowTypeId());
         this.setContractCode(dto.getContractCode());
         this.setProductTypeId(dto.getProductTypeId());
 
