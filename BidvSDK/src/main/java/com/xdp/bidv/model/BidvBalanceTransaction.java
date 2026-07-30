@@ -69,7 +69,6 @@ public class BidvBalanceTransaction extends XDPBasePersistModel<Long> {
     /**
      * 7. Nội dung giao dịch.
      */
-    @Lob
     @Column(name = "remark", columnDefinition = "TEXT")
     private String remark;
 
@@ -202,7 +201,6 @@ public class BidvBalanceTransaction extends XDPBasePersistModel<Long> {
     /**
      * Raw JSON transaction sau khi decrypt.
      */
-    @Lob
     @Column(name = "raw_data", columnDefinition = "TEXT")
     private String rawData;
 
