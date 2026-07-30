@@ -28,6 +28,8 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     // Tên hồ sơ vay/tiền gửi
     @NotBlank(message = "Name is required")
     private String name;
+    // Loại dòng tiền
+    private Long castFlowTypeId;
     // Mã hợp đồng vay/tiền gửi
     private String contractCode;
     // Mã loại sản phẩm tài chính

@@ -35,6 +35,9 @@ public class DateTimeUtils {
     }
 
     public static Instant plusDay(Instant instant, int days) {
+        if (instant == null) {
+            return null;
+        }
         return instant.plus(days, ChronoUnit.DAYS);
     }
 
