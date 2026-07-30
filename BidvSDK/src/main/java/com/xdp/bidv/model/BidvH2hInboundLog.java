@@ -43,14 +43,13 @@ public class BidvH2hInboundLog extends XDPBasePersistModel<Long> {
     /**
      * Dữ liệu encrypted BIDV gửi
      */
-    @Lob
     @Column(columnDefinition = "TEXT")
     private String encryptedData;
 
     /**
      * Dữ liệu sau giải mã
      */
-    @Lob
+
     @Column(columnDefinition = "TEXT")
     private String decryptedData;
 
@@ -66,7 +65,6 @@ public class BidvH2hInboundLog extends XDPBasePersistModel<Long> {
     /**
      * Nội dung lỗi nếu có
      */
-    @Lob
     @Column(columnDefinition = "TEXT")
     private String errorMessage;
 }

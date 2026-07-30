@@ -22,11 +22,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeFromDate;
 import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeToDateExclusive;
 import static com.xdp.erp.accounting.utils.SqlUtil.processSearchString;
@@ -158,21 +156,8 @@ public class ClearingHeaderApi {
             , @RequestParam(value = "debitStatus", required = false) Integer debitStatus
     ) {
         try{
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
-
-            Instant fromDateInstant = null;
-            if (fromDate != null && !fromDate.isBlank()) {
-                fromDateInstant = LocalDate.parse(fromDate, formatter)
-                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toInstant();
-            }
-
-            Instant toDateInstant = null;
-            if (toDate != null && !toDate.isBlank()) {
-                toDateInstant = LocalDate.parse(toDate, formatter)
-                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toInstant();
-            }
+            Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
+            Instant toDateInstant = DateTimeUtils.convertStringToInstant(toDate);
             return ResponseUtils.handlerSuccess(service.listByCustomerIdAndType(
                     cid, uid, processSearchString(search), customerIds, accountIds,
                     normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant), clearingStatus, currencyId, recordType, debitStatus));
@@ -203,17 +188,8 @@ public class ClearingHeaderApi {
             , @RequestParam(value = "debitStatus", required = false) Integer debitStatus
     ) {
         try{
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
-
-            Instant fromDateInstant = null;
-            if (fromDate != null && !fromDate.isBlank()) {
-                fromDateInstant = LocalDate.parse(fromDate, formatter).atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant();
-            }
-
-            Instant toDateInstant = null;
-            if (toDate != null && !toDate.isBlank()) {
-                toDateInstant = LocalDate.parse(toDate, formatter).plusDays(1).atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant();
-            }
+            Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
+            Instant toDateInstant = DateTimeUtils.plusDay(DateTimeUtils.convertStringToInstant(toDate), 1);
             return ResponseUtils.handlerSuccess(service.listByVendorIdAndType(
                     cid, uid, processSearchString(search), vendorIds, accountIds,
                     normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant), clearingStatus, currencyId, recordType, debitStatus));
@@ -386,21 +362,8 @@ public class ClearingHeaderApi {
             , @RequestParam(value = "type") String type
     ) {
         try{
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
-
-            Instant fromDateInstant = null;
-            if (fromDate != null && !fromDate.isBlank()) {
-                fromDateInstant = LocalDate.parse(fromDate, formatter)
-                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toInstant();
-            }
-
-            Instant toDateInstant = null;
-            if (toDate != null && !toDate.isBlank()) {
-                toDateInstant = LocalDate.parse(toDate, formatter)
-                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toInstant();
-            }
+            Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
+            Instant toDateInstant = DateTimeUtils.convertStringToInstant(toDate);
             return (ResponseEntity) service.searchByCustomerExport(
                     cid, uid, search, customerIds, accountIds, clearingStatus, currencyIds,
                     normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant), recordType, debitStatus, file, type);

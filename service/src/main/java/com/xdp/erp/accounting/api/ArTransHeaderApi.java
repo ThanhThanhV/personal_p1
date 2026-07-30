@@ -30,13 +30,11 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeFromDate;
 import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeToDateExclusive;
 import static com.xdp.erp.accounting.utils.SqlUtil.processSearchString;
@@ -69,21 +67,8 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "toDate", required = false) String toDate
             , Pageable pageable) {
         try {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
-
-            Instant fromDateInstant = null;
-            if (fromDate != null && !fromDate.isBlank()) {
-                fromDateInstant = LocalDate.parse(fromDate, formatter)
-                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toInstant();
-            }
-
-            Instant toDateInstant = null;
-            if (toDate != null && !toDate.isBlank()) {
-                toDateInstant = LocalDate.parse(toDate, formatter)
-                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toInstant();
-            }
+            Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
+            Instant toDateInstant = DateTimeUtils.convertStringToInstant(toDate);
             Page<Map<String, Object>> results = service.search(
                     cid, uid, processSearchString(search.trim()), transactionTypeIds, fromCurrencyIds, transactionStages,
                     normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant), pageable);
@@ -308,21 +293,8 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "transStageIds", defaultValue = "0") String transStageIds
             , Pageable pageable) {
         try {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
-
-            Instant fromDateInstant = null;
-            if (fromDate != null && !fromDate.isBlank()) {
-                fromDateInstant = LocalDate.parse(fromDate, formatter)
-                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toInstant();
-            }
-
-            Instant toDateInstant = null;
-            if (toDate != null && !toDate.isBlank()) {
-                toDateInstant = LocalDate.parse(toDate, formatter)
-                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toInstant();
-            }
+            Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
+            Instant toDateInstant = DateTimeUtils.convertStringToInstant(toDate);
             return ResponseUtils.handlerSuccess(service.searchAllDocument(
                     cid, uid, customerId,
                     normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant), processSearchString(search.trim()), transStageIds, pageable));
@@ -492,13 +464,7 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "toDate", required = false) String toDate
     ) {
         try {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
-            Instant toDateInstant = null;
-            if (toDate != null && !toDate.isBlank()) {
-                toDateInstant = LocalDate.parse(toDate, formatter)
-                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toInstant();
-            }
+            Instant toDateInstant = DateTimeUtils.convertStringToInstant(toDate);
             return ResponseUtils.handlerSuccess(service.listAgedTrialBalance(cid, uid, customerIds, accountIds, toDateInstant));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -522,37 +488,11 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "toDateInvoice", required = false) String toDateInvoice
     ) {
         try {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
+            Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
+            Instant toDateInstant = DateTimeUtils.convertStringToInstant(toDate);
 
-            Instant fromDateInstant = null;
-            if (fromDate != null && !fromDate.isBlank()) {
-                fromDateInstant = LocalDate.parse(fromDate, formatter)
-                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toInstant();
-            }
-
-            Instant toDateInstant = null;
-            if (toDate != null && !toDate.isBlank()) {
-                toDateInstant = LocalDate.parse(toDate, formatter)
-                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toInstant();
-            }
-
-
-            Instant fromDateInvoiceInstant = null;
-            if (fromDateInvoice != null && !fromDateInvoice.isBlank()) {
-                fromDateInvoiceInstant = LocalDate.parse(fromDateInvoice, formatter)
-                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toInstant();
-            }
-
-            Instant toDateInvoiceInstant = null;
-            if (toDateInvoice != null && !toDateInvoice.isBlank()) {
-                toDateInvoiceInstant = LocalDate.parse(toDateInvoice, formatter)
-                        .plusDays(1)
-                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toInstant();
-            }
+            Instant fromDateInvoiceInstant = DateTimeUtils.convertStringToInstant(fromDateInvoice);
+            Instant toDateInvoiceInstant = DateTimeUtils.plusDay(DateTimeUtils.convertStringToInstant(toDateInvoice), 1);
             return ResponseUtils.handlerSuccess(service.listInvoiceReport(cid, uid,
                     normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant), normalizeFromDate(fromDateInvoiceInstant), normalizeToDateExclusive(toDateInvoiceInstant)));
         } catch (Exception ex) {
@@ -578,21 +518,8 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "toDate", required = false) String toDate
     ) {
         try {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
-
-            Instant fromDateInstant = null;
-            if (fromDate != null && !fromDate.isBlank()) {
-                fromDateInstant = LocalDate.parse(fromDate, formatter)
-                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toInstant();
-            }
-
-            Instant toDateInstant = null;
-            if (toDate != null && !toDate.isBlank()) {
-                toDateInstant = LocalDate.parse(toDate, formatter)
-                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toInstant();
-            }
+            Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
+            Instant toDateInstant = DateTimeUtils.convertStringToInstant(toDate);
             return ResponseUtils.handlerSuccess(service.trialBalanceDetailReportV2(
                     cid, uid, customerIds, customerId, accountIds,
                     normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant)));
@@ -618,17 +545,8 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "toDate", required = false) String toDate
     ) {
         try {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
-
-            Instant fromDateInstant = null;
-            if (fromDate != null && !fromDate.isBlank()) {
-                fromDateInstant = LocalDate.parse(fromDate, formatter).atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant();
-            }
-
-            Instant toDateInstant = null;
-            if (toDate != null && !toDate.isBlank()) {
-                toDateInstant = LocalDate.parse(toDate, formatter).plusDays(1).atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant();
-            }
+            Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
+            Instant toDateInstant = DateTimeUtils.plusDay(DateTimeUtils.convertStringToInstant(toDate), 1);
             return ResponseUtils.handlerSuccess(service.accountsReceivablePaymentsReport(
                     cid, uid, customerIds, accountIds, normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant)));
         } catch (Exception ex) {
@@ -654,21 +572,8 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "toDate", required = false) String toDate
     ) {
         try {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
-
-            Instant fromDateInstant = null;
-            if (fromDate != null && !fromDate.isBlank()) {
-                fromDateInstant = LocalDate.parse(fromDate, formatter)
-                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toInstant();
-            }
-
-            Instant toDateInstant = null;
-            if (toDate != null && !toDate.isBlank()) {
-                toDateInstant = LocalDate.parse(toDate, formatter)
-                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toInstant();
-            }
+            Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
+            Instant toDateInstant = DateTimeUtils.convertStringToInstant(toDate);
             return ResponseUtils.handlerSuccess(service.accountsReceivablePaymentsReportVer3(
                     cid, uid, customerIds, customerId, accountIds, normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant)));
         } catch (Exception ex) {
@@ -736,17 +641,8 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "type") String type
     ) {
         try {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
-
-            Instant fromDateInstant = null;
-            if (fromDate != null && !fromDate.isBlank()) {
-                fromDateInstant = LocalDate.parse(fromDate, formatter).atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant();
-            }
-
-            Instant toDateInstant = null;
-            if (toDate != null && !toDate.isBlank()) {
-                toDateInstant = LocalDate.parse(toDate, formatter).plusDays(1).atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant();
-            }
+            Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
+            Instant toDateInstant = DateTimeUtils.plusDay(DateTimeUtils.convertStringToInstant(toDate), 1);
             return (ResponseEntity) service.exportTrialBalanceDetail(
                     cid, uid, customerIds, customerId, accountIds, normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant), file, type);
         } catch (Exception ex) {
@@ -774,21 +670,8 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "type") String type
     ) {
         try {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
-
-            Instant fromDateInstant = null;
-            if (fromDate != null && !fromDate.isBlank()) {
-                fromDateInstant = LocalDate.parse(fromDate, formatter)
-                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toInstant();
-            }
-
-            Instant toDateInstant = null;
-            if (toDate != null && !toDate.isBlank()) {
-                toDateInstant = LocalDate.parse(toDate, formatter)
-                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toInstant();
-            }
+            Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
+            Instant toDateInstant = DateTimeUtils.convertStringToInstant(toDate);
             return (ResponseEntity) service.exportAccountsReceivablePayments(
                     cid, uid, customerIds, customerId, accountIds,
                     normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant), file, type);
@@ -817,21 +700,8 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "type") String type
     ) {
         try {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
-
-            Instant fromDateInstant = null;
-            if (fromDate != null && !fromDate.isBlank()) {
-                fromDateInstant = LocalDate.parse(fromDate, formatter)
-                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toInstant();
-            }
-
-            Instant toDateInstant = null;
-            if (toDate != null && !toDate.isBlank()) {
-                toDateInstant = LocalDate.parse(toDate, formatter)
-                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toInstant();
-            }
+            Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
+            Instant toDateInstant = DateTimeUtils.convertStringToInstant(toDate);
             return (ResponseEntity) service.exportListInvoiceReport(
                     cid, uid, normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant), normalizeFromDate(fromDateInvoice), normalizeToDateExclusive(toDateInvoice), file, type);
         } catch (Exception ex) {

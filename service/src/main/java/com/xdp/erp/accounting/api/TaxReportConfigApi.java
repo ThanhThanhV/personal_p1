@@ -13,9 +13,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
+
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 
 @RestController
 @RequestMapping("tax-report-config")
@@ -72,21 +71,8 @@ public class TaxReportConfigApi {
             @Parameter(description = "Sob") @RequestParam(required = false) Long sobId,
             @Parameter(description = "search") @RequestParam(required = false, defaultValue = "") String search) {
         try {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
-
-Instant fromDateInstant = null;
-            if (fromDate != null && !fromDate.isBlank()) {
-                fromDateInstant = LocalDate.parse(fromDate, formatter)
-                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toInstant();
-            }
-
-            Instant toDateInstant = null;
-            if (toDate != null && !toDate.isBlank()) {
-                toDateInstant = LocalDate.parse(toDate, formatter)
-                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toInstant();
-            }
+            Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
+            Instant toDateInstant = DateTimeUtils.convertStringToInstant(toDate);
             return ResponseUtils.handlerSuccess(
                     taxObligationReportService.getReport(cid, uid, reportCode, fromDateInstant, toDateInstant, sobId));
         } catch (Exception ex) {

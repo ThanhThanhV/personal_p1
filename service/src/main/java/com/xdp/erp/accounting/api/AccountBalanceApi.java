@@ -19,11 +19,11 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
+
+import com.xdp.erp.accounting.utils.CommonDataUtils;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 
 @RestController
 @RequestMapping("account-balance")
@@ -53,16 +53,8 @@ public class AccountBalanceApi {
             , @Parameter(description = "search") @RequestParam(required = false, defaultValue = "") String search
     ) {
         try {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
-            ZoneId zoneId = ZoneId.of("Asia/Ho_Chi_Minh");
-            Instant fromDateInstant = LocalDate.parse(fromDate, formatter)
-                    .atStartOfDay(zoneId)
-                    .toInstant();
-
-            Instant toDateInstant = LocalDate.parse(toDate, formatter)
-                    .atTime(LocalTime.MAX)
-                    .atZone(zoneId)
-                    .toInstant();
+            Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
+            Instant toDateInstant = DateTimeUtils.toEndOfDayInstant(toDate, "yyyy/MM/dd", ZoneId.of("Asia/Ho_Chi_Minh"));
             List<AccountBalanceDTO> results = service.getDataAccountBalance(cid, uid, fromDateInstant,toDateInstant, sobId, search, level);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
@@ -93,16 +85,8 @@ public class AccountBalanceApi {
             , @Parameter(description = "reportMoneyType") @RequestParam(required = false) Long reportMoneyType
     ) {
         try {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
-            ZoneId zoneId = ZoneId.of("Asia/Ho_Chi_Minh");
-            Instant fromDateInstant = LocalDate.parse(fromDate, formatter)
-                    .atStartOfDay(zoneId)
-                    .toInstant();
-
-            Instant toDateInstant = LocalDate.parse(toDate, formatter)
-                    .atTime(LocalTime.MAX)
-                    .atZone(zoneId)
-                    .toInstant();
+            Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
+            Instant toDateInstant = DateTimeUtils.toEndOfDayInstant(toDate, "yyyy/MM/dd", ZoneId.of("Asia/Ho_Chi_Minh"));
             List<CashBookDTO> results = service.getDataCashBook(
                     cid, uid, fromDateInstant,toDateInstant, sobId, search, accountIds, accountIdOffsetS, level, type, currencyId, reportMoneyType
             );
@@ -132,16 +116,8 @@ public class AccountBalanceApi {
             , @RequestParam(value = "level") Integer level
     ) {
         try {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
-            ZoneId zoneId = ZoneId.of("Asia/Ho_Chi_Minh");
-            Instant fromDateInstant = LocalDate.parse(fromDate, formatter)
-                    .atStartOfDay(zoneId)
-                    .toInstant();
-
-            Instant toDateInstant = LocalDate.parse(toDate, formatter)
-                    .atTime(LocalTime.MAX)
-                    .atZone(zoneId)
-                    .toInstant();
+            Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
+            Instant toDateInstant = DateTimeUtils.toEndOfDayInstant(toDate, "yyyy/MM/dd", ZoneId.of("Asia/Ho_Chi_Minh"));
             return (ResponseEntity) service.ExportAccountBalance(cid, uid, fromDateInstant, toDateInstant, sobId, search, file,type, level);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);

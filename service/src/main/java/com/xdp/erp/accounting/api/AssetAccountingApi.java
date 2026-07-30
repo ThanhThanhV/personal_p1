@@ -21,12 +21,11 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 
 
 @RestController
@@ -96,14 +95,8 @@ public class AssetAccountingApi {
             , @RequestParam(value = "periodId", required = false) Long periodId
     ) {
         try {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
-            Instant toStartDeprDateInstant = null;
-            if (toStartDeprDate != null && !toStartDeprDate.isBlank()) {
-                toStartDeprDateInstant = LocalDate.parse(toStartDeprDate, formatter)
-                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toInstant();
-            }
-            
+            Instant toStartDeprDateInstant = DateTimeUtils.convertStringToInstant(toStartDeprDate);
+
             return ResponseUtils.handlerSuccess(service.getAssetByStatus(cid, uid, assetStatus, assetType, sobId, depSituation, toStartDeprDateInstant , periodId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);

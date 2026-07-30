@@ -244,4 +244,28 @@ public class DateTimeUtils {
 
         return LocalDateTime.now().format(formatter);
     }
+
+    public static Instant convertStringToInstant(String date) {
+        if (date != null && !date.isBlank()) {
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern(FORMAT_3);
+            return LocalDate.parse(date, formatter)
+                    .atStartOfDay(DEFAULT_ZONE)
+                    .toInstant();
+        }
+        return null;
+    }
+
+    public static Instant toEndOfDayInstant(String dateStr, String pattern, ZoneId zoneId) {
+        if (dateStr == null || dateStr.isBlank()) {
+            return null;
+        }
+
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(pattern);
+
+        return LocalDate.parse(dateStr, formatter)
+                .atTime(LocalTime.MAX)
+                .atZone(zoneId)
+                .toInstant();
+    }
+
 }

@@ -33,12 +33,16 @@ public class TreasuryPaymentDTO extends XDPBaseDTO {
     private Long paymentMethod;
     // Stk chi
     private String paymentAccountNumber;
+    // Ten nguoi gui
+    private String senderName;
     // Ngan hang chi
     private String paymentBankName;
     // Stk nhan
     private String receiveAccountNumber;
     // Ngan hang nhan
     private String receiveBankName;
+    // Ten nguoi nhan
+    private String receiverName;
 
     private Long treasuryProfileId;
     private String referenceNumber;

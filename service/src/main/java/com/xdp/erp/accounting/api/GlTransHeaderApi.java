@@ -25,13 +25,11 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeFromDate;
 import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeToDateExclusive;
 
@@ -65,21 +63,8 @@ public class GlTransHeaderApi {
             , @RequestParam(value = "statusWork", defaultValue = "-1") Integer statusWork
             , Pageable pageable) {
         try {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
-
-            Instant fromDateInstant = null;
-            if (fromDate != null && !fromDate.isBlank()) {
-                fromDateInstant = LocalDate.parse(fromDate, formatter)
-                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toInstant();
-            }
-
-            Instant toDateInstant = null;
-            if (toDate != null && !toDate.isBlank()) {
-                toDateInstant = LocalDate.parse(toDate, formatter)
-                        .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .toInstant();
-            }
+            Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
+            Instant toDateInstant = DateTimeUtils.convertStringToInstant(toDate);
             Page<Map<String, Object>> results = service.search(
                     cid, uid, search, transactionTypeIds, currencyIds, transactionStages, cancelStatuses,
                     normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant), statusWork, pageable);
@@ -110,17 +95,8 @@ public class GlTransHeaderApi {
             , @RequestParam(value = "funcType", defaultValue = "0") Integer funcType
             , Pageable pageable) {
         try {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
-
-            Instant fromDateInstant = null;
-            if (fromDate != null && !fromDate.isBlank()) {
-                fromDateInstant = LocalDate.parse(fromDate, formatter).atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant();
-            }
-
-            Instant toDateInstant = null;
-            if (toDate != null && !toDate.isBlank()) {
-                toDateInstant = LocalDate.parse(toDate, formatter).plusDays(1).atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant();
-            }
+            Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
+            Instant toDateInstant = DateTimeUtils.plusDay(DateTimeUtils.convertStringToInstant(toDate), 1);
 
             Page<Map<String, Object>> results = service.searchByType(
                     cid, uid, search, transactionTypeIds, exchangeRateIds, transactionStages,
