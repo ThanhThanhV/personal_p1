@@ -411,39 +411,38 @@ public class APTransHeaderService {
         // Lay du lieu Nha cung cap Map theo ID
         Map<Long, VendorDTO> vendorDTOByMap = CommonDataUtils.getVendorDTOByMap(cid, uid);
 
-        ListOfInvoiceDocumentsReportDTO grandTotalDTO = reportDTOs.stream()
-                .filter(dto -> ObjectUtils.isNotEmpty(dto.getLevel()) && dto.getLevel() == -1)
+        ListOfInvoiceDocumentsReportDTO findNullTaxCategoryDTO = reportDTOs.stream()
+                .filter(dto -> ObjectUtils.isEmpty(dto.getTaxCategoryId()))
                 .findFirst()
                 .orElse(null);
 
-        // Chi lay cac dong chi tiet hoa don (co taxId) de nhom theo tung loai thue
-        List<ListOfInvoiceDocumentsReportDTO> detailDTOs = reportDTOs.stream()
-                .filter(dto -> ObjectUtils.isNotEmpty(dto.getTaxId()))
+        List<ListOfInvoiceDocumentsReportDTO> filteredNullTaxCategoryDTOs = reportDTOs.stream()
+                .filter(dto -> ObjectUtils.isNotEmpty(dto.getTaxCategoryId()))
                 .collect(Collectors.toList());
 
-        Map<Long, List<ListOfInvoiceDocumentsReportDTO>> groupedReportDTOs = detailDTOs
+        Map<Integer, List<ListOfInvoiceDocumentsReportDTO>> groupedReportDTOs = filteredNullTaxCategoryDTOs
                 .stream()
                 .collect(Collectors.groupingBy(
-                        ListOfInvoiceDocumentsReportDTO::getTaxId,
-                        TreeMap::new,
+                        dto -> Optional.ofNullable(dto.getTaxCategoryId()).orElse(0),
+                        LinkedHashMap::new,
                         Collectors.toList()
                 ));
         List<Map<String, Object>> listResult = new ArrayList<>();
-        for (Map.Entry<Long, List<ListOfInvoiceDocumentsReportDTO>> entry : groupedReportDTOs.entrySet()) {
-            List<ListOfInvoiceDocumentsReportDTO> DTOs = entry.getValue();
-            String taxName = DTOs.get(0).getTaxName();
+        for (Map.Entry<Integer, List<ListOfInvoiceDocumentsReportDTO>> entry : groupedReportDTOs.entrySet()) {
+            Integer taxCategory = entry.getKey();
+            String taxCategoryName = getTaxCategoryName(taxCategory);
 
-            // Tao dong tieu de nhom theo taxId, ten nhom la taxName
-            Map<String, Object> taxGroupRow = new LinkedHashMap<>();
-            taxGroupRow.put("stt", taxName);
-            taxGroupRow.put("mergeColumn", 8);  // Danh dau Merge tu Column 1 den Column 8 cua dong
-            listResult.add(taxGroupRow);
+            List<ListOfInvoiceDocumentsReportDTO> DTOs = entry.getValue();
+
+            // Tao dong Tax Category
+            Map<String, Object> taxCategoryRow = new LinkedHashMap<>();
+            taxCategoryRow.put("stt", taxCategoryName);
+            taxCategoryRow.put("mergeColumn", 8);  // Danh dau Merge tu Column 1 den Column 8 cua dong
+            listResult.add(taxCategoryRow);
+
+
 
             int rowIndex = 1;
-            BigDecimal groupRevenueNonTax = BigDecimal.ZERO;
-            BigDecimal groupGtgtHaveDeducted = BigDecimal.ZERO;
-            BigDecimal groupTotalAmount = BigDecimal.ZERO;
-
             for (ListOfInvoiceDocumentsReportDTO dto : DTOs) {
                 VendorDTO vendorDTO = vendorDTOByMap.getOrDefault(dto.getVendorId(), new VendorDTO());
 
@@ -465,8 +464,7 @@ public class APTransHeaderService {
                 rowData.put("gtgtHaveDeducted", dto.getGtgtHaveDeducted());
                 rowData.put("noted", dto.getNoted());
                 rowData.put("taxCategoryId", dto.getTaxCategoryId());
-                rowData.put("taxId", dto.getTaxId());
-                rowData.put("taxCategoryName", taxName);
+                rowData.put("taxCategoryName", taxCategoryName);
                 rowData.put("totalAmount", dto.getTotalAmount());
                 rowData.put("address", dto.getAddress());
                 BigDecimal taxRate = dto.getTaxRate();
@@ -474,27 +472,22 @@ public class APTransHeaderService {
                         ? taxRate.stripTrailingZeros().toPlainString() + "%"
                         : "";
                 rowData.put("taxRate", taxRateDisplay);
+                BigDecimal currentRevenueNonTax = dto.getRevenueNonTax();
+                //ExcelUtils.putAmountToRowData(rowData, "revenueNonTax", currentRevenueNonTax);
+                BigDecimal currentGTGTHaveDeducted = dto.getGtgtHaveDeducted();
+                //ExcelUtils.putAmountToRowData(rowData, "gtgtHaveDeducted", currentGTGTHaveDeducted);
+                if (ObjectUtils.isNotEmpty(dto.getLevel()) && dto.getLevel() == 0) {
+                    rowData.put("stt", "Tổng cộng");
+                }
                 listResult.add(rowData);
-
-                groupRevenueNonTax = groupRevenueNonTax.add(dto.getRevenueNonTax());
-                groupGtgtHaveDeducted = groupGtgtHaveDeducted.add(dto.getGtgtHaveDeducted());
-                groupTotalAmount = groupTotalAmount.add(dto.getTotalAmount());
             }
-
-            // Tao dong Tong cong cho tung nhom taxId
-            Map<String, Object> groupTotalRow = new LinkedHashMap<>();
-            groupTotalRow.put("stt", "Tổng cộng");
-            groupTotalRow.put("revenueNonTax", groupRevenueNonTax);
-            groupTotalRow.put("gtgtHaveDeducted", groupGtgtHaveDeducted);
-            groupTotalRow.put("totalAmount", groupTotalAmount);
-            listResult.add(groupTotalRow);
         }
         Map<String, Object> rowDataTotal = new LinkedHashMap<>();
         rowDataTotal.put("stt", "Tổng số tiền của các loại hàng hóa dịch vụ");
         rowDataTotal.put("mergeColumn", 6);  // Danh dau Merge tu Column 1 den Column 8 cua dong
-        rowDataTotal.put("revenueNonTax", grandTotalDTO != null ? grandTotalDTO.getRevenueNonTax() : BigDecimal.ZERO);
-        rowDataTotal.put("gtgtHaveDeducted", grandTotalDTO != null ? grandTotalDTO.getGtgtHaveDeducted() : BigDecimal.ZERO);
-        rowDataTotal.put("totalAmount", grandTotalDTO != null ? grandTotalDTO.getTotalAmount() : BigDecimal.ZERO);
+        rowDataTotal.put("revenueNonTax", findNullTaxCategoryDTO.getRevenueNonTax());
+        rowDataTotal.put("gtgtHaveDeducted", findNullTaxCategoryDTO.getGtgtHaveDeducted());
+        rowDataTotal.put("totalAmount", findNullTaxCategoryDTO.getTotalAmount());
         listResult.add(rowDataTotal);
 
 
@@ -1708,6 +1701,25 @@ public class APTransHeaderService {
         }
 
         return request;
+    }
+
+    private String getTaxCategoryName(Integer value) {
+        String name = StringUtils.EMPTY;
+        if (ObjectUtils.isEmpty(value)) {
+            return name;
+        }
+        switch (value) {
+            case 1:
+                name = "1. Hàng hoá, dịch vụ dùng riêng cho SXKD chịu thuế GTGT và sử dụng cho các hoạt động cung cấp hàng hoá, dịch vụ không kê khai, nộp thuế GTGT đủ điều kiện khấu trừ thuế";
+                break;
+            case 2:
+                name = "2. Hàng hoá, dịch vụ dùng chung cho SXKD chịu thuế và không chịu thuế đủ điều kiện khấu trừ thuế";
+                break;
+            case 3:
+                name = "3. Hàng hóa, dịch vụ dùng cho dự án đầu tư đủ điều kiện được khấu trừ thuế";
+                break;
+        }
+        return name;
     }
 
 }

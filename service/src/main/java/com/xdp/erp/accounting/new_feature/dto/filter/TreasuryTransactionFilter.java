@@ -23,7 +23,7 @@ public class TreasuryTransactionFilter {
 
     private Long productTypeId;
 
-    private Long castFlowTypeId;
+    private Long cashFlowTypeId;
 
     private List<Long> currencyIds;
 
