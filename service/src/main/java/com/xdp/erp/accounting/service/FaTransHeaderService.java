@@ -3452,15 +3452,4 @@ public class FaTransHeaderService {
         return repo.countTaskSummary(context.getCompanyId(), context.getRequester());
     }
 
-    public Instant convertStringToInstant(String date) {
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd");
-        Instant dateInstant = null;
-        if (date != null && !date.isBlank()) {
-            dateInstant = LocalDate.parse(date, formatter)
-                    .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-                    .toInstant();
-        }
-        return dateInstant;
-    }
-
 }

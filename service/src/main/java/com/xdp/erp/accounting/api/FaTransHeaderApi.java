@@ -8,6 +8,7 @@ import com.xdp.erp.accounting.request.*;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.service.FaTransHeaderService;
 import com.xdp.erp.accounting.share.dto.DeleteDTO;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
@@ -66,10 +67,10 @@ public class FaTransHeaderApi {
             , @RequestParam(value = "statusWork", defaultValue = "-1") Integer statusWork
             , Pageable pageable) {
         try {
-            Instant fromDocDateInstant = service.convertStringToInstant(fromDocDate);
-            Instant toDocDateInstant = service.convertStringToInstant(toDocDate);
-            Instant fromPostingDateInstant = service.convertStringToInstant(fromPostingDate);
-            Instant toPostingDateInstant = service.convertStringToInstant(toPostingDate);
+            Instant fromDocDateInstant = DateTimeUtils.convertStringToInstant(fromDocDate);
+            Instant toDocDateInstant = DateTimeUtils.convertStringToInstant(toDocDate);
+            Instant fromPostingDateInstant = DateTimeUtils.convertStringToInstant(fromPostingDate);
+            Instant toPostingDateInstant = DateTimeUtils.convertStringToInstant(toPostingDate);
 
             Page<Map<String, Object>> results = service.search(cid, uid, processSearchString(search), transactionTypeIds, transactionStages, fromDocDateInstant, toDocDateInstant, fromPostingDateInstant, toPostingDateInstant, statusWork, pageable);
             return ResponseUtils.handlerSuccess(results);
@@ -376,10 +377,10 @@ public class FaTransHeaderApi {
             , @RequestParam(value = "statusWork", defaultValue = "-1") Integer statusWork
             , Pageable pageable) {
         try {
-                Instant fromDocDateInstant = service.convertStringToInstant(fromDocDate);
-                Instant toDocDateInstant = service.convertStringToInstant(toDocDate);
-                Instant fromPostingDateInstant = service.convertStringToInstant(fromPostingDate);
-                Instant toPostingDateInstant = service.convertStringToInstant(toPostingDate);
+                Instant fromDocDateInstant = DateTimeUtils.convertStringToInstant(fromDocDate);
+                Instant toDocDateInstant = DateTimeUtils.convertStringToInstant(toDocDate);
+                Instant fromPostingDateInstant = DateTimeUtils.convertStringToInstant(fromPostingDate);
+                Instant toPostingDateInstant = DateTimeUtils.convertStringToInstant(toPostingDate);
             return ResponseUtils.handlerSuccess(service.searchAllDocument(cid, uid, processSearchString(search), transactionTypeIds, transactionStages, fromDocDateInstant, toDocDateInstant, fromPostingDateInstant, toPostingDateInstant, assetTypes, assetId, statusWork, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
