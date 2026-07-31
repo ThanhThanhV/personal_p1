@@ -475,7 +475,7 @@ public class ArTransHeaderService {
                         item.setUpdateBy(uid);
                         item.setLocalAmount(item.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
                         item = arTransDetailsRepo.save(item);
-
+                        currentItems.add(itemDTO);
                         /**
                          * Update GlItem description
                          */
@@ -6178,90 +6178,223 @@ public class ArTransHeaderService {
 //                .orElse(null);
 //    }
 
-    public void updateCoElement(Long cid, String uid, List<ArTransDetailsDTO> items, List<ArTransDetails> oldItems) {
-        var ids = items.stream().map(o -> o.getId()).collect(Collectors.toList());
-        var cos = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, ids);
-        List<Long> coElementIds = new ArrayList<>();
-
-        if (!cos.isEmpty()) {
-            coElementIds = cos.stream().map(CoElement::getId).toList();
+    public void updateCoElement(
+            Long cid,
+            String uid,
+            List<ArTransDetailsDTO> items,
+            List<ArTransDetails> oldItems
+    ) {
+        if (items == null) {
+            items = new ArrayList<>();
+        }
+        if (oldItems == null) {
+            oldItems = new ArrayList<>();
         }
 
-        List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdInAndStatusAndType(cid, coElementIds, Constants.ENTITY_ACTIVE, ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()).orElse(new ArrayList<>());
-        var accountIds = items.stream().map(o -> o.getAccountId()).collect(Collectors.toList());
-        var accounts = erpMdModuleService.listAccountByIds(cid, uid, new HashSet<>(accountIds));
+        List<Long> itemIds = items.stream()
+                .map(ArTransDetailsDTO::getId)
+                .filter(Objects::nonNull)
+                .toList();
+
+        List<CoElement> cos = itemIds.isEmpty()
+                ? new ArrayList<>()
+                : coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, itemIds);
+
+        Map<Long, CoElement> coByTransactionItemId = cos.stream()
+                .filter(o -> o.getTransactionItemId() != null)
+                .collect(Collectors.toMap(
+                        CoElement::getTransactionItemId,
+                        Function.identity(),
+                        (a, b) -> a
+                ));
+
+        List<Long> coIds = cos.stream()
+                .map(CoElement::getId)
+                .filter(Objects::nonNull)
+                .toList();
+
+        List<CoElementDetail> oldDetails = coIds.isEmpty()
+                ? new ArrayList<>()
+                : coElementDetailRepo.findByCompanyIdAndCoElementIdInAndStatusAndType(
+                cid,
+                coIds,
+                Constants.ENTITY_ACTIVE,
+                ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()
+        ).orElseGet(ArrayList::new);
+
+        Map<Long, CoElementDetail> detailById = oldDetails.stream()
+                .filter(o -> o.getId() != null)
+                .collect(Collectors.toMap(
+                        CoElementDetail::getId,
+                        Function.identity(),
+                        (a, b) -> a
+                ));
+
+        Map<Long, List<CoElementDetail>> detailByCoId = oldDetails.stream()
+                .filter(o -> o.getCoElementId() != null)
+                .collect(Collectors.groupingBy(CoElementDetail::getCoElementId));
+
+        Set<Long> accountIds = items.stream()
+                .map(ArTransDetailsDTO::getAccountId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        var accounts = accountIds.isEmpty()
+                ? new ArrayList<ErpAccountDTO>()
+                : erpMdModuleService.listAccountByIds(cid, uid, accountIds);
+
+        Map<Long, ErpAccountDTO> accountById = accounts.stream()
+                .filter(o -> o.getId() != null)
+                .collect(Collectors.toMap(
+                        ErpAccountDTO::getId,
+                        Function.identity(),
+                        (a, b) -> a
+                ));
+
         List<CoElement> saveCos = new ArrayList<>();
-        for (var itemDTO : items) {
-            var co = cos.stream().filter(o -> o.getTransactionItemId().equals(itemDTO.getId())).findFirst().orElse(new CoElement());
-            if (co.isNew()) {
-                if (hasSegment(itemDTO)) {
-                    //create coElement
-                    CoElementDTO coElementDTO = CoElement.toDTOFromArDetailsDTO(cid, uid, itemDTO);
-                    co = CoElement.of(cid, uid, coElementDTO);
 
-                    co.setCompanyId(cid);
-                    co.setCreateBy(uid);
-                    co.setUpdateBy(uid);
-                    co.setStatus(Constants.ENTITY_ACTIVE);
-
-                    co.setTransactionItemId(itemDTO.getId());
-                    co = coElementRepo.save(co);
-                    for (GlTransDetailsSegmentDTO segment : itemDTO.getSegments()) {
-                        glTransHeaderService.createCoElementDetail(cid, uid, segment, co);
-                    }
-                }
-            } else {
-                MapperUtils.copy(itemDTO, co, "createBy", "createDate", "version", "status", "companyId", "id", "transactionItemId");
-                //update coElementDetail
-                if (itemDTO.getSegments() != null) {
-                    for (GlTransDetailsSegmentDTO segment : itemDTO.getSegments()) {
-                        if (segment.getId() != null) {
-                            var coElementDetail = coElementDetails.stream()
-                                    .filter(o -> {
-                                        assert o.getId() != null;
-                                        return o.getId().equals(segment.getId());
-                                    })
-                                    .findFirst()
-                                    .orElse(new CoElementDetail());
-                            if (!coElementDetail.isNew()) {
-                                MapperUtils.copy(segment, coElementDetail, "createBy", "createDate", "version", "status", "companyId", "id", "coElementId");
-                                coElementDetail.setUpdateBy(uid);
-                                coElementDetailRepo.save(coElementDetail);
-                            }
-                        } else {
-                            glTransHeaderService.createCoElementDetail(cid, uid, segment, co);
-                        }
-                    }
-                }
+        for (ArTransDetailsDTO itemDTO : items) {
+            if (itemDTO.getId() == null) {
+                continue;
             }
+
+            CoElement co = coByTransactionItemId.getOrDefault(itemDTO.getId(), new CoElement());
+
+            if (co.isNew()) {
+                if (!hasSegment(itemDTO)) {
+                    continue;
+                }
+
+                CoElementDTO coElementDTO = CoElement.toDTOFromArDetailsDTO(cid, uid, itemDTO);
+                co = CoElement.of(cid, uid, coElementDTO);
+
+                co.setCompanyId(cid);
+                co.setCreateBy(uid);
+                co.setUpdateBy(uid);
+                co.setStatus(Constants.ENTITY_ACTIVE);
+                co.setTransactionItemId(itemDTO.getId());
+            } else {
+                MapperUtils.copy(itemDTO, co, "createBy", "createDate", "version", "status", "companyId", "id", "transactionItemId"
+                );
+                co.setUpdateBy(uid);
+            }
+
             if (hasSegment(itemDTO) && co.getAccountId() != null) {
-                var account = accounts.stream().filter(o -> o.getId().equals(itemDTO.getAccountId())).findFirst().orElse(null);
-                if (account != null) {
-                    if ((account.getAccountType() != 1 && account.getAccountType() != 3)) {
+                var account = accountById.get(itemDTO.getAccountId());
+
+                if (account != null && account.getAccountType() != null) {
+                    if (account.getAccountType() != 1 && account.getAccountType() != 3) {
                         co.setStatus(Constants.ENTITY_INACTIVE);
                     } else {
                         co.setStatus(Constants.ENTITY_ACTIVE);
                     }
                 }
             }
+
             if (co.getTransactionItemId() != null) {
                 saveCos.add(co);
             }
         }
-        coElementRepo.saveAll(saveCos);
-        var listItemIds = items.stream().map(o -> o.getId()).collect(Collectors.toList());
-        var listCo = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, listItemIds);
-        var listCoNull = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, oldItems.stream()
+
+        List<CoElement> savedCos = saveCos.isEmpty()
+                ? new ArrayList<>()
+                : coElementRepo.saveAll(saveCos);
+
+        Map<Long, CoElement> savedCoByTransactionItemId = savedCos.stream()
+                .filter(o -> o.getTransactionItemId() != null)
+                .collect(Collectors.toMap(
+                        CoElement::getTransactionItemId,
+                        Function.identity(),
+                        (a, b) -> a
+                ));
+
+        List<CoElementDetail> saveDetails = new ArrayList<>();
+
+        for (ArTransDetailsDTO itemDTO : items) {
+            if (itemDTO.getId() == null || itemDTO.getSegments() == null) {
+                continue;
+            }
+
+            CoElement co = savedCoByTransactionItemId.get(itemDTO.getId());
+
+            if (co == null || co.getId() == null) {
+                continue;
+            }
+
+            Set<Long> requestSegmentIds = itemDTO.getSegments().stream()
+                    .map(GlTransDetailsSegmentDTO::getId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+
+            for (GlTransDetailsSegmentDTO segment : itemDTO.getSegments()) {
+                if (segment.getId() != null) {
+                    CoElementDetail detail = detailById.get(segment.getId());
+
+                    if (detail == null) {
+                        continue;
+                    }
+
+                    MapperUtils.copy(segment, detail, "createBy", "createDate", "version", "status", "companyId", "id", "coElementId"
+                    );
+
+                    detail.setUpdateBy(uid);
+                    saveDetails.add(detail);
+                } else {
+                    CoElementDetail detail = new CoElementDetail();
+
+                    MapperUtils.copy(
+                            segment, detail, "id",
+                            "companyId", "createBy", "createDate", "updateBy", "updateDate", "version", "status", "coElementId"
+                    );
+
+                    detail.setCompanyId(cid);
+                    detail.setCreateBy(uid);
+                    detail.setUpdateBy(uid);
+                    detail.setStatus(Constants.ENTITY_ACTIVE);
+                    detail.setCoElementId(co.getId());
+                    detail.setType(ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v());
+
+                    saveDetails.add(detail);
+                }
+            }
+
+            List<CoElementDetail> oldDetailsOfCo = detailByCoId.getOrDefault(co.getId(), List.of());
+
+            for (CoElementDetail oldDetail : oldDetailsOfCo) {
+                if (oldDetail.getId() != null && !requestSegmentIds.contains(oldDetail.getId())) {
+                    oldDetail.setStatus(Constants.ENTITY_INACTIVE);
+                    oldDetail.setUpdateBy(uid);
+                    saveDetails.add(oldDetail);
+                }
+            }
+        }
+
+        if (!saveDetails.isEmpty()) {
+            coElementDetailRepo.saveAll(saveDetails);
+        }
+
+        List<Long> oldItemIds = oldItems.stream()
                 .map(ArTransDetails::getId)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toList()));
+                .toList();
 
-        listCoNull.removeAll(listCo);
+        if (!oldItemIds.isEmpty()) {
+            List<CoElement> oldCos = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, oldItemIds);
 
-        for (var co : listCoNull) {
-            co.setStatus(Constants.ENTITY_INACTIVE);
-            co.setUpdateBy(uid);
-            coElementRepo.save(co);
+            Set<Long> currentItemIds = new HashSet<>(itemIds);
+
+            List<CoElement> inactiveCos = oldCos.stream()
+                    .filter(co -> co.getTransactionItemId() != null)
+                    .filter(co -> !currentItemIds.contains(co.getTransactionItemId()))
+                    .peek(co -> {
+                        co.setStatus(Constants.ENTITY_INACTIVE);
+                        co.setUpdateBy(uid);
+                    })
+                    .toList();
+
+            if (!inactiveCos.isEmpty()) {
+                coElementRepo.saveAll(inactiveCos);
+            }
         }
     }
 
