@@ -72,7 +72,10 @@ public class GLAccountBalanceService {
         }
 
         GLReportRequest reportRequest = convertJsonToDTO(jsonData);
-
+        Instant toDate = reportRequest.getToDate();
+        if (toDate != null) {
+            reportRequest.setToDate(DateTimeUtils.getEndOfDate(toDate));
+        }
         List<AccountBalanceDTO> reportDTOs = accountBalanceService.getDataAccountBalance(
                 cid, uid,
                 reportRequest.getFromDate(),
@@ -86,8 +89,8 @@ public class GLAccountBalanceService {
             throw new BusinessException("common.export.not_found.data");
         }
 
-        // Sap xep theo thu tu So truoc Chu sau, theo dinh dang tang dan
-        CommonUtils.sortListByField(reportDTOs, AccountBalanceDTO::getAccountCode, true);
+        // Sap xep theo cay phan cap tai khoan (cha truoc, con sau theo level); fallback ve accountCode neu khong co du lieu level
+        reportDTOs = sortAccountBalanceByLevel(reportDTOs);
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
@@ -640,6 +643,58 @@ public class GLAccountBalanceService {
         renderHeaderExcel.put("redundantBalance", new ExcelHeaderDTO("Số dư có", styleWidthAlignRight));
 
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
+    }
+
+    /**
+     * Sap xep danh sach so du tai khoan theo cay phan cap (cha truoc, cac con sap theo accountCode sau),
+     * duyet pre-order tu goc xuong. Neu du lieu khong co level/parentId (khong truyen level khi query),
+     * fallback ve sap xep phang theo accountCode nhu truoc.
+     */
+    private List<AccountBalanceDTO> sortAccountBalanceByLevel(List<AccountBalanceDTO> reportDTOs) {
+        boolean hasHierarchy = reportDTOs.stream().anyMatch(dto -> dto.getLevel() != null);
+        if (!hasHierarchy) {
+            CommonUtils.sortListByField(reportDTOs, AccountBalanceDTO::getAccountCode, true);
+            return reportDTOs;
+        }
+
+        Comparator<AccountBalanceDTO> codeComparator = Comparator.comparing(AccountBalanceDTO::getAccountCode, (c1, c2) -> {
+            boolean n1 = CommonUtils.isNumeric(c1);
+            boolean n2 = CommonUtils.isNumeric(c2);
+            if (n1 && n2) {
+                return Long.compare(Long.parseLong(c1), Long.parseLong(c2));
+            }
+            return n1 ? -1 : (n2 ? 1 : c1.compareTo(c2));
+        });
+
+        Set<Long> ids = reportDTOs.stream().map(AccountBalanceDTO::getAccountId).collect(Collectors.toSet());
+
+        Map<Long, List<AccountBalanceDTO>> childrenByParentId = reportDTOs.stream()
+                .filter(dto -> dto.getParentId() != null && ids.contains(dto.getParentId()))
+                .collect(Collectors.groupingBy(AccountBalanceDTO::getParentId));
+
+        List<AccountBalanceDTO> roots = reportDTOs.stream()
+                .filter(dto -> dto.getParentId() == null || !ids.contains(dto.getParentId()))
+                .sorted(codeComparator)
+                .collect(Collectors.toList());
+
+        List<AccountBalanceDTO> sorted = new ArrayList<>();
+        for (AccountBalanceDTO root : roots) {
+            appendWithChildren(root, childrenByParentId, codeComparator, sorted);
+        }
+        return sorted;
+    }
+
+    private void appendWithChildren(
+            AccountBalanceDTO node,
+            Map<Long, List<AccountBalanceDTO>> childrenByParentId,
+            Comparator<AccountBalanceDTO> codeComparator,
+            List<AccountBalanceDTO> result
+    ) {
+        result.add(node);
+        childrenByParentId.getOrDefault(node.getAccountId(), List.of())
+                .stream()
+                .sorted(codeComparator)
+                .forEach(child -> appendWithChildren(child, childrenByParentId, codeComparator, result));
     }
 
     private GLReportRequest convertJsonToDTO(String jsonData) {

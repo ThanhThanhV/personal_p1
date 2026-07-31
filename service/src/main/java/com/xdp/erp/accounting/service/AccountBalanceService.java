@@ -868,12 +868,19 @@ public class AccountBalanceService {
             char nature = resolveNature(account.getId(), idToCodeMap);
 
             openingBalance = openingBalanceMap.getOrDefault(account.getId(), BigDecimal.ZERO);
-            obType = resolveBalanceType(nature, openingBalance);
-
+            if (openingBalance.compareTo(BigDecimal.ZERO) > 0) {
+                obType = 1;
+            } else if (openingBalance.compareTo(BigDecimal.ZERO) < 0) {
+                obType = 2;
+            }
             //du cuoi ky: lay truc tiep tu offsetting_account_history (theo tinh chat tai khoan)
             BigDecimal closingBalance = closingBalanceMap.getOrDefault(account.getId(), BigDecimal.ZERO);
-            cbType = resolveBalanceType(nature, closingBalance);
-
+            //no/co cuoi ky
+            if (closingBalance.compareTo(BigDecimal.ZERO) > 0) {
+                cbType = 1;
+            } else if (closingBalance.compareTo(BigDecimal.ZERO) < 0) {
+                cbType = 2;
+            }
             accountBalanceDTO.setAccountId(account.getId());
             accountBalanceDTO.setAccountCode(account.getAccountCode());
             accountBalanceDTO.setAccountName(account.getAccountName());
@@ -913,9 +920,19 @@ public class AccountBalanceService {
                 BigDecimal openingBalance = vals != null ? vals.getOpeningBalance() : BigDecimal.ZERO;
                 BigDecimal closingBalance = vals != null ? vals.getClosingBalance() : BigDecimal.ZERO;
 
-                char nature = resolveNature(acc.getId(), idToCodeMap);
-                int obType = resolveBalanceType(nature, openingBalance);
-                int cbType = resolveBalanceType(nature, closingBalance);
+                int obType = 0;
+                if (openingBalance.compareTo(BigDecimal.ZERO) > 0) {
+                    obType = 1;
+                } else if (openingBalance.compareTo(BigDecimal.ZERO) < 0) {
+                    obType = 2;
+                }
+
+                int cbType = 0;
+                if (closingBalance.compareTo(BigDecimal.ZERO) > 0) {
+                    cbType = 1;
+                } else if (closingBalance.compareTo(BigDecimal.ZERO) < 0) {
+                    cbType = 2;
+                }
 
                 AccountBalanceDTO accountBalanceDTO = new AccountBalanceDTO();
                 accountBalanceDTO.setAccountId(acc.getAccountId());
@@ -959,13 +976,29 @@ public class AccountBalanceService {
                     parent.setTransactionCrAmount(
                             parent.getTransactionCrAmount().add(child.getTransactionCrAmount())
                     );
-                    parent.setClosingBalance(
-                            parent.getClosingBalance().add(child.getClosingBalance())
-                    );
 
-                    char parentNature = resolveNature(parent.getAccountId(), idToCodeMap);
-                    parent.setObType(resolveBalanceType(parentNature, parent.getOpeningBalance()));
-                    parent.setCbType(resolveBalanceType(parentNature, parent.getClosingBalance()));
+                    // Tính lại loại dư đầu kỳ
+                    int obType = 0;
+                    if (parent.getOpeningBalance().compareTo(BigDecimal.ZERO) > 0) {
+                        obType = 1;
+                    } else if (parent.getOpeningBalance().compareTo(BigDecimal.ZERO) < 0) {
+                        obType = 2;
+                    }
+                    BigDecimal closingBalance =
+                            parent.getClosingBalance().add(child.getClosingBalance());
+
+                    // Tính lại loại dư cuối kỳ
+                    int cbType = 0;
+                    if (closingBalance.compareTo(BigDecimal.ZERO) > 0) {
+                        cbType = 1;
+                    } else if (closingBalance.compareTo(BigDecimal.ZERO) < 0) {
+                        cbType = 2;
+                    }
+
+
+                    parent.setClosingBalance(closingBalance);
+                    parent.setObType(obType);
+                    parent.setCbType(cbType);
                 }
             }
 
