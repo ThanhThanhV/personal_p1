@@ -837,9 +837,9 @@ public class ArTransHeaderService {
             item.setArTransHeaderId(result.getId());
             if (item.getInvoiceId() == null && !request.getArDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v()) && !request.getArDocType().equals(Constants.AP_DOC_TYPE.downPayment.v()))
                 item.setInvoiceId(resultInvoice.getId());
-            if (item.getReferenceItemId() == null) {
-                item.setReferenceItemId(result.getId());
-            }
+//            if (item.getReferenceItemId() == null) {
+//                item.setReferenceItemId(result.getId());
+//            }
             ArTransDetails transDetail = ArTransDetails.of(cid, uid, item);
 
             /**
@@ -930,6 +930,10 @@ public class ArTransHeaderService {
                     }
                     //round local amount to 0 decimal place
                     transDetail.setLocalAmount(transDetail.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
+                    transDetail = arTransDetailsRepo.save(transDetail);
+                    if (transDetail.getReferenceItemId() == null) {
+                        transDetail.setReferenceItemId(transDetail.getId());
+                    }
                     transDetail = arTransDetailsRepo.save(transDetail);
                     item.setId(transDetail.getId());
 
@@ -1194,9 +1198,9 @@ public class ArTransHeaderService {
 
         for (var item : request.getItems()) {
             item.setArTransHeaderId(result.getId());
-            if (item.getReferenceItemId() == null) {
-                item.setReferenceItemId(result.getId());
-            }
+//            if (item.getReferenceItemId() == null) {
+//                item.setReferenceItemId(result.getId());
+//            }
 
             ArTransDetails transDetail = ArTransDetails.of(cid, uid, item);
 

@@ -1405,9 +1405,9 @@ public class ApTransHeaderService {
 
         for (var item : request.getItems()) {
             item.setApTransHeaderId(result.getId());
-            if (item.getReferenceItemId() == null) {
-                item.setReferenceItemId(result.getId());
-            }
+//            if (item.getReferenceItemId() == null) {
+//                item.setReferenceItemId(result.getId());
+//            }
             if (item.getInvoiceId() == null
                     && !request.getApDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())
                     && !request.getApDocType().equals(Constants.AP_DOC_TYPE.downPayment.v())
@@ -1500,6 +1500,10 @@ public class ApTransHeaderService {
 //                        transDetail.setBaseAmount(transDetail.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                     }
                     transDetail.setLocalAmount(transDetail.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
+                    transDetail = apTransDetailsRepo.save(transDetail);
+                    if (transDetail.getReferenceItemId() == null) {
+                        transDetail.setReferenceItemId(transDetail.getId());
+                    }
                     transDetail = apTransDetailsRepo.save(transDetail);
                     item.setId(transDetail.getId());
 
@@ -5581,9 +5585,9 @@ public class ApTransHeaderService {
         invoiceService.create(cid, uid, invoiceDTO);
         for (var item : request.getItems()) {
             item.setApTransHeaderId(result.getId());
-            if (item.getReferenceItemId() == null) {
-                item.setReferenceItemId(result.getId());
-            }
+//            if (item.getReferenceItemId() == null) {
+//                item.setReferenceItemId(result.getId());
+//            }
             ApTransDetails transDetail = ApTransDetails.of(cid, uid, item);
 
             if (request.getPostingType() == null || request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
