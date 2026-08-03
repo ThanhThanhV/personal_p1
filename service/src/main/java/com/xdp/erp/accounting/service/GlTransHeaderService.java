@@ -2001,6 +2001,58 @@ public class GlTransHeaderService {
         coElementDetailRepo.save(coElementDetail);
     }
 
+    /**
+     * Sync segment (CoElement/CoElementDetail) từ 1 item nguồn (AR/AP) sang bản ghi GL đã được sinh ra
+     * (transactionItemId = glTransDetailsId). Dùng khi update chứng từ AR/AP đang ở trạng thái waiting/approved,
+     * nên GL đã tồn tại và có 1 CoElement riêng gắn với glTransDetailsId (không dùng chung với CoElement của item nguồn).
+     */
+    public void syncCoElementSegmentToGl(Long cid, String uid, Long glTransDetailsId, Long glTransHeaderId,
+                                          CoElementDTO coElementDTO, List<GlTransDetailsSegmentDTO> segments) {
+        if (glTransDetailsId == null || segments == null) {
+            // segments == null nghĩa là request update không đụng tới field segment -> giữ nguyên, không xoá dữ liệu cũ
+            return;
+        }
+
+        boolean hasAnySegment = !segments.isEmpty();
+
+        CoElement coElement = coElementRepo.findByCompanyIdAndTransactionItemId(cid, glTransDetailsId).orElse(new CoElement());
+
+        if (coElement.isNew() && !hasAnySegment) {
+            return;
+        }
+
+        if (coElement.isNew()) {
+            coElement = CoElement.of(cid, uid, coElementDTO);
+            coElement.setCreateBy(uid);
+        } else {
+            MapperUtils.copy(coElementDTO, coElement, "createBy", "createDate", "version", "status", "companyId", "id", "transactionItemId", "transactionHeaderId");
+        }
+        coElement.setCompanyId(cid);
+        coElement.setUpdateBy(uid);
+        coElement.setStatus(Constants.ENTITY_ACTIVE);
+        coElement.setTransactionItemId(glTransDetailsId);
+        coElement.setTransactionHeaderId(glTransHeaderId);
+        coElement = coElementRepo.save(coElement);
+
+        List<CoElementDetail> oldDetails = coElementDetailRepo
+                .findByCompanyIdAndCoElementIdAndTypeAndStatus(cid, coElement.getId(), ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v(), Constants.ENTITY_ACTIVE)
+                .orElseGet(ArrayList::new);
+
+        if (!oldDetails.isEmpty()) {
+            for (CoElementDetail oldDetail : oldDetails) {
+                oldDetail.setStatus(Constants.ENTITY_INACTIVE);
+                oldDetail.setUpdateBy(uid);
+            }
+            coElementDetailRepo.saveAll(oldDetails);
+        }
+
+        if (hasAnySegment) {
+            for (GlTransDetailsSegmentDTO segment : segments) {
+                createCoElementDetail(cid, uid, segment, coElement);
+            }
+        }
+    }
+
 
     private void validateCreateGlTransRequest(Long cid, String uid, CreateGlTransHeader request) {
         if (Objects.isNull(request.getTransactionTypeId())) {
