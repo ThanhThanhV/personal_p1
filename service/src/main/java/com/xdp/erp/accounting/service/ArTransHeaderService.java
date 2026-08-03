@@ -748,14 +748,14 @@ public class ArTransHeaderService {
             transDetail.setArTransHeaderId(obj.getId());
             if (item.getInvoiceId() == null && !request.getArDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v()) && !request.getArDocType().equals(Constants.AP_DOC_TYPE.downPayment.v()))
                 transDetail.setInvoiceId(resultInvoice.getId());
-
-            if (item.getReferenceItemId() == null) {
-                item.setReferenceItemId(obj.getId());
-            }
             transDetail.setCompanyId(cid);
             transDetail.setCreateBy(uid);
             transDetail = arTransDetailsRepo.save(transDetail);
-
+            transDetail.setReferenceItemId(transDetail.getId());
+            transDetail = arTransDetailsRepo.save(transDetail);
+            if (item.getReferenceItemId() == null) {
+                item.setReferenceItemId(transDetail.getId());
+            }
 
             // tạo vùng quan trị
             if (!ObjectUtils.isEmpty(item.getSegments())) {
