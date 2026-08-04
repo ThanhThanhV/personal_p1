@@ -339,11 +339,11 @@ public class ArTransHeaderApi {
             , @Parameter(description = "CustomerId") @RequestParam String customerIds
             , @RequestParam(value = "accountIds", required = false) String accountIds
             , @RequestParam(value = "currencyId", defaultValue = "0") Long currencyId
-            , @RequestParam(value = "toDate", required = false) Instant toDate
+            , @RequestParam(value = "toDate", required = false) String toDate
     ) {
         try {
-            ;
-            return ResponseUtils.handlerSuccess(service.listByCustomerIdAndType(cid, uid, customerIds, accountIds, currencyId, toDate));
+            Instant toDateInstant = DateTimeUtils.convertStringToInstant(toDate);
+            return ResponseUtils.handlerSuccess(service.listByCustomerIdAndType(cid, uid, customerIds, accountIds, currencyId, toDateInstant));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
