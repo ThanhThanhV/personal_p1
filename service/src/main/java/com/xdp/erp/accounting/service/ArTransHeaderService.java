@@ -476,18 +476,23 @@ public class ArTransHeaderService {
                         item.setLocalAmount(item.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
                         item = arTransDetailsRepo.save(item);
                         currentItems.add(itemDTO);
+
+                        CoElementDTO glCoElementDTO = CoElement.toDTOFromArDetailsDTO(cid, uid, itemDTO);
+                        List<GlTransDetailsSegmentDTO> glSegments = itemDTO.getSegments();
+
                         /**
-                         * Update GlItem description
+                         * Update GlItem description + segment
                          */
                         GlTransDetails glTransDetails = glTransDetailsRepo.findByCompanyIdAndReferenceItemIdAndStatus(cid, item.getId(), Constants.ENTITY_ACTIVE).orElse(null);
                         if (glTransDetails != null) {
                             glTransDetails.setDescription(item.getDescription());
                             glTransDetails.setUpdateBy(uid);
                             glTransDetailsRepo.save(glTransDetails);
+                            glTransHeaderService.syncCoElementSegmentToGl(cid, uid, glTransDetails.getId(), glTransDetails.getGlTransHeaderId(), glCoElementDTO, glSegments);
                         }
 
                         /**
-                         * Update ApItem description
+                         * Update ApItem description + segment
                          */
                         ApTransDetails apTransDetails = apTransDetailsRepo.findByCompanyIdAndApTransHeaderIdAndIndexItemAndStatus(cid, apTransHeader.getId(), item.getIndexItem(), Constants.ENTITY_ACTIVE).orElse(null);
                         if (apTransDetails != null) {
@@ -496,18 +501,19 @@ public class ArTransHeaderService {
                             apTransDetailsRepo.save(apTransDetails);
 
                             /**
-                             * Update GlItem description
+                             * Update GlItem description + segment
                              */
                             glTransDetails = glTransDetailsRepo.findByCompanyIdAndReferenceItemIdAndStatus(cid, apTransDetails.getId(), Constants.ENTITY_ACTIVE).orElse(null);
                             if (glTransDetails != null) {
                                 glTransDetails.setDescription(item.getDescription());
                                 glTransDetails.setUpdateBy(uid);
                                 glTransDetailsRepo.save(glTransDetails);
+                                glTransHeaderService.syncCoElementSegmentToGl(cid, uid, glTransDetails.getId(), glTransDetails.getGlTransHeaderId(), glCoElementDTO, glSegments);
                             }
                         }
 
                         /**
-                         * Update ArItemOther description
+                         * Update ArItemOther description + segment
                          */
                         ArTransDetails arTransDetailsOther = arTransDetailsRepo.findByCompanyIdAndArTransHeaderIdAndIndexItemAndStatus(cid, arTransHeaderOther.getId(), item.getIndexItem(), Constants.ENTITY_ACTIVE).orElse(null);
                         if (arTransDetailsOther != null) {
@@ -516,13 +522,14 @@ public class ArTransHeaderService {
                             arTransDetailsRepo.save(arTransDetailsOther);
 
                             /**
-                             * Update GlItem description
+                             * Update GlItem description + segment
                              */
-                            glTransDetails = glTransDetailsRepo.findByCompanyIdAndReferenceItemIdAndStatus(cid, arTransHeaderOther.getId(), Constants.ENTITY_ACTIVE).orElse(null);
+                            glTransDetails = glTransDetailsRepo.findByCompanyIdAndReferenceItemIdAndStatus(cid, arTransDetailsOther.getId(), Constants.ENTITY_ACTIVE).orElse(null);
                             if (glTransDetails != null) {
                                 glTransDetails.setDescription(item.getDescription());
                                 glTransDetails.setUpdateBy(uid);
                                 glTransDetailsRepo.save(glTransDetails);
+                                glTransHeaderService.syncCoElementSegmentToGl(cid, uid, glTransDetails.getId(), glTransDetails.getGlTransHeaderId(), glCoElementDTO, glSegments);
                             }
                         }
                     }
