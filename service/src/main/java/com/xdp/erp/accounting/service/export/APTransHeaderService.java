@@ -74,6 +74,7 @@ public class APTransHeaderService {
     static final String TYPE_REPORT_2_DETAIL = "account_payable_payment_report_detail";
     static final String TYPE_REPORT_3 = "invoice_document_report";
     static final String TYPE_REPORT_4 = "aged_trial_balance_report";
+    static final String TYPE_REPORT_4_DETAIL = "aged_trial_balance_report_detail";
     static final String TYPE_REPORT_5 = "vendor_report";
     static final String TYPE_REPORT_6 = "vendor_detail_report";
     static final String TYPE_REPORT_7 = "document_report";
@@ -920,6 +921,122 @@ public class APTransHeaderService {
         return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_4);
     }
 
+    public ResponseEntity<?> exportDataAgedTrialBalanceDetail(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
+            throw new BusinessException("not-input");
+        }
+        APReportRequest reportRequest = convertJsonToRequest(jsonData);
+        if (ObjectUtils.isEmpty(reportRequest.getVendorIds())) {
+            reportRequest.setVendorIds(Set.of(0L));
+        }
+        if (ObjectUtils.isEmpty(reportRequest.getAccountIds())) {
+            reportRequest.setAccountIds(Set.of(0L));
+        }
+        String vendorIds = CommonUtils.arrayToString(reportRequest.getVendorIds().toArray(), ",");
+        String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
+        List<ApAgedTrialBalanceReportDTO> reportDTOs = apTransHeaderService.listAgedTrialBalance(
+                cid, uid,
+                vendorIds,
+                accountIds,
+                reportRequest.getToDate()
+        );
+        if (ObjectUtils.isEmpty(reportDTOs)) {
+            throw new BusinessException("common.export.not_found.data");
+        }
+
+        Map<Long, VendorDTO> vendorDTOByMap = CommonDataUtils.getVendorDTOByMap(cid, uid);
+        List<Map<String, Object>> listResult = new LinkedList<>();
+
+        BigDecimal sumTotalDebitAmount = BigDecimal.ZERO;
+        BigDecimal sumNonDueAmount = BigDecimal.ZERO;
+        BigDecimal sumBeforeDue1To30Amount = BigDecimal.ZERO;
+        BigDecimal sumBeforeDue31To60Amount = BigDecimal.ZERO;
+        BigDecimal sumBeforeDueOver60Amount = BigDecimal.ZERO;
+        BigDecimal sumTotalDebitDueAmount = BigDecimal.ZERO;
+
+        int rowIndex = 1;
+        for (ApAgedTrialBalanceReportDTO dto : reportDTOs) {
+            if (ObjectUtils.isNotEmpty(dto.getDocumentNumber())
+                    && dto.getDocumentNumber().equalsIgnoreCase("Total")) {
+                continue;
+            }
+
+            VendorDTO vendorDTO = vendorDTOByMap.getOrDefault(dto.getVendorId(), new VendorDTO());
+            String vendorDisplay = StringUtils.EMPTY;
+            if (ObjectUtils.isNotEmpty(vendorDTO) && StringUtils.isNotBlank(vendorDTO.getVendorCode())) {
+                vendorDisplay = StringUtils.isNotBlank(vendorDTO.getVendorName())
+                        ? (vendorDTO.getVendorCode() + " - " + vendorDTO.getVendorName())
+                        : vendorDTO.getVendorCode();
+            }
+
+            BigDecimal currentTotalDebitAmount = dto.getTotalDebitAmount();
+            BigDecimal currentNonDueAmount = dto.getNonDueAmount();
+            BigDecimal currentBeforeDue1To30Amount = dto.getBeforeDue1_30Amount();
+            BigDecimal currentBeforeDue31To60Amount = dto.getBeforeDue31_60Amount();
+            BigDecimal currentBeforeDueOver60Amount = dto.getBeforeDueOver60Amount();
+            BigDecimal currentTotalDebitDueAmount = dto.getTotalDebitDueAmount();
+
+            if (currentTotalDebitAmount != null) sumTotalDebitAmount = sumTotalDebitAmount.add(currentTotalDebitAmount);
+            if (currentNonDueAmount != null) sumNonDueAmount = sumNonDueAmount.add(currentNonDueAmount);
+            if (currentBeforeDue1To30Amount != null) sumBeforeDue1To30Amount = sumBeforeDue1To30Amount.add(currentBeforeDue1To30Amount);
+            if (currentBeforeDue31To60Amount != null) sumBeforeDue31To60Amount = sumBeforeDue31To60Amount.add(currentBeforeDue31To60Amount);
+            if (currentBeforeDueOver60Amount != null) sumBeforeDueOver60Amount = sumBeforeDueOver60Amount.add(currentBeforeDueOver60Amount);
+            if (currentTotalDebitDueAmount != null) sumTotalDebitDueAmount = sumTotalDebitDueAmount.add(currentTotalDebitDueAmount);
+
+            Map<String, Object> rowData = new LinkedHashMap<>();
+            rowData.put("stt", rowIndex++);
+            rowData.put("documentNumber", dto.getDocumentNumber());
+            rowData.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
+            rowData.put("invoiceNumber", dto.getInvoiceNumber());
+            rowData.put("vendorCode", vendorDisplay);
+            rowData.put("description", dto.getDescription());
+            rowData.put("totalDebitAmount", currentTotalDebitAmount);
+            rowData.put("nonDueAmount", currentNonDueAmount);
+            rowData.put("inDueDate", ExcelUtils.getDateString(dto.getInDueDate()));
+            rowData.put("dueAmount", dto.getDueAmount());
+            rowData.put("beforeDue1To30Amount", currentBeforeDue1To30Amount);
+            rowData.put("beforeDue31To60Amount", currentBeforeDue31To60Amount);
+            rowData.put("beforeDueOver60Amount", currentBeforeDueOver60Amount);
+            rowData.put("dueDay", dto.getDueDay());
+            rowData.put("totalDebitDueAmount", currentTotalDebitDueAmount);
+
+            listResult.add(rowData);
+        }
+
+        Map<String, Object> sumRow = new LinkedHashMap<>();
+        sumRow.put("documentNumber", "Tổng cộng");
+        sumRow.put("mergeColumn", 6);
+        sumRow.put("totalDebitAmount", sumTotalDebitAmount);
+        sumRow.put("nonDueAmount", sumNonDueAmount);
+        sumRow.put("beforeDue1To30Amount", sumBeforeDue1To30Amount);
+        sumRow.put("beforeDue31To60Amount", sumBeforeDue31To60Amount);
+        sumRow.put("beforeDueOver60Amount", sumBeforeDueOver60Amount);
+        sumRow.put("totalDebitDueAmount", sumTotalDebitDueAmount);
+        listResult.add(sumRow);
+
+        List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
+        String companyName = "";
+        String address = "";
+
+        if (resultList != null && !resultList.isEmpty()) {
+            Object[] row = resultList.get(0);
+            if (row.length >= 2) {
+                companyName = (String) row[0];
+                address = (String) row[1];
+            } else if (row.length == 1) {
+                companyName = (String) row[0];
+            }
+        }
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        listDataFieldsTemplate.put("reportTitle", String.valueOf("Sổ chi tiết công nợ theo tuổi nợ").toUpperCase());
+        listDataFieldsTemplate.put("companyName", companyName.toUpperCase());
+        listDataFieldsTemplate.put("fromDate", ExcelUtils.formatDate(reportRequest.getFromDate()));
+        listDataFieldsTemplate.put("toDate", ExcelUtils.formatDate(reportRequest.getToDate()));
+        listDataFieldsTemplate.put("address", address);
+
+        return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_4_DETAIL);
+    }
+
     /**
      * TYPE_REPORT_5
      * Danh sách nhà cung cấp
@@ -1279,6 +1396,14 @@ public class APTransHeaderService {
                         styleAlignLeft, "documentNumber"
                 );
                 break;
+            case TYPE_REPORT_4_DETAIL:
+                listHeader = renderExcelHeaderAgedTrialBalanceDetail();
+                excelSheet.setHeaders(listHeader);
+                ExcelUtils.setupExcelSheet(
+                        excelSheet, listHeader, listResult,
+                        styleAlignLeft, "stt"
+                );
+                break;
             case TYPE_REPORT_5:
                 listHeader = renderExcelHeaderVendors();
                 excelSheet.setHeaders(listHeader);
@@ -1574,6 +1699,14 @@ public class APTransHeaderService {
                         styleAlignLeft, "documentNumber"
                 );
                 break;
+            case TYPE_REPORT_4_DETAIL:
+                listHeader = renderExcelHeaderAgedTrialBalanceDetail();
+                excelSheet.setHeaders(listHeader);
+                ExcelUtils.setupExcelSheet(
+                        excelSheet, listHeader, listResult,
+                        styleAlignLeft, "stt"
+                );
+                break;
             case TYPE_REPORT_5:
                 listHeader = renderExcelHeaderVendors();
                 excelSheet.setHeaders(listHeader);
@@ -1849,7 +1982,7 @@ public class APTransHeaderService {
 
     /**
      * TYPE_REPORT_4
-     * Sổ chi tiết công nợ phải trả
+     * Sổ chi tiết công nợ phải trả gom nhóm theo nhà cung cấp
      */
     private List<ExcelHeader> renderExcelHeaderAgedTrialBalance() {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
@@ -1865,6 +1998,51 @@ public class APTransHeaderService {
         renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số chứng từ", styleAlignLeft));
         renderHeaderExcel.put("postingDate", new ExcelHeaderDTO("Ngày hóa đơn", styleAlignLeft));
         renderHeaderExcel.put("invoiceNumber", new ExcelHeaderDTO("Số hóa đơn", styleAlignLeft));
+        renderHeaderExcel.put("description", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
+        renderHeaderExcel.put("totalDebitAmount", new ExcelHeaderDTO("Tổng nợ", styleAlignRightNumber));
+        renderHeaderExcel.put("nonDueAmount", new ExcelHeaderDTO("Nợ trong hạn", styleAlignRightNumber));
+        renderHeaderExcel.put("inDueDate", new ExcelHeaderDTO("Ngày đến hạn", styleAlignLeft));
+        renderHeaderExcel.put("dueAmount", new ExcelHeaderDTO("Nợ đến hạn", styleAlignRightNumber));
+        renderHeaderExcel.put("debitOverdue",
+                new ExcelHeaderDTO(
+                        "Nợ quá hạn",
+                        List.of(
+                                new ExcelHeaderChildDTO("beforeDue1To30Amount", "1-30 ngày", styleAlignRightNumber),
+                                new ExcelHeaderChildDTO("beforeDue31To60Amount", "31-60 ngày", styleAlignRightNumber),
+                                new ExcelHeaderChildDTO("beforeDueOver60Amount", ">= 60 ngày", styleAlignRightNumber),
+                                new ExcelHeaderChildDTO("dueDay", "Số ngày QH", styleAlignLeft),
+                                new ExcelHeaderChildDTO("totalDebitDueAmount", "Tổng", styleAlignRightNumber)
+                        ),
+                        styleAlignRightNumber
+                )
+        );
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
+    }
+
+    /**
+     * TYPE_REPORT_4_DETAIL
+     * Sổ chi tiết công nợ phải trả dạng chi tiết
+     */
+    private List<ExcelHeader> renderExcelHeaderAgedTrialBalanceDetail() {
+        Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+        Map<String, Object> styleAlignLeft = Map.of(
+                Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY
+        );
+        Map<String, Object> styleStt = Map.of(
+                Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY,
+                "width", 5d
+        );
+        Map<String, Object> styleAlignRightNumber = Map.of(
+                Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY,
+                "format", "#,##0",
+                "isWrapText", false,
+                "width", 10d
+        );
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("STT", styleStt));
+        renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số chứng từ", styleAlignLeft));
+        renderHeaderExcel.put("postingDate", new ExcelHeaderDTO("Ngày hóa đơn", styleAlignLeft));
+        renderHeaderExcel.put("invoiceNumber", new ExcelHeaderDTO("Số hóa đơn", styleAlignLeft));
+        renderHeaderExcel.put("vendorCode", new ExcelHeaderDTO("Nhà cung cấp", styleAlignLeft));
         renderHeaderExcel.put("description", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
         renderHeaderExcel.put("totalDebitAmount", new ExcelHeaderDTO("Tổng nợ", styleAlignRightNumber));
         renderHeaderExcel.put("nonDueAmount", new ExcelHeaderDTO("Nợ trong hạn", styleAlignRightNumber));
