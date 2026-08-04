@@ -220,6 +220,144 @@ public class APTransHeaderService {
         return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_1);
     }
 
+    public ResponseEntity<?> exportDataTrialBalanceGrouped(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
+            throw new BusinessException("not-input");
+        }
+        APReportRequest reportRequest = convertJsonToRequest(jsonData);
+        reportRequest.setVendorId(Optional.ofNullable(reportRequest.getVendorId()).orElse(0L));
+        String vendorIds = CommonUtils.arrayToString(reportRequest.getVendorIds().toArray(), ",");
+        String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
+        List<ApTrialBalanceDetailReportDTO> reportDTOs = apTransHeaderService.trialBalanceReport(
+                cid, uid,
+                ObjectUtils.isEmpty(reportRequest.getVendorIds()) ? "" : vendorIds,
+                reportRequest.getVendorId(),
+                ObjectUtils.isEmpty(reportRequest.getAccountIds()) ? "" : accountIds,
+                reportRequest.getFromDate(),
+                reportRequest.getToDate()
+        );
+
+        if (ObjectUtils.isEmpty(reportDTOs)) {
+            throw new BusinessException("common.export.not_found.data");
+        }
+
+        Map<Long, ErpAccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
+
+        Map<Long, VendorDTO> vendorDTOMap =
+                erpMdModuleService.getAllVendorByCid(cid, uid)
+                        .stream()
+                        .collect(Collectors.toMap(VendorDTO::getId, Function.identity()));
+
+        Map<Long, List<ApTrialBalanceDetailReportDTO>> groupedByAccount =
+                reportDTOs.stream()
+                        .collect(Collectors.groupingBy(
+                                dto -> Optional.ofNullable(dto.getAccountId()).orElse(0L),
+                                LinkedHashMap::new,
+                                Collectors.toList()
+                        ));
+
+        List<Map<String, Object>> listResult = new ArrayList<>();
+
+        BigDecimal totalEndDebit = BigDecimal.ZERO;
+        BigDecimal totalEndCredit = BigDecimal.ZERO;
+
+        for (Map.Entry<Long, List<ApTrialBalanceDetailReportDTO>> entry : groupedByAccount.entrySet()) {
+
+            Long accountId = entry.getKey();
+            List<ApTrialBalanceDetailReportDTO> accountRows = entry.getValue();
+
+            ErpAccountDTO accountDTO = (accountId != null && accountId != 0L) ? accountDTOByMap.get(accountId) : null;
+            String accountStr = formatAccountCodeName(accountDTO);
+            String groupDisplay = StringUtils.isNotBlank(accountStr) ? ("Tài khoản: " + accountStr) : "Nhóm không tài khoản";
+
+            Map<String, Object> accountHeaderRow = new LinkedHashMap<>();
+            accountHeaderRow.put("documentNumber", groupDisplay);
+            accountHeaderRow.put("mergeColumn", 7);
+            accountHeaderRow.put("align", Map.of(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY));
+            accountHeaderRow.put("fontStyle", "B");
+            listResult.add(accountHeaderRow);
+
+            int rowIndex = 1;
+            for (ApTrialBalanceDetailReportDTO dto : accountRows) {
+                if (ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v()
+                        .equals(dto.getDescription())) {
+
+                    if (dto.getDebitAmount() != null) {
+                        totalEndDebit = totalEndDebit.add(dto.getDebitAmount());
+                    }
+
+                    if (dto.getCreditAmount() != null) {
+                        totalEndCredit = totalEndCredit.add(dto.getCreditAmount().abs());
+                    }
+                }
+                VendorDTO vendor = vendorDTOMap.get(dto.getVendorId());
+                ErpAccountDTO account = accountDTOByMap.get(dto.getAccountId());
+                ErpAccountDTO offsetAccount = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), new ErpAccountDTO());
+
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("stt", rowIndex++);
+                row.put("vendorCode", vendor != null ? vendor.getVendorCode() : "");
+                row.put("vendorName", vendor != null ? vendor.getVendorName() : "");
+                row.put("documentNumber", dto.getDocumentNumber());
+                row.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
+                row.put("explain", dto.getDescription());
+                row.put("accountCode", formatAccountCodeName(account));
+                row.put("offsetAccountCode", offsetAccount.getAccountCode());
+                row.put("offsetAccountName", offsetAccount.getAccountName());
+                row.put("invoiceNumber", dto.getInvoiceNumber() != null ? dto.getInvoiceNumber() : "");
+                row.put("debitAmount", dto.getDebitAmount());
+                row.put("creditAmount",
+                        ObjectUtils.isNotEmpty(dto.getCreditAmount())
+                                ? dto.getCreditAmount().abs()
+                                : BigDecimal.ZERO);
+                mapDescription(row, dto.getDescription());
+                listResult.add(row);
+            }
+        }
+
+        Map<String, Object> totalRow = new LinkedHashMap<>();
+        totalRow.put(
+                "documentNumber",
+                "Tổng cộng"
+        );
+        totalRow.put("mergeColumn", 8);
+
+        ExcelUtils.putAmountToRowDataV2(totalRow, "debitAmount", totalEndDebit);
+        ExcelUtils.putAmountToRowDataV2(totalRow, "creditAmount", totalEndCredit);
+
+        listResult.add(totalRow);
+
+        List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
+        String companyName = "";
+        String address = "";
+
+        if (resultList != null && !resultList.isEmpty()) {
+            Object[] row = resultList.get(0);
+            if (row.length >= 2) {
+                companyName = (String) row[0];
+                address = (String) row[1];
+            } else if (row.length == 1) {
+                companyName = (String) row[0];
+            }
+        }
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        listDataFieldsTemplate.put("reportTitle", String.valueOf("Sổ chi tiết công nợ phải trả").toUpperCase());
+        listDataFieldsTemplate.put("companyName", companyName.toUpperCase());
+        listDataFieldsTemplate.put("fromDate", ExcelUtils.formatDate(reportRequest.getFromDate()));
+        listDataFieldsTemplate.put("toDate", ExcelUtils.formatDate(reportRequest.getToDate()));
+        listDataFieldsTemplate.put("address", address);
+        return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_1);
+    }
+
+    private String formatAccountCodeName(ErpAccountDTO account) {
+        if (account != null && StringUtils.isNotBlank(account.getAccountCode())) {
+            return StringUtils.isNotBlank(account.getAccountName())
+                    ? account.getAccountCode() + " - " + account.getAccountName()
+                    : account.getAccountCode();
+        }
+        return StringUtils.EMPTY;
+    }
+
     private boolean isSummaryLine(ApTrialBalanceDetailReportDTO dto) {
         return ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v().equals(dto.getDescription())
                 || ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v().equals(dto.getDescription())

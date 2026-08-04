@@ -738,6 +738,32 @@ public class ApTransHeaderApi {
         }
     }
 
+    @PostMapping("trial-balance-detail/export-data-grouped")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_AP - List By Trial Balance Detail - Export Data Grouped",
+            description = "ERP_AP - List By Trial Balance Detail - Export Data Grouped",
+            tags = {"ApTransHeaderAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataTrialBalanceGrouped(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData
+    ) {
+        try {
+            return apService.exportDataTrialBalanceGrouped(cid, uid, file, jsonData);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PostMapping("accounts-payable-payments/export-data")
     @ActionMapping(action = Permission.VIEW)
     @Operation(
