@@ -73,6 +73,7 @@ public class APTransHeaderService {
     static final String TYPE_REPORT_2 = "account_payable_payment_report";
     static final String TYPE_REPORT_2_DETAIL = "account_payable_payment_report_detail";
     static final String TYPE_REPORT_3 = "invoice_document_report";
+    static final String TYPE_REPORT_3_DETAIL = "invoice_document_report_detail";
     static final String TYPE_REPORT_4 = "aged_trial_balance_report";
     static final String TYPE_REPORT_4_DETAIL = "aged_trial_balance_report_detail";
     static final String TYPE_REPORT_5 = "vendor_report";
@@ -776,6 +777,103 @@ public class APTransHeaderService {
         return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_3);
     }
 
+    public ResponseEntity<?> exportDataInvoiceDocumentsDetail(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
+            throw new BusinessException("not-input");
+        }
+        APReportRequest reportRequest = convertJsonToRequest(jsonData);
+        List<ListOfInvoiceDocumentsReportDTO> reportDTOs = apTransHeaderService.listOfInvoiceDocumentsReport(
+                cid, uid,
+                reportRequest.getFromDate(),
+                reportRequest.getToDate(),
+                reportRequest.getFromDateInvoice(),
+                reportRequest.getToDateInvoice()
+        );
+
+        if (ObjectUtils.isEmpty(reportDTOs)) {
+            throw new BusinessException("common.export.not_found.data");
+        }
+
+        List<Map<String, Object>> listResult = new ArrayList<>();
+        BigDecimal sumRevenueNonTax = BigDecimal.ZERO;
+        BigDecimal sumGtgtHaveDeducted = BigDecimal.ZERO;
+        BigDecimal sumTotalAmount = BigDecimal.ZERO;
+
+        int rowIndex = 1;
+        for (ListOfInvoiceDocumentsReportDTO dto : reportDTOs) {
+            if (dto.getLevel() == null || dto.getLevel() <= 0) {
+                continue;
+            }
+
+            String taxCategoryName = getTaxCategoryName(dto.getTaxCategoryId());
+            BigDecimal taxRate = dto.getTaxRate();
+            String taxRateDisplay = (taxRate != null)
+                    ? taxRate.stripTrailingZeros().toPlainString() + "%"
+                    : "";
+
+            Map<String, Object> rowData = new LinkedHashMap<>();
+            rowData.put("stt", rowIndex++);
+            rowData.put("documentNumber", dto.getDocumentNumber());
+            rowData.put("invoiceFormat", dto.getInvoiceFormat());
+            rowData.put("invoiceSign", dto.getInvoiceSign());
+            rowData.put("taxCategoryName", taxCategoryName);
+            rowData.put("invoiceNumber", dto.getInvoiceNumber());
+            rowData.put("invoiceDate", ExcelUtils.getDateString(dto.getInvoiceDate()));
+            rowData.put("salesPersonName", dto.getSalesPersonName());
+            rowData.put("address", dto.getAddress());
+            rowData.put("salesPersonTaxCode", dto.getSalesPersonTaxCode());
+            rowData.put("revenueNonTax", dto.getRevenueNonTax());
+            rowData.put("gtgtHaveDeducted", dto.getGtgtHaveDeducted());
+            rowData.put("taxRate", taxRateDisplay);
+            rowData.put("totalAmount", dto.getTotalAmount());
+            rowData.put("noted", dto.getNoted());
+
+            if (dto.getRevenueNonTax() != null) sumRevenueNonTax = sumRevenueNonTax.add(dto.getRevenueNonTax());
+            if (dto.getGtgtHaveDeducted() != null) sumGtgtHaveDeducted = sumGtgtHaveDeducted.add(dto.getGtgtHaveDeducted());
+            if (dto.getTotalAmount() != null) sumTotalAmount = sumTotalAmount.add(dto.getTotalAmount());
+
+            listResult.add(rowData);
+        }
+
+        ListOfInvoiceDocumentsReportDTO grandTotalDTO = reportDTOs.stream()
+                .filter(dto -> dto.getLevel() != null && dto.getLevel() == -1)
+                .findFirst()
+                .orElse(null);
+
+        BigDecimal finalRevenueNonTax = grandTotalDTO != null ? grandTotalDTO.getRevenueNonTax() : sumRevenueNonTax;
+        BigDecimal finalGtgtHaveDeducted = grandTotalDTO != null ? grandTotalDTO.getGtgtHaveDeducted() : sumGtgtHaveDeducted;
+        BigDecimal finalTotalAmount = grandTotalDTO != null ? grandTotalDTO.getTotalAmount() : sumTotalAmount;
+
+        Map<String, Object> rowDataTotal = new LinkedHashMap<>();
+        rowDataTotal.put("stt", "Tổng cộng");
+        rowDataTotal.put("mergeColumn", 10);
+        rowDataTotal.put("revenueNonTax", finalRevenueNonTax);
+        rowDataTotal.put("gtgtHaveDeducted", finalGtgtHaveDeducted);
+        rowDataTotal.put("totalAmount", finalTotalAmount);
+        listResult.add(rowDataTotal);
+
+        List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
+        String companyName = "";
+        String address = "";
+
+        if (resultList != null && !resultList.isEmpty()) {
+            Object[] row = resultList.get(0);
+            if (row.length >= 2) {
+                companyName = (String) row[0];
+                address = (String) row[1];
+            } else if (row.length == 1) {
+                companyName = (String) row[0];
+            }
+        }
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        listDataFieldsTemplate.put("reportTitle", String.valueOf("Bảng kê hóa đơn, chứng từ hàng hóa, dịch vụ mua vào").toUpperCase());
+        listDataFieldsTemplate.put("companyName", companyName.toUpperCase());
+        listDataFieldsTemplate.put("fromDate", ExcelUtils.formatDate(reportRequest.getFromDate()));
+        listDataFieldsTemplate.put("toDate", ExcelUtils.formatDate(reportRequest.getToDate()));
+        listDataFieldsTemplate.put("address", address);
+        return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_3_DETAIL);
+    }
+
     /**
      * TYPE_REPORT_4
      * Sổ chi tiết công nợ phải trả
@@ -1388,6 +1486,14 @@ public class APTransHeaderService {
                         styleAlignLeft, "stt"
                 );
                 break;
+            case TYPE_REPORT_3_DETAIL:
+                listHeader = renderExcelHeaderInvoiceDocumentsDetail();
+                excelSheet.setHeaders(listHeader);
+                ExcelUtils.setupExcelSheet(
+                        excelSheet, listHeader, listResult,
+                        styleAlignLeft, "documentNumber"
+                );
+                break;
             case TYPE_REPORT_4:
                 listHeader = renderExcelHeaderAgedTrialBalance();
                 excelSheet.setHeaders(listHeader);
@@ -1691,6 +1797,14 @@ public class APTransHeaderService {
                         styleAlignLeft, "stt"
                 );
                 break;
+            case TYPE_REPORT_3_DETAIL:
+                listHeader = renderExcelHeaderInvoiceDocumentsDetail();
+                excelSheet.setHeaders(listHeader);
+                ExcelUtils.setupExcelSheet(
+                        excelSheet, listHeader, listResult,
+                        styleAlignLeft, "documentNumber"
+                );
+                break;
             case TYPE_REPORT_4:
                 listHeader = renderExcelHeaderAgedTrialBalance();
                 excelSheet.setHeaders(listHeader);
@@ -1953,7 +2067,7 @@ public class APTransHeaderService {
 
     /**
      * TYPE_REPORT_3
-     * Bảng kê hóa đơn, chứng từ hàng hóa, dịch vụ mua vào
+     * Bảng kê hóa đơn, chứng từ hàng hóa, dịch vụ mua vào gom theo loại thuế
      */
     private List<ExcelHeader> renderExcelHeaderInvoiceDocuments() {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
@@ -1977,6 +2091,60 @@ public class APTransHeaderService {
         renderHeaderExcel.put("taxRate", new ExcelHeaderDTO("Thuế suất", styleAlignLeft));
         renderHeaderExcel.put("totalAmount", new ExcelHeaderDTO("Tổng cộng", styleAlignRightNumber));
         renderHeaderExcel.put("noted", new ExcelHeaderDTO("Ghi chú", styleAlignLeft));
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
+    }
+
+    /**
+     * TYPE_REPORT_3_detail
+     * Bảng kê hóa đơn, chứng từ hàng hóa, dịch vụ mua vào danh sách chi tiết
+     */
+    private List<ExcelHeader> renderExcelHeaderInvoiceDocumentsDetail() {
+        Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+        Map<String, Object> styleAlignLeft = Map.of(
+                Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY
+        );
+        Map<String, Object> styleStt = Map.of(
+                Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY,
+                "width", 5d
+        );
+        Map<String, Object> styleAlignRightNumber = Map.of(
+                Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY,
+                "format", "#,##0",
+                "isWrapText", false,
+                "width", 20d
+        );
+
+        Map<String, Object> styleTextWide = Map.of(
+                Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY,
+                "width", 40d
+        );
+
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("STT", styleStt));
+
+        renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số chứng từ", styleTextWide));
+        renderHeaderExcel.put("invoiceFormat", new ExcelHeaderDTO("Mẫu số hóa đơn", styleAlignLeft));
+        renderHeaderExcel.put("invoiceSign", new ExcelHeaderDTO("Ký hiệu hóa đơn", styleAlignLeft));
+        renderHeaderExcel.put("taxCategoryName", new ExcelHeaderDTO("Loại thuế", styleTextWide));
+        renderHeaderExcel.put(
+                "invoiceDoc",
+                new ExcelHeaderDTO(
+                        "Số hóa đơn chứng từ mua vào",
+                        List.of(
+                                new ExcelHeaderChildDTO("invoiceNumber", "Số hóa đơn", styleAlignLeft),
+                                new ExcelHeaderChildDTO("invoiceDate", "Ngày hóa đơn", styleAlignLeft)
+                        ),
+                        styleAlignLeft
+                )
+        );
+        renderHeaderExcel.put("salesPersonName", new ExcelHeaderDTO("Tên người bán", styleTextWide));
+        renderHeaderExcel.put("address", new ExcelHeaderDTO("Địa chỉ người bán", styleTextWide));
+        renderHeaderExcel.put("salesPersonTaxCode", new ExcelHeaderDTO("Mã số thuế người bán", styleAlignLeft));
+        renderHeaderExcel.put("revenueNonTax", new ExcelHeaderDTO("Giá trị HHDV mua vào chưa có thuế", styleAlignRightNumber));
+        renderHeaderExcel.put("gtgtHaveDeducted", new ExcelHeaderDTO("Thuế GTGT đủ điều kiện khấu trừ thuế", styleAlignRightNumber));
+        renderHeaderExcel.put("taxRate", new ExcelHeaderDTO("Thuế suất", styleAlignLeft));
+        renderHeaderExcel.put("totalAmount", new ExcelHeaderDTO("Tổng tiền", styleAlignRightNumber));
+        renderHeaderExcel.put("noted", new ExcelHeaderDTO("Ghi chú", styleAlignLeft));
+
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
