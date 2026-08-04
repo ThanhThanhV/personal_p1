@@ -3,7 +3,6 @@ package com.xdp.erp.accounting.utils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.time.*;
-import java.util.*;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -269,6 +268,32 @@ public class DateTimeUtils {
                 .atTime(LocalTime.MAX)
                 .atZone(zoneId)
                 .toInstant();
+    }
+
+    public static Instant parseInstant(String dateStr) {
+        if (StringUtils.isBlank(dateStr)) {
+            return null;
+        }
+        try {
+            return Instant.parse(dateStr);
+        } catch (Exception e1) {
+            try {
+                DateTimeFormatter formatter = DateTimeFormatter.ofPattern(FORMAT);
+                return ZonedDateTime.parse(dateStr, formatter).toInstant();
+            } catch (Exception e2) {
+                try {
+                    DateTimeFormatter formatter2 = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+                    return LocalDate.parse(dateStr, formatter2).atStartOfDay(DEFAULT_ZONE).toInstant();
+                } catch (Exception e3) {
+                    try {
+                        DateTimeFormatter formatter3 = DateTimeFormatter.ofPattern(FORMAT_3);
+                        return LocalDate.parse(dateStr, formatter3).atStartOfDay(DEFAULT_ZONE).toInstant();
+                    } catch (Exception e4) {
+                        return null;
+                    }
+                }
+            }
+        }
     }
 
 }
