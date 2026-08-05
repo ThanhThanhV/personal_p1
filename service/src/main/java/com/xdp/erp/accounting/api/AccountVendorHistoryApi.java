@@ -150,11 +150,12 @@ public class AccountVendorHistoryApi {
             tags = {"AccountVendorHistoryAPI"}
     )
     public ResponseEntity<?> exportDataDetail(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", required = false) Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", required = false) String uid,
-            @RequestBody ReportExportRequest req) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {
-            return apService.exportDataDetail(cid, uid, req);
+            return apService.exportDataDetail(cid, uid, file, jsonData);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

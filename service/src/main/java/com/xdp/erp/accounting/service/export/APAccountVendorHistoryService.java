@@ -265,19 +265,20 @@ public class APAccountVendorHistoryService {
         return ExcelUtils.processExportDataV2(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
-    public ResponseEntity<?> exportDataDetail(Long cid, String uid, ReportExportRequest req) throws Exception {
+    public ResponseEntity<?> exportDataDetail(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+        APReportRequest req = convertJsonToRequest(jsonData);
         if (req == null) {
             throw new BusinessException("not-input");
         }
 
-        Set<Long> accountIdsSet = req.accountIds != null ? req.accountIds : Set.of(0L);
-        Set<Long> vendorIdsSet = req.vendorIds != null ? req.vendorIds : Set.of(0L);
+        Set<Long> accountIdsSet = req.getAccountIds() != null ? req.getAccountIds() : Set.of(0L);
+        Set<Long> vendorIdsSet = req.getVendorIds() != null ? req.getVendorIds() : Set.of(0L);
 
         String accountIdsStr = accountIdsSet.isEmpty() ? "0" : CommonUtils.arrayToString(accountIdsSet.toArray(), ",");
         String vendorIdsStr = vendorIdsSet.isEmpty() ? "0" : CommonUtils.arrayToString(vendorIdsSet.toArray(), ",");
 
-        Instant fromDate = DateTimeUtils.parseInstant(req.fromDate);
-        Instant toDate = DateTimeUtils.parseInstant(req.toDate);
+        Instant fromDate = req.getFromDate();
+        Instant toDate = req.getToDate();
 
         List<APTrialBalanceReportDTO> reportDTOs = accountVendorHistoryService.listTrialBalanceV2(
                 cid, uid, vendorIdsStr, accountIdsStr, fromDate, toDate
@@ -389,8 +390,8 @@ public class APAccountVendorHistoryService {
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
         listDataFieldsTemplate.put("reportTitle", String.valueOf("Báo cáo tổng hợp công nợ phải trả").toUpperCase());
         listDataFieldsTemplate.put("companyName", companyName.toUpperCase());
-        listDataFieldsTemplate.put("fromDate", fromDate != null ? ExcelUtils.formatDate(fromDate) : req.fromDate);
-        listDataFieldsTemplate.put("toDate", toDate != null ? ExcelUtils.formatDate(toDate) : req.toDate);
+        listDataFieldsTemplate.put("fromDate", fromDate != null ? ExcelUtils.formatDate(fromDate) : req.getFromDate());
+        listDataFieldsTemplate.put("toDate", toDate != null ? ExcelUtils.formatDate(toDate) : req.getToDate());
         listDataFieldsTemplate.put("address", address);
 
         String exportType = req.getExportType();
