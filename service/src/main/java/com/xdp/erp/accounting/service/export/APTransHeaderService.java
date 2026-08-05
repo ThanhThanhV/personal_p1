@@ -1551,16 +1551,17 @@ public class APTransHeaderService {
             finalWorkbook = new com.aspose.cells.Workbook(
                     new ByteArrayInputStream(tempDataOutputStream.toByteArray())
             );
-            // Apply bold and left alignment to all merged/total rows across all reports
-            forceLeftAlignMergedRows(finalWorkbook, listResult, 9);
+
+            int dataStartRow = 9;
+            if (typeReport.equals(TYPE_REPORT_3)) {
+                dataStartRow = 7;
+            }
 
             if(typeReport.equals(TYPE_REPORT_1)){
-                int dataStartRow = 9;
                 forceLeftAlignGroupRowsByText(finalWorkbook, "(", 7, dataStartRow);
             }
             if(typeReport.equals(TYPE_REPORT_3)){
-                int dataStartRow = 7;
-                // 1️⃣ STT → CENTER
+                // STT → CENTER (chỉ căn giữa cột STT của dòng dữ liệu chi tiết, bỏ qua các dòng nhóm/tổng bị merge)
                 forceCenterAlignIndexColumn(
                         finalWorkbook,
                         dataStartRow,
@@ -1568,9 +1569,11 @@ public class APTransHeaderService {
                 );
             }
             if(typeReport.equals(TYPE_REPORT_4)){
-                int dataStartRow = 9;
                 forceLeftAlignGroupRowsByText(finalWorkbook, "Nhà cung cấp", 8, dataStartRow);
             }
+
+            // Apply bold and left alignment to all merged/total rows across all reports
+            forceLeftAlignMergedRows(finalWorkbook, listResult, dataStartRow);
             // Tính startRow cho footer
             com.aspose.cells.Worksheet sheet = finalWorkbook.getWorksheets().get(0);
             int lastDataRow = sheet.getCells().getMaxDataRow();
@@ -1620,7 +1623,7 @@ public class APTransHeaderService {
 
         for (int r = dataStartRow; r <= maxRow; r++) {
             com.aspose.cells.Cell c = cells.get(r, indexCol);
-            if (c == null) continue;
+            if (c == null || c.isMerged()) continue;
 
             com.aspose.cells.Style s = c.getStyle();
             s.setHorizontalAlignment(com.aspose.cells.TextAlignmentType.CENTER);
@@ -1688,7 +1691,7 @@ public class APTransHeaderService {
             int r = dataStartRow + i;
             int endCol = Math.min(maxCol, (Integer) mergeColumnValue - 1);
 
-            for (int c = 0; c <= maxCol; c++) {
+            for (int c = 0; c <= endCol; c++) {
                 com.aspose.cells.Cell cc = cells.get(r, c);
                 if (cc == null) continue;
                 com.aspose.cells.Style s = cc.getStyle();
