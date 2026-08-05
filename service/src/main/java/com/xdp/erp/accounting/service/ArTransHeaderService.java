@@ -4443,9 +4443,9 @@ public class ArTransHeaderService {
                     }
                 }
 
-                if (sumAmount.compareTo(BigDecimal.ZERO) < 0) {
-                    sumOpenCreditAmount = sumOpenCreditAmount.add(sumAmount);
-                } else {
+                if (sumAmount.signum() < 0) {
+                    sumOpenCreditAmount = sumOpenCreditAmount.add(sumAmount.abs());
+                } else if (sumAmount.signum() > 0) {
                     sumOpenDebitAmount = sumOpenDebitAmount.add(sumAmount);
                 }
             }
@@ -4522,19 +4522,24 @@ public class ArTransHeaderService {
                             }
                         }
 
-                        sumCreditTopLine = sumCreditTopLineCopy.subtract(sumDebitTopLineCopy).add(resultLine.getLocalCreditAmount()).subtract(resultLine.getLocalDebitAmount());
-                        if (sumCreditTopLine.compareTo(BigDecimal.ZERO) > 0) {
-                            resultLine.setAccountCreditBalance(sumCreditTopLine);
+                        BigDecimal balance = sumCreditTopLineCopy
+                                .subtract(sumDebitTopLineCopy)
+                                .add(resultLine.getLocalCreditAmount())
+                                .subtract(resultLine.getLocalDebitAmount());
+
+                        if (balance.signum() > 0) {
+                            resultLine.setAccountCreditBalance(balance);
+                            resultLine.setAccountDebitBalance(BigDecimal.ZERO);
+                        } else if (balance.signum() < 0) {
+                            resultLine.setAccountDebitBalance(balance.abs());
+                            resultLine.setAccountCreditBalance(BigDecimal.ZERO);
                         } else {
-                            sumCreditTopLine = BigDecimal.ZERO;
+                            resultLine.setAccountDebitBalance(BigDecimal.ZERO);
+                            resultLine.setAccountCreditBalance(BigDecimal.ZERO);
                         }
 
-                        sumDebitTopLine = sumCreditTopLineCopy.subtract(sumDebitTopLineCopy).add(resultLine.getLocalCreditAmount()).subtract(resultLine.getLocalDebitAmount());
-                        if (sumDebitTopLine.compareTo(BigDecimal.ZERO) < 0) {
-                            resultLine.setAccountDebitBalance(sumDebitTopLine);
-                        } else {
-                            sumDebitTopLine = BigDecimal.ZERO;
-                        }
+                        sumCreditTopLine = resultLine.getAccountCreditBalance();
+                        sumDebitTopLine = resultLine.getAccountDebitBalance();
 
                         result.add(resultLine);
                     }
@@ -4549,14 +4554,27 @@ public class ArTransHeaderService {
             resultLine.setAccountId(accountLine);
             result.add(resultLine);
 
-            //Set So du cuoi thang
-            BigDecimal debitAmountLastMonth = sumOpenDebitAmount.add(sumOpenCreditAmount).subtract(sumCreditAmount).add(sumDebitAmount);
-            resultLine = new ArAccountsReceivablePaymentsReportDTO();
-            resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
 
-            if (debitAmountLastMonth.compareTo(BigDecimal.ZERO) > 0) {
-                resultLine.setAccountDebitBalance(debitAmountLastMonth);
-            } else resultLine.setAccountCreditBalance(debitAmountLastMonth);
+            BigDecimal closingBalance = sumOpenDebitAmount
+                    .subtract(sumOpenCreditAmount)
+                    .add(sumDebitAmount)
+                    .subtract(sumCreditAmount);
+
+            resultLine = new ArAccountsReceivablePaymentsReportDTO();
+            resultLine.setDescription(
+                    ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v()
+            );
+
+            if (closingBalance.signum() > 0) {
+                resultLine.setAccountDebitBalance(closingBalance);
+                resultLine.setAccountCreditBalance(BigDecimal.ZERO);
+            } else if (closingBalance.signum() < 0) {
+                resultLine.setAccountDebitBalance(BigDecimal.ZERO);
+                resultLine.setAccountCreditBalance(closingBalance.abs());
+            } else {
+                resultLine.setAccountDebitBalance(BigDecimal.ZERO);
+                resultLine.setAccountCreditBalance(BigDecimal.ZERO);
+            }
 
             resultLine.setAccountId(accountLine);
             result.add(resultLine);

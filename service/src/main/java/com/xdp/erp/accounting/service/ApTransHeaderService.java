@@ -5110,9 +5110,9 @@ public class ApTransHeaderService {
                     }
                 }
 
-                if (sumAmount.compareTo(BigDecimal.ZERO) < 0) {
-                    sumOpenCreditAmount = sumOpenCreditAmount.add(sumAmount);
-                } else {
+                if (sumAmount.signum() < 0) {
+                    sumOpenCreditAmount = sumOpenCreditAmount.add(sumAmount.abs());
+                } else if (sumAmount.signum() > 0) {
                     sumOpenDebitAmount = sumOpenDebitAmount.add(sumAmount);
                 }
 
@@ -5188,20 +5188,24 @@ public class ApTransHeaderService {
                             }
                         }
 
-                        sumCreditTopLine = sumCreditTopLineCopy.subtract(sumDebitTopLineCopy).add(resultLine.getLocalCreditAmount()).subtract(resultLine.getLocalDebitAmount());
-                        if (sumCreditTopLine.compareTo(BigDecimal.ZERO) > 0) {
-                            resultLine.setAccountCreditBalance(sumCreditTopLine);
+                        BigDecimal balance = sumCreditTopLineCopy
+                                .subtract(sumDebitTopLineCopy)
+                                .add(resultLine.getLocalCreditAmount())
+                                .subtract(resultLine.getLocalDebitAmount());
+
+                        if (balance.signum() > 0) {
+                            resultLine.setAccountCreditBalance(balance);
+                            resultLine.setAccountDebitBalance(BigDecimal.ZERO);
+                        } else if (balance.signum() < 0) {
+                            resultLine.setAccountDebitBalance(balance.abs());
+                            resultLine.setAccountCreditBalance(BigDecimal.ZERO);
                         } else {
-                            sumCreditTopLine = BigDecimal.ZERO;
+                            resultLine.setAccountDebitBalance(BigDecimal.ZERO);
+                            resultLine.setAccountCreditBalance(BigDecimal.ZERO);
                         }
 
-                        sumDebitTopLine = sumCreditTopLineCopy.subtract(sumDebitTopLineCopy).add(resultLine.getLocalCreditAmount()).subtract(resultLine.getLocalDebitAmount());
-                        if (sumDebitTopLine.compareTo(BigDecimal.ZERO) < 0) {
-                            resultLine.setAccountDebitBalance(sumDebitTopLine);
-                        } else {
-                            sumDebitTopLine = BigDecimal.ZERO;
-                        }
-
+                        sumCreditTopLine = resultLine.getAccountCreditBalance();
+                        sumDebitTopLine = resultLine.getAccountDebitBalance();
 
                         result.add(resultLine);
                     }
@@ -5216,13 +5220,26 @@ public class ApTransHeaderService {
                 result.add(resultLine);
 
                 //Set So du cuoi thang
-                BigDecimal debitAmountLastMonth = sumOpenCreditAmount.add(sumOpenDebitAmount).subtract(sumCreditAmount).add(sumDebitAmount);
-                resultLine = new ApAccountsPayablePaymentsReportDTO();
-                resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
+                BigDecimal closingBalance = sumOpenDebitAmount
+                        .subtract(sumOpenCreditAmount)
+                        .add(sumDebitAmount)
+                        .subtract(sumCreditAmount);
 
-                if (debitAmountLastMonth.compareTo(BigDecimal.ZERO) > 0) {
-                    resultLine.setAccountDebitBalance(debitAmountLastMonth);
-                } else resultLine.setAccountCreditBalance(debitAmountLastMonth);
+                resultLine = new ApAccountsPayablePaymentsReportDTO();
+                resultLine.setDescription(
+                        ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v()
+                );
+
+                if (closingBalance.signum() > 0) {
+                    resultLine.setAccountDebitBalance(closingBalance);
+                    resultLine.setAccountCreditBalance(BigDecimal.ZERO);
+                } else if (closingBalance.signum() < 0) {
+                    resultLine.setAccountDebitBalance(BigDecimal.ZERO);
+                    resultLine.setAccountCreditBalance(closingBalance.abs());
+                } else {
+                    resultLine.setAccountDebitBalance(BigDecimal.ZERO);
+                    resultLine.setAccountCreditBalance(BigDecimal.ZERO);
+                }
 
                 resultLine.setAccountId(accountLine);
                 result.add(resultLine);
@@ -5235,14 +5252,22 @@ public class ApTransHeaderService {
                 result.add(resultLine);
 
                 //Set So du cuoi thang
-                //Set So du cuoi thang
-                BigDecimal debitAmountLastMonth = sumOpenCreditAmount.add(sumOpenDebitAmount);
+                BigDecimal closingBalance = sumOpenDebitAmount
+                        .subtract(sumOpenCreditAmount);
+
                 resultLine = new ApAccountsPayablePaymentsReportDTO();
                 resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
 
-                if (debitAmountLastMonth.compareTo(BigDecimal.ZERO) > 0) {
-                    resultLine.setAccountDebitBalance(debitAmountLastMonth);
-                } else resultLine.setAccountCreditBalance(debitAmountLastMonth);
+                if (closingBalance.signum() > 0) {
+                    resultLine.setAccountDebitBalance(closingBalance);
+                    resultLine.setAccountCreditBalance(BigDecimal.ZERO);
+                } else if (closingBalance.signum() < 0) {
+                    resultLine.setAccountDebitBalance(BigDecimal.ZERO);
+                    resultLine.setAccountCreditBalance(closingBalance.abs());
+                } else {
+                    resultLine.setAccountDebitBalance(BigDecimal.ZERO);
+                    resultLine.setAccountCreditBalance(BigDecimal.ZERO);
+                }
 
                 resultLine.setAccountId(accountLine);
                 result.add(resultLine);
