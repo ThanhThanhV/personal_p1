@@ -342,4 +342,142 @@ public class ARAccountCustomerHistoryService {
         return reportRequest;
     }
 
+    public ResponseEntity<?> exportDataTrialBalanceDetail(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
+            throw new BusinessException("not-input");
+        }
+
+        ARReportRequest reportRequest = convertJsonToRequest(jsonData);
+
+        if (ObjectUtils.isEmpty(reportRequest.getCustomerIds())) {
+            reportRequest.setCustomerIds(Set.of(0L));
+        }
+
+        if (ObjectUtils.isEmpty(reportRequest.getAccountIds())) {
+            reportRequest.setAccountIds(Set.of(0L));
+        }
+
+        String customerIds = CommonUtils.arrayToString(reportRequest.getCustomerIds().toArray(), ",");
+        String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
+
+        List<ARTrialBalanceReportDTO> reportDTOs = accountCustomerHistoryService.listTrialBalanceV2(
+                cid, uid,
+                customerIds,
+                accountIds,
+                reportRequest.getFromDate(),
+                reportRequest.getToDate()
+        );
+
+        if (ObjectUtils.isEmpty(reportDTOs)) {
+            throw new BusinessException("common.export.not_found.data");
+        }
+
+        Map<Long, CustomerDTO> customerDTOByMap = CommonDataUtils.getCustomerDTOByMap(cid, uid);
+
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+
+        List<ExcelRow> excelRows = new ArrayList<>();
+
+        BigDecimal totalOpenDebitAmount = BigDecimal.ZERO;
+        BigDecimal totalOpenCreditAmount = BigDecimal.ZERO;
+        BigDecimal totalDebitAmount = BigDecimal.ZERO;
+        BigDecimal totalCreditAmount = BigDecimal.ZERO;
+        BigDecimal totalCloseDebitAmount = BigDecimal.ZERO;
+        BigDecimal totalCloseCreditAmount = BigDecimal.ZERO;
+
+        List<ARTrialBalanceReportDTO> detailDTOs = reportDTOs.stream()
+                .filter(dto -> dto.getLevel() != null && dto.getLevel() != 0 && dto.getCustomerId() != null && dto.getCustomerId() != 0L)
+                .collect(Collectors.toList());
+
+        if (detailDTOs.isEmpty()) {
+            detailDTOs = reportDTOs;
+        }
+
+        int rowIndex = 1;
+        for (ARTrialBalanceReportDTO dto : detailDTOs) {
+            CustomerDTO customerDTO = customerDTOByMap.getOrDefault(dto.getCustomerId(), null);
+
+            Map<String, Object> rowData = new LinkedHashMap<>();
+            rowData.put("stt", rowIndex++);
+            rowData.put("level", dto.getLevel());
+            rowData.put("customerId", dto.getCustomerId());
+            rowData.put("customerCode", ObjectUtils.isNotEmpty(customerDTO) ? customerDTO.getAccountCode() : StringUtils.EMPTY);
+            rowData.put("customerName", ObjectUtils.isNotEmpty(customerDTO) ? customerDTO.getAccountName() : StringUtils.EMPTY);
+            rowData.put("openDebitAmount", dto.getOpenDebitAmount());
+            rowData.put("openCreditAmount", ObjectUtils.isNotEmpty(dto.getOpenCreditAmount()) ? dto.getOpenCreditAmount().abs() : BigDecimal.ZERO);
+            rowData.put("debitAmount", dto.getDebitAmount());
+            rowData.put("creditAmount", ObjectUtils.isNotEmpty(dto.getCreditAmount()) ? dto.getCreditAmount().abs() : BigDecimal.ZERO);
+            rowData.put("closeDebitAmount", dto.getCloseDebitAmount());
+            rowData.put("closeCreditAmount", ObjectUtils.isNotEmpty(dto.getCloseCreditAmount()) ? dto.getCloseCreditAmount().abs() : BigDecimal.ZERO);
+
+            totalOpenDebitAmount = totalOpenDebitAmount.add(dto.getOpenDebitAmount() != null ? dto.getOpenDebitAmount() : BigDecimal.ZERO);
+            totalOpenCreditAmount = totalOpenCreditAmount.add(dto.getOpenCreditAmount() != null ? dto.getOpenCreditAmount().abs() : BigDecimal.ZERO);
+            totalDebitAmount = totalDebitAmount.add(dto.getDebitAmount() != null ? dto.getDebitAmount() : BigDecimal.ZERO);
+            totalCreditAmount = totalCreditAmount.add(dto.getCreditAmount() != null ? dto.getCreditAmount().abs() : BigDecimal.ZERO);
+            totalCloseDebitAmount = totalCloseDebitAmount.add(dto.getCloseDebitAmount() != null ? dto.getCloseDebitAmount() : BigDecimal.ZERO);
+            totalCloseCreditAmount = totalCloseCreditAmount.add(dto.getCloseCreditAmount() != null ? dto.getCloseCreditAmount().abs() : BigDecimal.ZERO);
+
+            ExcelRow excelRow = new ExcelRow();
+            excelRow.setStyle(styleAlignLeft);
+            excelRow.setData(rowData);
+            excelRows.add(excelRow);
+        }
+
+        Map<String, Object> sumRow = new LinkedHashMap<>();
+        sumRow.put("stt", "Tổng cộng");
+
+        ExcelUtils.putAmountToRowData(sumRow, "openDebitAmount", totalOpenDebitAmount);
+        ExcelUtils.putAmountToRowData(sumRow, "openCreditAmount", totalOpenCreditAmount);
+        ExcelUtils.putAmountToRowData(sumRow, "debitAmount", totalDebitAmount);
+        ExcelUtils.putAmountToRowData(sumRow, "creditAmount", totalCreditAmount);
+        ExcelUtils.putAmountToRowData(sumRow, "closeDebitAmount", totalCloseDebitAmount);
+        ExcelUtils.putAmountToRowData(sumRow, "closeCreditAmount", totalCloseCreditAmount);
+
+        Map<String, Object> style = Map.of(
+                "mergeColumn", 3,
+                Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY,
+                Constants.FONT_STYLE_KEY, List.of("")
+        );
+
+        ExcelRow excelRow = new ExcelRow();
+        excelRow.setData(sumRow);
+        excelRow.setStyle(Map.of("stt", style));
+        excelRows.add(excelRow);
+
+        Map<String, Object> styleWidthRow = new LinkedHashMap<>();
+        styleWidthRow.put("stt", 5D);
+        styleWidthRow.put("customerName", 40D);
+        styleWidthRow.put("openDebitAmount", 22D);
+        styleWidthRow.put("openCreditAmount", 22D);
+        styleWidthRow.put("debitAmount", 22D);
+        styleWidthRow.put("creditAmount", 22D);
+        styleWidthRow.put("closeDebitAmount", 22D);
+        styleWidthRow.put("closeCreditAmount", 22D);
+
+        List<ExcelHeader> excelHeaders = renderExcelHeader(styleWidthRow);
+
+        List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
+        String companyName = "";
+        String address = "";
+
+        if (resultList != null && !resultList.isEmpty()) {
+            Object[] row = resultList.get(0);
+            if (row.length >= 2) {
+                companyName = (String) row[0];
+                address = (String) row[1];
+            } else if (row.length == 1) {
+                companyName = (String) row[0];
+            }
+        }
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        listDataFieldsTemplate.put("reportTitle", String.valueOf("Báo cáo tổng hợp công nợ phải thu").toUpperCase());
+        listDataFieldsTemplate.put("companyName", companyName.toUpperCase());
+        listDataFieldsTemplate.put("fromDate", ExcelUtils.formatDate(reportRequest.getFromDate()));
+        listDataFieldsTemplate.put("toDate", ExcelUtils.formatDate(reportRequest.getToDate()));
+        listDataFieldsTemplate.put("address", address);
+
+        return ExcelUtils.processExportDataV2(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
+    }
+
 }

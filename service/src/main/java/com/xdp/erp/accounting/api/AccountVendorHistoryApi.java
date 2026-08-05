@@ -142,4 +142,22 @@ public class AccountVendorHistoryApi {
                 .body(bytes);
     }
 
+    @PostMapping("list-trial-balance/export-data-detail")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_AP - List By Trial Balance Report - Export Data Detail",
+            description = "ERP_AP - List By Trial Balance Report - Export Data Detail",
+            tags = {"AccountVendorHistoryAPI"}
+    )
+    public ResponseEntity<?> exportDataDetail(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", required = false) Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", required = false) String uid,
+            @RequestBody ReportExportRequest req) {
+        try {
+            return apService.exportDataDetail(cid, uid, req);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
 }

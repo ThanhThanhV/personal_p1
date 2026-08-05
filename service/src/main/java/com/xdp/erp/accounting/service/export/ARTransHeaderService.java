@@ -69,11 +69,23 @@ public class ARTransHeaderService {
 
     static final String TYPE_REPORT_1 = "trial_balance_detail_report";
     static final String TYPE_REPORT_2 = "account_payable_payment_report";
+    static final String TYPE_REPORT_2_DETAIL = "account_payable_payment_report_detail";
     static final String TYPE_REPORT_3 = "invoice_sales_report";
+    static final String TYPE_REPORT_3_DETAIL = "invoice_sales_report_detail";
     static final String TYPE_REPORT_4 = "aged_trial_balance_report";
+    static final String TYPE_REPORT_4_DETAIL = "aged_trial_balance_report_detail";
     static final String TYPE_REPORT_5 = "custom_report";
     static final String TYPE_REPORT_6 = "custom_detail_report";
     static final String TYPE_REPORT_7 = "document_report";
+
+    private String formatAccountCodeName(ErpAccountDTO account) {
+        if (account != null && StringUtils.isNotBlank(account.getAccountCode())) {
+            return StringUtils.isNotBlank(account.getAccountName())
+                    ? account.getAccountCode() + " - " + account.getAccountName()
+                    : account.getAccountCode();
+        }
+        return StringUtils.EMPTY;
+    }
 
     ArTransHeaderService arTransHeaderService;
 
@@ -216,6 +228,140 @@ public class ARTransHeaderService {
         listDataFieldsTemplate.put("fromDate", ExcelUtils.formatDate(reportRequest.getFromDate()));
         listDataFieldsTemplate.put("toDate", ExcelUtils.formatDate(reportRequest.getToDate()));
         listDataFieldsTemplate.put("address", address);
+        return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_1);
+    }
+
+    public ResponseEntity<?> exportDataTrialBalanceGrouped(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
+            throw new BusinessException("not-input");
+        }
+
+        ARReportRequest reportRequest = convertJsonToRequest(jsonData);
+        reportRequest.setCustomerId(Optional.ofNullable(reportRequest.getCustomerId()).orElse(0L));
+
+        String customerIds = CommonUtils.arrayToString(reportRequest.getCustomerIds().toArray(), ",");
+        String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
+
+        List<ArTrialBalanceDetailReportDTO> reportDTOs = arTransHeaderService.trialBalanceDetailReportV2(
+                cid, uid,
+                ObjectUtils.isEmpty(reportRequest.getCustomerIds()) ? "" : customerIds,
+                reportRequest.getCustomerId(),
+                ObjectUtils.isEmpty(reportRequest.getAccountIds()) ? "" : accountIds,
+                reportRequest.getFromDate(),
+                reportRequest.getToDate()
+        );
+
+        if (ObjectUtils.isEmpty(reportDTOs)) {
+            throw new BusinessException("common.export.not_found.data");
+        }
+
+        Map<Long, ErpAccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
+
+        Map<Long, List<ArTrialBalanceDetailReportDTO>> groupedByAccount =
+                reportDTOs.stream()
+                        .collect(Collectors.groupingBy(
+                                dto -> dto.getAccountId() != null ? dto.getAccountId() : 0L,
+                                LinkedHashMap::new,
+                                Collectors.toList()
+                        ));
+
+        List<Map<String, Object>> listResult = new ArrayList<>();
+
+        Map<Long, CustomerDTO> customerDTOMap =
+                erpMdModuleService.getAllCustomerByCid(cid, uid)
+                        .stream()
+                        .collect(Collectors.toMap(
+                                CustomerDTO::getId,
+                                Function.identity(),
+                                BinaryOperator.maxBy(
+                                        Comparator.comparing(
+                                                CustomerDTO::getCreateDate,
+                                                Comparator.nullsFirst(Comparator.naturalOrder())
+                                        )
+                                )
+                        ));
+
+        BigDecimal totalEndDebit = BigDecimal.ZERO;
+        BigDecimal totalEndCredit = BigDecimal.ZERO;
+
+        for (Map.Entry<Long, List<ArTrialBalanceDetailReportDTO>> entry : groupedByAccount.entrySet()) {
+            Long accountId = entry.getKey();
+            List<ArTrialBalanceDetailReportDTO> accountRows = entry.getValue();
+            ErpAccountDTO accountDTO = (accountId != null && accountId != 0L) ? accountDTOByMap.get(accountId) : null;
+            String accountStr = formatAccountCodeName(accountDTO);
+            String groupDisplay = StringUtils.isNotBlank(accountStr) ? ("Tài khoản: " + accountStr) : "Nhóm không tài khoản";
+
+            Map<String, Object> accountHeaderRow = new LinkedHashMap<>();
+            accountHeaderRow.put("documentNumber", groupDisplay);
+            accountHeaderRow.put("mergeColumn", 7);
+            accountHeaderRow.put("align", Map.of(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY));
+            accountHeaderRow.put("fontStyle", "B");
+            listResult.add(accountHeaderRow);
+
+            int rowIndex = 1;
+            for (ArTrialBalanceDetailReportDTO dto : accountRows) {
+                if (ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v()
+                        .equals(dto.getDescription())) {
+
+                    if (dto.getDebitAmount() != null) {
+                        totalEndDebit = totalEndDebit.add(dto.getDebitAmount());
+                    }
+                    if (dto.getCreditAmount() != null) {
+                        totalEndCredit = totalEndCredit.add(dto.getCreditAmount().abs());
+                    }
+                }
+                CustomerDTO customer = customerDTOMap.get(dto.getCustomerId());
+                ErpAccountDTO account = accountDTOByMap.getOrDefault(dto.getAccountId(), new ErpAccountDTO());
+                ErpAccountDTO offsetAccount = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), new ErpAccountDTO());
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("stt", rowIndex++);
+                row.put("customerCode", customer != null ? customer.getAccountCode() : "");
+                row.put("customerName", customer != null ? customer.getAccountName() : "");
+                row.put("documentNumber", dto.getDocumentNumber());
+                row.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
+                row.put("explain", dto.getDescription());
+                row.put("accountCode", formatAccountCodeName(account));
+                row.put("offsetAccountCode", offsetAccount.getAccountCode());
+                row.put("offsetAccountName", offsetAccount.getAccountName());
+                row.put("invoiceNumber", dto.getInvoiceNumber() != null ? dto.getInvoiceNumber() : "");
+                row.put("debitAmount", dto.getDebitAmount());
+                row.put("creditAmount",
+                        ObjectUtils.isNotEmpty(dto.getCreditAmount())
+                                ? dto.getCreditAmount().abs()
+                                : BigDecimal.ZERO
+                );
+                mapDescription(row, dto.getDescription());
+                listResult.add(row);
+            }
+        }
+
+        Map<String, Object> totalRow = new LinkedHashMap<>();
+        totalRow.put("documentNumber", "Tổng cộng");
+        totalRow.put("mergeColumn", 8);
+        ExcelUtils.putAmountToRowDataV2(totalRow, "debitAmount", totalEndDebit);
+        ExcelUtils.putAmountToRowDataV2(totalRow, "creditAmount", totalEndCredit);
+        listResult.add(totalRow);
+
+        List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
+        String companyName = "";
+        String address = "";
+
+        if (resultList != null && !resultList.isEmpty()) {
+            Object[] row = resultList.get(0);
+            if (row.length >= 2) {
+                companyName = (String) row[0];
+                address = (String) row[1];
+            } else if (row.length == 1) {
+                companyName = (String) row[0];
+            }
+        }
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        listDataFieldsTemplate.put("reportTitle", String.valueOf("Sổ chi tiết công nợ phải thu (Gom nhóm tài khoản)").toUpperCase());
+        listDataFieldsTemplate.put("companyName", companyName.toUpperCase());
+        listDataFieldsTemplate.put("fromDate", ExcelUtils.formatDate(reportRequest.getFromDate()));
+        listDataFieldsTemplate.put("toDate", ExcelUtils.formatDate(reportRequest.getToDate()));
+        listDataFieldsTemplate.put("address", address);
+
         return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_1);
     }
 
@@ -382,6 +528,112 @@ public class ARTransHeaderService {
         return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_2);
     }
 
+    public ResponseEntity<?> exportDataAccountPayablePaymentReportDetail(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
+            throw new BusinessException("not-input");
+        }
+
+        ARReportRequest reportRequest = convertJsonToRequest(jsonData);
+        reportRequest.setCustomerId(Optional.ofNullable(reportRequest.getCustomerId()).orElse(0L));
+
+        if (ObjectUtils.isEmpty(reportRequest.getCustomerIds())) {
+            reportRequest.setCustomerIds(Set.of(0L));
+        }
+
+        if (ObjectUtils.isEmpty(reportRequest.getAccountIds())) {
+            reportRequest.setAccountIds(Set.of(0L));
+        }
+
+        String customerIds = CommonUtils.arrayToString(reportRequest.getCustomerIds().toArray(), ",");
+        String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
+
+        List<ArAccountsReceivablePaymentsReportDTO> reportDTOs = arTransHeaderService.accountsReceivablePaymentsReportVer3(
+                cid, uid,
+                customerIds,
+                reportRequest.getCustomerId(),
+                accountIds,
+                reportRequest.getFromDate(),
+                reportRequest.getToDate()
+        );
+
+        if (ObjectUtils.isEmpty(reportDTOs)) {
+            throw new BusinessException("common.export.not_found.data");
+        }
+
+        Map<Long, ErpAccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
+
+        List<Map<String, Object>> listResult = new ArrayList<>();
+
+        int rowIndex = 1;
+        for (ArAccountsReceivablePaymentsReportDTO dto : reportDTOs) {
+            ErpAccountDTO accountDTO = accountDTOByMap.getOrDefault(dto.getAccountId(), new ErpAccountDTO());
+            ErpAccountDTO offsetAccountDTO = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), new ErpAccountDTO());
+
+            Map<String, Object> rowData = new LinkedHashMap<>();
+            rowData.put("stt", rowIndex++);
+            rowData.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
+            rowData.put("accountCode", formatAccountCodeName(accountDTO));
+            rowData.put("documentNumber", dto.getDocumentNumber());
+            rowData.put("documentDate", ExcelUtils.getDateString(dto.getDocumentDate()));
+            rowData.put("explain", ObjectUtils.isEmpty(dto.getOffsetAccountId())
+                    ? ExcelUtils.getExplain(dto.getDescription())
+                    : dto.getDescription()
+            );
+            rowData.put("offsetAccountId", dto.getOffsetAccountId());
+            rowData.put("offsetAccountCode", ObjectUtils.isNotEmpty(offsetAccountDTO)
+                    ? offsetAccountDTO.getAccountCode()
+                    : StringUtils.EMPTY);
+            rowData.put("offsetAccountName", ObjectUtils.isNotEmpty(offsetAccountDTO)
+                    ? offsetAccountDTO.getAccountName()
+                    : StringUtils.EMPTY);
+            rowData.put("discountDueDate", ExcelUtils.getDateString(dto.getDiscountDueDate()));
+
+            BigDecimal currentAccountDebitBalance = ObjectUtils.isNotEmpty(dto.getAccountDebitBalance())
+                    ? dto.getAccountDebitBalance().abs()
+                    : BigDecimal.ZERO;
+            rowData.put("accountDebitBalance", currentAccountDebitBalance);
+
+            BigDecimal currentAccountCreditBalance = ObjectUtils.isNotEmpty(dto.getAccountCreditBalance())
+                    ? dto.getAccountCreditBalance().abs()
+                    : BigDecimal.ZERO;
+            rowData.put("accountCreditBalance", currentAccountCreditBalance);
+
+            BigDecimal currentLocalDebitAmount = ObjectUtils.isNotEmpty(dto.getLocalDebitAmount())
+                    ? dto.getLocalDebitAmount().abs()
+                    : BigDecimal.ZERO;
+            rowData.put("localDebitAmount", currentLocalDebitAmount);
+
+            BigDecimal currentLocalCreditAmount = ObjectUtils.isNotEmpty(dto.getLocalCreditAmount())
+                    ? dto.getLocalCreditAmount().abs()
+                    : BigDecimal.ZERO;
+            rowData.put("localCreditAmount", currentLocalCreditAmount);
+
+            listResult.add(rowData);
+        }
+
+        List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
+        String companyName = "";
+        String address = "";
+
+        if (resultList != null && !resultList.isEmpty()) {
+            Object[] row = resultList.get(0);
+            if (row.length >= 2) {
+                companyName = (String) row[0];
+                address = (String) row[1];
+            } else if (row.length == 1) {
+                companyName = (String) row[0];
+            }
+        }
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        listDataFieldsTemplate.put("reportTitle", String.valueOf("Sổ chi tiết thanh toán với khách hàng").toUpperCase());
+        listDataFieldsTemplate.put("companyName", companyName.toUpperCase());
+        listDataFieldsTemplate.put("fromDate", ExcelUtils.formatDate(reportRequest.getFromDate()));
+        listDataFieldsTemplate.put("toDate", ExcelUtils.formatDate(reportRequest.getToDate()));
+        listDataFieldsTemplate.put("address", address);
+
+        return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_2_DETAIL);
+    }
+
     /**
      * TYPE_REPORT_3
      * Bảng kê hóa đơn, chứng từ hàng hóa, dịch vụ bán ra
@@ -508,6 +760,116 @@ public class ARTransHeaderService {
         listDataFieldsTemplate.put("address", address);
 
         return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_3);
+    }
+
+    public ResponseEntity<?> exportDataInvoiceSalesDetail(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
+            throw new BusinessException("not-input");
+        }
+        ARReportRequest reportRequest = convertJsonToRequest(jsonData);
+        List<SalesInvoiceListReportDTO> reportDTOs = arTransHeaderService.listInvoiceReport(
+                cid, uid,
+                reportRequest.getFromDate(),
+                reportRequest.getToDate(),
+                reportRequest.getFromDateInvoice(),
+                reportRequest.getToDateInvoice()
+        );
+
+        if (ObjectUtils.isEmpty(reportDTOs)) {
+            throw new BusinessException("common.export.not_found.data");
+        }
+
+        Map<Long, CustomerDTO> customerDTOByMap = CommonDataUtils.getCustomerDTOByMap(cid, uid);
+        Set<Long> taxIds = CommonUtils.extractSetValues(reportDTOs, SalesInvoiceListReportDTO::getTaxId);
+        Map<Long, TaxDTO> taxDTOByMap = CommonDataUtils.getTaxDTOs(cid, uid, taxIds);
+        List<Map<String, Object>> listResult = new ArrayList<>();
+        BigDecimal sumRevenueNonTax = BigDecimal.ZERO;
+        BigDecimal sumGtgtHaveDeducted = BigDecimal.ZERO;
+        BigDecimal sumTotalAmount = BigDecimal.ZERO;
+
+        int rowIndex = 1;
+        for (SalesInvoiceListReportDTO dto : reportDTOs) {
+            if (dto.getLevel() != null && dto.getLevel() <= 0) {
+                continue;
+            }
+            CustomerDTO customerDTO = customerDTOByMap.getOrDefault(dto.getCustomerId(), new CustomerDTO());
+            TaxDTO taxDTO = taxDTOByMap.get(dto.getTaxId());
+            String taxName = StringUtils.isNotBlank(dto.getTaxName())
+                    ? dto.getTaxName()
+                    : (taxDTO != null && StringUtils.isNotBlank(taxDTO.getTaxName()) ? taxDTO.getTaxName() : "");
+            String customerName = StringUtils.isNotBlank(dto.getSalesPersonName())
+                    ? dto.getSalesPersonName()
+                    : (customerDTO != null ? customerDTO.getAccountName() : "");
+            String customerTaxCode = StringUtils.isNotBlank(dto.getSalesPersonTaxCode())
+                    ? dto.getSalesPersonTaxCode()
+                    : (customerDTO != null ? customerDTO.getTaxCode() : "");
+
+            BigDecimal taxRate = dto.getTaxRate();
+            String taxRateDisplay = (taxRate != null)
+                    ? taxRate.stripTrailingZeros().toPlainString() + "%"
+                    : "";
+
+            Map<String, Object> rowData = new LinkedHashMap<>();
+            rowData.put("stt", rowIndex++);
+            rowData.put("documentNumber", dto.getDocumentNumber());
+            rowData.put("invoiceFormat", dto.getInvoiceFormat());
+            rowData.put("invoiceSign", dto.getInvoiceSign());
+            rowData.put("taxName", taxName);
+            rowData.put("invoiceNumber", dto.getInvoiceNumber());
+            rowData.put("invoiceDate", ExcelUtils.getDateString(dto.getInvoiceDate()));
+            rowData.put("salesPersonName", customerName);
+            rowData.put("address", dto.getAddress());
+            rowData.put("salesPersonTaxCode", customerTaxCode);
+            rowData.put("revenueNonTax", dto.getRevenueNonTax());
+            rowData.put("gtgtHaveDeducted", dto.getGtgtHaveDeducted());
+            rowData.put("taxRate", taxRateDisplay);
+            rowData.put("totalAmount", dto.getTotalAmount());
+            rowData.put("noted", dto.getNoted());
+
+            if (dto.getRevenueNonTax() != null) sumRevenueNonTax = sumRevenueNonTax.add(dto.getRevenueNonTax());
+            if (dto.getGtgtHaveDeducted() != null) sumGtgtHaveDeducted = sumGtgtHaveDeducted.add(dto.getGtgtHaveDeducted());
+            if (dto.getTotalAmount() != null) sumTotalAmount = sumTotalAmount.add(dto.getTotalAmount());
+
+            listResult.add(rowData);
+        }
+
+        SalesInvoiceListReportDTO grandTotalDTO = reportDTOs.stream()
+                .filter(dto -> dto.getLevel() != null && dto.getLevel() == -1)
+                .findFirst()
+                .orElse(null);
+
+        BigDecimal finalRevenueNonTax = grandTotalDTO != null ? grandTotalDTO.getRevenueNonTax() : sumRevenueNonTax;
+        BigDecimal finalGtgtHaveDeducted = grandTotalDTO != null ? grandTotalDTO.getGtgtHaveDeducted() : sumGtgtHaveDeducted;
+        BigDecimal finalTotalAmount = grandTotalDTO != null ? grandTotalDTO.getTotalAmount() : sumTotalAmount;
+
+        Map<String, Object> rowDataTotal = new LinkedHashMap<>();
+        rowDataTotal.put("stt", "Tổng cộng");
+        rowDataTotal.put("mergeColumn", 10);
+        rowDataTotal.put("revenueNonTax", finalRevenueNonTax);
+        rowDataTotal.put("gtgtHaveDeducted", finalGtgtHaveDeducted);
+        rowDataTotal.put("totalAmount", finalTotalAmount);
+        listResult.add(rowDataTotal);
+
+        List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
+        String companyName = "";
+        String address = "";
+
+        if (resultList != null && !resultList.isEmpty()) {
+            Object[] row = resultList.get(0);
+            if (row.length >= 2) {
+                companyName = (String) row[0];
+                address = (String) row[1];
+            } else if (row.length == 1) {
+                companyName = (String) row[0];
+            }
+        }
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        listDataFieldsTemplate.put("reportTitle", String.valueOf("Bảng kê hóa đơn, chứng từ hàng hóa, dịch vụ bán ra").toUpperCase());
+        listDataFieldsTemplate.put("companyName", companyName.toUpperCase());
+        listDataFieldsTemplate.put("fromDate", ExcelUtils.formatDate(reportRequest.getFromDate()));
+        listDataFieldsTemplate.put("toDate", ExcelUtils.formatDate(reportRequest.getToDate()));
+        listDataFieldsTemplate.put("address", address);
+        return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_3_DETAIL);
     }
 
     /**
@@ -671,6 +1033,135 @@ public class ARTransHeaderService {
         listDataFieldsTemplate.put("address", address);
 
         return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_4);
+    }
+
+    public ResponseEntity<?> exportDataAgedTrialBalanceDetail(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
+            throw new BusinessException("not-input");
+        }
+
+        ARReportRequest reportRequest = convertJsonToRequest(jsonData);
+
+        if (ObjectUtils.isEmpty(reportRequest.getCustomerIds())) {
+            reportRequest.setCustomerIds(Set.of(0L));
+        }
+
+        if (ObjectUtils.isEmpty(reportRequest.getAccountIds())) {
+            reportRequest.setAccountIds(Set.of(0L));
+        }
+
+        String customerIds = CommonUtils.arrayToString(reportRequest.getCustomerIds().toArray(), ",");
+        String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
+
+        List<ArAgedTrialBalanceReportDTO> reportDTOs = arTransHeaderService.listAgedTrialBalance(
+                cid, uid,
+                customerIds,
+                accountIds,
+                reportRequest.getToDate()
+        );
+
+        if (ObjectUtils.isEmpty(reportDTOs)) {
+            throw new BusinessException("common.export.not_found.data");
+        }
+
+        Map<Long, CustomerDTO> customerDTOByMap = CommonDataUtils.getCustomerDTOByMap(cid, uid);
+
+        List<Map<String, Object>> listResult = new LinkedList<>();
+
+        BigDecimal sumTotalDebitAmount = BigDecimal.ZERO;
+        BigDecimal sumNonDueAmount = BigDecimal.ZERO;
+        BigDecimal sumOverDue1To30Amount = BigDecimal.ZERO;
+        BigDecimal sumOverDue31To60Amount = BigDecimal.ZERO;
+        BigDecimal sumOverDueOver60Amount = BigDecimal.ZERO;
+        BigDecimal sumTotalDebitDueAmount = BigDecimal.ZERO;
+
+        int rowIndex = 1;
+        for (ArAgedTrialBalanceReportDTO dto : reportDTOs) {
+            if (ObjectUtils.isNotEmpty(dto.getDocumentNumber())
+                    && dto.getDocumentNumber().equalsIgnoreCase("Total")) {
+                continue;
+            }
+
+            CustomerDTO customerDTO = customerDTOByMap.getOrDefault(dto.getCustomerId(), new CustomerDTO());
+            String customerDisplay = StringUtils.EMPTY;
+            if (ObjectUtils.isNotEmpty(customerDTO) && StringUtils.isNotBlank(customerDTO.getAccountCode())) {
+                customerDisplay = StringUtils.isNotBlank(customerDTO.getAccountName())
+                        ? (customerDTO.getAccountCode() + " - " + customerDTO.getAccountName())
+                        : customerDTO.getAccountCode();
+            }
+
+            BigDecimal currentTotalDebitAmount = dto.getTotalDebitAmount();
+            BigDecimal currentNonDueAmount = dto.getNonDueAmount();
+            if (dto.getDueAmount() != null && dto.getDueAmount().compareTo(BigDecimal.ZERO) != 0) {
+                currentNonDueAmount = dto.getDueAmount();
+            }
+            if (dto.getInDueAmount() != null && dto.getInDueAmount().compareTo(BigDecimal.ZERO) != 0) {
+                currentNonDueAmount = dto.getInDueAmount();
+            }
+            BigDecimal currentOverDue1To30Amount = dto.getOverDue1_30Amount();
+            BigDecimal currentOverDue31To60Amount = dto.getOverDue31_60Amount();
+            BigDecimal currentOverDueOver60Amount = dto.getOverDueOver60Amount();
+            BigDecimal currentTotalDebitDueAmount = dto.getTotalDebitDueAmount();
+
+            if (currentTotalDebitAmount != null) sumTotalDebitAmount = sumTotalDebitAmount.add(currentTotalDebitAmount);
+            if (currentNonDueAmount != null) sumNonDueAmount = sumNonDueAmount.add(currentNonDueAmount);
+            if (currentOverDue1To30Amount != null) sumOverDue1To30Amount = sumOverDue1To30Amount.add(currentOverDue1To30Amount);
+            if (currentOverDue31To60Amount != null) sumOverDue31To60Amount = sumOverDue31To60Amount.add(currentOverDue31To60Amount);
+            if (currentOverDueOver60Amount != null) sumOverDueOver60Amount = sumOverDueOver60Amount.add(currentOverDueOver60Amount);
+            if (currentTotalDebitDueAmount != null) sumTotalDebitDueAmount = sumTotalDebitDueAmount.add(currentTotalDebitDueAmount);
+
+            Map<String, Object> rowData = new LinkedHashMap<>();
+            rowData.put("stt", rowIndex++);
+            rowData.put("documentNumber", dto.getDocumentNumber());
+            rowData.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
+            rowData.put("invoiceNumber", dto.getInvoiceNumber());
+            rowData.put("customerCode", customerDisplay);
+            rowData.put("description", dto.getDescription());
+            rowData.put("totalDebitAmount", currentTotalDebitAmount);
+            rowData.put("nonDueAmount", currentNonDueAmount);
+            rowData.put("inDueDate", ExcelUtils.getDateString(dto.getInDueDate()));
+            rowData.put("dueAmount", dto.getDueAmount());
+            rowData.put("overDue1To30Amount", currentOverDue1To30Amount);
+            rowData.put("overDue31To60Amount", currentOverDue31To60Amount);
+            rowData.put("overDueOver60Amount", currentOverDueOver60Amount);
+            rowData.put("dueDay", dto.getDueDay());
+            rowData.put("totalDebitDueAmount", currentTotalDebitDueAmount);
+
+            listResult.add(rowData);
+        }
+
+        Map<String, Object> sumRow = new LinkedHashMap<>();
+        sumRow.put("documentNumber", "Tổng cộng");
+        sumRow.put("mergeColumn", 6);
+        sumRow.put("totalDebitAmount", sumTotalDebitAmount);
+        sumRow.put("nonDueAmount", sumNonDueAmount);
+        sumRow.put("overDue1To30Amount", sumOverDue1To30Amount);
+        sumRow.put("overDue31To60Amount", sumOverDue31To60Amount);
+        sumRow.put("overDueOver60Amount", sumOverDueOver60Amount);
+        sumRow.put("totalDebitDueAmount", sumTotalDebitDueAmount);
+        listResult.add(sumRow);
+
+        List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
+        String companyName = "";
+        String address = "";
+
+        if (resultList != null && !resultList.isEmpty()) {
+            Object[] row = resultList.get(0);
+            if (row.length >= 2) {
+                companyName = (String) row[0];
+                address = (String) row[1];
+            } else if (row.length == 1) {
+                companyName = (String) row[0];
+            }
+        }
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        listDataFieldsTemplate.put("reportTitle", String.valueOf("Sổ chi tiết công nợ theo tuổi nợ").toUpperCase());
+        listDataFieldsTemplate.put("companyName", companyName.toUpperCase());
+        listDataFieldsTemplate.put("fromDate", ExcelUtils.formatDate(reportRequest.getFromDate()));
+        listDataFieldsTemplate.put("toDate", ExcelUtils.formatDate(reportRequest.getToDate()));
+        listDataFieldsTemplate.put("address", address);
+
+        return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_4_DETAIL);
     }
 
     /**
@@ -1015,6 +1506,30 @@ public class ARTransHeaderService {
                         styleAlignLeft, "documentNumber"
                 );
                 break;
+            case TYPE_REPORT_2_DETAIL:
+                listHeader = renderExcelHeaderAccountPayablePaymentsDetail();
+                excelSheet.setHeaders(listHeader);
+                ExcelUtils.setupExcelSheet(
+                        excelSheet, listHeader, listResult,
+                        styleAlignLeft, "postingDate"
+                );
+                break;
+            case TYPE_REPORT_3_DETAIL:
+                listHeader = renderExcelHeaderInvoiceSalesDetail();
+                excelSheet.setHeaders(listHeader);
+                ExcelUtils.setupExcelSheet(
+                        excelSheet, listHeader, listResult,
+                        styleAlignLeft, "stt"
+                );
+                break;
+            case TYPE_REPORT_4_DETAIL:
+                listHeader = renderExcelHeaderAgedTrialBalanceDetail();
+                excelSheet.setHeaders(listHeader);
+                ExcelUtils.setupExcelSheet(
+                        excelSheet, listHeader, listResult,
+                        styleAlignLeft, "documentNumber"
+                );
+                break;
             case TYPE_REPORT_5:
                 listHeader = renderExcelHeaderCustomers();
                 excelSheet.setHeaders(listHeader);
@@ -1291,6 +1806,30 @@ public class ARTransHeaderService {
                 break;
             case TYPE_REPORT_4:
                 listHeader = renderExcelHeaderAgedTrialBalance();
+                excelSheet.setHeaders(listHeader);
+                ExcelUtils.setupExcelSheet(
+                        excelSheet, listHeader, listResult,
+                        styleAlignLeft, "documentNumber"
+                );
+                break;
+            case TYPE_REPORT_2_DETAIL:
+                listHeader = renderExcelHeaderAccountPayablePaymentsDetail();
+                excelSheet.setHeaders(listHeader);
+                ExcelUtils.setupExcelSheet(
+                        excelSheet, listHeader, listResult,
+                        styleAlignLeft, "postingDate"
+                );
+                break;
+            case TYPE_REPORT_3_DETAIL:
+                listHeader = renderExcelHeaderInvoiceSalesDetail();
+                excelSheet.setHeaders(listHeader);
+                ExcelUtils.setupExcelSheet(
+                        excelSheet, listHeader, listResult,
+                        styleAlignLeft, "stt"
+                );
+                break;
+            case TYPE_REPORT_4_DETAIL:
+                listHeader = renderExcelHeaderAgedTrialBalanceDetail();
                 excelSheet.setHeaders(listHeader);
                 ExcelUtils.setupExcelSheet(
                         excelSheet, listHeader, listResult,
@@ -1724,6 +2263,164 @@ public class ARTransHeaderService {
         }
 
         return request;
+    }
+
+    private List<ExcelHeader> renderExcelHeaderAccountPayablePaymentsDetail() {
+        Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+        Map<String, Object> styleAlignLeft = Map.of(
+                Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY,
+                "width", 20d
+        );
+        Map<String, Object> styleStt = Map.of(
+                Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY,
+                "width", 5d
+        );
+        Map<String, Object> styleAlignRightNumber = Map.of(
+                Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY,
+                "format", "#,##0",
+                "isWrapText", false,
+                "width", 20d
+        );
+
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("STT", styleStt));
+        renderHeaderExcel.put("postingDate", new ExcelHeaderDTO("Ngày, tháng ghi sổ", styleAlignLeft));
+        renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("Tài khoản", styleAlignLeft));
+        renderHeaderExcel.put("document",
+                new ExcelHeaderDTO(
+                        "Chứng từ",
+                        List.of(
+                                new ExcelHeaderChildDTO("documentNumber", "Số hiệu", styleAlignLeft),
+                                new ExcelHeaderChildDTO("documentDate", "Ngày, tháng", styleAlignLeft)
+                        ),
+                        styleAlignLeft
+                )
+        );
+        renderHeaderExcel.put("explain", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
+        renderHeaderExcel.put("offsetAccount",
+                new ExcelHeaderDTO(
+                        "Tài khoản đối ứng",
+                        List.of(
+                                new ExcelHeaderChildDTO("offsetAccountCode", "mã tk", styleAlignLeft),
+                                new ExcelHeaderChildDTO("offsetAccountName", "tên tk", styleAlignLeft)
+                        ),
+                        styleAlignLeft
+                )
+        );
+        renderHeaderExcel.put("discountDueDate", new ExcelHeaderDTO("Hạn thanh toán chiết khấu", styleAlignLeft));
+        renderHeaderExcel.put(
+                "arising",
+                new ExcelHeaderDTO(
+                        "Số phát sinh",
+                        List.of(
+                                new ExcelHeaderChildDTO("localDebitAmount", "Nợ", styleAlignRightNumber),
+                                new ExcelHeaderChildDTO("localCreditAmount", "Có", styleAlignRightNumber)
+                        ),
+                        styleAlignRightNumber
+                )
+        );
+        renderHeaderExcel.put(
+                "surplus",
+                new ExcelHeaderDTO(
+                        "Số dư",
+                        List.of(
+                                new ExcelHeaderChildDTO("accountDebitBalance", "Nợ", styleAlignRightNumber),
+                                new ExcelHeaderChildDTO("accountCreditBalance", "Có", styleAlignRightNumber)
+                        ),
+                        styleAlignRightNumber
+                )
+        );
+
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
+    }
+
+    private List<ExcelHeader> renderExcelHeaderInvoiceSalesDetail() {
+        Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+        Map<String, Object> styleAlignLeft = Map.of(
+                Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY,
+                "width", 20d
+        );
+        Map<String, Object> styleStt = Map.of(
+                Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY,
+                "width", 5d
+        );
+        Map<String, Object> styleAlignRightNumber = Map.of(
+                Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY,
+                "format", "#,##0",
+                "isWrapText", false,
+                "width", 20d
+        );
+
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("STT", styleStt));
+        renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số chứng từ", styleAlignLeft));
+        renderHeaderExcel.put("invoiceFormat", new ExcelHeaderDTO("Mẫu số hóa đơn", styleAlignLeft));
+        renderHeaderExcel.put("invoiceSign", new ExcelHeaderDTO("Ký hiệu hóa đơn", styleAlignLeft));
+        renderHeaderExcel.put("taxName", new ExcelHeaderDTO("Loại thuế", styleAlignLeft));
+        renderHeaderExcel.put(
+                "invoiceDoc",
+                new ExcelHeaderDTO(
+                        "Số hóa đơn chứng từ bán ra",
+                        List.of(
+                                new ExcelHeaderChildDTO("invoiceNumber", "Số hóa đơn", styleAlignLeft),
+                                new ExcelHeaderChildDTO("invoiceDate", "Ngày hóa đơn", styleAlignLeft)
+                        ),
+                        styleAlignLeft
+                )
+        );
+        renderHeaderExcel.put("salesPersonName", new ExcelHeaderDTO("Tên người mua", styleAlignLeft));
+        renderHeaderExcel.put("address", new ExcelHeaderDTO("Địa chỉ người mua", styleAlignLeft));
+        renderHeaderExcel.put("salesPersonTaxCode", new ExcelHeaderDTO("Mã số thuế người mua", styleAlignLeft));
+        renderHeaderExcel.put("revenueNonTax", new ExcelHeaderDTO("Giá trị HHDV bán ra chưa có thuế", styleAlignRightNumber));
+        renderHeaderExcel.put("gtgtHaveDeducted", new ExcelHeaderDTO("Thuế GTGT", styleAlignRightNumber));
+        renderHeaderExcel.put("taxRate", new ExcelHeaderDTO("Thuế suất", styleAlignLeft));
+        renderHeaderExcel.put("totalAmount", new ExcelHeaderDTO("Tổng tiền", styleAlignRightNumber));
+        renderHeaderExcel.put("noted", new ExcelHeaderDTO("Ghi chú", styleAlignLeft));
+
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
+    }
+
+    private List<ExcelHeader> renderExcelHeaderAgedTrialBalanceDetail() {
+        Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+        Map<String, Object> styleAlignLeft = Map.of(
+                Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY
+        );
+        Map<String, Object> styleStt = Map.of(
+                Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY,
+                "width", 5d
+        );
+        Map<String, Object> styleAlignRightNumber = Map.of(
+                Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY,
+                "format", "#,##0",
+                "isWrapText", false,
+                "width", 20d
+        );
+        Map<String, Object> styleTextWide = Map.of(
+                Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY,
+                "width", 40d
+        );
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("STT", styleStt));
+        renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số chứng từ", styleAlignLeft));
+        renderHeaderExcel.put("postingDate", new ExcelHeaderDTO("Ngày hóa đơn", styleAlignLeft));
+        renderHeaderExcel.put("invoiceNumber", new ExcelHeaderDTO("Số hóa đơn", styleAlignLeft));
+        renderHeaderExcel.put("customerCode", new ExcelHeaderDTO("Khách hàng", styleTextWide));
+        renderHeaderExcel.put("description", new ExcelHeaderDTO("Diễn giải", styleTextWide));
+        renderHeaderExcel.put("totalDebitAmount", new ExcelHeaderDTO("Tổng nợ", styleAlignRightNumber));
+        renderHeaderExcel.put("nonDueAmount", new ExcelHeaderDTO("Nợ trong hạn", styleAlignRightNumber));
+        renderHeaderExcel.put("inDueDate", new ExcelHeaderDTO("Ngày đến hạn", styleAlignLeft));
+        renderHeaderExcel.put("dueAmount", new ExcelHeaderDTO("Nợ đến hạn", styleAlignRightNumber));
+        renderHeaderExcel.put("debitOverdue",
+                new ExcelHeaderDTO(
+                        "Nợ quá hạn",
+                        List.of(
+                                new ExcelHeaderChildDTO("overDue1To30Amount", "1-30 ngày", styleAlignRightNumber),
+                                new ExcelHeaderChildDTO("overDue31To60Amount", "31-60 ngày", styleAlignRightNumber),
+                                new ExcelHeaderChildDTO("overDueOver60Amount", ">= 60 ngày", styleAlignRightNumber),
+                                new ExcelHeaderChildDTO("dueDay", "Số ngày QH", styleAlignLeft),
+                                new ExcelHeaderChildDTO("totalDebitDueAmount", "Tổng", styleAlignRightNumber)
+                        ),
+                        styleAlignRightNumber
+                )
+        );
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
 }

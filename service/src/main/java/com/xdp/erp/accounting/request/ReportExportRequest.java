@@ -19,6 +19,9 @@ public class ReportExportRequest {
     public String fromDate;  // "2025-11-01"
     public String toDate;    // "2025-11-30"
     public List<Group> groups;
+    public String exportType;
+    public java.util.Set<Long> accountIds;
+    public java.util.Set<Long> vendorIds;
 
     public static class Group {
         public String accountCode;
