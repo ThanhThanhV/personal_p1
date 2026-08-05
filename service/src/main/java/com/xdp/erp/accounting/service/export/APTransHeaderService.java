@@ -1551,6 +1551,9 @@ public class APTransHeaderService {
             finalWorkbook = new com.aspose.cells.Workbook(
                     new ByteArrayInputStream(tempDataOutputStream.toByteArray())
             );
+            // Apply bold and left alignment to all merged/total rows across all reports
+            forceLeftAlignMergedRows(finalWorkbook, listResult, 9);
+
             if(typeReport.equals(TYPE_REPORT_1)){
                 int dataStartRow = 9;
                 forceLeftAlignGroupRowsByText(finalWorkbook, "(", 7, dataStartRow);
@@ -1563,8 +1566,6 @@ public class APTransHeaderService {
                         dataStartRow,
                         0   // STT thường là cột A = 0
                 );
-                // Dong tieu de nhom (taxName) va dong tong duoc nhan biet qua "mergeColumn" thay vi match text co dinh
-                forceLeftAlignMergedRows(finalWorkbook, listResult, dataStartRow);
             }
             if(typeReport.equals(TYPE_REPORT_4)){
                 int dataStartRow = 9;
@@ -1687,11 +1688,14 @@ public class APTransHeaderService {
             int r = dataStartRow + i;
             int endCol = Math.min(maxCol, (Integer) mergeColumnValue - 1);
 
-            for (int c = 0; c <= endCol; c++) {
+            for (int c = 0; c <= maxCol; c++) {
                 com.aspose.cells.Cell cc = cells.get(r, c);
+                if (cc == null) continue;
                 com.aspose.cells.Style s = cc.getStyle();
 
-                s.setHorizontalAlignment(com.aspose.cells.TextAlignmentType.LEFT);
+                if (c <= endCol) {
+                    s.setHorizontalAlignment(com.aspose.cells.TextAlignmentType.LEFT);
+                }
                 s.getFont().setBold(true);
 
                 cc.setStyle(s);
