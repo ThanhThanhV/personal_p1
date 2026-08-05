@@ -2185,7 +2185,7 @@ public class APTransHeaderService {
                                 new ExcelHeaderChildDTO("beforeDue1To30Amount", "1-30 ngày", styleAlignRightNumber),
                                 new ExcelHeaderChildDTO("beforeDue31To60Amount", "31-60 ngày", styleAlignRightNumber),
                                 new ExcelHeaderChildDTO("beforeDueOver60Amount", ">= 60 ngày", styleAlignRightNumber),
-                                new ExcelHeaderChildDTO("dueDay", "Số ngày QH", styleAlignLeft),
+                                new ExcelHeaderChildDTO("dueDay", "Số ngày QH", styleAlignRightNumber),
                                 new ExcelHeaderChildDTO("totalDebitDueAmount", "Tổng", styleAlignRightNumber)
                         ),
                         styleAlignRightNumber
@@ -2230,7 +2230,7 @@ public class APTransHeaderService {
                                 new ExcelHeaderChildDTO("beforeDue1To30Amount", "1-30 ngày", styleAlignRightNumber),
                                 new ExcelHeaderChildDTO("beforeDue31To60Amount", "31-60 ngày", styleAlignRightNumber),
                                 new ExcelHeaderChildDTO("beforeDueOver60Amount", ">= 60 ngày", styleAlignRightNumber),
-                                new ExcelHeaderChildDTO("dueDay", "Số ngày QH", styleAlignLeft),
+                                new ExcelHeaderChildDTO("dueDay", "Số ngày QH", styleAlignRightNumber),
                                 new ExcelHeaderChildDTO("totalDebitDueAmount", "Tổng", styleAlignRightNumber)
                         ),
                         styleAlignRightNumber
