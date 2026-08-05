@@ -171,4 +171,29 @@ public class AccountCustomerHistoryApi {
         }
     }
 
+    @PostMapping("list-trial-balance/export-data-detail")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_AR - List By Trial Balance Report - Export Data Detail",
+            description = "ERP_AR - List By Trial Balance Report - Export Data Detail",
+            tags = {"AccountCustomerHistoryAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataTrialBalanceDetail(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
+        try {
+            return arService.exportDataTrialBalanceDetail(cid, uid, file, jsonData);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
 }

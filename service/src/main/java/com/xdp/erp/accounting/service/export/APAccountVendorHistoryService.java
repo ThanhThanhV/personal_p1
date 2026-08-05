@@ -6,11 +6,13 @@ import com.xdp.erp.accounting.dto.APTrialBalanceReportDTO;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.repo.ApTransHeaderRepo;
+import com.xdp.erp.accounting.request.ReportExportRequest;
 import com.xdp.erp.accounting.request.export.APReportRequest;
 import com.xdp.erp.accounting.service.AccountVendorHistoryService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
@@ -22,11 +24,8 @@ import com.xdp.lib.utils.MapUtils;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.poi.sl.usermodel.Sheet;
-import org.apache.poi.ss.usermodel.CellStyle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -37,7 +36,6 @@ import org.springframework.web.multipart.MultipartFile;
 import java.math.BigDecimal;
 import java.util.*; 
 import java.time.*;
-import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -267,6 +265,141 @@ public class APAccountVendorHistoryService {
         return ExcelUtils.processExportDataV2(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
+    public ResponseEntity<?> exportDataDetail(Long cid, String uid, ReportExportRequest req) throws Exception {
+        if (req == null) {
+            throw new BusinessException("not-input");
+        }
+
+        Set<Long> accountIdsSet = req.accountIds != null ? req.accountIds : Set.of(0L);
+        Set<Long> vendorIdsSet = req.vendorIds != null ? req.vendorIds : Set.of(0L);
+
+        String accountIdsStr = accountIdsSet.isEmpty() ? "0" : CommonUtils.arrayToString(accountIdsSet.toArray(), ",");
+        String vendorIdsStr = vendorIdsSet.isEmpty() ? "0" : CommonUtils.arrayToString(vendorIdsSet.toArray(), ",");
+
+        Instant fromDate = DateTimeUtils.parseInstant(req.fromDate);
+        Instant toDate = DateTimeUtils.parseInstant(req.toDate);
+
+        List<APTrialBalanceReportDTO> reportDTOs = accountVendorHistoryService.listTrialBalanceV2(
+                cid, uid, vendorIdsStr, accountIdsStr, fromDate, toDate
+        );
+
+        if (ObjectUtils.isEmpty(reportDTOs)) {
+            throw new BusinessException("common.export.not_found.data");
+        }
+
+        Map<Long, VendorDTO> vendorDTOByMap = CommonDataUtils.getVendorDTOByMap(cid, uid);
+
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+
+        List<ExcelRow> excelRows = new ArrayList<>();
+
+        BigDecimal totalOpenDebitAmount = BigDecimal.ZERO;
+        BigDecimal totalOpenCreditAmount = BigDecimal.ZERO;
+        BigDecimal totalDebitAmount = BigDecimal.ZERO;
+        BigDecimal totalCreditAmount = BigDecimal.ZERO;
+        BigDecimal totalCloseDebitAmount = BigDecimal.ZERO;
+        BigDecimal totalCloseCreditAmount = BigDecimal.ZERO;
+
+        List<APTrialBalanceReportDTO> detailDTOs = reportDTOs.stream()
+                .filter(dto -> dto.getLevel() != null && dto.getLevel() != 0 && dto.getVendorId() != null && dto.getVendorId() != 0L)
+                .collect(Collectors.toList());
+
+        if (detailDTOs.isEmpty()) {
+            detailDTOs = reportDTOs;
+        }
+
+        int rowIndex = 1;
+        for (APTrialBalanceReportDTO dto : detailDTOs) {
+            VendorDTO vendorDTO = vendorDTOByMap.getOrDefault(dto.getVendorId(), null);
+
+            Map<String, Object> rowData = new LinkedHashMap<>();
+            rowData.put("stt", rowIndex++);
+            rowData.put("level", dto.getLevel());
+            rowData.put("vendorId", dto.getVendorId());
+            rowData.put("vendorCode", ObjectUtils.isNotEmpty(vendorDTO) ? vendorDTO.getVendorCode() : StringUtils.EMPTY);
+            rowData.put("vendorName", ObjectUtils.isNotEmpty(vendorDTO) ? vendorDTO.getVendorName() : StringUtils.EMPTY);
+            rowData.put("openDebitAmount", dto.getOpenDebitAmount());
+            rowData.put("openCreditAmount", ObjectUtils.isNotEmpty(dto.getOpenCreditAmount()) ? dto.getOpenCreditAmount().abs() : BigDecimal.ZERO);
+            rowData.put("debitAmount", dto.getDebitAmount());
+            rowData.put("creditAmount", ObjectUtils.isNotEmpty(dto.getCreditAmount()) ? dto.getCreditAmount().abs() : BigDecimal.ZERO);
+            rowData.put("closeDebitAmount", dto.getCloseDebitAmount());
+            rowData.put("closeCreditAmount", ObjectUtils.isNotEmpty(dto.getCloseCreditAmount()) ? dto.getCloseCreditAmount().abs() : BigDecimal.ZERO);
+
+            totalOpenDebitAmount = totalOpenDebitAmount.add(dto.getOpenDebitAmount() != null ? dto.getOpenDebitAmount() : BigDecimal.ZERO);
+            totalOpenCreditAmount = totalOpenCreditAmount.add(dto.getOpenCreditAmount() != null ? dto.getOpenCreditAmount().abs() : BigDecimal.ZERO);
+            totalDebitAmount = totalDebitAmount.add(dto.getDebitAmount() != null ? dto.getDebitAmount() : BigDecimal.ZERO);
+            totalCreditAmount = totalCreditAmount.add(dto.getCreditAmount() != null ? dto.getCreditAmount().abs() : BigDecimal.ZERO);
+            totalCloseDebitAmount = totalCloseDebitAmount.add(dto.getCloseDebitAmount() != null ? dto.getCloseDebitAmount() : BigDecimal.ZERO);
+            totalCloseCreditAmount = totalCloseCreditAmount.add(dto.getCloseCreditAmount() != null ? dto.getCloseCreditAmount().abs() : BigDecimal.ZERO);
+
+            ExcelRow excelRow = new ExcelRow();
+            excelRow.setStyle(styleAlignLeft);
+            excelRow.setData(rowData);
+            excelRows.add(excelRow);
+        }
+
+        Map<String, Object> sumRow = new LinkedHashMap<>();
+        sumRow.put("stt", "Tổng cộng");
+
+        ExcelUtils.putAmountToRowData(sumRow, "openDebitAmount", totalOpenDebitAmount);
+        ExcelUtils.putAmountToRowData(sumRow, "openCreditAmount", totalOpenCreditAmount);
+        ExcelUtils.putAmountToRowData(sumRow, "debitAmount", totalDebitAmount);
+        ExcelUtils.putAmountToRowData(sumRow, "creditAmount", totalCreditAmount);
+        ExcelUtils.putAmountToRowData(sumRow, "closeDebitAmount", totalCloseDebitAmount);
+        ExcelUtils.putAmountToRowData(sumRow, "closeCreditAmount", totalCloseCreditAmount);
+
+        Map<String, Object> style = Map.of(
+                "mergeColumn", 3,
+                Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY,
+                Constants.FONT_STYLE_KEY, List.of("")
+        );
+
+        ExcelRow excelRow = new ExcelRow();
+        excelRow.setData(sumRow);
+        excelRow.setStyle(Map.of("stt", style));
+        excelRows.add(excelRow);
+
+        Map<String, Object> styleWidthRow = new LinkedHashMap<>();
+        styleWidthRow.put("stt", 8D);
+        styleWidthRow.put("vendorName", 40D);
+        styleWidthRow.put("openDebitAmount", 22D);
+        styleWidthRow.put("openCreditAmount", 22D);
+        styleWidthRow.put("debitAmount", 22D);
+        styleWidthRow.put("creditAmount", 22D);
+        styleWidthRow.put("closeDebitAmount", 22D);
+        styleWidthRow.put("closeCreditAmount", 22D);
+
+        List<ExcelHeader> excelHeaders = renderExcelHeader(styleWidthRow);
+
+        List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
+        String companyName = "";
+        String address = "";
+
+        if (resultList != null && !resultList.isEmpty()) {
+            Object[] row = resultList.get(0);
+            if (row.length >= 2) {
+                companyName = (String) row[0];
+                address = (String) row[1];
+            } else if (row.length == 1) {
+                companyName = (String) row[0];
+            }
+        }
+
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        listDataFieldsTemplate.put("reportTitle", String.valueOf("Báo cáo tổng hợp công nợ phải trả").toUpperCase());
+        listDataFieldsTemplate.put("companyName", companyName.toUpperCase());
+        listDataFieldsTemplate.put("fromDate", fromDate != null ? ExcelUtils.formatDate(fromDate) : req.fromDate);
+        listDataFieldsTemplate.put("toDate", toDate != null ? ExcelUtils.formatDate(toDate) : req.toDate);
+        listDataFieldsTemplate.put("address", address);
+
+        String exportType = req.getExportType();
+        if (ObjectUtils.isEmpty(exportType)) {
+            exportType = "excel";
+        }
+
+        return ExcelUtils.processExportDataV2(null, listDataFieldsTemplate, excelHeaders, excelRows, exportType);
+    }
 
     private List<ExcelHeader> renderExcelHeader(Map<String, Object> styleWidthRow) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
@@ -346,8 +479,5 @@ public class APAccountVendorHistoryService {
 
         return reportRequest;
     }
-
-
-
 
 }

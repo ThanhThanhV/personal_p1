@@ -94,6 +94,11 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
                     "       coalesce(ap.description, ''), " +
                     "       coalesce(ap.referenceDocument, '') " +
                     "     )) like lower(concat('%',:search,'%')) " +
+                    "     or exists (select 1 " +
+                    "                from Invoice i " +
+                    "                where i.transHeaderId = ap.id " +
+                    "                   and i.status = 1 " +
+                    "                   and lower(i.invoiceNumber) like lower(concat('%',:search,'%'))) " +
                     "     or (coalesce(:search, '#') = '#') ) " +
                     "and ap.status = 1 " +
                     "              AND (:statusWork = -1" +
