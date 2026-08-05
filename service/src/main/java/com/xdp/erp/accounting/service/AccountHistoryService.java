@@ -277,7 +277,8 @@ public class AccountHistoryService {
             }
         }
 
-        var listGlItems = glTransHeaderRepo.listByGlUpdateHistory(listPeriodIds, listAccountIds);
+        // 0L = wildcard: this endpoint intentionally spans all companies (dedup key below includes companyId).
+        var listGlItems = glTransHeaderRepo.listByGlUpdateHistory(0L, listPeriodIds, listAccountIds);
         listGlItems.sort(Comparator.comparing(GlUpdateAccountHistoryDTO::getAccountId)
                 .thenComparing(GlUpdateAccountHistoryDTO::getPeriodId).reversed());
 
@@ -503,13 +504,10 @@ public class AccountHistoryService {
         boolean isDryRun = dryRun == null || dryRun;
         List<Long> scopeAccountIds = orWildcard(accountIds);
 
-        List<GlUpdateAccountHistoryDTO> rawItems = glTransHeaderRepo.listByGlUpdateHistory(Collections.singletonList(0L), scopeAccountIds);
+        List<GlUpdateAccountHistoryDTO> rawItems = glTransHeaderRepo.listByGlUpdateHistory(cid, Collections.singletonList(0L), scopeAccountIds);
 
         Map<GlKey, BigDecimal[]> correctMap = new HashMap<>();
         for (GlUpdateAccountHistoryDTO item : rawItems) {
-            if (!cid.equals(item.getCompanyId())) {
-                continue;
-            }
             GlKey key = new GlKey(item.getAccountId(), item.getPeriodId());
             BigDecimal[] amounts = correctMap.computeIfAbsent(key, k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
             if (Constants.TRANSACTION_RECORD_TYPE_DEBIT.equals(item.getRecordType())) {
@@ -520,19 +518,39 @@ public class AccountHistoryService {
         }
 
         List<AccountHistory> existingRows = repo.findAllForReconcile(cid, scopeAccountIds, Constants.ENTITY_ACTIVE);
-        Map<GlKey, AccountHistory> existingMap = new HashMap<>();
+
+        // Group by key first (instead of a plain Map#put) so duplicate ACTIVE rows for the same
+        // (accountId, periodId) — which should never happen but have in the past due to races that
+        // predate AccountHistoryLockService — are detected instead of silently dropped: keep the most
+        // recently created row as canonical and soft-delete the rest.
+        Map<GlKey, List<AccountHistory>> existingByKey = new HashMap<>();
         for (AccountHistory row : existingRows) {
-            existingMap.put(new GlKey(row.getAccountId(), row.getPeriodId()), row);
+            existingByKey.computeIfAbsent(new GlKey(row.getAccountId(), row.getPeriodId()), k -> new ArrayList<>()).add(row);
+        }
+
+        Map<GlKey, AccountHistory> existingMap = new HashMap<>();
+        List<AccountHistory> toDelete = new ArrayList<>();
+        for (var entry : existingByKey.entrySet()) {
+            List<AccountHistory> dup = entry.getValue();
+            AccountHistory keep = dup.get(0);
+            for (AccountHistory row : dup) {
+                if (row.getId() > keep.getId()) {
+                    keep = row;
+                }
+            }
+            for (AccountHistory row : dup) {
+                if (!row.getId().equals(keep.getId())) {
+                    toDelete.add(row);
+                }
+            }
+            existingMap.put(entry.getKey(), keep);
         }
 
         Set<GlKey> allKeys = new HashSet<>();
         allKeys.addAll(correctMap.keySet());
         allKeys.addAll(existingMap.keySet());
 
-        List<HistoryReconcileChangeDTO> changes = new ArrayList<>();
-        List<AccountHistory> toDelete = new ArrayList<>();
         Map<Long, List<GlChainRow>> survivorsByAccount = new HashMap<>();
-        int created = 0, updated = 0, deleted = 0, unchanged = 0;
 
         for (GlKey key : allKeys) {
             Long accountId = key.accountId();
@@ -541,13 +559,6 @@ public class AccountHistoryService {
             AccountHistory existing = existingMap.get(key);
 
             if (correctAmounts == null) {
-                deleted++;
-                changes.add(HistoryReconcileChangeDTO.builder()
-                        .action("DELETE")
-                        .accountId(accountId)
-                        .periodId(periodId)
-                        .before(balanceMap(existing.getDebitAmount(), existing.getCreditAmount()))
-                        .build());
                 toDelete.add(existing);
                 continue;
             }
@@ -558,28 +569,6 @@ public class AccountHistoryService {
             row.debit = correctAmounts[0];
             row.credit = correctAmounts[1];
             row.entity = existing;
-
-            if (existing == null) {
-                created++;
-                changes.add(HistoryReconcileChangeDTO.builder()
-                        .action("CREATE")
-                        .accountId(accountId)
-                        .periodId(periodId)
-                        .after(balanceMap(row.debit, row.credit))
-                        .build());
-            } else if (existing.getDebitAmount().compareTo(row.debit) != 0 || existing.getCreditAmount().compareTo(row.credit) != 0) {
-                updated++;
-                changes.add(HistoryReconcileChangeDTO.builder()
-                        .action("UPDATE")
-                        .accountId(accountId)
-                        .periodId(periodId)
-                        .before(balanceMap(existing.getDebitAmount(), existing.getCreditAmount()))
-                        .after(balanceMap(row.debit, row.credit))
-                        .build());
-            } else {
-                unchanged++;
-            }
-
             survivorsByAccount.computeIfAbsent(accountId, k -> new ArrayList<>()).add(row);
         }
 
@@ -605,10 +594,61 @@ public class AccountHistoryService {
             }
         }
 
+        // Build the diff report from the FINAL chained state (ptd/endBalance included), after the cascade
+        // above has run — not from the raw debit/credit comparison — so dryRun=true shows exactly what
+        // dryRun=false would write, including rows whose own debit/credit didn't change but whose
+        // ptd/endBalance shifted because an earlier period in the same account was created/fixed/removed.
+        List<HistoryReconcileChangeDTO> changes = new ArrayList<>();
+        int created = 0, updated = 0, deleted = 0, unchanged = 0;
+
+        for (AccountHistory del : toDelete) {
+            deleted++;
+            changes.add(HistoryReconcileChangeDTO.builder()
+                    .action("DELETE")
+                    .accountId(del.getAccountId())
+                    .periodId(del.getPeriodId())
+                    .before(balanceMap(del))
+                    .build());
+        }
+
+        for (List<GlChainRow> rows : survivorsByAccount.values()) {
+            for (GlChainRow row : rows) {
+                AccountHistory existing = row.entity;
+                if (existing == null) {
+                    created++;
+                    changes.add(HistoryReconcileChangeDTO.builder()
+                            .action("CREATE")
+                            .accountId(row.accountId)
+                            .periodId(row.periodId)
+                            .after(balanceMap(row))
+                            .build());
+                } else if (hasDiff(existing, row)) {
+                    updated++;
+                    changes.add(HistoryReconcileChangeDTO.builder()
+                            .action("UPDATE")
+                            .accountId(row.accountId)
+                            .periodId(row.periodId)
+                            .before(balanceMap(existing))
+                            .after(balanceMap(row))
+                            .build());
+                } else {
+                    unchanged++;
+                }
+            }
+        }
+
         if (!isDryRun) {
-            // Serialize against concurrent create() calls on the same accounts before writing anything.
-            new TreeSet<>(survivorsByAccount.keySet()).forEach(accId -> accountHistoryLockService.acquire(accountHistoryLockService.glKey(cid, accId)));
-            toDelete.forEach(d -> accountHistoryLockService.acquire(accountHistoryLockService.glKey(cid, d.getAccountId())));
+            // Serialize against concurrent create() calls, and against each other, on the same accounts
+            // before writing anything. Combine survivor + delete accounts into a single sorted set and
+            // acquire through acquireAll (rather than two separate un-coordinated acquire() loops) so the
+            // lock order is always ascending accountId, matching the convention used everywhere else this
+            // service takes more than one AccountHistory lock at a time.
+            Set<Long> lockAccountIds = new TreeSet<>(survivorsByAccount.keySet());
+            for (AccountHistory del : toDelete) {
+                lockAccountIds.add(del.getAccountId());
+            }
+            accountHistoryLockService.acquireAll(
+                    lockAccountIds.stream().map(accId -> accountHistoryLockService.glKey(cid, accId)).collect(Collectors.toList()));
 
             for (AccountHistory del : toDelete) {
                 del.setStatus(Constants.ENTITY_INACTIVE);
@@ -652,6 +692,19 @@ public class AccountHistoryService {
                 .build();
     }
 
+    /** True if any persisted amount/balance field differs from the freshly computed chain row. */
+    private static boolean hasDiff(AccountHistory existing, GlChainRow row) {
+        return nz(existing.getDebitAmount()).compareTo(row.debit) != 0
+                || nz(existing.getCreditAmount()).compareTo(row.credit) != 0
+                || nz(existing.getPtdDebitBalance()).compareTo(row.ptdDebit) != 0
+                || nz(existing.getPtdCreditBalance()).compareTo(row.ptdCredit) != 0
+                || nz(existing.getEndBalance()).compareTo(row.endBalance) != 0;
+    }
+
+    private static BigDecimal nz(BigDecimal v) {
+        return v == null ? BigDecimal.ZERO : v;
+    }
+
     /** Null-safe composite key — never parsed back from a string, so a null accountId/periodId can't blow up. */
     private record GlKey(Long accountId, Long periodId) {
     }
@@ -677,11 +730,22 @@ public class AccountHistoryService {
         return order;
     }
 
-    private static Map<String, BigDecimal> balanceMap(BigDecimal debit, BigDecimal credit) {
+    private static Map<String, BigDecimal> balanceMap(BigDecimal debit, BigDecimal credit, BigDecimal ptdDebit, BigDecimal ptdCredit, BigDecimal endBalance) {
         Map<String, BigDecimal> m = new LinkedHashMap<>();
         m.put("debitAmount", debit);
         m.put("creditAmount", credit);
+        m.put("ptdDebitBalance", ptdDebit);
+        m.put("ptdCreditBalance", ptdCredit);
+        m.put("endBalance", endBalance);
         return m;
+    }
+
+    private static Map<String, BigDecimal> balanceMap(AccountHistory h) {
+        return balanceMap(nz(h.getDebitAmount()), nz(h.getCreditAmount()), nz(h.getPtdDebitBalance()), nz(h.getPtdCreditBalance()), nz(h.getEndBalance()));
+    }
+
+    private static Map<String, BigDecimal> balanceMap(GlChainRow r) {
+        return balanceMap(r.debit, r.credit, r.ptdDebit, r.ptdCredit, r.endBalance);
     }
 
     private static List<Long> orWildcard(List<Long> ids) {

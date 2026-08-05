@@ -267,13 +267,15 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             ", atd.localAmount)" +
             " from GlTransHeader ath " +
             " inner join GlTransDetails atd on atd.glTransHeaderId = ath.id and atd.status = 1 " +
-            " where (ath.periodId in :periodIds or 0 in :periodIds) " +
+            " where (ath.companyId = :companyId or 0 = :companyId) " +
+            " and (ath.periodId in :periodIds or 0 in :periodIds) " +
             " and (atd.accountId in :accountIds or 0 in :accountIds) " +
             " and ath.status = 1" +
             " and ath.transactionStage = 3"
     )
     List<GlUpdateAccountHistoryDTO> listByGlUpdateHistory(
-            @Param("periodIds") List<Long> periodIds
+            @Param("companyId") Long companyId
+            , @Param("periodIds") List<Long> periodIds
             , @Param("accountIds") List<Long> accountIds
     );
 
@@ -414,11 +416,11 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
     @Query(value = "select g " +
             "from GlTransHeader g " +
             "where g.companyId = :cid and g.transactionStage != :transactionStage and g.status = :status and g.cancelFromId = :cancelFromId"
-            )
+    )
     GlTransHeader getByCancelFromIdAndTransactionStage(@Param("cid") Long cid,
-                                              @Param("status") Integer status,
-                                              @Param("cancelFromId") Long cancelFromId,
-                                              @Param("transactionStage") Integer transactionStage);
+                                                       @Param("status") Integer status,
+                                                       @Param("cancelFromId") Long cancelFromId,
+                                                       @Param("transactionStage") Integer transactionStage);
     List<GlTransHeader> findAllByCompanyIdAndStatusAndEditFromId(Long cid, Integer status, Long editFromId);
 
 //    @Query(value = "select c.currency_name from erp_md_service.currency c where c.id = :id and c.company_id = :cid", nativeQuery = true)

@@ -69,7 +69,8 @@ public class GLTrialBalanceService {
                 reportRequest.getSobId(),
                 reportRequest.getReportId(),
                 reportRequest.getSearch(),
-                reportRequest.getLevel()
+                reportRequest.getLevel(),
+                reportRequest.getStrAccountIds()
         );
 
         List<AccountTrialBalanceDTO> reportDTOs = trialBalanceDTO.getAccountTrialBalanceDTO();

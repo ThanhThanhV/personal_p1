@@ -64,10 +64,11 @@ public class ReportApi {
                                              @RequestParam(value = "sobId") Long sobId,
                                              @RequestParam(value = "reportId", defaultValue = "0") Long reportId,
                                              @RequestParam(value = "search", defaultValue = "") String search,
-                                             @RequestParam(value = "level") Integer level
+                                             @RequestParam(value = "level") Integer level,
+                                             @RequestParam(value = "accountIds", required = false, defaultValue = "0") String accountIds
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.reportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId, reportId, search, level));
+            return ResponseUtils.handlerSuccess(service.reportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId, reportId, search, level, accountIds));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -420,11 +421,12 @@ public class ReportApi {
                                                 @RequestParam(value = "search", defaultValue = "") String search,
                                                 @RequestParam(value = "file", required = false) MultipartFile file,
                                                 @RequestParam(value = "type") String type,
-                                                @RequestParam(value = "level") Integer level
+                                                @RequestParam(value = "level") Integer level,
+                                                @RequestParam(value = "accountIds", required = false, defaultValue = "0") String accountIds
     ) {
         try {
 
-            return (ResponseEntity) service.ExportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId, reportId, search, file, type, level);
+            return (ResponseEntity) service.ExportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId, reportId, search, file, type, level, accountIds);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

@@ -40,7 +40,7 @@ import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.time.Instant;
-import java.util.*; 
+import java.util.*;
 import java.time.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -53,6 +53,8 @@ import java.util.stream.Stream;
 public class TrialBalanceService {
 
     private final AccountHistoryRepo accountHistoryRepo;
+
+    private final OffsettingAccountHistoryRepo offsettingAccountHistoryRepo;
 
     private final ErpMdModuleService erpMdModuleService;
 
@@ -74,8 +76,9 @@ public class TrialBalanceService {
 
     private final AssetAccountingService assetAccountingService;
 
-    public TrialBalanceService(AccountHistoryRepo accountHistoryRepo, ErpMdModuleService erpMdModuleService, OffsettingItemRepo offsettingDetailRepo, ArTransDetailsRepo arTransDetailsRepo, ApTransDetailsRepo apTransDetailsRepo, GlTransDetailsRepo glTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, ApTransHeaderRepo apTransHeaderRepo, GlTransHeaderRepo glTransHeaderRepo, AccountBalanceService accountBalanceService, AssetAccountingService assetAccountingService) {
+    public TrialBalanceService(AccountHistoryRepo accountHistoryRepo, OffsettingAccountHistoryRepo offsettingAccountHistoryRepo, ErpMdModuleService erpMdModuleService, OffsettingItemRepo offsettingDetailRepo, ArTransDetailsRepo arTransDetailsRepo, ApTransDetailsRepo apTransDetailsRepo, GlTransDetailsRepo glTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, ApTransHeaderRepo apTransHeaderRepo, GlTransHeaderRepo glTransHeaderRepo, AccountBalanceService accountBalanceService, AssetAccountingService assetAccountingService) {
         this.accountHistoryRepo = accountHistoryRepo;
+        this.offsettingAccountHistoryRepo = offsettingAccountHistoryRepo;
         this.erpMdModuleService = erpMdModuleService;
         this.offsettingDetailRepo = offsettingDetailRepo;
         this.arTransDetailsRepo = arTransDetailsRepo;
@@ -308,28 +311,29 @@ public class TrialBalanceService {
                 .collect(Collectors.toMap(PeriodDTO::getId, Function.identity()));
 
         // 4. Opening
-        List<AccountHistory> currentHistory =
-                accountHistoryRepo.getAccountHistoryInRangeIdsAndPeriodIds(
+        List<OffsettingAccountHistory> currentHistory =
+                offsettingAccountHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(
                         cid,
                         accountIds,
-                        List.of(fromPeriodDTO.getId())
+                        List.of(fromPeriodDTO.getId()),
+                        Constants.ENTITY_ACTIVE
                 );
 
-        Map<Long, AccountHistory> currentMap =
+        Map<Long, OffsettingAccountHistory> currentMap =
                 currentHistory.stream()
-                        .collect(Collectors.toMap(AccountHistory::getAccountId, Function.identity()));
+                        .collect(Collectors.toMap(OffsettingAccountHistory::getAccountId, Function.identity(), (a, b) -> a));
 
-        List<AccountHistory> beforeHistory =
-                accountHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(
+        List<OffsettingAccountHistory> beforeHistory =
+                offsettingAccountHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(
                         cid,
                         accountIds,
                         listBeforeFromPeriod.stream().map(PeriodDTO::getId).toList(),
                         Constants.ENTITY_ACTIVE
                 );
 
-        Map<Long, List<AccountHistory>> beforeMap =
+        Map<Long, List<OffsettingAccountHistory>> beforeMap =
                 beforeHistory.stream()
-                        .collect(Collectors.groupingBy(AccountHistory::getAccountId));
+                        .collect(Collectors.groupingBy(OffsettingAccountHistory::getAccountId));
 
         // 5. Detail
         List<DetailAccountDTO> details =
@@ -368,19 +372,24 @@ public class TrialBalanceService {
             // ===== Opening =====
             BigDecimal opening = BigDecimal.ZERO;
 
-            AccountHistory ah = currentMap.get(acc.getId());
+            // openingDebitBalance/openingCreditBalance và closingDebitBalance/closingCreditBalance của
+            // offsetting_account_history đều lưu không âm (2 cột tách biệt) — khác ptdDebitBalance/
+            // ptdCreditBalance bên AccountHistory (cột Có mang dấu âm) — nên quy về số dư ròng có dấu
+            // (dương = dư Nợ, âm = dư Có) bằng debit - credit thay vì cộng trực tiếp.
+            OffsettingAccountHistory ah = currentMap.get(acc.getId());
 
             if (ah != null) {
-                opening = ah.getPtdDebitBalance().add(ah.getPtdCreditBalance());
+                opening = nullSafe(ah.getOpeningDebitBalance()).subtract(nullSafe(ah.getOpeningCreditBalance()));
             } else if (beforeMap.containsKey(acc.getId())) {
 
-                List<AccountHistory> histories = beforeMap.get(acc.getId());
+                List<OffsettingAccountHistory> histories = beforeMap.get(acc.getId());
 
                 histories.sort(Comparator.comparing(
                         h -> periodMap.get(h.getPeriodId()).getStartDate()
                 ));
 
-                opening = histories.get(histories.size() - 1).getEndBalance();
+                OffsettingAccountHistory last = histories.get(histories.size() - 1);
+                opening = nullSafe(last.getClosingDebitBalance()).subtract(nullSafe(last.getClosingCreditBalance()));
             }
 
             if (opening.compareTo(BigDecimal.ZERO) >= 0) {
@@ -436,7 +445,7 @@ public class TrialBalanceService {
         return result;
     }
 
-    public TrialBalanceDTO reportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId, Long reportId, String search, Integer level) {
+    public TrialBalanceDTO reportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId, Long reportId, String search, Integer level, String accountIdsStr) {
         List<ErpAccountDTO> listAccount = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
         if (ObjectUtils.isEmpty(listAccount)) {
             return new TrialBalanceDTO();
@@ -448,6 +457,17 @@ public class TrialBalanceService {
                     .toList();
         }
         List<Long> accountIds = listAccount.stream().map(ErpAccountDTO::getId).collect(Collectors.toList());
+        var listAccountIds = new ArrayList<Long>();
+        if (accountIdsStr != null && !accountIdsStr.isEmpty()) {
+            var arrAccountIds = accountIdsStr.split(",");
+            for (var accountId : arrAccountIds) {
+                listAccountIds.add(Long.parseLong(accountId));
+            }
+        }
+        if (!listAccountIds.isEmpty()) {
+            accountIds = listAccountIds;
+        }
+
         List<AccountLevelDTO> listAccountLevel = new ArrayList<>();
         Set<Long> parentIds = new HashSet<>();
         if (level != null) {
@@ -484,11 +504,11 @@ public class TrialBalanceService {
 
         TrialBalanceDTO trialBalanceDTO = new TrialBalanceDTO();
 
-        List<AccountHistory> accountListHistory = accountHistoryRepo.getAccountHistoryInRangeIdsAndPeriodIds(cid, accountIds, List.of(fromPeriodDTO.getId()));
-        Map<Long, AccountHistory> accountHistoryMap = accountListHistory.stream().collect(Collectors.toMap(AccountHistory::getAccountId, Function.identity()));
+        List<OffsettingAccountHistory> accountListHistory = offsettingAccountHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(cid, accountIds, List.of(fromPeriodDTO.getId()), Constants.ENTITY_ACTIVE);
+        Map<Long, OffsettingAccountHistory> accountHistoryMap = accountListHistory.stream().collect(Collectors.toMap(OffsettingAccountHistory::getAccountId, Function.identity(), (a, b) -> a));
 
-        var listAccountHistoryPeriodsBefore = accountHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(cid, accountIds, listBeforeFromPeriod.stream().map(PeriodDTO::getId).collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
-        Map<Long, List<AccountHistory>> listAccountHistoryPeriodsBeforeMap = listAccountHistoryPeriodsBefore.stream().collect(Collectors.groupingBy(AccountHistory::getAccountId));
+        var listAccountHistoryPeriodsBefore = offsettingAccountHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(cid, accountIds, listBeforeFromPeriod.stream().map(PeriodDTO::getId).collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
+        Map<Long, List<OffsettingAccountHistory>> listAccountHistoryPeriodsBeforeMap = listAccountHistoryPeriodsBefore.stream().collect(Collectors.groupingBy(OffsettingAccountHistory::getAccountId));
 
         List<AccountTrialBalanceDTO> accountTrialBalanceDTOS = new ArrayList<>();
 
@@ -575,16 +595,20 @@ public class TrialBalanceService {
 //                }
 //            }
 
-            AccountHistory accountHistory = accountHistoryMap.get(accountDTO.getId());
+            OffsettingAccountHistory accountHistory = accountHistoryMap.get(accountDTO.getId());
 
+            // openingDebitBalance/openingCreditBalance và closingDebitBalance/closingCreditBalance của
+            // offsetting_account_history đều lưu không âm (2 cột tách biệt) — khác ptdDebitBalance/
+            // ptdCreditBalance bên AccountHistory (cột Có mang dấu âm) — nên quy về số dư ròng có dấu
+            // (dương = dư Nợ, âm = dư Có) bằng debit - credit thay vì cộng trực tiếp.
             var sumAmount = BigDecimal.ZERO;
             if (accountHistory != null) {
-                sumAmount = sumAmount.add(accountHistory.getPtdCreditBalance().add(accountHistory.getPtdDebitBalance()));
+                sumAmount = sumAmount.add(nullSafe(accountHistory.getOpeningDebitBalance()).subtract(nullSafe(accountHistory.getOpeningCreditBalance())));
             } else if (listAccountHistoryPeriodsBeforeMap.containsKey(accountDTO.getId())) {
-                List<AccountHistory> accountHistories = listAccountHistoryPeriodsBeforeMap.get(accountDTO.getId());
+                List<OffsettingAccountHistory> accountHistories = listAccountHistoryPeriodsBeforeMap.get(accountDTO.getId());
 
                 if (accountHistories != null && !accountHistories.isEmpty()) {
-                    Comparator<AccountHistory> comParseAccount = (f1, f2) -> {
+                    Comparator<OffsettingAccountHistory> comParseAccount = (f1, f2) -> {
                         PeriodDTO periodDTO1 = listBeforeFromPeriodMap.get(f1.getPeriodId());
                         PeriodDTO periodDTO2 = listBeforeFromPeriodMap.get(f2.getPeriodId());
                         return periodDTO1.getStartDate().compareTo(periodDTO2.getStartDate());
@@ -593,7 +617,7 @@ public class TrialBalanceService {
                     accountHistories.sort(comParseAccount);
 
                     accountHistory = accountHistories.stream().reduce((first, second) -> second).get();
-                    sumAmount = accountHistory.getEndBalance();
+                    sumAmount = nullSafe(accountHistory.getClosingDebitBalance()).subtract(nullSafe(accountHistory.getClosingCreditBalance()));
                 }
             }
 
@@ -816,6 +840,10 @@ public class TrialBalanceService {
         return trialBalanceDTO;
     }
 
+    private static BigDecimal nullSafe(BigDecimal value) {
+        return value != null ? value : BigDecimal.ZERO;
+    }
+
     private BigDecimal getAmount(BigDecimal amount, DetailAccountDTO detailAccountDTO) {
         if (detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v()) || detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) {
             amount = amount.add(detailAccountDTO.getLocalAmount().abs());
@@ -887,8 +915,8 @@ public class TrialBalanceService {
         }
     }
 
-    public Object ExportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId, Long reportId, String search, MultipartFile file,String type, Integer level) throws Exception {
-        var result = reportTrialBalance(cid,uid,fiscalYearId,fromPeriod,toPeriod,sobId,reportId, search, level);
+    public Object ExportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId, Long reportId, String search, MultipartFile file,String type, Integer level, String accountIds) throws Exception {
+        var result = reportTrialBalance(cid,uid,fiscalYearId,fromPeriod,toPeriod,sobId,reportId, search, level, accountIds);
         Map<String,Object> listDataFieldsTemplate = new HashMap<>();
         List<Map<String, Object>> resultMapList = result.getAccountTrialBalanceDTO().stream()
                 .map(dto -> {
