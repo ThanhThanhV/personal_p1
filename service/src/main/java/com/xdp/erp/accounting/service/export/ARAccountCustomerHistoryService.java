@@ -296,27 +296,33 @@ public class ARAccountCustomerHistoryService {
         }
         renderHeaderExcel.put("customerName", new ExcelHeaderDTO("Tên khách hàng", styleVendorName));
 
+        Map<String, Object> styleWidthAlignRight = Map.of(
+                Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY,
+                "format", "#,##0",
+                "isWrapText", false,
+                "width", 20d
+        );
 
         renderHeaderExcel.put("openingBalance", new ExcelHeaderDTO("Số dư đầu kỳ",
                 List.of(
-                        new ExcelHeaderChildDTO("openDebitAmount", "debit", styleAlignLeft),
-                        new ExcelHeaderChildDTO("openCreditAmount", "credit", styleAlignLeft)
+                        new ExcelHeaderChildDTO("openDebitAmount", "debit", styleWidthAlignRight),
+                        new ExcelHeaderChildDTO("openCreditAmount", "credit", styleWidthAlignRight)
                 ),
                 styleAlignLeft
         ));
 
         renderHeaderExcel.put("inBalance", new ExcelHeaderDTO("Số phát sinh trong kỳ",
                 List.of(
-                        new ExcelHeaderChildDTO("debitAmount", "debit", styleAlignLeft),
-                        new ExcelHeaderChildDTO("creditAmount", "credit", styleAlignLeft)
+                        new ExcelHeaderChildDTO("debitAmount", "debit", styleWidthAlignRight),
+                        new ExcelHeaderChildDTO("creditAmount", "credit", styleWidthAlignRight)
                 ),
                 styleAlignLeft
         ));
 
         renderHeaderExcel.put("closingBalance", new ExcelHeaderDTO("Số dư cuối kỳ",
                 List.of(
-                        new ExcelHeaderChildDTO("closeDebitAmount", "debit", styleAlignLeft),
-                        new ExcelHeaderChildDTO("closeCreditAmount", "credit", styleAlignLeft)
+                        new ExcelHeaderChildDTO("closeDebitAmount", "debit", styleWidthAlignRight),
+                        new ExcelHeaderChildDTO("closeCreditAmount", "credit", styleWidthAlignRight)
                 ),
                 styleAlignLeft
         ));

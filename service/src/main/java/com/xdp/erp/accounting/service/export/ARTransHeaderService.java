@@ -2079,11 +2079,11 @@ public class ARTransHeaderService {
 
         renderHeaderExcel.put("debitOverdue", new ExcelHeaderDTO("Nợ quá hạn",
                 List.of(
-                        new ExcelHeaderChildDTO("overDue1To30Amount", "1-30 ngày", styleAlignLeft),
-                        new ExcelHeaderChildDTO("overDue31To60Amount", "31-60 ngày", styleAlignLeft),
-                        new ExcelHeaderChildDTO("overDueOver60Amount", ">= 60 ngày", styleAlignLeft),
-                        new ExcelHeaderChildDTO("dueDay", "Số ngày QH", styleAlignLeft),
-                        new ExcelHeaderChildDTO("totalDebitDueAmount", "Tổng", styleAlignLeft)
+                        new ExcelHeaderChildDTO("overDue1To30Amount", "1-30 ngày", styleAlignRightNumber),
+                        new ExcelHeaderChildDTO("overDue31To60Amount", "31-60 ngày", styleAlignRightNumber),
+                        new ExcelHeaderChildDTO("overDueOver60Amount", ">= 60 ngày", styleAlignRightNumber),
+                        new ExcelHeaderChildDTO("dueDay", "Số ngày QH", styleAlignRightNumber),
+                        new ExcelHeaderChildDTO("totalDebitDueAmount", "Tổng", styleAlignRightNumber)
                 ),
                 styleAlignLeft
         ));
@@ -2414,7 +2414,7 @@ public class ARTransHeaderService {
                                 new ExcelHeaderChildDTO("overDue1To30Amount", "1-30 ngày", styleAlignRightNumber),
                                 new ExcelHeaderChildDTO("overDue31To60Amount", "31-60 ngày", styleAlignRightNumber),
                                 new ExcelHeaderChildDTO("overDueOver60Amount", ">= 60 ngày", styleAlignRightNumber),
-                                new ExcelHeaderChildDTO("dueDay", "Số ngày QH", styleAlignLeft),
+                                new ExcelHeaderChildDTO("dueDay", "Số ngày QH", styleAlignRightNumber),
                                 new ExcelHeaderChildDTO("totalDebitDueAmount", "Tổng", styleAlignRightNumber)
                         ),
                         styleAlignRightNumber
