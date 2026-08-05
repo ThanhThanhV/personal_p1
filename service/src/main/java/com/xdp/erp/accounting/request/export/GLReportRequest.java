@@ -4,6 +4,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 @Setter
@@ -68,4 +69,5 @@ public class GLReportRequest extends ReportRequest {
 
     String search = "";
     Integer level = null;
+    String strAccountIds;
 }

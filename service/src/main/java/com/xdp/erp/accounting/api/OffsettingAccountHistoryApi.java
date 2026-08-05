@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 public class OffsettingAccountHistoryApi {
 
     private final OffsettingAccountHistoryJobService service;
+    private final OffsettingAccountHistoryJobService jobService;
 
     @PostMapping("/rebuild-offsetting-account-history")
     @ActionMapping(action = Permission.CREATE)

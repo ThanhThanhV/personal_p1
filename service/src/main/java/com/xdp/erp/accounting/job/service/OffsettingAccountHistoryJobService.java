@@ -464,47 +464,34 @@ public class OffsettingAccountHistoryJobService {
     // =========================================================================
 
     /**
-     * Ghi closingDebit/closingCredit vào bản ghi history theo quy tắc tính chất tài khoản.
+     * Ghi closingDebit/closingCredit vào bản ghi history.
+     * Gộp cả 2 vế opening (thay vì chỉ đọc vế theo nature) rồi tính net = openingDebit -
+     * openingCredit + periodDebit - periodCredit, sau đó đặt về đúng 1 cột theo dấu của net.
+     * Nhờ đọc cả 2 vế opening, số dư đã đảo vế ở kỳ trước (tài khoản lưỡng tính) không bị mất
+     * khi cộng dồn sang kỳ sau — khác với cách tính cũ chỉ đọc 1 vế theo nature.
      */
     private void applyClosingBalance(OffsettingAccountHistory h, char nature,
                                      BigDecimal openingDebit, BigDecimal openingCredit,
                                      BigDecimal periodDebit, BigDecimal periodCredit) {
-        switch (nature) {
-            // Nhóm tính chất NỢ: 1, 2, 6, 8
-            case '1', '2', '6', '8' -> {
-                BigDecimal temp = openingDebit.add(periodDebit).subtract(periodCredit);
-                if (temp.compareTo(BigDecimal.ZERO) >= 0) {
-                    h.setClosingDebitBalance(temp);
-                    h.setClosingCreditBalance(BigDecimal.ZERO);
-                } else {
-                    // Lưỡng tính (vd: 131 âm) – tự đảo vế
-                    h.setClosingDebitBalance(BigDecimal.ZERO);
-                    h.setClosingCreditBalance(temp.abs());
-                }
-            }
-            // Nhóm tính chất CÓ: 3, 4, 5, 7
-            case '3', '4', '5', '7' -> {
-                BigDecimal temp = openingCredit.add(periodCredit).subtract(periodDebit);
-                if (temp.compareTo(BigDecimal.ZERO) >= 0) {
-                    h.setClosingCreditBalance(temp);
-                    h.setClosingDebitBalance(BigDecimal.ZERO);
-                } else {
-                    // Lưỡng tính (vd: 331 âm) – tự đảo vế
-                    h.setClosingCreditBalance(BigDecimal.ZERO);
-                    h.setClosingDebitBalance(temp.abs());
-                }
-            }
-            default -> {
-                // Không xác định được nhóm → mặc định xử lý như tài khoản Nợ
-                BigDecimal temp = openingDebit.add(periodDebit).subtract(periodCredit);
-                if (temp.compareTo(BigDecimal.ZERO) >= 0) {
-                    h.setClosingDebitBalance(temp);
-                    h.setClosingCreditBalance(BigDecimal.ZERO);
-                } else {
-                    h.setClosingDebitBalance(BigDecimal.ZERO);
-                    h.setClosingCreditBalance(temp.abs());
-                }
-            }
+        openingDebit = nullSafe(openingDebit);
+        openingCredit = nullSafe(openingCredit);
+        periodDebit = nullSafe(periodDebit);
+        periodCredit = nullSafe(periodCredit);
+
+        BigDecimal closingNet = openingDebit
+                .subtract(openingCredit)
+                .add(periodDebit)
+                .subtract(periodCredit);
+
+        if (closingNet.signum() > 0) {
+            h.setClosingDebitBalance(closingNet);
+            h.setClosingCreditBalance(BigDecimal.ZERO);
+        } else if (closingNet.signum() < 0) {
+            h.setClosingDebitBalance(BigDecimal.ZERO);
+            h.setClosingCreditBalance(closingNet.abs());
+        } else {
+            h.setClosingDebitBalance(BigDecimal.ZERO);
+            h.setClosingCreditBalance(BigDecimal.ZERO);
         }
     }
 

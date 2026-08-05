@@ -28,6 +28,8 @@ public class ReportDetailAccountService {
 
     private final AccountHistoryRepo accountHistoryRepo;
 
+    private final OffsettingAccountHistoryRepo offsettingAccountHistoryRepo;
+
     private final ArTransDetailsRepo arTransDetailsRepo;
 
     private final ApTransDetailsRepo apTransDetailsRepo;
@@ -38,10 +40,11 @@ public class ReportDetailAccountService {
 
     private final ApTransHeaderRepo apTransHeaderRepo;
 
-    public ReportDetailAccountService(OffsettingItemRepo offsettingDetailRepo, ErpMdModuleService erpMdModuleService, AccountHistoryRepo accountHistoryRepo, ArTransDetailsRepo arTransDetailsRepo, ApTransDetailsRepo apTransDetailsRepo, GlTransDetailsRepo glTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, ApTransHeaderRepo apTransHeaderRepo, GlTransHeaderRepo glTransHeaderRepo) {
+    public ReportDetailAccountService(OffsettingItemRepo offsettingDetailRepo, ErpMdModuleService erpMdModuleService, AccountHistoryRepo accountHistoryRepo, OffsettingAccountHistoryRepo offsettingAccountHistoryRepo, ArTransDetailsRepo arTransDetailsRepo, ApTransDetailsRepo apTransDetailsRepo, GlTransDetailsRepo glTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, ApTransHeaderRepo apTransHeaderRepo, GlTransHeaderRepo glTransHeaderRepo) {
         this.offsettingDetailRepo = offsettingDetailRepo;
         this.erpMdModuleService = erpMdModuleService;
         this.accountHistoryRepo = accountHistoryRepo;
+        this.offsettingAccountHistoryRepo = offsettingAccountHistoryRepo;
         this.arTransDetailsRepo = arTransDetailsRepo;
         this.apTransDetailsRepo = apTransDetailsRepo;
         this.glTransDetailsRepo = glTransDetailsRepo;
@@ -69,16 +72,23 @@ public class ReportDetailAccountService {
 
         ErpAccountDTO accountDTO = erpMdModuleService.getAccountById(uid, cid, accountId);
 
-        AccountHistory accountHistory = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid, accountId, fromPeriodDTO.getId());
+        List<OffsettingAccountHistory> currentHistoryList = offsettingAccountHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(
+                cid, Collections.singletonList(accountId), Collections.singletonList(fromPeriodDTO.getId()), Constants.ENTITY_ACTIVE);
+        OffsettingAccountHistory accountHistory = currentHistoryList.isEmpty() ? null : currentHistoryList.get(0);
 
-        var listAccountHistoryPeriodsBefore = accountHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdInAndStatus(cid, accountId, listBeforeFromPeriod.stream().map(PeriodDTO::getId).collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
+        var listAccountHistoryPeriodsBefore = offsettingAccountHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(
+                cid, Collections.singletonList(accountId), listBeforeFromPeriod.stream().map(PeriodDTO::getId).collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
 
+        // openingDebitBalance/openingCreditBalance và closingDebitBalance/closingCreditBalance của
+        // offsetting_account_history đều lưu không âm (2 cột tách biệt) — khác ptdDebitBalance/
+        // ptdCreditBalance bên AccountHistory (cột Có mang dấu âm) — nên quy về số dư ròng có dấu
+        // (dương = dư Nợ, âm = dư Có) bằng debit - credit thay vì cộng trực tiếp.
         if (accountHistory != null) {
-            var sumAmount = accountHistory.getPtdCreditBalance().add(accountHistory.getPtdDebitBalance());
+            var sumAmount = nullSafe(accountHistory.getOpeningDebitBalance()).subtract(nullSafe(accountHistory.getOpeningCreditBalance()));
 
             reportDetailAccountDTO.setPtdOpenAmount(sumAmount);
         } else if (!listAccountHistoryPeriodsBefore.isEmpty()) {
-            Comparator<AccountHistory> comParseAccount = (f1, f2) -> {
+            Comparator<OffsettingAccountHistory> comParseAccount = (f1, f2) -> {
                 PeriodDTO periodDTO1 = listBeforeFromPeriodMap.get(f1.getPeriodId());
                 PeriodDTO periodDTO2 = listBeforeFromPeriodMap.get(f2.getPeriodId());
                 return periodDTO1.getStartDate().compareTo(periodDTO2.getStartDate());
@@ -86,9 +96,9 @@ public class ReportDetailAccountService {
 
             listAccountHistoryPeriodsBefore.sort(comParseAccount);
 
-            accountHistory = listAccountHistoryPeriodsBefore.stream().reduce((first, second) -> second).get();
+            OffsettingAccountHistory lastHistory = listAccountHistoryPeriodsBefore.stream().reduce((first, second) -> second).get();
 
-            var sumAmount = accountHistory.getEndBalance();
+            var sumAmount = nullSafe(lastHistory.getClosingDebitBalance()).subtract(nullSafe(lastHistory.getClosingCreditBalance()));
             reportDetailAccountDTO.setPtdOpenAmount(sumAmount);
         }
 
@@ -285,7 +295,7 @@ public class ReportDetailAccountService {
             String searchKey = search.toLowerCase();
             detailAccountResponse = detailAccountResponse.stream().filter(
                     dto -> dto.getDocumentNumber().toLowerCase().contains(searchKey)
-                    || dto.getDescription().toLowerCase().contains(searchKey)
+                            || dto.getDescription().toLowerCase().contains(searchKey)
             ).toList();
         }
 
@@ -307,6 +317,10 @@ public class ReportDetailAccountService {
             }
         }
         return accountHistory;
+    }
+
+    private static BigDecimal nullSafe(BigDecimal value) {
+        return value != null ? value : BigDecimal.ZERO;
     }
 
     private BigDecimal negateValue(BigDecimal value, int postingType) {

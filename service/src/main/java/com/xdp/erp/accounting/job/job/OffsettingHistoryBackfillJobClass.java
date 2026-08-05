@@ -35,11 +35,11 @@ public class OffsettingHistoryBackfillJobClass {
     // @Scheduled(cron = "0 0 1 1 * *")   // ví dụ: 1:00 AM ngày 1 hàng tháng
     // @Scheduled(cron = "0 0 2 * * *")   // ví dụ: 2:00 AM mỗi ngày
 //    @Scheduled(fixedDelay = 10000)
-    public void runBackfillAll() {
-        log.info("[OffsettingBackfillJob] Start full backfill at {}", new Date());
-        jobService.computeAllPendingPeriods();
-        log.info("[OffsettingBackfillJob] Full backfill completed at {}", new Date());
-    }
+//    public void runBackfillAll() {
+//        log.info("[OffsettingBackfillJob] Start full backfill at {}", new Date());
+//        jobService.computeAllPendingPeriods();
+//        log.info("[OffsettingBackfillJob] Full backfill completed at {}", new Date());
+//    }
 
     /**
      * Tổng hợp tất cả kỳ có postingDate trước tháng hiện tại (từ đầu đến hết tháng trước).

@@ -81,6 +81,8 @@ public class AccountBalanceService {
 
     private final AccountHistoryRepo accountHistoryRepo;
 
+    private final OffsettingAccountHistoryRepo offsettingAccountHistoryRepo;
+
     private final OffsettingHistoryQueryService offsettingHistoryQueryService;
 
     private final OffsettingItemRepo offsettingItemRepo;
@@ -96,11 +98,12 @@ public class AccountBalanceService {
     private final ApTransHeaderRepo apTransHeaderRepo;
     private final GlTransHeaderRepo glTransHeaderRepo;
 
-    public AccountBalanceService(AccountBalanceRepo repo, ErpMdModuleService erpMdModuleService, AccountHistoryRepo accountHistoryRepo, OffsettingHistoryQueryService offsettingHistoryQueryService, OffsettingItemRepo offsettingItemRepo, ArTransDetailsRepo arTransDetailsRepo, ApTransDetailsRepo apTransDetailsRepo, GlTransDetailsRepo glTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, ApTransHeaderRepo apTransHeaderRepo, GlTransHeaderRepo glTransHeaderRepo) {
+    public AccountBalanceService(AccountBalanceRepo repo, ErpMdModuleService erpMdModuleService, AccountHistoryRepo accountHistoryRepo, OffsettingHistoryQueryService offsettingHistoryQueryService, OffsettingItemRepo offsettingItemRepo, ArTransDetailsRepo arTransDetailsRepo, ApTransDetailsRepo apTransDetailsRepo, GlTransDetailsRepo glTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, ApTransHeaderRepo apTransHeaderRepo, GlTransHeaderRepo glTransHeaderRepo, OffsettingAccountHistoryRepo offsettingAccountHistoryRepo) {
         this.repo = repo;
 
         this.erpMdModuleService = erpMdModuleService;
         this.accountHistoryRepo = accountHistoryRepo;
+        this.offsettingAccountHistoryRepo = offsettingAccountHistoryRepo;
         this.offsettingHistoryQueryService = offsettingHistoryQueryService;
         this.offsettingItemRepo = offsettingItemRepo;
         this.arTransDetailsRepo = arTransDetailsRepo;
@@ -209,27 +212,30 @@ public class AccountBalanceService {
                 erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
 
         // ===== 1. LẤY KỲ HIỆN TẠI =====
-        List<AccountHistory> histories =
-                accountHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndStatus(
+        // openingDebitBalance/openingCreditBalance của offsetting_account_history là số dư đầu kỳ đã
+        // tách 2 cột không âm (khác ptdDebitBalance/ptdCreditBalance bên AccountHistory, nơi cột Có mang
+        // dấu âm) — quy về số dư ròng có dấu (dương = dư Nợ, âm = dư Có) bằng debit - credit.
+        List<OffsettingAccountHistory> histories =
+                offsettingAccountHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(
                         cid,
                         accountIds,
-                        periodDTO.getId(),
+                        Collections.singletonList(periodDTO.getId()),
                         Constants.ENTITY_ACTIVE
                 );
 
-        for (AccountHistory h : histories) {
+        for (OffsettingAccountHistory h : histories) {
 
             BigDecimal debitOpening =
-                    Optional.ofNullable(h.getPtdDebitBalance())
+                    Optional.ofNullable(h.getOpeningDebitBalance())
                             .orElse(BigDecimal.ZERO);
 
             BigDecimal creditOpening =
-                    Optional.ofNullable(h.getPtdCreditBalance())
+                    Optional.ofNullable(h.getOpeningCreditBalance())
                             .orElse(BigDecimal.ZERO);
 
             openingBalanceMap.put(
                     h.getAccountId(),
-                    debitOpening.add(creditOpening)
+                    debitOpening.subtract(creditOpening)
             );
         }
 
@@ -238,33 +244,39 @@ public class AccountBalanceService {
                 .filter(id -> !openingBalanceMap.containsKey(id))
                 .toList();
 
-        for (Long accId : missingAccounts) {
+        if (!missingAccounts.isEmpty()) {
 
-            BigDecimal opening = BigDecimal.ZERO;
-
-            // Lấy danh sách các kỳ trước, sắp DESC
+            // Lấy danh sách các kỳ trước, sắp DESC — chỉ cần gọi 1 lần cho mọi account thiếu
             List<PeriodDTO> prevPeriods =
                     erpMdModuleService.getBeforePeriodByDate(cid, uid, fromDate);
 
-            for (PeriodDTO p : prevPeriods) {
+            for (Long accId : missingAccounts) {
 
-                Optional<AccountHistory> h =
-                        accountHistoryRepo
-                                .findByCompanyIdAndAccountIdAndPeriodIdAndStatus(
-                                        cid,
-                                        accId,
-                                        p.getId(),
-                                        Constants.ENTITY_ACTIVE
-                                );
+                BigDecimal opening = BigDecimal.ZERO;
 
-                if (h.isPresent()) {
-                    opening = Optional.ofNullable(h.get().getEndBalance())
-                            .orElse(BigDecimal.ZERO);
-                    break;
+                for (PeriodDTO p : prevPeriods) {
+
+                    List<OffsettingAccountHistory> prevHistory =
+                            offsettingAccountHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(
+                                    cid,
+                                    Collections.singletonList(accId),
+                                    Collections.singletonList(p.getId()),
+                                    Constants.ENTITY_ACTIVE
+                            );
+
+                    if (!prevHistory.isEmpty()) {
+                        OffsettingAccountHistory h = prevHistory.get(0);
+                        BigDecimal closingDebit =
+                                Optional.ofNullable(h.getClosingDebitBalance()).orElse(BigDecimal.ZERO);
+                        BigDecimal closingCredit =
+                                Optional.ofNullable(h.getClosingCreditBalance()).orElse(BigDecimal.ZERO);
+                        opening = closingDebit.subtract(closingCredit);
+                        break;
+                    }
                 }
-            }
 
-            openingBalanceMap.put(accId, opening);
+                openingBalanceMap.put(accId, opening);
+            }
         }
 
         /*LẤY PHÁT SINH TRONG KỲ*/
