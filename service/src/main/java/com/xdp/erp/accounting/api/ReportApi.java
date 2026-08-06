@@ -65,7 +65,7 @@ public class ReportApi {
                                              @RequestParam(value = "reportId", defaultValue = "0") Long reportId,
                                              @RequestParam(value = "search", defaultValue = "") String search,
                                              @RequestParam(value = "level") Integer level,
-                                             @RequestParam(value = "accountIds", required = false, defaultValue = "0") String accountIds
+                                             @RequestParam(value = "accountIds", required = false) String accountIds
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.reportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId, reportId, search, level, accountIds));
@@ -422,7 +422,7 @@ public class ReportApi {
                                                 @RequestParam(value = "file", required = false) MultipartFile file,
                                                 @RequestParam(value = "type") String type,
                                                 @RequestParam(value = "level") Integer level,
-                                                @RequestParam(value = "accountIds", required = false, defaultValue = "0") String accountIds
+                                                @RequestParam(value = "accountIds", required = false) String accountIds
     ) {
         try {
 
