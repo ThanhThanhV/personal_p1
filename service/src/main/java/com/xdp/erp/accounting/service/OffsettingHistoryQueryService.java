@@ -213,25 +213,57 @@ public class OffsettingHistoryQueryService {
      * @return [closingDebit, closingCredit]
      */
     private BigDecimal[] computeClosing(char nature,
-                                        BigDecimal openingDebit,  BigDecimal openingCredit,
-                                        BigDecimal periodDebit,   BigDecimal periodCredit) {
+                                        BigDecimal openingDebit,
+                                        BigDecimal openingCredit,
+                                        BigDecimal periodDebit,
+                                        BigDecimal periodCredit) {
+
         openingDebit = nullSafe(openingDebit);
         openingCredit = nullSafe(openingCredit);
         periodDebit = nullSafe(periodDebit);
         periodCredit = nullSafe(periodCredit);
 
-        BigDecimal closingNet = openingDebit
-                .subtract(openingCredit)
-                .add(periodDebit)
-                .subtract(periodCredit);
+        boolean debitNature = switch (nature) {
+            case '1', '2', '6', '8' -> true;
+            case '3', '4', '5', '7' -> false;
+            default -> true;
+        };
 
-        if (closingNet.signum() > 0) {
-            return new BigDecimal[]{closingNet, BigDecimal.ZERO};
-        } else if (closingNet.signum() < 0) {
-            return new BigDecimal[]{BigDecimal.ZERO, closingNet.abs()};
+        // Tính số dư thuần
+        BigDecimal balance = debitNature
+                ? openingDebit.subtract(openingCredit)
+                  .add(periodDebit)
+                  .subtract(periodCredit)
+                : openingCredit.subtract(openingDebit)
+                  .add(periodCredit)
+                  .subtract(periodDebit);
+
+        BigDecimal closingDebit;
+        BigDecimal closingCredit;
+
+        if (balance.signum() >= 0) {
+            if (debitNature) {
+                // Nhóm Nợ -> dư Nợ
+                closingDebit = balance;
+                closingCredit = BigDecimal.ZERO;
+            } else {
+                // Nhóm Có -> dư Có
+                closingDebit = BigDecimal.ZERO;
+                closingCredit = balance;
+            }
         } else {
-            return new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO};
+            if (debitNature) {
+                // Nhóm Nợ nhưng bị âm -> chuyển sang dư Có
+                closingDebit = BigDecimal.ZERO;
+                closingCredit = balance.abs();
+            } else {
+                // Nhóm Có nhưng bị âm -> chuyển sang dư Nợ
+                closingDebit = balance.abs();
+                closingCredit = BigDecimal.ZERO;
+            }
         }
+
+        return new BigDecimal[]{closingDebit, closingCredit};
     }
 
     private char resolveNature(Long accountId, Map<Long, ErpAccountDTO> accountMap) {

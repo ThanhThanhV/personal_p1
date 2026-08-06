@@ -470,28 +470,34 @@ public class OffsettingAccountHistoryJobService {
      * Nhờ đọc cả 2 vế opening, số dư đã đảo vế ở kỳ trước (tài khoản lưỡng tính) không bị mất
      * khi cộng dồn sang kỳ sau — khác với cách tính cũ chỉ đọc 1 vế theo nature.
      */
-    private void applyClosingBalance(OffsettingAccountHistory h, char nature,
-                                     BigDecimal openingDebit, BigDecimal openingCredit,
-                                     BigDecimal periodDebit, BigDecimal periodCredit) {
-        openingDebit = nullSafe(openingDebit);
-        openingCredit = nullSafe(openingCredit);
-        periodDebit = nullSafe(periodDebit);
-        periodCredit = nullSafe(periodCredit);
+    private void applyClosingBalance(
+            OffsettingAccountHistory h,
+            char nature,
+            BigDecimal openingDebit,
+            BigDecimal openingCredit,
+            BigDecimal periodDebit,
+            BigDecimal periodCredit) {
 
-        BigDecimal closingNet = openingDebit
-                .subtract(openingCredit)
-                .add(periodDebit)
-                .subtract(periodCredit);
+        boolean debitNature = switch (nature) {
+            case '1', '2', '6', '8' -> true;
+            case '3', '4', '5', '7' -> false;
+            default -> true;
+        };
 
-        if (closingNet.signum() > 0) {
-            h.setClosingDebitBalance(closingNet);
-            h.setClosingCreditBalance(BigDecimal.ZERO);
-        } else if (closingNet.signum() < 0) {
-            h.setClosingDebitBalance(BigDecimal.ZERO);
-            h.setClosingCreditBalance(closingNet.abs());
+        BigDecimal balance = debitNature
+                ? openingDebit.subtract(openingCredit)
+                  .add(periodDebit)
+                  .subtract(periodCredit)
+                : openingCredit.subtract(openingDebit)
+                  .add(periodCredit)
+                  .subtract(periodDebit);
+
+        if (balance.signum() >= 0) {
+            h.setClosingDebitBalance(debitNature ? balance : BigDecimal.ZERO);
+            h.setClosingCreditBalance(debitNature ? BigDecimal.ZERO : balance);
         } else {
-            h.setClosingDebitBalance(BigDecimal.ZERO);
-            h.setClosingCreditBalance(BigDecimal.ZERO);
+            h.setClosingDebitBalance(debitNature ? BigDecimal.ZERO : balance.abs());
+            h.setClosingCreditBalance(debitNature ? balance.abs() : BigDecimal.ZERO);
         }
     }
 
