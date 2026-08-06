@@ -2150,9 +2150,9 @@ public class GlTransHeaderService {
 
 
         for (var accountId : accountIds) {
-//            if (accountId.getReconAccountType() != null && request.getFuncType() == 0) {
-//                throw new BusinessException(errorMessage("recon-account-is-not-posting"));
-//            }
+            if (accountId.getReconAccountType() != null && request.getFuncType() == 0) {
+                throw new BusinessException(errorMessage("recon-account-is-not-posting"));
+            }
 
             if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())) {
                 continue;
@@ -2417,9 +2417,9 @@ public class GlTransHeaderService {
                     .toList();
 
             for (var accountId : accountIds) {
-//                if (accountId.getReconAccountType() != null && request.getFuncType() == 0) {
-//                    throw new BusinessException(errorMessage("recon-account-is-not-posting"));
-//                }
+                if (accountId.getReconAccountType() != null && request.getFuncType() == 0) {
+                    throw new BusinessException(errorMessage("recon-account-is-not-posting"));
+                }
 
                 if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())) {
                     continue;
