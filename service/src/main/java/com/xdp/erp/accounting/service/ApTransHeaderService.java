@@ -3834,14 +3834,14 @@ public class ApTransHeaderService {
                                 line.setInvoiceDate(invoice.getInvoiceDate());
                                 line.setNoted(apTransHeader.getDescription());
                                 line.setApDocType(apTransHeader.getApDocType());
-
+                                line.setVendorId(apTransHeader.getVendorId());
                                 if (invoice.getPartnerIssueId() != null) {
                                     var vendor = listVendor.stream()
                                             .filter(x -> x.getId().equals(invoice.getPartnerIssueId()))
                                             .findFirst();
 
                                     if (vendor.isPresent()) {
-                                        line.setVendorId(invoice.getPartnerIssueId());
+//                                        line.setVendorId(invoice.getPartnerIssueId());
                                         line.setSalesPersonName(vendor.get().getVendorName());
                                         line.setSalesPersonTaxCode(vendor.get().getTaxCode());
                                         line.setAddress(vendor.get().getAddress1() != null
@@ -3855,7 +3855,7 @@ public class ApTransHeaderService {
                                             .findFirst();
 
                                     if (vendor.isPresent()) {
-                                        line.setVendorId(apTransHeader.getVendorId());
+//                                        line.setVendorId(apTransHeader.getVendorId());
                                         line.setSalesPersonName(vendor.get().getVendorName());
                                         line.setSalesPersonTaxCode(vendor.get().getTaxCode());
                                         line.setAddress(vendor.get().getAddress1() != null
