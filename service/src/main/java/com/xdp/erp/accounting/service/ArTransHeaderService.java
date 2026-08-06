@@ -2917,7 +2917,7 @@ public class ArTransHeaderService {
                             resultLine.setInvoiceFormat(invoice.getInvoiceFormat());
                             resultLine.setNoted(arTransHeader.getDescription());
                             resultLine.setArDocType(arTransHeader.getArDocType());
-
+                            resultLine.setCustomerId(arTransHeader.getCustomerId());
                             Long customerId = invoice.getPartnerIssueId() != null
                                     ? invoice.getPartnerIssueId()
                                     : arTransHeader.getCustomerId();
@@ -2928,7 +2928,7 @@ public class ArTransHeaderService {
                                         .findFirst()
                                         .orElse(new CustomerDTO());
 
-                                resultLine.setCustomerId(customerId);
+//                                resultLine.setCustomerId(customerId);
                                 resultLine.setSalesPersonName(customer.getAccountName());
                                 resultLine.setSalesPersonTaxCode(customer.getTaxCode());
                                 resultLine.setAddress(customer.getAddress1() != null ? customer.getAddress1() : customer.getAddress2());
