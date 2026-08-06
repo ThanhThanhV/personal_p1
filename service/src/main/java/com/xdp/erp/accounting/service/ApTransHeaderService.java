@@ -3664,7 +3664,7 @@ public class ApTransHeaderService {
             var sumGTGTAmount = BigDecimal.ZERO;
 
             for (Invoice invoice : listDocumentInvoice) {
-                if (Objects.equals(invoice.getInvoiceNumber(), "25452452")) {
+                if (Objects.equals(invoice.getInvoiceNumber(), "2113") && ((invoice.getTransHeaderId() == 662231836783618L) || (invoice.getTransHeaderId() == 662231836603394L))) {
                     log.info("Debug invoice: {}", invoice.getInvoiceNumber());
                 }
 
@@ -3785,7 +3785,8 @@ public class ApTransHeaderService {
                             boolean exists = listInvoice.stream()
                                     .anyMatch(x -> Objects.equals(x.getInvoiceNumber(), resultLine.getInvoiceNumber())
                                             && Objects.equals(x.getVendorId(), resultLine.getVendorId())
-                                            && Objects.equals(x.getTaxId(), resultLine.getTaxId()));
+                                            && Objects.equals(x.getTaxId(), resultLine.getTaxId())
+                                            && Objects.equals(x.getTransHeaderId(), resultLine.getTransHeaderId()));
 
                             if (!exists) {
                                 listInvoice.add(resultLine);
@@ -3919,7 +3920,8 @@ public class ApTransHeaderService {
                             boolean exists = listInvoice.stream()
                                     .anyMatch(x -> Objects.equals(x.getInvoiceNumber(), resultLine.getInvoiceNumber())
                                             && Objects.equals(x.getVendorId(), resultLine.getVendorId())
-                                            && Objects.equals(x.getTaxId(), resultLine.getTaxId()));
+                                            && Objects.equals(x.getTaxId(), resultLine.getTaxId())
+                                            && Objects.equals(x.getTransHeaderId(), resultLine.getTransHeaderId()));
 
                             if (!exists) {
                                 listInvoice.add(resultLine);

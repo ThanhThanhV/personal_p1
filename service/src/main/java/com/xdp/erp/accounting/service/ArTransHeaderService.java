@@ -2890,7 +2890,8 @@ public class ArTransHeaderService {
                             boolean exists = listContain.stream()
                                     .anyMatch(x -> Objects.equals(x.getInvoiceNumber(), resultLine.getInvoiceNumber())
                                             && Objects.equals(x.getCustomerId(), resultLine.getCustomerId())
-                                            && Objects.equals(x.getTaxId(), resultLine.getTaxId()));
+                                            && Objects.equals(x.getTaxId(), resultLine.getTaxId())
+                                            && Objects.equals(x.getTransHeaderId(), resultLine.getTransHeaderId()));
 
                             if (!exists) {
                                 listContain.add(resultLine);
@@ -2977,7 +2978,8 @@ public class ArTransHeaderService {
                             boolean exists = listContain.stream()
                                     .anyMatch(x -> Objects.equals(x.getInvoiceNumber(), resultLine.getInvoiceNumber())
                                             && Objects.equals(x.getCustomerId(), resultLine.getCustomerId())
-                                            && Objects.equals(x.getTaxId(), resultLine.getTaxId()));
+                                            && Objects.equals(x.getTaxId(), resultLine.getTaxId())
+                                            && Objects.equals(x.getTransHeaderId(), resultLine.getTransHeaderId()));
 
                             if (!exists) {
                                 listContain.add(resultLine);

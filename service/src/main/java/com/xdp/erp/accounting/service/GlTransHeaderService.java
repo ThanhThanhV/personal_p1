@@ -41,6 +41,8 @@ import io.vertx.core.json.JsonObject;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.MapUtils;
+import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -3846,65 +3848,6 @@ public class GlTransHeaderService {
         }
     }
 
-//    public PrintDebitAndCreditDTO PrintDebitAndCredit(Long cid, String uid, Long id) {
-//        Map<String, Object> result = repo.findPrintDebit(cid, id);
-//
-//        if (ObjectUtils.isEmpty(result)) {
-//            throw new BusinessException("common.data.not_found");
-//        }
-//
-//        result = MapperUtils.underscoreToCamelcase(result);
-//        PrintDebitAndCreditDTO printDebtDTO = MapperUtils.map(result, PrintDebitAndCreditDTO.class);
-//
-//        // PrintDebitAndCreditDTO printDebtDTO = mapToPrintDebtDTO(result);
-//        Long localCurrencyId = repo.findLocalCurrencyIdByGlTransHeaderId(id, cid);
-//        printDebtDTO.setCurrencyLocalId(localCurrencyId);
-//
-//        String accountCode = MapUtils.getString(result, "accountCode", StringUtils.EMPTY);
-//        String currencyName = repo.findCurrencyByIdAndCompanyId(printDebtDTO.getCurrencyId(), cid);
-//        BigDecimal money = BigDecimal.ZERO;
-//        if (ObjectUtils.isNotEmpty(accountCode)) {
-//            money = glTransDetailsRepo.findAllTransactionAmountByGlTransHeaderIdAndStatus(printDebtDTO.getId(), accountCode, cid, Constants.ENTITY_ACTIVE);
-//            if (ObjectUtils.isNotEmpty(money) && money.compareTo(BigDecimal.ZERO) < 0) {
-//                money = money.multiply(BigDecimal.valueOf(-1));
-//            }
-//        }
-//
-//        /*if (accountCode == null) {
-//            money = BigDecimal.valueOf(0);
-//        } else {
-//            money = glTransDetailsRepo.findAllTransactionAmountByGlTransHeaderIdAndStatus(printDebtDTO.getId(), accountCode, cid, Constants.ENTITY_ACTIVE);
-//            if (money.compareTo(BigDecimal.ZERO) < 0) {
-//                money = money.multiply(BigDecimal.valueOf(-1));
-//            }
-//        }*/
-//        printDebtDTO.setAmountOfMoney1(money);
-//        printDebtDTO.setAmountInWords(NumberToVietnameseWords.convert(money) + " " + currencyName);
-//        if (printDebtDTO.getAccountCode() != null && !printDebtDTO.getAccountCode().isEmpty()) {
-//            Long bankAccountId = repo.findBankAccountIdByAccountCode(printDebtDTO.getAccountCode(), cid);
-//            String bankName = repo.findBankNameByAccountCode(printDebtDTO.getAccountCode(), cid);
-//            printDebtDTO.setBankAccountId(bankAccountId);
-//            printDebtDTO.setBankName(bankName);
-//        }
-//
-//        List<OffsettingAccountItem> offsettingAccountItemPrintDTO = offsettingItemRepo.findAllByTransHeaderIdAndCompanyIdAndStatus(id, cid, Constants.ENTITY_ACTIVE);
-//        List<OffsettingAccountItemPrintDTO> list = MapperUtils.map(offsettingAccountItemPrintDTO, OffsettingAccountItemPrintDTO.class);
-//        for (OffsettingAccountItemPrintDTO dto : list) {
-//            if (dto.getPostingType() == 1 || dto.getPostingType() == 2) {
-//                dto.setAmountOfMoney2(dto.getTransactionAmount());
-//                dto.setAmountOfMoney3(dto.getLocalAmount());
-//            }
-//            if (dto.getPostingType() == 3) {
-//                BigDecimal transactionAmount = dto.getTransactionAmount();
-//                BigDecimal negativeAmount = transactionAmount.multiply(BigDecimal.valueOf(-1));
-//                dto.setAmountOfMoney2(negativeAmount);
-//                dto.setAmountOfMoney3(dto.getLocalAmount());
-//            }
-//        }
-//        printDebtDTO.setOffsettingAccountItemPrintDTO(list);
-//
-//        return printDebtDTO;
-//    }
 
     private PrintDebitAndCreditDTO mapToPrintDebtDTO(Map<String, Object> map) {
         PrintDebitAndCreditDTO printDebtDTO = new PrintDebitAndCreditDTO();
@@ -4890,6 +4833,67 @@ public class GlTransHeaderService {
     public TaskCountResponse countTask(RequestContext context) {
         return repo.countTaskSummary(context.getCompanyId(), context.getRequester());
     }
+
+    public PrintDebitAndCreditDTO PrintDebitAndCredit(Long cid, String uid, Long id) {
+        Map<String, Object> result = repo.findPrintDebit(cid, id);
+
+        if (ObjectUtils.isEmpty(result)) {
+            throw new BusinessException("common.data.not_found");
+        }
+
+        result = MapperUtils.underscoreToCamelcase(result);
+        PrintDebitAndCreditDTO printDebtDTO = MapperUtils.map(result, PrintDebitAndCreditDTO.class);
+
+        // PrintDebitAndCreditDTO printDebtDTO = mapToPrintDebtDTO(result);
+        Long localCurrencyId = repo.findLocalCurrencyIdByGlTransHeaderId(id, cid);
+        printDebtDTO.setCurrencyLocalId(localCurrencyId);
+
+        String accountCode = MapUtils.getString(result, "accountCode", StringUtils.EMPTY);
+        String currencyName = repo.findCurrencyByIdAndCompanyId(printDebtDTO.getCurrencyId(), cid);
+        BigDecimal money = BigDecimal.ZERO;
+        if (ObjectUtils.isNotEmpty(accountCode)) {
+            money = glTransDetailsRepo.findAllTransactionAmountByGlTransHeaderIdAndStatus(printDebtDTO.getId(), accountCode, cid, Constants.ENTITY_ACTIVE);
+            if (ObjectUtils.isNotEmpty(money) && money.compareTo(BigDecimal.ZERO) < 0) {
+                money = money.multiply(BigDecimal.valueOf(-1));
+            }
+        }
+
+        /*if (accountCode == null) {
+            money = BigDecimal.valueOf(0);
+        } else {
+            money = glTransDetailsRepo.findAllTransactionAmountByGlTransHeaderIdAndStatus(printDebtDTO.getId(), accountCode, cid, Constants.ENTITY_ACTIVE);
+            if (money.compareTo(BigDecimal.ZERO) < 0) {
+                money = money.multiply(BigDecimal.valueOf(-1));
+            }
+        }*/
+        printDebtDTO.setAmountOfMoney1(money);
+        printDebtDTO.setAmountInWords(NumberToVietnameseWords.convert(money) + " " + currencyName);
+        if (printDebtDTO.getAccountCode() != null && !printDebtDTO.getAccountCode().isEmpty()) {
+            Long bankAccountId = repo.findBankAccountIdByAccountCode(printDebtDTO.getAccountCode(), cid);
+            String bankName = repo.findBankNameByAccountCode(printDebtDTO.getAccountCode(), cid);
+            printDebtDTO.setBankAccountId(bankAccountId);
+            printDebtDTO.setBankName(bankName);
+        }
+
+        List<OffsettingAccountItem> offsettingAccountItemPrintDTO = offsettingItemRepo.findAllByTransHeaderIdAndCompanyIdAndStatus(id, cid, Constants.ENTITY_ACTIVE);
+        List<OffsettingAccountItemPrintDTO> list = MapperUtils.map(offsettingAccountItemPrintDTO, OffsettingAccountItemPrintDTO.class);
+        for (OffsettingAccountItemPrintDTO dto : list) {
+            if (dto.getPostingType() == 1 || dto.getPostingType() == 2) {
+                dto.setAmountOfMoney2(dto.getTransactionAmount());
+                dto.setAmountOfMoney3(dto.getLocalAmount());
+            }
+            if (dto.getPostingType() == 3) {
+                BigDecimal transactionAmount = dto.getTransactionAmount();
+                BigDecimal negativeAmount = transactionAmount.multiply(BigDecimal.valueOf(-1));
+                dto.setAmountOfMoney2(negativeAmount);
+                dto.setAmountOfMoney3(dto.getLocalAmount());
+            }
+        }
+        printDebtDTO.setOffsettingAccountItemPrintDTO(list);
+
+        return printDebtDTO;
+    }
+
 
 }
 
