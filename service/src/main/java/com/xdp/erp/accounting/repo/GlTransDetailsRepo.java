@@ -5,7 +5,8 @@ import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.*; 
+import java.math.BigDecimal;
+import java.util.*;
 import java.time.*;
 import java.util.*;
 
@@ -86,14 +87,14 @@ public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
             @Param("ids") List<Long> accountIds,
             @Param("referenceItemIds") List<Long> referenceItemIds);
 
-//    @Query(value = "SELECT SUM(gtd.transaction_amount) FROM {h-schema}gl_trans_details gtd " +
-//            "LEFT JOIN erp_md_service.account a ON gtd.account_id = a.id " +
-//            "WHERE a.account_code = :accountCode AND gtd.gl_trans_header_id = :id AND gtd.company_id = :cid AND gtd.status = :status", nativeQuery = true)
-//    BigDecimal findAllTransactionAmountByGlTransHeaderIdAndStatus(
-//            @Param("id") Long id,
-//            @Param("accountCode") String accountCode,
-//            @Param("cid") Long cid,
-//            @Param("status") int entityActive);
+    @Query(value = "SELECT SUM(gtd.transaction_amount) FROM {h-schema}gl_trans_details gtd " +
+            "LEFT JOIN md_service.erp_account a ON gtd.account_id = a.id " +
+            "WHERE a.account_code = :accountCode AND gtd.gl_trans_header_id = :id AND gtd.company_id = :cid AND gtd.status = :status", nativeQuery = true)
+    BigDecimal findAllTransactionAmountByGlTransHeaderIdAndStatus(
+            @Param("id") Long id,
+            @Param("accountCode") String accountCode,
+            @Param("cid") Long cid,
+            @Param("status") int entityActive);
 
 //    @Query(value = "select  * from erp_md_service.account a  where a.company_id =:cid and a.status=1", nativeQuery = true)
 //    List<Map<String, Object>> findAllAccountByCompanyId(@Param("cid") Long cid);
