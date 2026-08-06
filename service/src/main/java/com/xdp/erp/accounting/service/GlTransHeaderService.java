@@ -3800,8 +3800,12 @@ public class GlTransHeaderService {
             }
 
             Long segmentValueId = detail.getSegmentValueId();
-            String segmentName = mapIdNameSegment.get(segmentValueId).getSegmentValueName();
-            Long segmentId = mapIdNameSegment.get(segmentValueId).getSegmentId();
+            SegmentValueDTO segmentValueDTO = mapIdNameSegment.get(segmentValueId);
+            if (segmentValueDTO == null) {
+                continue;
+            }
+            String segmentName = segmentValueDTO.getSegmentValueName();
+            Long segmentId = segmentValueDTO.getSegmentId();
 
             if (segmentName != null && !segmentName.isBlank()) {
                 resultMap.put(String.valueOf(segmentId), segmentName);
