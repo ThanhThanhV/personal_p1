@@ -2251,7 +2251,9 @@ public class ARTransHeaderService {
         ArTransHeaderFilterReq request;
         try {
             ObjectMapper objectMapper = new ObjectMapper();
-            jsonData = jsonData.replace("\n", StringUtils.EMPTY).replace(" ", StringUtils.EMPTY);
+            jsonData = jsonData.replace("\n", StringUtils.EMPTY);
+            // Normalize timezone offset from +HHMM to +HH:MM so Instant can be parsed
+            jsonData = jsonData.replaceAll("([+-])(\\d{2})(\\d{2})\"", "$1$2:$3\"");
             request = objectMapper.readValue(jsonData, ArTransHeaderFilterReq.class);
         } catch (Exception e) {
             LOGGER.error(e.getMessage());
