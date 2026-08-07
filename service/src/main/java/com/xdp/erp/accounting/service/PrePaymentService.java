@@ -588,7 +588,7 @@ public class PrePaymentService {
 
             Instant lastDayOfMonth = calendar
                     .withDayOfMonth(calendar.toLocalDate().lengthOfMonth())
-                    .with(LocalTime.MAX)
+                    .with(LocalTime.of(23, 59, 59, 0))
                     .toInstant();
             //end
 
