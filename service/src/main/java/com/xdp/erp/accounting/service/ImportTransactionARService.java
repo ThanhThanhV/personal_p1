@@ -363,6 +363,7 @@ public class ImportTransactionARService {
                         break;
                     case 23:
                         arTransHeaderDTO.setTermId(parseLong(value));
+                        break;
                     case 24:
                         arTransHeaderDTO.setTransStage(parseInteger(value));
                         break;
@@ -395,11 +396,13 @@ public class ImportTransactionARService {
                         break;
                     case 34:
                         arTransHeaderDTO.setFromCurrencyId(parseLong(value));
+                        break;
                     case 35:
                         arTransHeaderDTO.setFiscalYearId(parseLong(value));
                         break;
                     case 36:
-                        arTransHeaderDTO.setIsClearing(parseInteger(value) == 1);
+                        // parseInteger trả về null khi cell rỗng — so sánh bằng Objects.equals để tránh NPE do unboxing.
+                        arTransHeaderDTO.setIsClearing(Objects.equals(parseInteger(value), 1));
                         break;
                     case 37:
                         arTransHeaderDTO.setClearingHeaderId(parseLong(value));
@@ -495,13 +498,13 @@ public class ImportTransactionARService {
                         arTransDetailsDTO.setReferenceItemId(parseLong(value));
                         break;
                     case 13:
-                        arTransDetailsDTO.setIsMoney(parseInteger(value) == 1);
+                        arTransDetailsDTO.setIsMoney(Objects.equals(parseInteger(value), 1));
                         break;
                     case 14:
                         arTransDetailsDTO.setBlockStatus(parseInteger(value));
                         break;
                     case 15:
-                        arTransDetailsDTO.setIsExchangeRateDiff(parseInteger(value) == 1);
+                        arTransDetailsDTO.setIsExchangeRateDiff(Objects.equals(parseInteger(value), 1));
                         break;
                     case 16:
                         arTransDetailsDTO.setTransferAmount(parseBigDecimal(value));

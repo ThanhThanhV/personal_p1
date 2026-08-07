@@ -35,6 +35,17 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
             , Long customerId
             );
 
+    // Batched variant of findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatusAndBlockStatusAndClearingStatusAndCustomerId:
+    // fetches details for many headers in a single query instead of one query per header.
+    List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdInAndAccountIdInAndStatusAndBlockStatusAndClearingStatus
+            (Long cid
+            , List<Long> arTransHeaderIds
+            , List<Long> accountIds
+            , Integer status
+            , Integer blockStatus
+            , Integer clearingStatus
+            );
+
     @Query(value = "select a " +
             " from ArTransDetails a " +
             " where (a.companyId = :companyId) " +

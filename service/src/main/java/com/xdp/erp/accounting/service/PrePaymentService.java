@@ -511,6 +511,17 @@ public class PrePaymentService {
 
     public Page<PrePaymentDTO> getPrepaymentList(Long cid, String uid, String searchKey, Instant toDate, List<Integer> status, List<Integer> types, Pageable pageable) {
         Page<PrePayment> prePayments = prePaymentRepo.searchPrepayment(cid, searchKey, toDate, status, types, pageable);
+        List<PrePaymentDTO> prepaymentDTOs = toPrepaymentDTOs(prePayments.getContent());
+        return new PageImpl<>(prepaymentDTOs, pageable, prePayments.getTotalElements());
+    }
+
+    // same filter as getPrepaymentList nhưng trả về toàn bộ, không phân trang
+    public List<PrePaymentDTO> getPrepaymentListAll(Long cid, String uid, String searchKey, Instant toDate, List<Integer> status, List<Integer> types) {
+        Page<PrePayment> prePayments = prePaymentRepo.searchPrepayment(cid, searchKey, toDate, status, types, Pageable.unpaged());
+        return toPrepaymentDTOs(prePayments.getContent());
+    }
+
+    private List<PrePaymentDTO> toPrepaymentDTOs(List<PrePayment> prePayments) {
         List<PrePaymentDTO> prepaymentDTOs = new ArrayList<>();
         for (PrePayment prePayment : prePayments) {
             PrePaymentDTO prePaymentDTO = mapper.convertValue(prePayment, PrePaymentDTO.class);
@@ -531,7 +542,7 @@ public class PrePaymentService {
             prePaymentDTO.setIsAllocated(isAllocated);
             prepaymentDTOs.add(prePaymentDTO);
         }
-        return new PageImpl<>(prepaymentDTOs, pageable, prePayments.getTotalElements());
+        return prepaymentDTOs;
     }
 
     public List<ViewAllocationPeriodDTO> viewAllocationPeriod(Long cid, String uid, AllocatePeriodRequest request) {

@@ -152,6 +152,28 @@ public class PrePaymentApi {
         }
     }
 
+    @GetMapping("/get-list-all")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View PrePayment (all, not paged)"
+            , description = "View PrePayment (all, not paged)"
+            , tags = { "PrePayment" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getListAll(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
+            @RequestParam(value = "searchKey", defaultValue = "#") String searchKey,
+            @RequestParam(value = "toDate", required = false) Instant toDate,
+            @RequestParam(value = "prepaymentTypes", defaultValue = "-1") List<Integer> prepaymentTypes,
+            @RequestParam(value = "status", defaultValue = "-1") List<Integer> status){
+        try {
+            return ResponseUtils.handlerSuccess(service.getPrepaymentListAll(cid, uid, searchKey, toDate, status, prepaymentTypes));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @PostMapping("/view-allocate-period")
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "View allocate prePayment by period"
