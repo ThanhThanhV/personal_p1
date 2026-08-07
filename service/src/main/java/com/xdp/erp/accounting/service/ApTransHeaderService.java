@@ -5622,6 +5622,15 @@ public class ApTransHeaderService {
 //            if (item.getReferenceItemId() == null) {
 //                item.setReferenceItemId(result.getId());
 //            }
+
+            // clearingStatus/blockStatus có thể không được set trước khi tới đây — mặc định 1 (open) khi thiếu.
+            if (Objects.isNull(item.getClearingStatus())) {
+                item.setClearingStatus(Constants.CONTRA_STATUS_OPEN);
+            }
+            if (Objects.isNull(item.getBlockStatus())) {
+                item.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+            }
+
             ApTransDetails transDetail = ApTransDetails.of(cid, uid, item);
 
             if (request.getPostingType() == null || request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {

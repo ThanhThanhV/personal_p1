@@ -2150,9 +2150,9 @@ public class GlTransHeaderService {
 
 
         for (var accountId : accountIds) {
-//            if (accountId.getReconAccountType() != null && request.getFuncType() == 0) {
-//                throw new BusinessException(errorMessage("recon-account-is-not-posting"));
-//            }
+            if (accountId.getReconAccountType() != null && request.getFuncType() == 0) {
+                throw new BusinessException(errorMessage("recon-account-is-not-posting"));
+            }
 
             if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())) {
                 continue;
@@ -2417,9 +2417,9 @@ public class GlTransHeaderService {
                     .toList();
 
             for (var accountId : accountIds) {
-//                if (accountId.getReconAccountType() != null && request.getFuncType() == 0) {
-//                    throw new BusinessException(errorMessage("recon-account-is-not-posting"));
-//                }
+                if (accountId.getReconAccountType() != null && request.getFuncType() == 0) {
+                    throw new BusinessException(errorMessage("recon-account-is-not-posting"));
+                }
 
                 if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())) {
                     continue;
@@ -3800,8 +3800,12 @@ public class GlTransHeaderService {
             }
 
             Long segmentValueId = detail.getSegmentValueId();
-            String segmentName = mapIdNameSegment.get(segmentValueId).getSegmentValueName();
-            Long segmentId = mapIdNameSegment.get(segmentValueId).getSegmentId();
+            SegmentValueDTO segmentValueDTO = mapIdNameSegment.get(segmentValueId);
+            if (segmentValueDTO == null) {
+                continue;
+            }
+            String segmentName = segmentValueDTO.getSegmentValueName();
+            Long segmentId = segmentValueDTO.getSegmentId();
 
             if (segmentName != null && !segmentName.isBlank()) {
                 resultMap.put(String.valueOf(segmentId), segmentName);
