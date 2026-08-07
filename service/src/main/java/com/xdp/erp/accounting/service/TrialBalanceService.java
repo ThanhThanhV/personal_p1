@@ -512,7 +512,7 @@ public class TrialBalanceService {
 
         List<AccountTrialBalanceDTO> accountTrialBalanceDTOS = new ArrayList<>();
 
-        List<DetailAccountDTO> detailAccountDTOS = offsettingDetailRepo.findForReportDetailInAccount(cid, fromPeriodDTO.getStartDate(), toPeriodDTO.getEndDate(), accountIds);
+        List<DetailAccountDTO> detailAccountDTOS = offsettingDetailRepo.findForReportDetailInAccount(cid, fromPeriodDTO.getStartDate(), DateTimeUtils.getEndOfDate(toPeriodDTO.getEndDate()), accountIds);
 
         List<Long> funcIds = detailAccountDTOS.stream().map(DetailAccountDTO::getFuncId).collect(Collectors.toList());
 
