@@ -271,7 +271,8 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             " and (ath.periodId in :periodIds or 0 in :periodIds) " +
             " and (atd.accountId in :accountIds or 0 in :accountIds) " +
             " and ath.status = 1" +
-            " and ath.transactionStage = 3"
+            " and ath.transactionStage = 3" +
+            " and ath.cancelStatus = 0"
     )
     List<GlUpdateAccountHistoryDTO> listByGlUpdateHistory(
             @Param("companyId") Long companyId

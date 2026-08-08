@@ -435,7 +435,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             " and (ath.periodId in :periodIds or 0 in :periodIds) " +
             " and (atd.accountId in :accountIds or 0 in :accountIds) " +
             " and ath.status = 1" +
-            " and ath.transStage = 3"
+            " and ath.transStage = 3" +
+            " and ath.cancelStatus = 0"
     )
     List<ArUpdateAccountHistoryDTO> listByArUpdateHistory(
              @Param("customerIds") List<Long> customerIds

@@ -456,7 +456,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             " and (ath.periodId in :periodIds or 0 in :periodIds) " +
             " and (atd.accountId in :accountIds or 0 in :accountIds) " +
             " and ath.status = 1" +
-            " and ath.transStage = 3"
+            " and ath.transStage = 3" +
+            " and ath.cancelStatus = 0"
     )
     List<ApUpdateAccountHistoryDTO> listByApUpdateHistory(
             @Param("vendorIds") List<Long> vendorIds
