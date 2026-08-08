@@ -229,7 +229,7 @@ public class AccountCustomerHistoryService {
 
     public AccountCustomerHistoryDTO markDelete(Long cid, String uid, Long id) {
         AccountCustomerHistory obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
-        obj.setStatus(Constants.ENTITY_ACTIVE);
+        obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
 

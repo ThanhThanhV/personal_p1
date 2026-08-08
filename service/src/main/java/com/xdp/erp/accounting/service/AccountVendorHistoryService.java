@@ -116,7 +116,7 @@ public class AccountVendorHistoryService {
 //                if (beforePeriod.getFiscalYearId().equals(periodDTO.getFiscalYearId()) && beforePeriod.getId().compareTo(periodDTO.getId()) != 0) {
                 if (beforePeriod.getId().compareTo(periodDTO.getId()) != 0) {
                     var lineAccountVendorHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, request.getAccountId(), beforePeriod.getId(), request.getVendorId(), Constants.ENTITY_ACTIVE).orElse(null);
-                    if (lineAccountVendorHistory == null) {
+                    if (lineAccountVendorHistory != null) {
                         lastAccountVendorHistory = lineAccountVendorHistory;
                         break;
                     }
@@ -129,7 +129,7 @@ public class AccountVendorHistoryService {
 //
 //                var lastAccountVendorHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), maxBeforeAccountVendorHistory.getId(), Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
 
-            if (lastAccountVendorHistory == null) {
+            if (lastAccountVendorHistory.isNew()) {
                 obj.setOpenCreditBalance(BigDecimal.ZERO);
                 obj.setOpenDebitBalance(BigDecimal.ZERO);
                 obj.setCreditAmount(request.getCreditAmount());
@@ -218,7 +218,7 @@ public class AccountVendorHistoryService {
 
     public AccountVendorHistoryDTO markDelete(Long cid, String uid, Long id) {
         AccountVendorHistory obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
-        obj.setStatus(Constants.ENTITY_ACTIVE);
+        obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
 
@@ -1319,7 +1319,7 @@ public class AccountVendorHistoryService {
                     }
                 }
 
-                if (lastAccountVendorHistory == null) {
+                if (lastAccountVendorHistory.isNew()) {
                     exists.setOpenCreditBalance(BigDecimal.ZERO);
                     exists.setOpenDebitBalance(BigDecimal.ZERO);
                     exists.setCreditAmount(apItem.getCreditAmount());
