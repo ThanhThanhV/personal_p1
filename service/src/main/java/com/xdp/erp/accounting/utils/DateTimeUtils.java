@@ -208,10 +208,10 @@ public class DateTimeUtils {
             DateTimeFormatter formatter =
                     DateTimeFormatter.ofPattern(dateFormat);
 
-            LocalDateTime localDateTime =
-                    LocalDateTime.parse(dateStr, formatter);
+            LocalDate localDate =
+                    LocalDate.parse(dateStr, formatter);
 
-            return localDateTime.atZone(DEFAULT_ZONE).toInstant();
+            return localDate.atStartOfDay(DEFAULT_ZONE).toInstant();
 
         } catch (Exception e) {
             return null;
