@@ -248,9 +248,9 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .cancelStatus(request.getCancelStatus())
                 .rootDocumentNumber(request.getRootDocumentNumber())
                 .accountBank(request.getAccountBank())
-                .isPaymentBlock(request.getIsPaymentBlock())
+                .isPaymentBlock(request.getIsPaymentBlock() != null ? request.getIsPaymentBlock() : false)
                 .isOrderCost(request.getIsOrderCost())
-                
+
                 .state(request.getState())
                 .type(request.getType())
                 .processInstanceName(request.getProcessInstanceName())

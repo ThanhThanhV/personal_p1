@@ -37,12 +37,10 @@ public class OffsettingAccountHistoryApi {
     protected ResponseEntity rebuildOffsettingAccountHistory(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
             , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
-            , @RequestBody(required = false) RebuildOffsettingAccountHistoryRequest request
     ) {
         try {
-            RebuildOffsettingAccountHistoryRequest req = request != null ? request : RebuildOffsettingAccountHistoryRequest.builder().build();
-            Boolean dryRun = req.getDryRun() == null || req.getDryRun();
-            return ResponseUtils.handlerSuccess(service.rebuildOffsettingAccountHistory(cid, uid, req.getAccountIds(), dryRun));
+            jobService.computeAllPendingPeriodsByCid(cid);
+            return ResponseUtils.handlerSuccess();
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
