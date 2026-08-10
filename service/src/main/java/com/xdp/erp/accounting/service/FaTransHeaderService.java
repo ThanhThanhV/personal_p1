@@ -3329,9 +3329,14 @@ public class FaTransHeaderService {
                                 assetAccounting1.setLiquidatedDate(null);
                                 assetAccounting1.setAssetStatus(Constants.ASSET_STATUS.in_use.v());
                                 assetAccountingRepo.save(assetAccounting1);
-                            } else { // ghi tăng
+                            } else { // ghi tăng - đảo ngược đúng công thức phiếu gốc đã dùng khi duyệt (abs + positive), không cộng thẳng dấu tự nhiên (debit/credit) của item phiếu hủy
+                                BigDecimal positiveFrom = BigDecimal.valueOf(1);
+                                if (Objects.equals(faTransHeaderFrom.getFuncType(), Constants.FUNC_TYPE.asset_revaluation.v()) && faTransHeaderFrom.getPositive() == Constants.POSITIVE.negative.v()) {
+                                    positiveFrom = BigDecimal.valueOf(-1);
+                                }
                                 var currentValue = assetAccounting1.getCurrentValue();
-                                var total = currentValue.add(sum);
+                                var reverseDelta = sum.abs().multiply(positiveFrom).negate();
+                                var total = currentValue.add(reverseDelta);
                                 assetAccounting1.setCurrentValue(total);
                                 assetAccounting1 = assetAccountingRepo.save(assetAccounting1);
 

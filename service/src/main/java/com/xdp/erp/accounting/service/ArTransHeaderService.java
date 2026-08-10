@@ -365,6 +365,13 @@ public class ArTransHeaderService {
             for (var itemDTO : request.getItems()) {
                 var existItems = arTransDetailsRepo.findByCompanyIdAndId(cid, itemDTO.getId()).orElse(new ArTransDetails());
                 if (existItems.isNew()) {
+                    // clearingStatus/blockStatus có thể không được FE truyền — mặc định 1 (open) khi thiếu.
+                    if (Objects.isNull(itemDTO.getClearingStatus())) {
+                        itemDTO.setClearingStatus(Constants.CONTRA_STATUS_OPEN);
+                    }
+                    if (Objects.isNull(itemDTO.getBlockStatus())) {
+                        itemDTO.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                    }
                     ArTransDetails item = ArTransDetails.of(cid, uid, itemDTO);
                     item.setArTransHeaderId(obj.getId());
 
@@ -847,6 +854,13 @@ public class ArTransHeaderService {
 //            if (item.getReferenceItemId() == null) {
 //                item.setReferenceItemId(result.getId());
 //            }
+            // clearingStatus/blockStatus có thể không được FE truyền — mặc định 1 (open) khi thiếu.
+            if (Objects.isNull(item.getClearingStatus())) {
+                item.setClearingStatus(Constants.CONTRA_STATUS_OPEN);
+            }
+            if (Objects.isNull(item.getBlockStatus())) {
+                item.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+            }
             ArTransDetails transDetail = ArTransDetails.of(cid, uid, item);
 
             /**
@@ -893,8 +907,8 @@ public class ArTransHeaderService {
             }
 
             if (item.getReferenceItemId() != null) {
-                var arTransDetails = arTransDetailsRepo.findByCompanyIdAndIdAndReferenceItemIdNot(cid, item.getReferenceItemId(), item.getReferenceItemId());
-                var apTransDetails = apTransDetailsRepo.findByCompanyIdAndIdAndReferenceItemIdNot(cid, item.getReferenceItemId(), item.getReferenceItemId());
+                var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
+                var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
 
                 if (arTransDetails.isPresent()) {
                     arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_CLOSE);
@@ -1687,6 +1701,16 @@ public class ArTransHeaderService {
     }
 
 
+    /**
+     * True if refId is a real cross-reference to a different row, not the "no reference" self-id
+     * placeholder that some create paths (e.g. createByDo(), create() line ~955) default referenceItemId
+     * to when the caller doesn't pass one. Treating a self-reference as a real reference would make a
+     * detail row close/reopen itself as soon as its own header is approved/canceled/rejected.
+     */
+    private static boolean isRealReference(Long refId, Long ownId) {
+        return refId != null && !refId.equals(ownId);
+    }
+
     public ArTransHeaderDTO changeStage(Long cid, String uid, ApproveRequest request) throws ParseException {
 
 //        var salePerson = erpMdModuleService.getSalePersonByUid(cid, uid);
@@ -1917,9 +1941,9 @@ public class ArTransHeaderService {
                         accountVendorHistoryService.create(cid, uid, dtoVendor);
                     }
 
-                    if (arDetails.getReferenceItemId() != null && Objects.equals(arTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)) {
-                        var arTransDetails = arTransDetailsRepo.findByCompanyIdAndIdAndReferenceItemIdNot(cid, arDetails.getReferenceItemId(), arDetails.getReferenceItemId());
-                        var apTransDetails = apTransDetailsRepo.findByCompanyIdAndIdAndReferenceItemIdNot(cid, arDetails.getReferenceItemId(), arDetails.getReferenceItemId());
+                    if (isRealReference(arDetails.getReferenceItemId(), arDetails.getId()) && Objects.equals(arTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)) {
+                        var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
+                        var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
 
                         if (arTransDetails.isPresent()) {
                             arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
@@ -1939,7 +1963,9 @@ public class ArTransHeaderService {
                      * process clearing status when cancel transaction
                      **/
                     if (Objects.equals(arTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
-                        var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
+                        var arTransDetails = isRealReference(arDetails.getReferenceItemId(), arDetails.getId())
+                                ? arTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId())
+                                : Optional.<ArTransDetails>empty();
                         var arTransHeaderCancels = repo.findByCompanyIdAndDocumentNumberAndPeriodId(cid, arTransHeader.getRootDocumentNumber(), arTransHeader.getPeriodId());
                         for (var arTransHeaderCancel : arTransHeaderCancels) {
                             arTransHeaderCancel.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
@@ -1970,7 +1996,7 @@ public class ArTransHeaderService {
                                 }
                             }
 
-                            if (arTransDetails.get().getReferenceItemId() != null) {
+                            if (isRealReference(arTransDetails.get().getReferenceItemId(), arTransDetails.get().getId())) {
                                 var arTransDetailsRoot = arTransDetailsRepo.findByCompanyIdAndId(cid, arTransDetails.get().getReferenceItemId());
                                 if (arTransDetailsRoot.isPresent()) {
                                     arTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
@@ -1994,14 +2020,14 @@ public class ArTransHeaderService {
                                     apTransHeaderCancelsOther.setUpdateBy(uid);
                                     apTransDetailsRepo.save(apTransHeaderCancelsOther);
 
-                                    var apTransDetailsRoot = apTransDetailsRepo.findByCompanyIdAndId(cid, apTransHeaderCancelsOther.getReferenceItemId());
+                                    var apTransDetailsRoot = isRealReference(apTransHeaderCancelsOther.getReferenceItemId(), apTransHeaderCancelsOther.getId())
+                                            ? apTransDetailsRepo.findByCompanyIdAndId(cid, apTransHeaderCancelsOther.getReferenceItemId())
+                                            : Optional.<ApTransDetails>empty();
                                     if (apTransDetailsRoot.isPresent()) {
-                                        if (apTransDetailsRoot.isPresent()) {
-                                            apTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
-                                            apTransDetailsRoot.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
-                                            apTransDetailsRoot.get().setUpdateBy(uid);
-                                            apTransDetailsRepo.save(apTransDetailsRoot.get());
-                                        }
+                                        apTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
+                                        apTransDetailsRoot.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                                        apTransDetailsRoot.get().setUpdateBy(uid);
+                                        apTransDetailsRepo.save(apTransDetailsRoot.get());
                                     }
                                 }
                             }
@@ -2015,7 +2041,7 @@ public class ArTransHeaderService {
             } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
                 var listArDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE);
                 for (var arDetails : listArDetails) {
-                    if (arDetails.getReferenceItemId() != null && (arTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_NORMAL || arTransHeader.getCancelStatus() == null)) {
+                    if (isRealReference(arDetails.getReferenceItemId(), arDetails.getId()) && (arTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_NORMAL || arTransHeader.getCancelStatus() == null)) {
                         var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
                         var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
 
@@ -2036,7 +2062,7 @@ public class ArTransHeaderService {
                     /**
                      * process clearing status when cancel transaction
                      **/
-                    if (arTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_OPEN) {
+                    if (arTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_OPEN && isRealReference(arDetails.getReferenceItemId(), arDetails.getId())) {
                         var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
                         if (arTransDetails.isPresent()) {
                             arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
@@ -6067,7 +6093,7 @@ public class ArTransHeaderService {
                         accountVendorHistoryService.create(cid, uid, dtoVendor);
                     }
 
-                    if (arDetails.getReferenceItemId() != null && Objects.equals(arTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)) {
+                    if (isRealReference(arDetails.getReferenceItemId(), arDetails.getId()) && Objects.equals(arTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)) {
                         var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
                         var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
 
@@ -6089,7 +6115,9 @@ public class ArTransHeaderService {
                      * process clearing status when cancel transaction
                      **/
                     if (Objects.equals(arTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
-                        var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
+                        var arTransDetails = isRealReference(arDetails.getReferenceItemId(), arDetails.getId())
+                                ? arTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId())
+                                : Optional.<ArTransDetails>empty();
                         if (arTransDetails.isPresent()) {
                             arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
                             arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
@@ -6120,7 +6148,7 @@ public class ArTransHeaderService {
                                 }
                             }
 
-                            if (arTransDetails.get().getReferenceItemId() != null) {
+                            if (isRealReference(arTransDetails.get().getReferenceItemId(), arTransDetails.get().getId())) {
                                 var arTransDetailsRoot = arTransDetailsRepo.findByCompanyIdAndId(cid, arTransDetails.get().getReferenceItemId());
                                 if (arTransDetailsRoot.isPresent()) {
                                     arTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
@@ -6144,14 +6172,14 @@ public class ArTransHeaderService {
                                     apTransHeaderCancelsOther.setUpdateBy(uid);
                                     apTransDetailsRepo.save(apTransHeaderCancelsOther);
 
-                                    var apTransDetailsRoot = apTransDetailsRepo.findByCompanyIdAndId(cid, apTransHeaderCancelsOther.getReferenceItemId());
+                                    var apTransDetailsRoot = isRealReference(apTransHeaderCancelsOther.getReferenceItemId(), apTransHeaderCancelsOther.getId())
+                                            ? apTransDetailsRepo.findByCompanyIdAndId(cid, apTransHeaderCancelsOther.getReferenceItemId())
+                                            : Optional.<ApTransDetails>empty();
                                     if (apTransDetailsRoot.isPresent()) {
-                                        if (apTransDetailsRoot.isPresent()) {
-                                            apTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
-                                            apTransDetailsRoot.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
-                                            apTransDetailsRoot.get().setUpdateBy(uid);
-                                            apTransDetailsRepo.save(apTransDetailsRoot.get());
-                                        }
+                                        apTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
+                                        apTransDetailsRoot.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                                        apTransDetailsRoot.get().setUpdateBy(uid);
+                                        apTransDetailsRepo.save(apTransDetailsRoot.get());
                                     }
                                 }
                             }
@@ -6172,7 +6200,7 @@ public class ArTransHeaderService {
         } else if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
             var listArDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE);
             for (var arDetails : listArDetails) {
-                if (arDetails.getReferenceItemId() != null && (arTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_NORMAL || arTransHeader.getCancelStatus() == null)) {
+                if (isRealReference(arDetails.getReferenceItemId(), arDetails.getId()) && (arTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_NORMAL || arTransHeader.getCancelStatus() == null)) {
                     var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
                     var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
 
@@ -6193,7 +6221,7 @@ public class ArTransHeaderService {
                 /**
                  * process clearing status when cancel transaction
                  **/
-                if (arTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_OPEN) {
+                if (arTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_OPEN && isRealReference(arDetails.getReferenceItemId(), arDetails.getId())) {
                     var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
                     if (arTransDetails.isPresent()) {
                         arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);

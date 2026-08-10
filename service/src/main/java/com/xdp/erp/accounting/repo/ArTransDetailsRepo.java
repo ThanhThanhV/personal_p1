@@ -64,6 +64,36 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
             @Param("companyId") Long cid
             ,@Param("clearingStatus") Integer clearingStatus);
 
+    // Ids (can belong to ArTransDetails or ApTransDetails) that are still actively "cleared" against:
+    // referenced (referenceItemId) by an active AR detail row whose header is active, approved (transStage
+    // = 3) and not itself reversed by a cancel document (cancelStatus <> CANCEL_STATUS_CANCEL / 2).
+    // referenceItemId <> d.id excludes self-reference: several create paths (e.g. createByDo,
+    // ArTransHeaderService line ~955) default referenceItemId to the row's own id when the caller doesn't
+    // pass one, which is a placeholder, not a real link to another row — it must not count as clearing.
+    // Used by ClearingStatusReconcileService to re-derive the correct clearingStatus of a detail row.
+    @Query("select distinct d.referenceItemId from ArTransDetails d " +
+            " inner join ArTransHeader h on h.id = d.arTransHeaderId " +
+            " where d.companyId = :cid and d.status = 1 and d.referenceItemId is not null " +
+            " and d.referenceItemId <> d.id " +
+            " and h.companyId = :cid and h.status = 1 and h.transStage = 3 and h.cancelStatus <> 2"
+    )
+    List<Long> findActiveClearingReferenceIds(@Param("cid") Long cid);
+
+    // Ids (can belong to ArTransDetails or ApTransDetails) that are still actively "blocked" against:
+    // referenced (referenceItemId, excluding self-reference — see above) by an active AR detail row whose
+    // header is active, a normal (non-cancel) document (cancelStatus = CANCEL_STATUS_NORMAL / 0) and not
+    // rejected (transStage <> reject / 4) — i.e. still a live draft/waiting/approved reference. Unlike
+    // clearingStatus, a cancel-document header (cancelStatus = 1) never counts here: approving a cancel
+    // document always reopens (blockStatus = OPEN) everything it touches, never closes it.
+    // Used by ClearingStatusReconcileService to re-derive the correct blockStatus of a detail row.
+    @Query("select distinct d.referenceItemId from ArTransDetails d " +
+            " inner join ArTransHeader h on h.id = d.arTransHeaderId " +
+            " where d.companyId = :cid and d.status = 1 and d.referenceItemId is not null " +
+            " and d.referenceItemId <> d.id " +
+            " and h.companyId = :cid and h.status = 1 and h.cancelStatus = 0 and h.transStage <> 4"
+    )
+    List<Long> findActiveBlockingReferenceIds(@Param("cid") Long cid);
+
 
     @Query(value = "select t1" +
             " from ArTransDetails t1 " +
