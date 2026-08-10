@@ -45,6 +45,10 @@ public class ReSyncHandlerMd extends AbstractHandler<Map<String, Object>> {
                         createGlTransHeader = objectMapper.convertValue(mapper, CreateGlTransHeader.class);
                         createGlTransHeader.setCompanyId(request.getCompanyId());
                         createGlTransHeader.setFuncType(Constants.FUNC_TYPE.gl.v());
+                        log.info("[CREATE_GL_SCM] Received from INV: companyId={}, referenceDocument={}, itemCount={}",
+                                request.getCompanyId(),
+                                createGlTransHeader.getReferenceDocument(),
+                                createGlTransHeader.getItems() != null ? createGlTransHeader.getItems().size() : 0);
                         handleVendorReSync(request.getCompanyId(), createGlTransHeader);
                         break;
                     case "CANCELED" :
