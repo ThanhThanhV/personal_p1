@@ -90,6 +90,23 @@ public class OffsettingAccountHistoryJobService {
     }
 
     /**
+     * 1 comany
+     * Dùng cho trigger thủ công hoặc backfill toàn bộ dữ liệu cũ.
+     */
+    public void computeAllPendingPeriodsByCid(Long cid) {
+        List<Long> companyIds = offsettingItemRepo.findDistinctCompanyIds(Constants.ENTITY_ACTIVE);
+        List<Object[]> pairs = offsettingItemRepo.findDistinctFiscalYearAndPeriodByCompanyId(cid, Constants.ENTITY_ACTIVE);
+        for (Object[] row : pairs) {
+            Long fiscalYearId = toLong(row[0]);
+            Long periodId = toLong(row[1]);
+            if (fiscalYearId != null && periodId != null) {
+                computeAndSaveHistory(cid, SYSTEM_UID, periodId, fiscalYearId);
+            }
+        }
+
+    }
+
+    /**
      * Backfill tất cả các kỳ có postingDate trước tháng hiện tại (từ đầu đến hết tháng trước).
      *
      * <p>Dùng thay cho {@link #computeAllPendingPeriods()} khi muốn giới hạn phạm vi:
