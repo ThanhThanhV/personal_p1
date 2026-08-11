@@ -1042,6 +1042,35 @@ public class ApTransHeaderService {
     public ApTransHeaderDTO markDelete(Long cid, String uid, Long id) {
         ApTransHeader obj =
                 repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
+
+        // Chứng từ bị xóa có thể đã từng khóa (BLOCK_STATUS_CLOSE) dòng AR/AP mà nó tham chiếu tới
+        // (referenceItemId) khi được duyệt trước đó. Xóa mà không mở lại sẽ làm dòng đó kẹt CLOSE
+        // vĩnh viễn dù chứng từ khóa nó không còn tồn tại - nhất quán với logic reopen ở nhánh reject
+        // của changeStage().
+        var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(cid, obj.getId(), Constants.ENTITY_ACTIVE);
+        for (var apDetails : listApDetails) {
+            if (isRealReference(apDetails.getReferenceItemId(), apDetails.getId())) {
+                var arTransDetailsRef = arTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
+                if (arTransDetailsRef.isPresent()) {
+                    arTransDetailsRef.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
+                    arTransDetailsRef.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                    arTransDetailsRef.get().setUpdateBy(uid);
+                    arTransDetailsRepo.save(arTransDetailsRef.get());
+                }
+
+                var apTransDetailsRef = apTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
+                if (apTransDetailsRef.isPresent()) {
+                    apTransDetailsRef.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
+                    apTransDetailsRef.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                    apTransDetailsRef.get().setUpdateBy(uid);
+                    apTransDetailsRepo.save(apTransDetailsRef.get());
+                }
+            }
+            apDetails.setStatus(Constants.ENTITY_INACTIVE);
+            apDetails.setUpdateBy(uid);
+            apTransDetailsRepo.save(apDetails);
+        }
+
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
