@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.AssetAccountingDTO;
+import com.xdp.erp.accounting.job.service.AssetAccountingInitialValueBackfillJobService;
 import com.xdp.erp.accounting.model.AssetAccounting;
 import com.xdp.erp.accounting.request.AssetAccountingReq;
 import com.xdp.erp.accounting.request.ToolAllocationReportRequest;
@@ -14,6 +15,8 @@ import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -34,6 +37,7 @@ import com.xdp.erp.accounting.utils.DateTimeUtils;
 @Tag(name = "AssetAccounting", description = "AssetAccounting API ")
 public class AssetAccountingApi {
     private final AssetAccountingService service;
+    private final AssetAccountingInitialValueBackfillJobService backfillJobService;
 
     @GetMapping("/asset/{id}/{periodId}")
     @ActionMapping(action = Permission.VIEW)
@@ -127,6 +131,110 @@ public class AssetAccountingApi {
     }
 
 
+    @GetMapping("/page")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Get page AssetAccounting"
+            , description = "Get paginated list of AssetAccounting, filterable by assetStatus and assetIds"
+            , tags = { "AssetAccounting" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getPage(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @RequestParam(value = "assetStatus", required = false) List<Integer> assetStatus
+            , @RequestParam(value = "assetIds", required = false) List<Long> assetIds
+            , Pageable pageable
+    ) {
+        try {
+            Page<AssetAccountingDTO> result = service.getPage(cid, uid, assetStatus, assetIds, pageable);
+            return ResponseUtils.handlerSuccess(result);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Get AssetAccounting by its own Id"
+            , description = "View single AssetAccounting, path param is AssetAccounting.id (not assetId)"
+            , tags = { "AssetAccounting" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getById(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getById(cid, uid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create AssetAccounting"
+            , description = "Create AssetAccounting"
+            , tags = { "AssetAccounting" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity create(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @RequestBody AssetAccountingDTO request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.create(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PutMapping("/{id}")
+    @ActionMapping(action = Permission.UPDATE)
+    @Operation(summary = "Update AssetAccounting by Id"
+            , description = "Update single AssetAccounting, path param is AssetAccounting.id"
+            , tags = { "AssetAccounting" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity update(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
+            , @RequestBody AssetAccountingDTO request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.update(cid, uid, id, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @DeleteMapping("/{id}")
+    @ActionMapping(action = Permission.DELETE)
+    @Operation(summary = "Delete AssetAccounting by Id"
+            , description = "Soft-delete single AssetAccounting (set status inactive), path param is AssetAccounting.id"
+            , tags = { "AssetAccounting" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity deleteById(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.markDelete(cid, uid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @PostMapping(value = "/import"
             , consumes = {MediaType.APPLICATION_JSON_VALUE,
             MediaType.MULTIPART_FORM_DATA_VALUE, MediaType.APPLICATION_OCTET_STREAM_VALUE},
@@ -216,6 +324,29 @@ public class AssetAccountingApi {
             @RequestPart(value = "file", required = false) MultipartFile file) {
         try {
             return service.export(cid, uid, request, file, "excel");
+        } catch (Exception exception) {
+            return ResponseUtils.handlerException(exception);
+        }
+    }
+
+    @PostMapping(value = "/backfill-initial-value")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Backfill trường initialValue (nguyên giá) cho các bản ghi AssetAccounting cũ đang bị NULL"
+            , description = "Chỉ xử lý bản ghi initialValue IS NULL của công ty hiện tại (cid header). " +
+            "Công thức: initialValue = currentValue + accumulatedDepr. An toàn khi gọi lại nhiều lần."
+            , tags = { "AssetAccounting" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    public ResponseEntity backfillInitialValue(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+    ) {
+        try {
+            int updated = backfillJobService.backfillByCompany(cid);
+            Map<String, Object> result = new HashMap<>();
+            result.put("updatedCount", updated);
+            return ResponseUtils.handlerSuccess(result);
         } catch (Exception exception) {
             return ResponseUtils.handlerException(exception);
         }
