@@ -213,7 +213,9 @@ public class OffsettingAccountService {
         for (OffsettingAccountItemRequest itemRequest : offsettingAccountItems) {
             totalDebitRequest = totalDebitRequest.add(itemRequest.getLocalAmount());
         }
-        if (totalDebitRequest.compareTo(totalDebit) != 0) {
+        int localAmountScale = Math.max(totalDebit.scale(), totalDebitRequest.scale());
+        if (totalDebitRequest.setScale(localAmountScale, java.math.RoundingMode.HALF_UP)
+                .compareTo(totalDebit.setScale(localAmountScale, java.math.RoundingMode.HALF_UP)) != 0) {
             throw new BusinessException(errorMessage("invalid_offsetting_total_local_amount"));
         }
 
@@ -227,7 +229,9 @@ public class OffsettingAccountService {
         for (OffsettingAccountItemRequest itemRequest : offsettingAccountItems) {
             totalTransAmountRequest = totalTransAmountRequest.add(itemRequest.getTransactionAmount());
         }
-        if (totalTransAmount.compareTo(totalTransAmountRequest) != 0) {
+        int transAmountScale = Math.max(totalTransAmount.scale(), totalTransAmountRequest.scale());
+        if (totalTransAmount.setScale(transAmountScale, java.math.RoundingMode.HALF_UP)
+                .compareTo(totalTransAmountRequest.setScale(transAmountScale, java.math.RoundingMode.HALF_UP)) != 0) {
             throw new BusinessException(errorMessage("invalid_offsetting_total_transaction_amount"));
         }
     }
