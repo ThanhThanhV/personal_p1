@@ -65,7 +65,7 @@ public class APTransHeaderService {
 
     private final ApTransHeaderRepo apTransHeaderRepo;
     private final ErpMdModuleService erpMdModuleService;
-
+    private final ObjectMapper objectMapper;
 
     static Logger LOGGER = LoggerFactory.getLogger(APTransHeaderService.class);
 
@@ -2391,7 +2391,6 @@ public class APTransHeaderService {
     private ApTransHeaderFilterReq convertJsonToRequest2(String jsonData) {
         ApTransHeaderFilterReq request;
         try {
-            ObjectMapper objectMapper = new ObjectMapper();
             jsonData = jsonData.replace("\n", StringUtils.EMPTY).replace(" ", StringUtils.EMPTY);
             request = objectMapper.readValue(jsonData, ApTransHeaderFilterReq.class);
         } catch (Exception e) {
