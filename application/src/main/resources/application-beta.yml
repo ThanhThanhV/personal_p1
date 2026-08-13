@@ -1,23 +1,25 @@
 dbschema: erp_accounting_service_v2
-applicationName: erp-accounting-service-v2
-DB_HOST: 192.168.8.136
-DB_URL: jdbc:postgresql://192.168.8.136:5432/sicix?stringtype=unspecified
-DB_USERNAME: admin
-DB_PASSWORD: PMC4a2BhrYWs
-KAFKA_URL: 172.16.101.37:9092
+applicationName: erp-accounting-service-v2-tt
+DB_HOST: 172.16.128.90
+DB_PORT: 5432
+DB_USERNAME: xdp
+DB_PASSWORD: 78UWK2xOZRT5ePk5FlgmtR0HfYaWQjjwkwzO
+DB_NAME: nspace
+DB_URL: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}?stringtype=unspecified&characterEncoding=UTF-8
+KAFKA_URL: "172.16.128.81:9200"
+#KAFKA_URL: "172.16.101.36:9092"
 REDIS_CONFIG: '{"singleServerConfig":{"tcpNoDelay":true,"idleConnectionTimeout":10000,"connectTimeout":10000,"timeout":3000,"retryAttempts":3,"retryInterval":1500,"password":null,"subscriptionsPerConnection":100,"clientName":hcm-payroll-service,"address":${REDIS_URL},"subscriptionConnectionMinimumIdleSize":1,"subscriptionConnectionPoolSize":50,"connectionMinimumIdleSize":10,"connectionPoolSize":64,"database":2,"dnsMonitoringInterval":5000},"threads":2,"nettyThreads":2}'
-REDIS_HOST: 172.16.101.37
+REDIS_HOST: 172.16.128.81
 REDIS_PORT: 6379
-REDIS_URL: redis://172.16.101.37:6379
-API_KEY: J9myzEfwkz4LCuaGvQYdzP3xJ4hETyUt
+REDIS_URL: redis://172.16.128.81:6379
+API_KEY: qas
 ANSI_STATUS: never
-#ROUTE_CONTEXT: http://api.gateway.svc.cluster.local:8082/xdp
-ROUTE_CONTEXT: https://api.sicix.vn/nspace
-DATE_FORMAT: yyyy-MM-dd'T'HH:mm:ssXXX
+ROUTE_CONTEXT: "https://beta-api.xdp.vn/xdp"
+DATE_FORMAT: yyyy-MM-dd'T'HH:mm:ssZ
 TZ: Asia/Ho_Chi_Minh
 
 server:
-  port: 8091
+  port: 8094
   compression:
     enabled: true
     mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json
@@ -60,26 +62,22 @@ spring:
   datasource:
     driver-class-name: org.postgresql.Driver
     url: ${DB_URL}
-    username: postgres
-    password: admin
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
   flyway:
     schemas:
       - erp_accounting_service_v2
     enabled: false
   kafka:
-    bootstrap-servers: 172.16.101.37:9092
+    bootstrap-servers: 172.16.101.36:9092
     group: erp-md-service
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
-    consumer:
-      group-id: ${applicationName}
-      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
 eventuatelocal:
   zookeeper:
     connection:
-      string: 172.16.101.37:2181
+      string: 172.16.101.36:2181
 management:
   endpoints:
     enabled-by-default: false
@@ -115,11 +113,14 @@ nspace:
     config: ${REDIS_CONFIG}
     expires: 0
     expireAfter: write
-  application: erp-md-service
-  sync-handler:
-    topic-sync:
-      pos:
-        do: 'erp.pos.do.event'
+  application: erp-md-service-v2
+  bidv:
+    h2h:
+      username: admin
+      password: sicix@2026
+      cid: 137
+      private-key-path: ./keys/private_key.asc
+      public-key-path: ./keys/public_key.asc
   service:
     task:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"0"}'
@@ -173,6 +174,10 @@ nspace:
       key: ${API_KEY}
       url: ${ROUTE_CONTEXT}/erp/accounting
     #      url: http://localhost:8093
+    workflow:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      URL: ${ROUTE_CONTEXT}/workflow
     hcm:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
@@ -191,22 +196,39 @@ nspace:
     erp-md:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
-#      url: ${ROUTE_CONTEXT}/erp/md
-      url: http://localhost:8092
+      url: ${ROUTE_CONTEXT}/erp/md
+      # url: http://localhost:8092
     inv-service:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       url: ${ROUTE_CONTEXT}/erp/inv-service
+    #      url: http://localhost:8093
     erp-inv:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       url: ${ROUTE_CONTEXT}/erp/inv
+    fm-service:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      URL: ${ROUTE_CONTEXT}/fm
+      cid: 137
     inv-co:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       url: ${ROUTE_CONTEXT}/erp/co-service
-    workflow:
+    md:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      KEY: ${API_KEY}
+      URL: ${ROUTE_CONTEXT}/md
+    asset:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
-      URL: ${ROUTE_CONTEXT}/workflow
-    #      url: http://localhost:8093
+      url: ${ROUTE_CONTEXT}/hcm/asset
+    vietqr:
+      secretcode: "oHbjY2N9z7OniM+bymZuZswZLhILLbjJ1ahsT8loydc="
+      cid: 137
+    task-center:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      url: ${ROUTE_CONTEXT}/taskcenter
+

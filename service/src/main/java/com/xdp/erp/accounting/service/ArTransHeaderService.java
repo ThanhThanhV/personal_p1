@@ -1629,14 +1629,10 @@ public class ArTransHeaderService {
         if (transCoaDTO == null) {
             throw new BusinessException("TransCoa-not-found-with-sobId-and-transTypeId");
         }
-        if (transCoaDTO.getGetAllAccount() != 1) {
-            List<ErpAccountDTO> ErpAccountDTO = erpMdModuleService.getAccountBySobIdAndTransTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
-            List<Long> accountIds = ErpAccountDTO.stream().map(com.xdp.md.sdk.dto.erp.ErpAccountDTO::getId).collect(Collectors.toList());
-            request.getDetails().forEach(t -> {
-                if (Objects.isNull(t.getAccountId())) {
-                    throw new BusinessException("account_id_is_null");
-                }
-            });
+
+        List<TransCoaDTO> transCoaDTOS = erpMdModuleService.getTransCoaById(cid, uid, request.getTransactionTypeId());
+        if (ObjectUtils.isEmpty(transCoaDTOS)) {
+            throw new BusinessException("Không tìm thấy loại giao dịch: " + request.getTransactionTypeId());
         }
 
         //getBaseCurrency
