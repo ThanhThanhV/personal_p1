@@ -1,15 +1,44 @@
 package com.xdp.erp.accounting.repo;
 
+import com.xdp.erp.accounting.dto.audit.GlSignFixCandidateDTO;
+import com.xdp.erp.accounting.dto.trialBalance.ApSignedAmountDTO;
 import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
-import java.util.*; 
+import java.util.*;
 import java.time.*;
-import java.util.*; 
+import java.util.*;
 public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
+
+    // Tìm các dòng GlTransDetails LỆCH DẤU THUẦN TÚY so với dòng ApTransDetails nguồn (cùng
+    // account+recordType, cùng header document_number+period): abs(gl) = abs(ap) nhưng trái dấu.
+    // Đây là tập AN TOÀN để đảo dấu lại — KHÔNG bao gồm các dòng lệch cả số tiền (magnitude khác
+    // nhau), vì đó có thể là vấn đề khác không nên tự động sửa. Nguồn AP được coi là chuẩn (không
+    // qua màn hình sửa GL bị lỗi FE).
+    @Query("select new com.xdp.erp.accounting.dto.audit.GlSignFixCandidateDTO(" +
+            "'AP', d.id, d.localAmount, " +
+            "gh.id, gh.documentNumber, gh.postingDate, g.id, g.recordType, g.localAmount, g.transactionAmount) " +
+            "from ApTransDetails d inner join ApTransHeader h on h.id = d.apTransHeaderId " +
+            "inner join GlTransHeader gh on gh.documentNumber = h.documentNumber and gh.periodId = h.periodId " +
+            "  and gh.companyId = h.companyId and gh.status = 1 and gh.cancelStatus = 0 " +
+            "inner join GlTransDetails g on g.glTransHeaderId = gh.id and g.status = 1 " +
+            "  and g.accountId = d.accountId and g.recordType = d.recordType " +
+            "where d.companyId = :cid and d.status = 1 and h.status = 1 and h.cancelStatus = 0 " +
+            "and h.transStage in (2, 3) " +
+            "and (cast(:fromDate as timestamp) is null or h.postingDate >= :fromDate) " +
+            "and (cast(:toDate as timestamp) is null or h.postingDate < :toDate) " +
+            "and d.localAmount is not null and g.localAmount is not null " +
+            "and abs(d.localAmount) = abs(g.localAmount) " +
+            "and ((d.localAmount < 0 and g.localAmount > 0) or (d.localAmount > 0 and g.localAmount < 0)) " +
+            "order by gh.postingDate desc")
+    List<GlSignFixCandidateDTO> findGlSignFixCandidates(
+            @Param("cid") Long cid,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate
+    );
 
     Optional<ApTransDetails> findByCompanyIdAndId(long cid, Long id);
     Optional<ApTransDetails> findByCompanyIdAndIdAndReferenceItemIdNot(long cid, Long id, long referenceItemId);
@@ -140,13 +169,26 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
             "ap.apTransHeaderId = ah.id where " +
             "ap.companyId = :cid and " +
             "ah.status = 1 and " +
-            "ah.transStage = 3 and function('date', ah.docDate) in :docDate and " +
+            "ah.transStage = 3 and ah.docDate in :docDate and " +
             "ap.accountId in :accountIds")
     List<ApTransDetails> getByReport(
             @Param("cid") Long cid,
             @Param("accountIds") List<Long> accountIds,
             @Param("docDate") List<Instant> docDate);
 
+    // Mirror của getByReport ở trên, nhưng trả về số tiền CÓ DẤU gắn với documentNumber của header
+    // (qua JOIN, không dùng field denormalize documentNumberHeader) — dùng để hiển thị đúng dấu
+    // (kể cả "hạch toán âm") trên report accounts-payable-payments-ver2, thay vì abs() từ offsetting.
+    @Query("select new com.xdp.erp.accounting.dto.trialBalance.ApSignedAmountDTO(" +
+            "ah.documentNumber, ap.accountId, ap.recordType, ap.localAmount) " +
+            "from ApTransDetails ap inner join ApTransHeader ah on ap.apTransHeaderId = ah.id " +
+            "where ap.companyId = :cid and ah.status = 1 and ap.status = 1 and " +
+            "ah.transStage = 3 and ah.docDate in :docDate and " +
+            "ap.accountId in :accountIds")
+    List<ApSignedAmountDTO> getSignedAmountsByReport(
+            @Param("cid") Long cid,
+            @Param("accountIds") List<Long> accountIds,
+            @Param("docDate") List<Instant> docDate);
 
     @Query("select ad from ApTransDetails ad inner join ApTransHeader a on " +
             "a.id = ad.apTransHeaderId where a.companyId = :cid and " +

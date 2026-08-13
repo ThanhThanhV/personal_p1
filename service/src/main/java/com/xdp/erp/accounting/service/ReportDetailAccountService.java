@@ -6,6 +6,7 @@ import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
+import com.xdp.erp.accounting.utils.GlSignedAmountResolver;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
@@ -142,6 +143,13 @@ public class ReportDetailAccountService {
         glTransDetails = glTransDetails.stream().filter(o -> glTransHeaders.stream().filter(x -> x.getId().equals(o.getGlTransHeaderId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
         Map<Long, GlTransDetails> glTransDetailsMap = glTransDetails.stream().collect(Collectors.toMap(GlTransDetails::getId, Function.identity()));
 
+        // glTransDetails ở trên đã fetch đủ cả 2 kiểu match (g.id in referenceIds OR g.referenceItemId
+        // in referenceIds — xem getByAccountIdByAccountIdAndReferenceItemIds), nên dùng lại được luôn
+        // để tra dấu THẬT (ưu tiên GlTransDetails.localAmount thay vì abs() từ OffsettingAccountItem),
+        // mirror GLGeneralLedger — xem GlSignedAmountResolver.
+        Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType =
+                GlSignedAmountResolver.buildRefItemIdRecordTypeMap(glTransDetails);
+
 
         List<DetailAccountDTO> detailAccountResponse = new ArrayList<>();
 
@@ -210,7 +218,26 @@ public class ReportDetailAccountService {
                 }
             }
 
-            BigDecimal localAmount = detailAccountDTO.getLocalAmount();
+            // Magnitude + trạng thái "hạch toán âm" DÙNG CHUNG cho cả 2 vế Nợ/Có của CÙNG 1 dòng —
+            // ưu tiên tra dấu thật từ ApTransDetails/ArTransDetails/GlTransDetails nguồn (mirror
+            // GLGeneralLedger), fallback postingType khi không tra được.
+            //
+            // Quy ước hiển thị ĐỔI để KHỚP sổ nhật ký chung: Nợ/Có bình thường đều hiện dương (cùng
+            // giá trị pairAmount, khác cột), hạch toán âm thì cả 2 vế cùng hiện âm — bỏ quy ước
+            // "Có = âm bình thường" cũ. Vì quy ước cũ được bake vào công thức outStandingBalance
+            // (debitAmount + creditAmount, dựa vào creditAmount ÂM sẵn ở case bình thường để phép
+            // cộng thực chất là trừ), công thức đó cũng đổi theo (trừ tường minh creditAmount thay vì
+            // cộng multiply(-1)) — về mặt số học, outStandingBalance/ptdEndAmount cho ra kết quả HỆT
+            // như trước, chỉ có creditAmount hiển thị đổi dấu.
+            boolean fallbackIsReversed = Objects.equals(detailAccountDTO.getPostingType(), Constants.TRANSACTION_POSTING_TYPE.negative.v());
+            GlSignedAmountResolver.ResolvedPair resolved = GlSignedAmountResolver.resolvePair(
+                    mapRefItemIdAndRecordType, glTransDetailsMap,
+                    detailAccountDTO.getReferenceDebitId(), detailAccountDTO.getReferenceCreditId(),
+                    detailAccountDTO.getLocalAmount(), fallbackIsReversed
+            );
+
+            BigDecimal pairAmount = resolved.reversed() ? resolved.magnitude().negate() : resolved.magnitude();
+            BigDecimal localAmount = pairAmount;
 
             if (detailAccountDTO.getCreditAccountId().equals(accountId)) {
                 detailAccountDTO.setOffsetAccountId(detailAccountDTO.getDebitAccountId());
@@ -219,15 +246,14 @@ public class ReportDetailAccountService {
                     detailAccountDTO.setDescription(glTransDetailsMap.get(detailAccountDTO.getReferenceCreditId()).getDescription());
                 }
 
-                localAmount = localAmount.negate();
-                localAmount = negateValue(localAmount, detailAccountDTO.getPostingType());
-
                 detailAccountDTO.setCreditAmount(localAmount);
                 detailAccountDTO.setDebitAmount(BigDecimal.ZERO);
 
                 totalCreditAmount = totalCreditAmount.add(detailAccountDTO.getCreditAmount());
                 //bỏ trị truyet doi
-                BigDecimal outStandingBalance = sumDebitTopLine.subtract(sumCreditTopLine.multiply(new BigDecimal(-1))).add(detailAccountDTO.getDebitAmount()).subtract(detailAccountDTO.getCreditAmount().multiply(new BigDecimal(-1)));
+                // creditAmount giờ cùng quy ước dấu với debitAmount (dương bình thường) nên trừ
+                // TƯỜNG MINH thay vì cộng multiply(-1) như trước (dựa vào creditAmount âm sẵn).
+                BigDecimal outStandingBalance = sumDebitTopLine.subtract(sumCreditTopLine.multiply(new BigDecimal(-1))).add(detailAccountDTO.getDebitAmount()).subtract(detailAccountDTO.getCreditAmount());
 
                 if (outStandingBalance.compareTo(BigDecimal.ZERO) < 0) {
                     sumDebitTopLine = BigDecimal.ZERO;
@@ -249,7 +275,7 @@ public class ReportDetailAccountService {
                 detailAccountResponse.add(detailAccountDTO);
             }
 
-            BigDecimal localAmountDebit = detailAccountDTO.getLocalAmount();
+            BigDecimal localAmountDebit = pairAmount;
 
             if (detailAccountDTO.getDebitAccountId().equals(accountId)) {
                 DetailAccountDTO detailAccountDebit = new DetailAccountDTO();
@@ -261,14 +287,14 @@ public class ReportDetailAccountService {
                     detailAccountDebit.setDescription(glTransDetailsMap.get(detailAccountDebit.getReferenceDebitId()).getDescription());
                 }
 
-                localAmountDebit = negateValue(localAmountDebit, detailAccountDebit.getPostingType());
-
                 detailAccountDebit.setDebitAmount(localAmountDebit);
                 detailAccountDebit.setCreditAmount(BigDecimal.ZERO);
 
                 totalDebitAmount = totalDebitAmount.add(detailAccountDebit.getDebitAmount());
 
-                BigDecimal outStandingBalance = sumDebitTopLine.subtract(sumCreditTopLine.multiply(new BigDecimal(-1))).add(detailAccountDebit.getDebitAmount()).subtract(detailAccountDebit.getCreditAmount().multiply(new BigDecimal(-1)));
+                // creditAmount ở đây luôn ZERO (dòng debit) nên trừ trực tiếp hay multiply(-1) đều
+                // cho cùng kết quả — đổi cho nhất quán với nhánh credit ở trên.
+                BigDecimal outStandingBalance = sumDebitTopLine.subtract(sumCreditTopLine.multiply(new BigDecimal(-1))).add(detailAccountDebit.getDebitAmount()).subtract(detailAccountDebit.getCreditAmount());
 
                 if (outStandingBalance.compareTo(BigDecimal.ZERO) < 0) {
                     sumDebitTopLine = BigDecimal.ZERO;
@@ -299,7 +325,11 @@ public class ReportDetailAccountService {
             ).toList();
         }
 
-        balance = balance.subtract(totalCreditAmount.multiply(new BigDecimal(-1))).add(totalDebitAmount);
+        // creditAmount giờ cùng quy ước dấu với debitAmount (dương bình thường, xem comment ở vòng
+        // lặp trên) nên trừ TƯỜNG MINH thay vì cộng multiply(-1) như công thức cũ — nếu không
+        // ptdEndAmount sẽ bị cộng nhầm totalCreditAmount, gây lệch với endDebitAmount/endCreditAmount
+        // của bảng cân đối phát sinh.
+        balance = balance.add(totalDebitAmount).subtract(totalCreditAmount);
         reportDetailAccountDTO.setTotalCreditAmount(totalCreditAmount);
         reportDetailAccountDTO.setTotalDebitAmount(totalDebitAmount);
         reportDetailAccountDTO.setDetailAccountDTOs(detailAccountResponse);
@@ -321,13 +351,6 @@ public class ReportDetailAccountService {
 
     private static BigDecimal nullSafe(BigDecimal value) {
         return value != null ? value : BigDecimal.ZERO;
-    }
-
-    private BigDecimal negateValue(BigDecimal value, int postingType) {
-        if (postingType == Constants.TRANSACTION_POSTING_TYPE.negative.v()) {
-            return value.negate();
-        }
-        return value;
     }
 
     public Instant convertStringToInstant(String date) {
