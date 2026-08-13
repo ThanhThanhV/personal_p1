@@ -1,5 +1,7 @@
 package com.xdp.erp.accounting.repo;
 
+import com.xdp.erp.accounting.dto.audit.GlSignFixCandidateDTO;
+import com.xdp.erp.accounting.dto.trialBalance.ApSignedAmountDTO;
 import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.ArTransDetails;
 import com.xdp.lib.repo.BaseRepo;
@@ -7,11 +9,35 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
-import java.util.*; 
+import java.util.*;
 import java.time.*;
 import java.util.*;
 
 public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
+
+    // Mirror của ApTransDetailsRepo#findGlSignFixCandidates — xem giải thích ở đó.
+    @Query("select new com.xdp.erp.accounting.dto.audit.GlSignFixCandidateDTO(" +
+            "'AR', d.id, d.localAmount, " +
+            "gh.id, gh.documentNumber, gh.postingDate, g.id, g.recordType, g.localAmount, g.transactionAmount) " +
+            "from ArTransDetails d inner join ArTransHeader h on h.id = d.arTransHeaderId " +
+            "inner join GlTransHeader gh on gh.documentNumber = h.documentNumber and gh.periodId = h.periodId " +
+            "  and gh.companyId = h.companyId and gh.status = 1 and gh.cancelStatus = 0 " +
+            "inner join GlTransDetails g on g.glTransHeaderId = gh.id and g.status = 1 " +
+            "  and g.accountId = d.accountId and g.recordType = d.recordType " +
+            "where d.companyId = :cid and d.status = 1 and h.status = 1 and h.cancelStatus = 0 " +
+            "and h.transStage in (2, 3) " +
+            "and (cast(:fromDate as timestamp) is null or h.postingDate >= :fromDate) " +
+            "and (cast(:toDate as timestamp) is null or h.postingDate < :toDate) " +
+            "and d.localAmount is not null and g.localAmount is not null " +
+            "and abs(d.localAmount) = abs(g.localAmount) " +
+            "and ((d.localAmount < 0 and g.localAmount > 0) or (d.localAmount > 0 and g.localAmount < 0)) " +
+            "order by gh.postingDate desc")
+    List<GlSignFixCandidateDTO> findGlSignFixCandidates(
+            @Param("cid") Long cid,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate
+    );
+
     List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdAndStatus(Long cid, Long apTransHeaderId, Integer status);
     Optional<ArTransDetails> findByCompanyIdAndId(long cid, Long id);
     Optional<ArTransDetails> findByCompanyIdAndIdAndReferenceItemIdNot(long cid, Long id, Long referenceItemIdNot);
@@ -146,12 +172,27 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
             "ap.arTransHeaderId = ah.id where " +
             "ap.companyId = :cid and " +
             "ah.status = 1 and " +
-            "ah.transStage = 3 and function('date', ah.docDate) in :docDate and " +
+            "ah.transStage = 3 and ah.docDate in :docDate and " +
             "ap.accountId in :accountIds")
     List<ArTransDetails> getByReport(
             @Param("cid") Long cid,
             @Param("accountIds") List<Long> accountIds,
             @Param("docDate") List<Instant> docDate);
+
+    // Mirror của ApTransDetailsRepo#getSignedAmountsByReport — xem giải thích ở đó. Dùng chung
+    // ApSignedAmountDTO (documentNumber/accountId/recordType/localAmount đều generic, không có gì
+    // đặc thù AP) để tránh tạo thêm 1 class trùng lặp chỉ khác tên.
+    @Query("select new com.xdp.erp.accounting.dto.trialBalance.ApSignedAmountDTO(" +
+            "ah.documentNumber, ar.accountId, ar.recordType, ar.localAmount) " +
+            "from ArTransDetails ar inner join ArTransHeader ah on ar.arTransHeaderId = ah.id " +
+            "where ar.companyId = :cid and ah.status = 1 and ar.status = 1 and " +
+            "ah.transStage = 3 and ah.docDate in :docDate and " +
+            "ar.accountId in :accountIds")
+    List<ApSignedAmountDTO> getSignedAmountsByReport(
+            @Param("cid") Long cid,
+            @Param("accountIds") List<Long> accountIds,
+            @Param("docDate") List<Instant> docDate);
+
     @Query("select ad from ArTransDetails ad inner join ArTransHeader a on " +
             "a.id = ad.arTransHeaderId where a.companyId = :cid and " +
             "ad.companyId = :cid and " +

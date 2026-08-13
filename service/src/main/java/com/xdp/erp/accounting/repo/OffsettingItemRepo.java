@@ -19,6 +19,17 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
 
     List<OffsettingAccountItem> findByCompanyIdAndOffsetHeaderIdAndReferenceCreditIdInAndStatus(Long cid, Long offsetHeaderId, List<Long> refIds, Integer status);
 
+    // Tra ngược OffsettingAccountItem theo id của dòng GlTransDetails (dù nó đóng vai debit hay
+    // credit trong cặp đối ứng) — dùng để recompute lại localAmount/transactionAmount (abs) sau
+    // khi sửa dấu gl_trans_details. Không lọc theo offsetHeaderId vì mục đích ở đây là tìm TẤT CẢ
+    // các cặp đối ứng liên quan tới các dòng GL vừa fix, bất kể thuộc offset header nào.
+    @Query("select oai from OffsettingAccountItem oai where oai.companyId = :cid and oai.status = 1 " +
+            "and (oai.referenceDebitId in :glDetailIds or oai.referenceCreditId in :glDetailIds)")
+    List<OffsettingAccountItem> findByCompanyIdAndReferenceGlDetailIdIn(
+            @Param("cid") Long cid,
+            @Param("glDetailIds") List<Long> glDetailIds
+    );
+
     @Query(value = "select oai from OffsettingAccountItem oai " +
             "inner join OffsettingAccountHeader oah on oai.offsetHeaderId = oah.id " +
             "where oah.offsetStatus = 1 and oai.companyId = :cid and oah.transHeaderId = :transHeaderId")

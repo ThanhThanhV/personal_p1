@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.config.FmServiceProperties;
 import com.xdp.erp.accounting.dto.CurrencyDetailDTO;
 import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.dto.ManagementAccountingDTO;
+import com.xdp.erp.accounting.dto.trialBalance.ApSignedAmountDTO;
 import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAp;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
@@ -4044,7 +4045,7 @@ public class ApTransHeaderService {
             if (vendorIds != null && !vendorIds.isBlank()) {
                 listVendorIds.addAll(
                         Arrays.stream(vendorIds.split(","))
-                                .map(String::trim)
+
                                 .filter(s -> !s.isEmpty())
                                 .map(Long::parseLong)
                                 .toList()
@@ -4158,6 +4159,19 @@ public class ApTransHeaderService {
 
         Map<Long, GlTransDetails> glTransDetailsMap = glTransDetailsList.stream().collect(Collectors.toMap(GlTransDetails::getId, Function.identity()));
 
+        // Map số tiền CÓ DẤU của dòng AP nguồn (documentNumber|accountId|recordType -> localAmount),
+        // dùng để biết chứng từ có bị "hạch toán âm" hay không — mirror accountsPayablePaymentsReportVer3,
+        // xem resolveApOrGlSignedAmount()/signedApAmount().
+        Map<String, BigDecimal> apSignedAmountMap = apTransDetailsRepo.getSignedAmountsByReport(cid, listAccountIds, docDates)
+                .stream()
+                .collect(Collectors.toMap(ApSignedAmountDTO::key, ApSignedAmountDTO::getLocalAmount, (a, b) -> a));
+
+        // referenceCreditId/referenceDebitId của OffsettingAccountItem có thể là referenceItemId (bút
+        // toán GL thuần, không có dòng ApTransDetails khớp) thay vì trực tiếp id của GlTransDetails —
+        // cần map này để resolveApOrGlSignedAmount() tra được cả 2 trường hợp, xem GlSignedAmountResolver.
+        Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType =
+                GlSignedAmountResolver.buildRefItemIdRecordTypeMap(glTransDetailsList);
+
         Map<Long, List<OffSettingItemReportAp>> listReportGroupAccountId = listReport.stream().collect(Collectors.groupingBy(OffSettingItemReportAp::getAccountId));
 
         Map<String, AccountVendorHistory> lineFromAccountVendorMap = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndVendorIdInAndStatus(
@@ -4247,16 +4261,28 @@ public class ApTransHeaderService {
                     Long debitAcct = ap.getDebitAcct();
                     Long creditAcct = ap.getCreditAcct();
 
+                    // Cộng dồn magnitude CÓ DẤU thật (không phải luôn cộng abs() như trước) — chứng từ
+                    // "hạch toán âm" phải TRỪ khỏi sumCreditAmount/sumDebitAmount, nếu không endBalance
+                    // (openDebit - openCredit + sumDebitAmount - sumCreditAmount) sẽ lệch khỏi số dư
+                    // thực tế trên sổ chi tiết. Xem signedApAmount().
                     if (!debitAcct.equals(creditAcct)) {
                         if (creditAcct.equals(accountLine)) {
-                            sumCreditAmount = sumCreditAmount.add(ap.getLocalAmount());
+                            sumCreditAmount = sumCreditAmount.add(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
+                                    ap.getReferenceCreditId(), ap.getLocalAmount()));
                         } else if (debitAcct.equals(accountLine)) {
-                            sumDebitAmount = sumDebitAmount.add(ap.getLocalAmount());
+                            sumDebitAmount = sumDebitAmount.add(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
+                                    ap.getReferenceDebitId(), ap.getLocalAmount()));
                         }
                     } else {
                         if (vendorCredit != null && ap.getCreditAcct().equals(accountLine) && vendorCredit.equals(ap.getVendorId())) {
-                            sumCreditAmount = sumCreditAmount.add(ap.getLocalAmount());
-                            sumDebitAmount = sumDebitAmount.add(ap.getLocalAmount());
+                            sumCreditAmount = sumCreditAmount.add(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
+                                    ap.getReferenceCreditId(), ap.getLocalAmount()));
+                            sumDebitAmount = sumDebitAmount.add(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
+                                    ap.getReferenceDebitId(), ap.getLocalAmount()));
                         }
                     }
                 }
@@ -4290,21 +4316,31 @@ public class ApTransHeaderService {
                     } else {
                         line.setDescription(glDesc.getDescription());
                     }
-                    BigDecimal amount = ap.getLocalAmount();
+                    // Hiển thị dấu THẬT của chứng từ (âm nếu "hạch toán âm") thay vì luôn hiện dương
+                    // như trước — mirror convention của báo cáo sổ chi tiết tài khoản
+                    // (ReportDetailAccountService): Nợ/Có bình thường đều dương, hạch toán âm thì cả 2
+                    // vế cùng âm.
                     if (!debitAcct.equals(creditAcct)) {
                         if (creditAcct.equals(accountLine)) {
                             line.setOffsetAccountId(debitAcct);
-                            line.setCreditAmount(localAmount);
+                            line.setCreditAmount(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
+                                    ap.getReferenceCreditId(), localAmount));
                         } else if (debitAcct.equals(accountLine)) {
                             line.setOffsetAccountId(creditAcct);
-                            line.setDebitAmount(localAmount);
+                            line.setDebitAmount(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
+                                    ap.getReferenceDebitId(), localAmount));
                         }
                     } else {
                         if (vendorCredit != null && ap.getCreditAcct().equals(accountLine) && vendorCredit.equals(ap.getVendorId())) {
-                            line.setOffsetAccountId(ap.getDebitAcct());
-                            line.setCreditAmount(ap.getLocalAmount());
                             line.setOffsetAccountId(ap.getCreditAcct());
-                            line.setDebitAmount(ap.getLocalAmount());
+                            line.setCreditAmount(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
+                                    ap.getReferenceCreditId(), ap.getLocalAmount()));
+                            line.setDebitAmount(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
+                                    ap.getReferenceDebitId(), ap.getLocalAmount()));
                         }
                     }
                     result.add(line);
@@ -5093,6 +5129,18 @@ public class ApTransHeaderService {
 
         Map<Long, GlTransDetails> glTransDetailsMap = glTransDetailsList.stream().collect(Collectors.toMap(GlTransDetails::getId, Function.identity()));
 
+        // Map số tiền CÓ DẤU của dòng AP nguồn (documentNumber|accountId|recordType -> localAmount),
+        // ưu tiên dùng để hiển thị thay cho abs() từ offsetting — xem ApSignedAmountDTO / resolveSignedAmount().
+        Map<String, BigDecimal> apSignedAmountMap = apTransDetailsRepo.getSignedAmountsByReport(cid, listAccountIds, docDates)
+                .stream()
+                .collect(Collectors.toMap(ApSignedAmountDTO::key, ApSignedAmountDTO::getLocalAmount, (a, b) -> a));
+
+        // referenceCreditId/referenceDebitId của OffsettingAccountItem có thể là referenceItemId (bút
+        // toán GL thuần, không có dòng ApTransDetails khớp) thay vì trực tiếp id của GlTransDetails —
+        // cần map này để resolveApOrGlSignedAmount() tra được cả 2 trường hợp, xem GlSignedAmountResolver.
+        Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType =
+                GlSignedAmountResolver.buildRefItemIdRecordTypeMap(glTransDetailsList);
+
         Map<Long, List<OffSettingItemReportAp>> listReportGroupAccountId = listReport.stream().collect(Collectors.groupingBy(OffSettingItemReportAp::getAccountId));
 
         Map<String, AccountVendorHistory> lineFromAccountVendorMap = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndVendorIdInAndStatus(
@@ -5220,10 +5268,16 @@ public class ApTransHeaderService {
                                 resultLine.setOffsetAccountId(debitAcct);
                                 sumCreditAmount = sumCreditAmount.add(localAmount);
                                 resultLine.setLocalCreditAmount(localAmount);
+                                resultLine.setLocalCreditAmountSigned(resolveApOrGlSignedAmount(
+                                        apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap, offSettingItemReportAp.getDocumentNumber(),
+                                        accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT, offSettingItemReportAp.getReferenceCreditId()));
                             } else if (debitAcct.equals(accountLine)) {
                                 resultLine.setOffsetAccountId(creditAcct);
                                 sumDebitAmount = sumDebitAmount.add(localAmount);
                                 resultLine.setLocalDebitAmount(localAmount);
+                                resultLine.setLocalDebitAmountSigned(resolveApOrGlSignedAmount(
+                                        apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap, offSettingItemReportAp.getDocumentNumber(),
+                                        accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT, offSettingItemReportAp.getReferenceDebitId()));
                             }
                         } else {
                             if (vendorCredit != null && offSettingItemReportAp.getCreditAcct().equals(accountLine) && vendorCredit.equals(offSettingItemReportAp.getVendorId())) {
@@ -5231,12 +5285,48 @@ public class ApTransHeaderService {
 
                                 sumCreditAmount = sumCreditAmount.add(offSettingItemReportAp.getLocalAmount());
                                 resultLine.setLocalCreditAmount(offSettingItemReportAp.getLocalAmount());
+                                resultLine.setLocalCreditAmountSigned(resolveApOrGlSignedAmount(
+                                        apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap, offSettingItemReportAp.getDocumentNumber(),
+                                        accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT, offSettingItemReportAp.getReferenceCreditId()));
                             } else if (vendorDebit != null && offSettingItemReportAp.getDebitAcct().equals(accountLine) && vendorDebit.equals(offSettingItemReportAp.getVendorId())) {
                                 resultLine.setOffsetAccountId(offSettingItemReportAp.getCreditAcct());
 
                                 sumDebitAmount = sumDebitAmount.add(offSettingItemReportAp.getLocalAmount());
                                 resultLine.setLocalDebitAmount(offSettingItemReportAp.getLocalAmount());
+                                resultLine.setLocalDebitAmountSigned(resolveApOrGlSignedAmount(
+                                        apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap, offSettingItemReportAp.getDocumentNumber(),
+                                        accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT, offSettingItemReportAp.getReferenceDebitId()));
                             }
+                        }
+
+                        // localCreditAmount ở trên dùng giá trị DƯƠNG (từ offsetting, abs()) để tính
+                        // balance lũy kế phía trên — chỉ đảo dấu ở đây, SAU khi đã dùng xong cho balance.
+                        // Dấu hiển thị cho FE lấy NGƯỢC với dấu của localCreditAmountSigned (số tiền có
+                        // dấu thực tế của dòng, đọc thẳng từ ApTransDetails/GlTransDetails nguồn) để phản
+                        // ánh đúng bản chất từng chứng từ — kể cả case "hạch toán âm" bị lệch quy ước dấu —
+                        // thay vì luôn ép về âm như trước. Nếu không resolve được localCreditAmountSigned
+                        // (null, xem resolveApOrGlSignedAmount), fallback về hành vi cũ (luôn âm).
+                        if (resultLine.getLocalCreditAmount() != null) {
+                            BigDecimal creditAbs = resultLine.getLocalCreditAmount().abs();
+                            BigDecimal creditSigned = resultLine.getLocalCreditAmountSigned();
+                            resultLine.setLocalCreditAmount(
+                                    creditSigned != null && creditSigned.signum() < 0 ? creditAbs : creditAbs.negate()
+                            );
+                        }
+
+                        // Mirror của khối localCreditAmount ở trên — localDebitAmount CŨNG dùng giá trị
+                        // DƯƠNG (từ offsetting, abs()) mặc định, nhưng trước đây KHÔNG BAO GIỜ được đảo
+                        // dấu cho case "hạch toán âm" ở vế Nợ (dù localDebitAmountSigned đã tính sẵn) —
+                        // khiến balance lũy kế cộng nhầm chiều cho mọi dòng Nợ bị hạch toán âm (lẽ ra phải
+                        // trừ ra, lại cộng vào, sai lệch gấp đôi magnitude mỗi dòng). Quy ước dấu RAW cho vế
+                        // Nợ ngược với vế Có (mirror GlSignedAmountResolver.resolvePair): bình thường raw
+                        // >=0, hạch toán âm thì raw <0 — nên điều kiện đảo dấu ở đây NGƯỢC với khối Có.
+                        if (resultLine.getLocalDebitAmount() != null) {
+                            BigDecimal debitAbs = resultLine.getLocalDebitAmount().abs();
+                            BigDecimal debitSigned = resultLine.getLocalDebitAmountSigned();
+                            resultLine.setLocalDebitAmount(
+                                    debitSigned != null && debitSigned.signum() < 0 ? debitAbs.negate() : debitAbs
+                            );
                         }
 
                         BigDecimal balance = sumCreditTopLineCopy
@@ -5270,11 +5360,16 @@ public class ApTransHeaderService {
                 resultLine.setAccountId(accountLine);
                 result.add(resultLine);
 
-                //Set So du cuoi thang
-                BigDecimal closingBalance = sumOpenDebitAmount
-                        .subtract(sumOpenCreditAmount)
-                        .add(sumDebitAmount)
-                        .subtract(sumCreditAmount);
+                //Set So du cuoi thang — lấy từ số dư LŨY KẾ đã chạy qua từng dòng chứng từ
+                // (sumDebitTopLine/sumCreditTopLine, cập nhật ngay sau mỗi dòng ở vòng lặp phía trên),
+                // KHÔNG tính lại bằng công thức riêng từ sumOpenDebitAmount/sumOpenCreditAmount/
+                // sumDebitAmount/sumCreditAmount. Công thức tính lại chỉ đúng khi mọi offsetting item
+                // đều rơi đúng bên debit/credit theo cấu trúc gốc; một khi có chứng từ bị lệch (hạch
+                // toán âm / vào sai bên — loại đang audit ở SignConventionAuditService), công thức tính
+                // lại có thể lệch khỏi số dư thực tế đã hiển thị ở dòng chứng từ cuối cùng ngay phía
+                // trên. Dùng lại sumDebitTopLine/sumCreditTopLine đảm bảo "Số dư cuối kỳ" LUÔN khớp với
+                // số dư của dòng chứng từ cuối cùng — không thể lệch nhau vì cùng một nguồn.
+                BigDecimal closingBalance = sumDebitTopLine.subtract(sumCreditTopLine);
 
                 resultLine = new ApAccountsPayablePaymentsReportDTO();
                 resultLine.setDescription(
@@ -5352,6 +5447,56 @@ public class ApTransHeaderService {
         return response;
     }
 
+    /**
+     * Trả về số tiền CÓ DẤU thực sự của 1 dòng report (dùng cho localDebitAmountSigned/
+     * localCreditAmountSigned trên accountsPayablePaymentsReportVer3), ưu tiên lấy từ
+     * ApTransDetails nguồn (documentNumber+accountId+recordType); nếu bút toán không xuất phát
+     * từ AP (GL thuần, không có dòng AP tương ứng) thì fallback tra GlTransDetails — thử referenceItemId
+     * (mapRefItemIdAndRecordType) trước, cuối cùng mới tra trực tiếp theo id (glDetailIdFallback có thể
+     * là 1 trong 2 loại tùy nguồn tạo offsetting item, xem GlSignedAmountResolver). Thiếu bước
+     * referenceItemId sẽ bỏ sót các bút toán GL thuần (không có ApTransDetails khớp) — dấu vẫn hiện sai
+     * dù đã có apSignedAmountMap.
+     */
+    private BigDecimal resolveApOrGlSignedAmount(Map<String, BigDecimal> apSignedAmountMap,
+                                                  Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
+                                                  Map<Long, GlTransDetails> glTransDetailsMap,
+                                                  String documentNumber, Long accountId, Integer recordType,
+                                                  Long glDetailIdFallback) {
+        String key = documentNumber + "|" + accountId + "|" + recordType;
+        BigDecimal fromAp = apSignedAmountMap.get(key);
+        if (fromAp != null) {
+            return fromAp;
+        }
+        return GlSignedAmountResolver.resolveSignedAmount(mapRefItemIdAndRecordType, glTransDetailsMap, glDetailIdFallback, recordType, null);
+    }
+
+    /**
+     * Trả về magnitude (dương) hoặc -magnitude (âm, nếu chứng từ bị "hạch toán âm" — dấu ngược quy
+     * ước Nợ/Có bình thường) — dùng cho cả cộng dồn sumDebitAmount/sumCreditAmount lẫn hiển thị
+     * từng dòng trên trialBalanceReport (AP). Ưu tiên tra dấu THẬT qua resolveApOrGlSignedAmount();
+     * không tra được (null) thì fallback giữ nguyên abs() như hành vi cũ (an toàn hơn giả định sai dấu).
+     * <p>
+     * QUY ƯỚC DẤU RAW không đối xứng theo recordType (mirror GlSignedAmountResolver.resolvePair —
+     * verify thực tế qua accounts-payable-payments-ver2/localCreditAmountSigned cho PKT-202607-00040:
+     * dòng Có bình thường raw &lt;=0, hạch toán âm thì raw &gt;0; dòng Nợ thì NGƯỢC LẠI — bình thường
+     * raw &gt;=0, hạch toán âm thì raw &lt;0). Dùng chung 1 ngưỡng "raw &lt; 0 ⟹ hạch toán âm" cho cả
+     * 2 vế (như bản trước) là SAI cho vế Có.
+     */
+    private BigDecimal signedApAmount(Map<String, BigDecimal> apSignedAmountMap,
+                                       Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
+                                       Map<Long, GlTransDetails> glTransDetailsMap,
+                                       String documentNumber, Long accountId, Integer recordType, Long referenceIdFallback,
+                                       BigDecimal magnitudeFallback) {
+        BigDecimal signed = resolveApOrGlSignedAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap, documentNumber, accountId, recordType, referenceIdFallback);
+        BigDecimal magnitude = magnitudeFallback == null ? BigDecimal.ZERO : magnitudeFallback.abs();
+        if (signed == null) {
+            return magnitude;
+        }
+        boolean reversed = Constants.TRANSACTION_RECORD_TYPE_CREDIT.equals(recordType)
+                ? signed.signum() > 0
+                : signed.signum() < 0;
+        return reversed ? magnitude.negate() : magnitude;
+    }
 
     public List<ApAccountsPayablePaymentsReportDTO> accountsPayablePaymentsReportVer2(Long cid, String uid, String vendorIds, Long vendorIdSlected, String accountIds, Instant fromDate, Instant toDate) {
 
