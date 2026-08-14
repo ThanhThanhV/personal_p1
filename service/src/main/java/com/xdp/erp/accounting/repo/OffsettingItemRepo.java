@@ -121,7 +121,6 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "left join Invoice i on i.transHeaderId = ap.id " +
             "where ap.status = 1 and oh.offsetStatus = 1 and (ap.vendorId in :vendorIds or 0 in :vendorIds) and " +
             "ap.companyId = :cid and " +
-            "(ad.vendorId in :vendorIds or 0 in :vendorIds) and " +
             "ap.transStage = 3 and " +
             "ap.cancelStatus = 0 and " +
             "(cast(:fromDate as timestamp) is null or ap.postingDate >= :fromDate) and " +
