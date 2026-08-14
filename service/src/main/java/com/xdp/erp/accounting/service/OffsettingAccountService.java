@@ -205,8 +205,8 @@ public class OffsettingAccountService {
         BigDecimal totalDebit = transDetailsDTOList.stream()
                 .filter(glTransDetails -> glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT))
                 .map(GlTransDetails::getLocalAmount)
+                .map(BigDecimal::abs)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-//        totalDebit = negateValue(totalDebit, postingType);
 
 
         BigDecimal totalDebitRequest = BigDecimal.ZERO;
@@ -222,8 +222,8 @@ public class OffsettingAccountService {
         BigDecimal totalTransAmount = transDetailsDTOList.stream()
                 .filter(glTransDetails -> glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT))
                 .map(GlTransDetails::getTransactionAmount)
+                .map(BigDecimal::abs)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-//        totalTransAmount = negateValue(totalTransAmount, postingType);
 
         BigDecimal totalTransAmountRequest = BigDecimal.ZERO;
         for (OffsettingAccountItemRequest itemRequest : offsettingAccountItems) {
@@ -398,8 +398,8 @@ public class OffsettingAccountService {
                     throw new BusinessException("reference_item_id_not_found");
             });
 
-            List<GlTransDetails> debitDetails = glTransDetails.stream().filter(d -> Objects.equals(d.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList());
-            List<GlTransDetails> creditDetails = glTransDetails.stream().filter(d -> Objects.equals(d.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList());
+            List<GlTransDetails> debitDetails = glTransDetails.stream().filter(d -> Objects.equals(d.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList());
+            List<GlTransDetails> creditDetails = glTransDetails.stream().filter(d -> Objects.equals(d.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList());
             String message = validGlTransDetail(debitDetails, creditDetails);
 
             ResultAutoOffsetDTO resultAutoOffsetDTO = new ResultAutoOffsetDTO();
