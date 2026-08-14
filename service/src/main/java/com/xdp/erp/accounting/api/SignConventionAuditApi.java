@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.service.ApPaymentSignFixService;
 import com.xdp.erp.accounting.service.GlSignFixService;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.lib.annotation.ActionMapping;
@@ -32,6 +33,33 @@ import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeToDateExclusiv
 public class SignConventionAuditApi {
 
     private final GlSignFixService glSignFixService;
+    private final ApPaymentSignFixService apPaymentSignFixService;
+
+    @PostMapping("/fix-ap-outgoing-payment-sign")
+    @ActionMapping(action = Permission.UPDATE)
+    @Operation(summary = "Fix sign chứng từ thanh toán NCC (apDocType=3) bị đảo dấu cả chứng từ",
+            description = "SỬA DỮ LIỆU: đảo dấu lại ApTransDetails của các chứng từ thanh toán nhà cung cấp " +
+                    "(apDocType=3, postingType=1 - hạch toán bình thường) đang bị sai dấu cả chứng từ: dòng Nợ " +
+                    "(recordType=1) đang âm -> trả về dương, và dòng Có (recordType=2) tương ứng trong CÙNG " +
+                    "chứng từ đang dương -> trả về âm. KHÔNG tự sửa GL — với các chứng từ ĐÃ DUYỆT (transStage=" +
+                    "approved), sau khi apply xong hãy gọi tiếp POST /sign-convention-audit/fix-gl-sign để đồng " +
+                    "bộ nốt bên GL (xem approvedDocumentNumbersNeedingGlFix trong response). " +
+                    "Mặc định dryRun=true (chỉ xem trước, không ghi DB) — phải truyền dryRun=false mới thực sự ghi.",
+            tags = {"SignConventionAudit"})
+    protected ResponseEntity fixApOutgoingPaymentSign(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
+            @Parameter(description = "false = THỰC SỰ ghi DB. Mặc định true = chỉ xem trước, không ghi gì.")
+            @RequestParam(value = "dryRun", required = false, defaultValue = "true") boolean dryRun,
+            @Parameter(description = "Số dòng candidate tối đa trả về trong response (mặc định 200, tối đa 2000)")
+            @RequestParam(value = "limit", required = false) Integer limit
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(apPaymentSignFixService.apply(cid, uid, dryRun, limit));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 
     @PostMapping("/fix-gl-sign")
     @ActionMapping(action = Permission.UPDATE)

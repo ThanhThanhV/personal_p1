@@ -5266,14 +5266,12 @@ public class ApTransHeaderService {
                         if (!debitAcct.equals(creditAcct)) {
                             if (creditAcct.equals(accountLine)) {
                                 resultLine.setOffsetAccountId(debitAcct);
-                                sumCreditAmount = sumCreditAmount.add(localAmount);
                                 resultLine.setLocalCreditAmount(localAmount);
                                 resultLine.setLocalCreditAmountSigned(resolveApOrGlSignedAmount(
                                         apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap, offSettingItemReportAp.getDocumentNumber(),
                                         accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT, offSettingItemReportAp.getReferenceCreditId()));
                             } else if (debitAcct.equals(accountLine)) {
                                 resultLine.setOffsetAccountId(creditAcct);
-                                sumDebitAmount = sumDebitAmount.add(localAmount);
                                 resultLine.setLocalDebitAmount(localAmount);
                                 resultLine.setLocalDebitAmountSigned(resolveApOrGlSignedAmount(
                                         apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap, offSettingItemReportAp.getDocumentNumber(),
@@ -5283,7 +5281,6 @@ public class ApTransHeaderService {
                             if (vendorCredit != null && offSettingItemReportAp.getCreditAcct().equals(accountLine) && vendorCredit.equals(offSettingItemReportAp.getVendorId())) {
                                 resultLine.setOffsetAccountId(offSettingItemReportAp.getDebitAcct());
 
-                                sumCreditAmount = sumCreditAmount.add(offSettingItemReportAp.getLocalAmount());
                                 resultLine.setLocalCreditAmount(offSettingItemReportAp.getLocalAmount());
                                 resultLine.setLocalCreditAmountSigned(resolveApOrGlSignedAmount(
                                         apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap, offSettingItemReportAp.getDocumentNumber(),
@@ -5291,7 +5288,6 @@ public class ApTransHeaderService {
                             } else if (vendorDebit != null && offSettingItemReportAp.getDebitAcct().equals(accountLine) && vendorDebit.equals(offSettingItemReportAp.getVendorId())) {
                                 resultLine.setOffsetAccountId(offSettingItemReportAp.getCreditAcct());
 
-                                sumDebitAmount = sumDebitAmount.add(offSettingItemReportAp.getLocalAmount());
                                 resultLine.setLocalDebitAmount(offSettingItemReportAp.getLocalAmount());
                                 resultLine.setLocalDebitAmountSigned(resolveApOrGlSignedAmount(
                                         apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap, offSettingItemReportAp.getDocumentNumber(),
@@ -5327,6 +5323,19 @@ public class ApTransHeaderService {
                             resultLine.setLocalDebitAmount(
                                     debitSigned != null && debitSigned.signum() < 0 ? debitAbs.negate() : debitAbs
                             );
+                        }
+
+                        // sumCreditAmount/sumDebitAmount ("Tổng phát sinh") PHẢI cộng dồn từ giá trị ĐÃ
+                        // đảo dấu ở trên (không phải abs() gốc) — nếu không, dòng "Phát sinh trong kỳ" sẽ
+                        // không khớp công thức đầu kỳ + Nợ - Có = cuối kỳ mỗi khi có chứng từ "hạch toán
+                        // âm" (Số dư cuối kỳ đã tính đúng qua sumDebitTopLine/sumCreditTopLine bên dưới,
+                        // nhưng dòng phát sinh vẫn cộng abs() gốc thì 2 dòng sẽ lệch nhau, dù cả 2 đều
+                        // hiển thị trên cùng 1 báo cáo).
+                        if (resultLine.getLocalCreditAmount() != null) {
+                            sumCreditAmount = sumCreditAmount.add(resultLine.getLocalCreditAmount());
+                        }
+                        if (resultLine.getLocalDebitAmount() != null) {
+                            sumDebitAmount = sumDebitAmount.add(resultLine.getLocalDebitAmount());
                         }
 
                         BigDecimal balance = sumCreditTopLineCopy

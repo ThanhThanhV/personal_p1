@@ -4635,14 +4635,12 @@ public class ArTransHeaderService {
                         if (!debitAcct.equals(creditAcct)) {
                             if (creditAcct.equals(accountLine)) {
                                 resultLine.setOffsetAccountId(debitAcct);
-                                sumCreditAmount = sumCreditAmount.add(localAmount);
                                 resultLine.setLocalCreditAmount(localAmount);
                                 resultLine.setLocalCreditAmountSigned(resolveArOrGlSignedAmount(
                                         arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap, offSettingItemReportAr.getDocumentNumber(),
                                         accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT, offSettingItemReportAr.getReferenceCreditId()));
                             } else if (debitAcct.equals(accountLine)) {
                                 resultLine.setOffsetAccountId(creditAcct);
-                                sumDebitAmount = sumDebitAmount.add(localAmount);
                                 resultLine.setLocalDebitAmount(localAmount);
                                 resultLine.setLocalDebitAmountSigned(resolveArOrGlSignedAmount(
                                         arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap, offSettingItemReportAr.getDocumentNumber(),
@@ -4652,7 +4650,6 @@ public class ArTransHeaderService {
                             if (customerCredit != null && offSettingItemReportAr.getCreditAcct().equals(accountLine) && customerCredit.equals(offSettingItemReportAr.getCustomerId())) {
                                 resultLine.setOffsetAccountId(offSettingItemReportAr.getDebitAcct());
 
-                                sumCreditAmount = sumCreditAmount.add(localAmount);
                                 resultLine.setLocalCreditAmount(localAmount);
                                 resultLine.setLocalCreditAmountSigned(resolveArOrGlSignedAmount(
                                         arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap, offSettingItemReportAr.getDocumentNumber(),
@@ -4660,7 +4657,6 @@ public class ArTransHeaderService {
                             } else if (customerDebit != null && offSettingItemReportAr.getDebitAcct().equals(accountLine) && customerDebit.equals(offSettingItemReportAr.getCustomerId())) {
                                 resultLine.setOffsetAccountId(offSettingItemReportAr.getCreditAcct());
 
-                                sumDebitAmount = sumDebitAmount.add(offSettingItemReportAr.getLocalAmount());
                                 resultLine.setLocalDebitAmount(localAmount);
                                 resultLine.setLocalDebitAmountSigned(resolveArOrGlSignedAmount(
                                         arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap, offSettingItemReportAr.getDocumentNumber(),
@@ -4694,6 +4690,17 @@ public class ArTransHeaderService {
                             resultLine.setLocalDebitAmount(
                                     debitSigned != null && debitSigned.signum() < 0 ? debitAbs.negate() : debitAbs
                             );
+                        }
+
+                        // sumCreditAmount/sumDebitAmount ("Tổng phát sinh") PHẢI cộng dồn từ giá trị ĐÃ
+                        // đảo dấu ở trên (không phải abs() gốc) — nếu không, dòng "Phát sinh trong kỳ" sẽ
+                        // không khớp công thức đầu kỳ + Nợ - Có = cuối kỳ mỗi khi có chứng từ "hạch toán
+                        // âm". Mirror của accountsPayablePaymentsReportVer3 (AP).
+                        if (resultLine.getLocalCreditAmount() != null) {
+                            sumCreditAmount = sumCreditAmount.add(resultLine.getLocalCreditAmount());
+                        }
+                        if (resultLine.getLocalDebitAmount() != null) {
+                            sumDebitAmount = sumDebitAmount.add(resultLine.getLocalDebitAmount());
                         }
 
                         BigDecimal balance = sumCreditTopLineCopy

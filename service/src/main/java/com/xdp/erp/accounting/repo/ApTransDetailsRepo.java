@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
+import com.xdp.erp.accounting.dto.audit.ApOutgoingPaymentSignFixCandidateDTO;
 import com.xdp.erp.accounting.dto.audit.GlSignFixCandidateDTO;
 import com.xdp.erp.accounting.dto.trialBalance.ApSignedAmountDTO;
 import com.xdp.erp.accounting.model.ApTransDetails;
@@ -39,6 +40,27 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
             @Param("fromDate") Instant fromDate,
             @Param("toDate") Instant toDate
     );
+
+    // Chứng từ thanh toán NCC (apDocType=3), hạch toán bình thường (postingType=1) đang SAI DẤU CẢ
+    // CHỨNG TỪ: dòng Nợ (recordType=1) đang âm (phải >=0), và/hoặc dòng Có (recordType=2) trong
+    // CÙNG chứng từ đang dương (phải <=0). KHÔNG phải lỗi import (nguồn Excel sạch) — dữ liệu này
+    // bị sai dấu ngay tại bảng ap_trans_details. Subquery chỉ lấy các chứng từ có ít nhất 1 dòng Nợ
+    // sai dấu, để không đụng tới dòng Có dương ở chứng từ khác vì lý do khác chưa rõ.
+    @Query("select new com.xdp.erp.accounting.dto.audit.ApOutgoingPaymentSignFixCandidateDTO(" +
+            "d.id, h.id, h.documentNumber, h.periodId, h.transStage, d.recordType, d.localAmount, d.baseAmount) " +
+            "from ApTransDetails d inner join ApTransHeader h on h.id = d.apTransHeaderId " +
+            "where d.companyId = :cid and h.companyId = :cid " +
+            "and d.status = 1 and h.status = 1 and h.cancelStatus = 0 " +
+            "and h.apDocType = 3 and h.postingType = 1 " +
+            "and h.id in (" +
+            "  select d2.apTransHeaderId from ApTransDetails d2 " +
+            "  where d2.companyId = :cid and d2.status = 1 and d2.recordType = 1 " +
+            "  and d2.localAmount < 0 and d2.baseAmount < 0" +
+            ") " +
+            "and ((d.recordType = 1 and d.localAmount < 0 and d.baseAmount < 0) " +
+            "  or (d.recordType = 2 and d.localAmount > 0 and d.baseAmount > 0)) " +
+            "order by h.documentNumber, d.recordType")
+    List<ApOutgoingPaymentSignFixCandidateDTO> findOutgoingPaymentSignFixCandidates(@Param("cid") Long cid);
 
     Optional<ApTransDetails> findByCompanyIdAndId(long cid, Long id);
     Optional<ApTransDetails> findByCompanyIdAndIdAndReferenceItemIdNot(long cid, Long id, long referenceItemId);
