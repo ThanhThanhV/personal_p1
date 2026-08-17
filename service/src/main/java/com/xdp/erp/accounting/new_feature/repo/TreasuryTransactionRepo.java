@@ -16,6 +16,10 @@ import java.util.Optional;
 @Repository
 public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, Long> {
 
+    List<TreasuryTransaction> findByForecastId(Long forecastId);
+
+    Optional<TreasuryTransaction> findByCompanyIdAndForecastId(Long companyId, Long forecastId);
+
     List<TreasuryTransaction> findByStatusAndTreasuryProfileIdInAndCompanyIdAndStateIn(
             Integer status, List<Long> treasuryProfileIds, Long companyId, List<String> states);
 
