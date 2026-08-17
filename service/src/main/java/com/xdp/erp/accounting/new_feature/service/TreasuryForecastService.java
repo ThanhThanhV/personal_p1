@@ -46,6 +46,7 @@ public class TreasuryForecastService {
     private final TreasuryTransactionRepo treasuryTransactionRepo;
     private final SequenceService sequenceService;
     private final TreasuryCalculator calculator;
+    private final TreasuryTransactionService treasuryTransactionService;
 
     public Page<Map<String, Object>> search(TreasuryForecastFilter filter, Pageable pageable) {
         filter.normalize();
@@ -66,6 +67,11 @@ public class TreasuryForecastService {
 
             if ("PAID".equals(forecast.getState())) {
                 throw new BusinessException("Forecast already paid: " + forecastId);
+            }
+
+            List<TreasuryTransaction> exists = treasuryTransactionRepo.findByForecastId(forecastId);
+            if (!exists.isEmpty()) {
+                throw new BusinessException("Transaction already exist for forecastId: " + forecastId);
             }
 
             TreasuryProfile profile = treasuryProfileRepo
@@ -221,8 +227,9 @@ public class TreasuryForecastService {
             rowPeriodFrom = rowPeriodTo;
         }
 
-        treasuryForecastRepo.saveAll(forecasts);
+        forecasts = treasuryForecastRepo.saveAll(forecasts);
         updateProfile(profile, totalInterest);
+        createTransactionAfterGenerate(cid, uid, forecasts, profile);
 
         return TreasuryRepaymentScheduleGenerateResponse
                 .builder()
@@ -233,6 +240,23 @@ public class TreasuryForecastService {
                 .totalPayment(totalPayment)
                 .regenerated(false)
                 .build();
+    }
+
+    public void createTransactionAfterGenerate(Long cid, String uid, List<TreasuryForecast> forecasts, TreasuryProfile profile){
+        if (!forecasts.isEmpty()) {
+            List<TreasuryTransaction> saved = new ArrayList<>();
+
+            for (TreasuryForecast forecast : forecasts) {
+                if ("PAID".equals(forecast.getState())) {
+                    throw new BusinessException("Forecast already paid: " + forecast.getId());
+                }
+
+                TreasuryTransaction transaction = createFromForecastAndProfile(cid, uid, forecast, profile);
+                saved.add(transaction);
+            }
+
+            treasuryTransactionRepo.saveAll(saved);
+        }
     }
 
     @Transactional
@@ -418,7 +442,9 @@ public class TreasuryForecastService {
                 .filter(Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal totalInterestDueAfter = totalPaid.add(totalInterest);
+
         updateProfile(profile, totalInterestDueAfter);
+        createTransactionAfterGenerate(cid, uid, forecasts, profile);
 
         return TreasuryRepaymentScheduleGenerateResponse
                 .builder()
@@ -433,6 +459,8 @@ public class TreasuryForecastService {
 
     public List<TreasuryForecastDTO> getByProfileIds(Long cid, String uid,
                                                      TreasuryForecastRequest request) {
+        List<TreasuryForecastDTO> result = new ArrayList<>();
+
         // normalized states
         if (request.getStates() == null || request.getStates().isEmpty()) {
             request.setStates(List.of("PENDING", "PAID"));
@@ -445,10 +473,25 @@ public class TreasuryForecastService {
                         request.getStates()
                 );
 
-        return forecasts.isEmpty()
-                ? Collections.emptyList()
-                : TreasuryForecast.toListDTO(forecasts);
+        if (forecasts.isEmpty()){
+            return result;
+        }
+
+        result = TreasuryForecast.toListDTO(forecasts);
+
+        // normalized output
+        for (TreasuryForecastDTO forecast : result) {
+            TreasuryTransactionDTO transactionByForeCast = treasuryTransactionService
+                    .getDetailByForecast(cid, uid, forecast.getId());
+            // normalized by transaction
+            forecast.setFeeDue(transactionByForeCast.getFeeDue());
+            forecast.setState(transactionByForeCast.getState());
+            forecast.setTotalDue(transactionByForeCast.getTotalDue());
+        }
+
+        return result;
     }
+
 
     public List<TreasuryForecastPeriodResponse> getPeriodByProfileIds(Long cid, String uid,
                                                                       TreasuryForecastRequest request) {
