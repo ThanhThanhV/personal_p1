@@ -2009,7 +2009,7 @@ public class GlTransHeaderService {
      * nên GL đã tồn tại và có 1 CoElement riêng gắn với glTransDetailsId (không dùng chung với CoElement của item nguồn).
      */
     public void syncCoElementSegmentToGl(Long cid, String uid, Long glTransDetailsId, Long glTransHeaderId,
-                                          CoElementDTO coElementDTO, List<GlTransDetailsSegmentDTO> segments) {
+                                         CoElementDTO coElementDTO, List<GlTransDetailsSegmentDTO> segments) {
         if (glTransDetailsId == null || segments == null) {
             // segments == null nghĩa là request update không đụng tới field segment -> giữ nguyên, không xoá dữ liệu cũ
             return;
@@ -2509,8 +2509,8 @@ public class GlTransHeaderService {
                 .collect(Collectors.toList());
         Map<Long, Long> periodFiscalYearMap = periodIds.isEmpty() ? Collections.emptyMap()
                 : erpMdModuleService.listPeriodByIds(cid, uid, periodIds).stream()
-                        .filter(p -> p.getId() != null && p.getFiscalYearId() != null)
-                        .collect(Collectors.toMap(PeriodDTO::getId, PeriodDTO::getFiscalYearId, (a, b) -> a));
+                .filter(p -> p.getId() != null && p.getFiscalYearId() != null)
+                .collect(Collectors.toMap(PeriodDTO::getId, PeriodDTO::getFiscalYearId, (a, b) -> a));
         for (CreateGlTransHeader request : requests) {
             request.setSalePersonId(salePersonId);
             GlTransImport glByImport = createGLByImport(cid, uid, request, false, periodFiscalYearMap);
@@ -3445,15 +3445,6 @@ public class GlTransHeaderService {
             }
         }
 
-        // referenceDebitId/referenceCreditId của OffsettingAccountItem tùy nguồn tạo mà có thể là id
-        // của GlTransDetails trực tiếp (luồng close/settle) hoặc là referenceItemId khớp với
-        // mapRefItemIdAndRecordType ở trên (luồng tạo offsetting ban đầu) — nên tra theo cả 2 cách
-        // (xem resolveGlSignedAmount), không giả định chỉ 1 kiểu.
-        Map<Long, GlTransDetails> mapGlDetailsById = glTransDetailsList == null
-                ? new HashMap<>()
-                : glTransDetailsList.stream()
-                        .collect(Collectors.toMap(GlTransDetails::getId, Function.identity(), (a, b) -> a));
-
         Map<Long, String> mapDocTypeName = erpMdModuleService.getAllDocumentType(cid, uid).stream()
                 .collect(Collectors.toMap(DocumentTypeDTO::getId, DocumentTypeDTO::getTypeName, (a, b) -> a));
 
@@ -3558,42 +3549,7 @@ public class GlTransHeaderService {
                 String codeDebitAccount = debitAccount != null ? defaultString(debitAccount.getAccountCode()) : "";
                 String codeCreditAccount = creditAccount != null ? defaultString(creditAccount.getAccountCode()) : "";
 
-                // Fallback nếu không tra được GlTransDetails có dấu thật (xem resolveGlSignedAmount):
-                // abs() từ OffsettingAccountItem, âm cả 2 vế nếu cả chứng từ là hạch toán âm
-                // (postingType = negative/3) — giữ như hành vi cũ để không mất case chưa tra được.
-                BigDecimal fallbackAmount = calculateAmount(detailAccountDTO);
-
-                // Xác định 1 magnitude + trạng thái "hạch toán âm" DÙNG CHUNG cho cả 2 vế Nợ/Có của
-                // CÙNG 1 cặp bút toán, thay vì tra riêng từng vế (như bản trước). Tra riêng từng vế có
-                // thể khiến 1 vế tra được GlTransDetails thật (magnitude X) còn vế kia rơi fallback
-                // (abs từ OffsettingAccountItem, magnitude Y != X do lệch dữ liệu lịch sử) => tổng Nợ
-                // và tổng Có của CẢ báo cáo lệch nhau, phá vỡ nguyên tắc cơ bản của sổ nhật ký chung
-                // (tổng Nợ luôn = tổng Có). Ưu tiên vế Nợ tra được trước, rồi đến vế Có, cuối cùng mới
-                // rơi về fallbackAmount — cả 2 vế Nợ/Có của dòng này luôn hiển thị lại đúng 1 giá trị.
-                BigDecimal resolvedDebitLeg = resolveGlSignedAmount(
-                        mapRefItemIdAndRecordType, mapGlDetailsById,
-                        detailAccountDTO.getReferenceDebitId(),
-                        Constants.TRANSACTION_RECORD_TYPE_DEBIT, null
-                );
-                BigDecimal resolvedCreditLeg = resolveGlSignedAmount(
-                        mapRefItemIdAndRecordType, mapGlDetailsById,
-                        detailAccountDTO.getReferenceCreditId(),
-                        Constants.TRANSACTION_RECORD_TYPE_CREDIT, null
-                );
-
-                BigDecimal magnitude = resolvedDebitLeg != null ? resolvedDebitLeg.abs()
-                        : resolvedCreditLeg != null ? resolvedCreditLeg.abs()
-                        : fallbackAmount.abs();
-
-                // Hạch toán âm nếu vế tra được có dấu ngược quy ước (Nợ phải >=0, Có phải <=0); nếu
-                // không tra được vế nào thì dùng lại cờ postingType cũ ở mức chứng từ.
-                boolean isReversed = resolvedDebitLeg != null ? resolvedDebitLeg.signum() < 0
-                        : resolvedCreditLeg != null ? resolvedCreditLeg.signum() > 0
-                        : Objects.equals(detailAccountDTO.getPostingType(), 3);
-
-                // Nợ bình thường dương, Có bình thường cũng hiện dương (khác cột, cùng giá trị) như 1
-                // sổ nhật ký chung thông thường; hạch toán âm thì cả 2 vế cùng hiện âm.
-                BigDecimal pairAmount = isReversed ? magnitude.negate() : magnitude;
+                BigDecimal amount = calculateAmount(detailAccountDTO);
 
                 Map<String, Object> baseMap = buildBaseMap(glTransHeader, detailAccountDTO, mapDocTypeName);
 
@@ -3620,7 +3576,7 @@ public class GlTransHeaderService {
 
                     debitMap.put("account", codeDebitAccount);
                     debitMap.put("offsetAccount", codeCreditAccount);
-                    debitMap.put("amountOwed", pairAmount);
+                    debitMap.put("amountOwed", amount);
                     debitMap.put("amountOwned", null);
 
                     if (coElementDebit != null) {
@@ -3634,7 +3590,7 @@ public class GlTransHeaderService {
 
                     debitMap.put("count", count++);
                     listResult.add(debitMap);
-                    totalDebit = totalDebit.add(pairAmount);
+                    totalDebit = totalDebit.add(amount);
                 }
 
                 // ===== Credit record =====
@@ -3661,7 +3617,7 @@ public class GlTransHeaderService {
                     creditMap.put("account", codeCreditAccount);
                     creditMap.put("offsetAccount", codeDebitAccount);
                     creditMap.put("amountOwed", null);
-                    creditMap.put("amountOwned", pairAmount);
+                    creditMap.put("amountOwned", amount);
 
                     if (coElementCredit != null) {
                         putManagementEntityFields(
@@ -3674,7 +3630,7 @@ public class GlTransHeaderService {
 
                     creditMap.put("count", count++);
                     listResult.add(creditMap);
-                    totalCredit = totalCredit.add(pairAmount);
+                    totalCredit = totalCredit.add(amount);
                 }
             }
         }
@@ -3793,32 +3749,6 @@ public class GlTransHeaderService {
         }
 
         return byType.get(recordType);
-    }
-
-    // Trả về số tiền CÓ DẤU thật của vế Nợ/Có trên sổ nhật ký chung, ưu tiên lấy từ GlTransDetails
-    // (không abs()) thay vì OffsettingAccountItem.localAmount (luôn dương, che mất case hạch toán âm).
-    // referenceId (referenceDebitId/referenceCreditId của OffsettingAccountItem) tùy luồng tạo có thể
-    // là referenceItemId (tra qua mapRefItemIdAndRecordType) hoặc là id của chính GlTransDetails (tra
-    // trực tiếp qua mapGlDetailsById) — thử lần lượt cả 2, cuối cùng mới rơi về fallback abs().
-    private BigDecimal resolveGlSignedAmount(
-            Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
-            Map<Long, GlTransDetails> mapGlDetailsById,
-            Long referenceId,
-            Integer recordType,
-            BigDecimal fallback
-    ) {
-        if (referenceId == null) {
-            return fallback;
-        }
-        GlTransDetails byRef = getGlDetailByRefAndType(mapRefItemIdAndRecordType, referenceId, recordType);
-        if (byRef != null && byRef.getLocalAmount() != null) {
-            return byRef.getLocalAmount();
-        }
-        GlTransDetails byId = mapGlDetailsById.get(referenceId);
-        if (byId != null && byId.getLocalAmount() != null) {
-            return byId.getLocalAmount();
-        }
-        return fallback;
     }
 
     private void enrichDetailInfo(
