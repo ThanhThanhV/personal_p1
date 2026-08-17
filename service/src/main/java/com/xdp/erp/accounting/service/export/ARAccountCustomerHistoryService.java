@@ -300,7 +300,7 @@ public class ARAccountCustomerHistoryService {
         if (styleWidthRow.containsKey("accountCode")) {
             Map<String, Object> styleAccountCode = new HashMap<>(styleAlignLeft);
             styleAccountCode.put("widthRow", Map.of("accountCode", styleWidthRow.get("accountCode")));
-            renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("Mã tài khoản", styleAccountCode));
+            renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("Tài khoản", styleAccountCode));
         }
 
         // Style cho cột Tên tài khoản
