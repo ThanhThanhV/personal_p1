@@ -106,6 +106,7 @@ public class TreasuryTransactionService {
 
             forecast.setState("PAID");
             forecast.setFeeDue(dto.getFeeDue());
+            forecast.setTotalDue(dto.getTotalDue());
         }
 
         transactionRepo.saveAll(transactions);
@@ -152,6 +153,18 @@ public class TreasuryTransactionService {
         TreasuryTransaction transaction = getById(id);
         TreasuryTransactionDTO result = TreasuryTransaction.toDTO(transaction);
         normalizedOutput(cid, uid, result, transaction);
+        return result;
+    }
+
+    public TreasuryTransactionDTO getDetailByForecast(Long cid, String uid, Long forecastId) {
+        TreasuryTransaction transaction = transactionRepo.findByCompanyIdAndForecastId(cid, forecastId)
+                .orElseThrow(() -> new BusinessException(
+                        "Transaction not found for forecast " + forecastId
+                ));
+
+        TreasuryTransactionDTO result = TreasuryTransaction.toDTO(transaction);
+        normalizedOutput(cid, uid, result, transaction);
+
         return result;
     }
 
@@ -286,46 +299,56 @@ public class TreasuryTransactionService {
                         output.getPeriodTo()
                 ).ifPresent(f -> output.setRefForecastId(f.getId()));
 
-        List<String> validStates = List.of("PENDING", "PARTIAL", "OVERDUE");
-        if (validStates.contains(transaction.getState())) {
-            // Normalized feeDue
-            TreasuryProfile profile = profileRepo
-                    .findByIdAndStatus(transaction.getTreasuryProfileId(), Constants.ENTITY_ACTIVE).
-                    orElseThrow(() -> new BusinessException("Treasury Profile not found"));
-            List<TreasuryInterest> interests = treasuryInterestRepo
-                    .findByTreasuryProfileIdAndStateOrderByEffectiveDateAsc(profile.getId(), "ACTIVE");
-            BigDecimal feeDue = calculator
-                    .calculateOverdueInterest(transaction, Instant.now(), interests, profile.getBaseDays());
-            output.setFeeDue(feeDue);
-            BigDecimal totalDue = output.getTotalDue().add(feeDue);
-            output.setTotalDue(totalDue);
 
-            // Normalized overdueDays
-            ZoneId zone = ZoneId.systemDefault();
-            LocalDate fromDate = transaction.getPeriodTo().atZone(zone).toLocalDate();
-            LocalDate toDate = LocalDate.now();
-            long days = ChronoUnit.DAYS.between(fromDate, toDate);
-            output.setOverdueDays(days);
+        // Normalized feeDue
+        TreasuryProfile profile = profileRepo
+                .findByIdAndStatus(transaction.getTreasuryProfileId(), Constants.ENTITY_ACTIVE).
+                orElseThrow(() -> new BusinessException("Treasury Profile not found"));
+        List<TreasuryInterest> interests = treasuryInterestRepo
+                .findByTreasuryProfileIdAndStateOrderByEffectiveDateAsc(profile.getId(), "ACTIVE");
+        BigDecimal feeDue = calculator
+                .calculateOverdueInterest(transaction, Instant.now(), interests, profile.getBaseDays());
+        output.setFeeDue(feeDue);
+        BigDecimal totalDue = output.getTotalDue().add(feeDue);
+        output.setTotalDue(totalDue);
+
+        // Normalized overdueDays
+        ZoneId zone = ZoneId.systemDefault();
+        LocalDate fromDate = transaction.getPeriodTo().atZone(zone).toLocalDate();
+        LocalDate toDate = LocalDate.now();
+        long days = ChronoUnit.DAYS.between(fromDate, toDate);
+        output.setOverdueDays(days);
+        if (days < 0) {
+            transaction.setState("OVERDUE");
         }
+
     }
 
     private void validatePaymentOrder(Long treasuryProfileId, Set<Long> selectedForecastIds) {
-
         List<TreasuryForecast> forecasts =
                 forecastRepo.findByTreasuryProfileIdOrderByPaymentDateAsc(
                         treasuryProfileId);
 
-        TreasuryForecast firstUnpaid = forecasts.stream()
-                .filter(f -> !"PAID".equals(f.getState()))
-                .findFirst()
-                .orElse(null);
+        for (TreasuryForecast forecast : forecasts) {
+            if ("PAID".equals(forecast.getState())) {
+                continue;
+            }
 
-        if (firstUnpaid == null) {
-            return;
-        }
+            if (!selectedForecastIds.contains(forecast.getId())) {
+                // Gặp kỳ unpaid đầu tiên không được chọn
+                // => tất cả kỳ phía sau cũng không được chọn
+                boolean hasLaterSelected = forecasts.stream()
+                        .filter(f -> f.getPaymentDate()
+                                .isAfter(forecast.getPaymentDate()))
+                        .anyMatch(f -> selectedForecastIds.contains(f.getId()));
 
-        if (!selectedForecastIds.contains(firstUnpaid.getId())) {
-            throw new BusinessException("Please pay installment no " + firstUnpaid.getInstallmentNo() + " first");
+                if (hasLaterSelected) {
+                    throw new BusinessException("Please pay installment no " + forecast.getInstallmentNo() + " first"
+                    );
+                }
+
+                break;
+            }
         }
     }
 
