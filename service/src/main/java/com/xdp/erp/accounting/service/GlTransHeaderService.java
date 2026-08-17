@@ -23,6 +23,7 @@ import com.xdp.erp.accounting.share.dto.*;
 import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.GlSignedAmountResolver;
 import com.xdp.erp.accounting.utils.MapStateFM;
 import com.xdp.fm.sdk.api.ShareTransactionAPI;
 import com.xdp.fm.sdk.dto.BudgetTransactionDTO;
@@ -3433,17 +3434,12 @@ public class GlTransHeaderService {
                 Constants.STATUS_ACTIVE
         );
 
-        Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType = new HashMap<>();
-        if (glTransDetailsList != null) {
-            for (GlTransDetails detail : glTransDetailsList) {
-                if (detail.getReferenceItemId() == null || detail.getRecordType() == null) {
-                    continue;
-                }
-                mapRefItemIdAndRecordType
-                        .computeIfAbsent(detail.getReferenceItemId(), k -> new HashMap<>())
-                        .putIfAbsent(detail.getRecordType(), detail);
-            }
-        }
+        // Dùng chung GlSignedAmountResolver (mirror ArTransHeaderService/ApTransHeaderService) để vừa
+        // build map tra cứu, vừa lấy DẤU THẬT của GlTransDetails cho từng vế Nợ/Có bên dưới.
+        Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType =
+                GlSignedAmountResolver.buildRefItemIdRecordTypeMap(glTransDetailsList);
+        Map<Long, GlTransDetails> mapGlDetailsById =
+                GlSignedAmountResolver.buildGlDetailsByIdMap(glTransDetailsList);
 
         Map<Long, String> mapDocTypeName = erpMdModuleService.getAllDocumentType(cid, uid).stream()
                 .collect(Collectors.toMap(DocumentTypeDTO::getId, DocumentTypeDTO::getTypeName, (a, b) -> a));
@@ -3549,7 +3545,22 @@ public class GlTransHeaderService {
                 String codeDebitAccount = debitAccount != null ? defaultString(debitAccount.getAccountCode()) : "";
                 String codeCreditAccount = creditAccount != null ? defaultString(creditAccount.getAccountCode()) : "";
 
+                // OffsettingAccountItem.localAmount luôn dương (xem OffsettingAccountService#buildOffsetItems
+                // abs() khi tạo) nên không tự phản ánh được case "hạch toán âm" (dấu ngược quy ước). GIÁ TRỊ
+                // (magnitude) vẫn giữ nguyên như cũ — chỉ tra DẤU THẬT qua GlTransDetails nguồn
+                // (referenceDebitId/referenceCreditId) rồi áp lại cho amount; không tra được thì fallback
+                // đúng dấu cũ (theo postingType, an toàn hơn giả định sai dấu). Chỉ lấy resolvedPair.reversed(),
+                // KHÔNG lấy resolvedPair.magnitude() — magnitude ở đây chỉ để tính fallback, không dùng để ghi đè.
                 BigDecimal amount = calculateAmount(detailAccountDTO);
+                boolean reversed = GlSignedAmountResolver.resolvePair(
+                        mapRefItemIdAndRecordType,
+                        mapGlDetailsById,
+                        detailAccountDTO.getReferenceDebitId(),
+                        detailAccountDTO.getReferenceCreditId(),
+                        amount,
+                        amount.signum() < 0
+                ).reversed();
+                amount = reversed ? amount.abs().negate() : amount.abs();
 
                 Map<String, Object> baseMap = buildBaseMap(glTransHeader, detailAccountDTO, mapDocTypeName);
 
