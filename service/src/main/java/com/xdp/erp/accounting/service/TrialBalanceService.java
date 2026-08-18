@@ -18,6 +18,7 @@ import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.ENumberUtils;
+import com.xdp.erp.accounting.utils.GlSignedAmountResolver;
 import com.xdp.md.sdk.dto.erp.*;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.extern.slf4j.Slf4j;
@@ -537,6 +538,16 @@ public class TrialBalanceService {
         var glTransHeaderIds = detailAccountDTOS.stream().map(o -> o.getTransHeaderId()).collect(Collectors.toList());
         List<GlTransHeader> glTransHeaders = glTransHeaderRepo.findByIdInAndCancelStatusInAndStatus(glTransHeaderIds, new ArrayList<Integer>(Arrays.asList(Constants.CANCEL_STATUS_NORMAL, Constants.CANCEL_STATUS_ADJUSTED)), Constants.STATUS_ACTIVE);
         detailAccountDTOS = detailAccountDTOS.stream().filter(o -> glTransHeaders.stream().filter(x -> x.getId().equals(o.getTransHeaderId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
+
+        // Dùng chung GlSignedAmountResolver (mirror GLGeneralLedger/ReportDetailAccountService) để tra
+        // DẤU THẬT của GlTransDetails nguồn — OffsettingAccountItem.localAmount luôn dương nên postingType
+        // đơn thuần không phản ánh được case "hạch toán âm" (dấu ngược quy ước).
+        List<GlTransDetails> glTransDetailsList = glTransDetailsRepo.findByCompanyIdAndGlTransHeaderIdInAndStatus(cid, glTransHeaderIds, Constants.STATUS_ACTIVE);
+        Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType =
+                GlSignedAmountResolver.buildRefItemIdRecordTypeMap(glTransDetailsList);
+        Map<Long, GlTransDetails> mapGlDetailsById =
+                GlSignedAmountResolver.buildGlDetailsByIdMap(glTransDetailsList);
+
         BigDecimal totalPtdDebitAmount = BigDecimal.ZERO;
         BigDecimal totalPtdCreditAmount = BigDecimal.ZERO;
 
@@ -644,16 +655,16 @@ public class TrialBalanceService {
 
                 if (accountDTO.getReconAccountType() == null || (accountDTO.getReconAccountType() != null && accountDTO.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.asset.v()))) {
                     if (detailAccountDTO.getDebitAccountId().equals(accountDTO.getId())) {
-                        debitAmount = getAmount(debitAmount, detailAccountDTO);
+                        debitAmount = getAmount(debitAmount, detailAccountDTO, mapRefItemIdAndRecordType, mapGlDetailsById);
                     }
                     if (detailAccountDTO.getCreditAccountId().equals(accountDTO.getId())) {
-                        creditAmount = getAmount(creditAmount, detailAccountDTO);
+                        creditAmount = getAmount(creditAmount, detailAccountDTO, mapRefItemIdAndRecordType, mapGlDetailsById);
                     }
                 } else if (accountDTO.getReconAccountType() != null && accountDTO.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.customer.v())) {
                     if (detailAccountDTO.getDebitAccountId().equals(accountDTO.getId()) && !detailAccountDTO.getCreditAccountId().equals(accountDTO.getId())) {
-                        debitAmount = getAmount(debitAmount, detailAccountDTO);
+                        debitAmount = getAmount(debitAmount, detailAccountDTO, mapRefItemIdAndRecordType, mapGlDetailsById);
                     } else if (detailAccountDTO.getCreditAccountId().equals(accountDTO.getId()) && !detailAccountDTO.getDebitAccountId().equals(accountDTO.getId())) {
-                        creditAmount = getAmount(creditAmount, detailAccountDTO);
+                        creditAmount = getAmount(creditAmount, detailAccountDTO, mapRefItemIdAndRecordType, mapGlDetailsById);
                     } else {
                         if (arTransDetailsMap.containsKey(detailAccountDTO.getReferenceCreditId()) && arTransDetailsMap.containsKey(detailAccountDTO.getReferenceDebitId())) {
                             ArTransDetails arTransDetailCredit = arTransDetailsMap.get(detailAccountDTO.getReferenceCreditId());
@@ -663,21 +674,23 @@ public class TrialBalanceService {
                             if (arTransDetailCredit.getCustomerId() != null &&
                                     arTransDetailDebit.getCustomerId() != null &&
                                     !arTransDetailCredit.getCustomerId().equals(arTransDetailDebit.getCustomerId())) {
-                                if (detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v()) || detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) {
-                                    creditAmount = creditAmount.add(detailAccountDTO.getLocalAmount().abs());
-                                    debitAmount = debitAmount.add(detailAccountDTO.getLocalAmount().abs());
-                                } else if (detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) {
+                                boolean isNegative = detailAccountDTO.getPostingType() != null
+                                        && detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v());
+                                if (isReversedPosting(mapRefItemIdAndRecordType, mapGlDetailsById, detailAccountDTO, isNegative)) {
                                     creditAmount = creditAmount.subtract(detailAccountDTO.getLocalAmount().abs());
                                     debitAmount = debitAmount.subtract(detailAccountDTO.getLocalAmount().abs());
+                                } else {
+                                    creditAmount = creditAmount.add(detailAccountDTO.getLocalAmount().abs());
+                                    debitAmount = debitAmount.add(detailAccountDTO.getLocalAmount().abs());
                                 }
                             }
                         }
                     }
                 } else if (accountDTO.getReconAccountType() != null && accountDTO.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.vendor.v())) {
                     if (detailAccountDTO.getDebitAccountId().equals(accountDTO.getId()) && !detailAccountDTO.getCreditAccountId().equals(accountDTO.getId())) {
-                        debitAmount = getAmount(debitAmount, detailAccountDTO);
+                        debitAmount = getAmount(debitAmount, detailAccountDTO, mapRefItemIdAndRecordType, mapGlDetailsById);
                     } else if (detailAccountDTO.getCreditAccountId().equals(accountDTO.getId()) && !detailAccountDTO.getDebitAccountId().equals(accountDTO.getId())) {
-                        creditAmount = getAmount(creditAmount, detailAccountDTO);
+                        creditAmount = getAmount(creditAmount, detailAccountDTO, mapRefItemIdAndRecordType, mapGlDetailsById);
                     } else {
                         if (apTransDetailsMap.containsKey(detailAccountDTO.getReferenceCreditId()) && apTransDetailsMap.containsKey(detailAccountDTO.getReferenceDebitId())) {
                             ApTransDetails apTransDetailCredit = apTransDetailsMap.get(detailAccountDTO.getReferenceCreditId());
@@ -686,12 +699,14 @@ public class TrialBalanceService {
                             if (apTransDetailCredit.getVendorId() != null &&
                                     apTransDetailDebit.getVendorId() != null &&
                                     !apTransDetailCredit.getVendorId().equals(apTransDetailDebit.getVendorId())) {
-                                if (detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v()) || detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) {
-                                    creditAmount = creditAmount.add(detailAccountDTO.getLocalAmount().abs());
-                                    debitAmount = debitAmount.add(detailAccountDTO.getLocalAmount().abs());
-                                } else if (detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) {
+                                boolean isNegative = detailAccountDTO.getPostingType() != null
+                                        && detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v());
+                                if (isReversedPosting(mapRefItemIdAndRecordType, mapGlDetailsById, detailAccountDTO, isNegative)) {
                                     creditAmount = creditAmount.subtract(detailAccountDTO.getLocalAmount().abs());
                                     debitAmount = debitAmount.subtract(detailAccountDTO.getLocalAmount().abs());
+                                } else {
+                                    creditAmount = creditAmount.add(detailAccountDTO.getLocalAmount().abs());
+                                    debitAmount = debitAmount.add(detailAccountDTO.getLocalAmount().abs());
                                 }
                             }
                         }
@@ -844,13 +859,48 @@ public class TrialBalanceService {
         return value != null ? value : BigDecimal.ZERO;
     }
 
-    private BigDecimal getAmount(BigDecimal amount, DetailAccountDTO detailAccountDTO) {
-        if (detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v()) || detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) {
-            amount = amount.add(detailAccountDTO.getLocalAmount().abs());
-        } else if (detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) {
+    private BigDecimal getAmount(
+            BigDecimal amount,
+            DetailAccountDTO detailAccountDTO,
+            Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
+            Map<Long, GlTransDetails> mapGlDetailsById
+    ) {
+        boolean isCommonOrInvert = detailAccountDTO.getPostingType() != null
+                && (detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v())
+                    || detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v()));
+        boolean isNegative = detailAccountDTO.getPostingType() != null
+                && detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v());
+        if (!isCommonOrInvert && !isNegative) {
+            // allocation (postingType == 4) hoặc null: giữ nguyên hành vi cũ, không cộng/trừ
+            return amount;
+        }
+        if (isReversedPosting(mapRefItemIdAndRecordType, mapGlDetailsById, detailAccountDTO, isNegative)) {
             amount = amount.subtract(detailAccountDTO.getLocalAmount().abs());
+        } else {
+            amount = amount.add(detailAccountDTO.getLocalAmount().abs());
         }
         return amount;
+    }
+
+    /**
+     * Trả về true nếu dòng này bị "hạch toán âm" (dấu ngược quy ước Nợ/Có bình thường) — ưu tiên tra
+     * DẤU THẬT qua GlTransDetails nguồn (referenceDebitId/referenceCreditId của detailAccountDTO, xem
+     * GlSignedAmountResolver), fallback về postingType (hành vi cũ) nếu không tra được.
+     */
+    private boolean isReversedPosting(
+            Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
+            Map<Long, GlTransDetails> mapGlDetailsById,
+            DetailAccountDTO detailAccountDTO,
+            boolean fallbackReversed
+    ) {
+        return GlSignedAmountResolver.resolvePair(
+                mapRefItemIdAndRecordType,
+                mapGlDetailsById,
+                detailAccountDTO.getReferenceDebitId(),
+                detailAccountDTO.getReferenceCreditId(),
+                detailAccountDTO.getLocalAmount(),
+                fallbackReversed
+        ).reversed();
     }
 
     private AccountHistory getAccountHistoryInBeforePeriod(Long accountId, Long cid,

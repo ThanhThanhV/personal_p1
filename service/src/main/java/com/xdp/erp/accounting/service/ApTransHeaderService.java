@@ -6305,11 +6305,6 @@ public class ApTransHeaderService {
     private void startProcess(Long cid, String uid, ApTransHeader apTransHeader, String locale) {
         String entityName = Pattern.compile("(?=\\p{Upper})").splitAsStream(
                 ApTransHeader.class.getSimpleName()).map(String::toLowerCase).collect(Collectors.joining("_"));
-        WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(
-                cid, entityName, apTransHeader.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
-        String workFlowCode = workflowConfig.getWorkflowCode();
-        String requestCode = apTransHeader.getDocumentNumber();
-        String customerName = apTransHeader.getDocumentNumber();
         Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(apTransHeader).getMap());
         workflowService.startRequest(RequestContext.of(cid, uid), apTransHeader.getId(), "ap_trans_header", apTransHeader.getType(), Constants.CLASS_NAME.AP.v(), variables);
     }

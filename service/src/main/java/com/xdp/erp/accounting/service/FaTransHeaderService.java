@@ -3081,10 +3081,6 @@ public class FaTransHeaderService {
 
     private void startProcess(Long cid, String uid, FaTransHeader faTransHeader, String locale) {
         String entityName = Pattern.compile("(?=\\p{Upper})").splitAsStream(FaTransHeader.class.getSimpleName()).map(String::toLowerCase).collect(Collectors.joining("_"));
-        WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(cid, entityName, faTransHeader.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
-        String workFlowCode = workflowConfig.getWorkflowCode();
-        String requestCode = faTransHeader.getDocumentNumber();
-        String customerName = faTransHeader.getType();
         Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(faTransHeader).getMap());
         workflowService.startRequest(RequestContext.of(cid, uid), faTransHeader.getId(), "fa_trans_header", faTransHeader.getType(), faTransHeader.getDocumentNumber(), variables);
     }
