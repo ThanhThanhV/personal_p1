@@ -69,6 +69,8 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
     private BigDecimal totalDue;
     // Thu phạt
     private BigDecimal feeDue;
+    // So ngay qua han
+    private Long overdueDays;
     // So chung tu
     private String documentNumber;
     // Loai giao dich
@@ -110,6 +112,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .interestDue(dto.getInterestDue())
                 .totalDue(dto.getTotalDue())
                 .feeDue(dto.getFeeDue())
+                .overdueDays(dto.getOverdueDays())
                 .documentNumber(dto.getDocumentNumber())
                 .transactionTypeId(dto.getTransactionTypeId())
                 .docDate(dto.getDocDate())
@@ -153,6 +156,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .docDate(entity.getDocDate())
                 .postingDate(entity.getPostingDate())
                 .paidAmount(entity.getPaidAmount())
+                .overdueDays(entity.getOverdueDays())
                 .treasuryPaymentId(entity.getTreasuryPaymentId())
                 .state(entity.getState())
                 .createBy(entity.getCreateBy())

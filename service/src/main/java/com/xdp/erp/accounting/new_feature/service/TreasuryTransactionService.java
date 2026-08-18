@@ -97,16 +97,26 @@ public class TreasuryTransactionService {
                     .orElseThrow(() -> new BusinessException("Transaction not found with id: " + dto.getId()));
 
             transaction.updateFromDTO(cid, uid, dto);
-            transaction.setState("PAID");
+
+            boolean isPaid = transaction.getPaidAmount() != null
+                    && transaction.getTotalDue() != null
+                    && transaction.getPaidAmount().compareTo(transaction.getTotalDue()) >= 0;
+
+            if (isPaid) {
+                transaction.setState("PAID");
+            }
+
             updateTreasuryProfile(uid, transaction, profile);
             TreasuryForecast forecast = Optional.ofNullable(forecastMap.get(transaction.getForecastId()))
                     .orElseThrow(() ->
                             new BusinessException("Forecast not found with id: "
                                     + transaction.getForecastId()));
 
-            forecast.setState("PAID");
-            forecast.setFeeDue(dto.getFeeDue());
-            forecast.setTotalDue(dto.getTotalDue());
+            if (isPaid) {
+                forecast.setState("PAID");
+            }
+            forecast.setFeeDue(transaction.getFeeDue());
+            forecast.setTotalDue(transaction.getTotalDue());
         }
 
         transactionRepo.saveAll(transactions);
@@ -138,15 +148,7 @@ public class TreasuryTransactionService {
                         request.getStates()
                 );
 
-        List<TreasuryTransactionDTO> result = new ArrayList<>();
-        if (!transactions.isEmpty()){
-            for (TreasuryTransaction transaction : transactions) {
-                TreasuryTransactionDTO dto = TreasuryTransaction.toDTO(transaction);
-                normalizedOutput(cid, uid, dto, transaction);
-                result.add(dto);
-            }
-        }
-        return result;
+        return TreasuryTransaction.toListDTO(transactions);
     }
 
     public TreasuryTransactionDTO getDetail(Long cid, String uid, Long id) {
