@@ -5,6 +5,7 @@ import com.xdp.erp.accounting.new_feature.model.TreasuryTransaction;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -32,6 +33,7 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
     @Query("""
         SELECT
                 t.id as id,
+                t.treasuryProfileId as profileId,
                 t.forecastId as forecastId,
                 t.description as description,
                 t.productTypeId as productTypeId,
@@ -55,76 +57,19 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
                 t.transactionTypeId as transactionTypeId,
                 t.docDate as docDate,
                 t.postingDate as postingDate,
-                t.paidAmount as paidAmount
+                t.paidAmount as paidAmount,
+                t.state as state
         FROM TreasuryTransaction t
+        JOIN TreasuryProfile p ON t.treasuryProfileId = p.id
         WHERE t.status = 1
 
         AND (
-            :#{#filter.search} IS NULL
-            OR LOWER(t.description)
-                LIKE LOWER(CONCAT('%', :#{#filter.search}, '%'))
-            OR LOWER(t.documentNumber)
-                LIKE LOWER(CONCAT('%', :#{#filter.search}, '%'))
-        )
-
-        AND (
-            :#{#filter.forecastId} IS NULL
-            OR t.forecastId = :#{#filter.forecastId}
-        )
-
-        AND (
-            :#{#filter.productTypeId} IS NULL
-            OR t.productTypeId = :#{#filter.productTypeId}
-        )
-
-        AND (
-            :#{#filter.cashFlowTypeId} IS NULL
-            OR t.cashFlowTypeId = :#{#filter.cashFlowTypeId}
-        )
-
-        AND (
-            :#{#filter.currencyIds} IS NULL
-            OR t.currencyId IN :#{#filter.currencyIds}
-        )
-
-        AND (
-            :#{#filter.treasuryTypes} IS NULL
-            OR t.treasuryType IN :#{#filter.treasuryTypes}
-        )
-        
-         AND (
-            :#{#filter.states} IS NULL
-            OR t.state IN :#{#filter.states}
-        )
-
-        AND (
-            :#{#filter.paymentMethod} IS NULL
-            OR t.paymentMethod = :#{#filter.paymentMethod}
-        )
-
-        AND (
-            :#{#filter.transactionTypeId} IS NULL
-            OR t.transactionTypeId = :#{#filter.transactionTypeId}
-        )
-
-        AND (
-            :#{#filter.postingDateFrom == NULL} = true
-            OR t.postingDate >= :#{#filter.postingDateFrom}
-        )
-
-        AND (
-            :#{#filter.postingDateTo == NULL} = true
-            OR t.postingDate <= :#{#filter.postingDateTo}
-        )
-
-        AND (
-            :#{#filter.docDateFrom == NULL} = true
-            OR t.docDate >= :#{#filter.docDateFrom}
-        )
-
-        AND (
-            :#{#filter.docDateTo == NULL} = true
-            OR t.docDate <= :#{#filter.docDateTo}
+            coalesce(:#{#filter.keyword}, '#') = '#'
+            OR lower(t.description) like lower(concat('%', :#{#filter.keyword}, '%'))
+            OR lower(t.code) like lower(concat('%', :#{#filter.keyword}, '%'))
+            OR lower(t.documentNumber) like lower(concat('%', :#{#filter.keyword}, '%'))
+            OR lower(p.code) like lower(concat('%', :#{#filter.keyword}, '%'))
+            OR lower(p.name) like lower(concat('%', :#{#filter.keyword}, '%'))
         )
         
         AND (
@@ -137,18 +82,24 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
             OR t.periodTo <= :#{#filter.periodTo}
         )
         
-        AND (
-            coalesce(:#{#filter.description}, '') = ''
-            OR lower(t.description)
-                like lower(concat('%', :#{#filter.description}, '%'))
-        )
-        
-        AND (
-            coalesce(:#{#filter.documentNumber}, '') = ''
-            OR lower(t.documentNumber)
-                like lower(concat('%', :#{#filter.documentNumber}, '%'))
-        )
         """)
     Page<Map<String, Object>> search(@Param("filter") TreasuryTransactionFilter filter, Pageable pageable);
+
+    @Modifying
+    @Query("""
+    UPDATE TreasuryTransaction t
+    SET t.state = 'OVERDUE'
+    WHERE t.state = 'PENDING'
+      AND t.periodTo < CURRENT_TIMESTAMP
+    """)
+    int updateOverdueTransactions();
+
+    @Query("""
+    SELECT t
+    FROM TreasuryTransaction t
+    WHERE t.state IN ('PENDING', 'OVERDUE')
+      AND t.periodTo < CURRENT_TIMESTAMP
+    """)
+    List<TreasuryTransaction> findOverdueTransactions();
 
 }
