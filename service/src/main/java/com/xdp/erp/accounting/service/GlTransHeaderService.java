@@ -4702,10 +4702,6 @@ public class GlTransHeaderService {
 
     private void startProcess(Long cid, String uid, GlTransHeader glTransHeader, String locale) {
         String entityName = Pattern.compile("(?=\\p{Upper})").splitAsStream(GlTransHeader.class.getSimpleName()).map(String::toLowerCase).collect(Collectors.joining("_"));
-        WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(cid, entityName, glTransHeader.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
-        String workFlowCode = workflowConfig.getWorkflowCode();
-        String requestCode = glTransHeader.getDocumentNumber();
-        String customerName = glTransHeader.getType();
         RequestContext requestContext = RequestContext.of(cid, uid);
         Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(glTransHeader).getMap());
         workflowService.startRequest(requestContext, glTransHeader.getId(), "gl_trans_header", glTransHeader.getType(), Constants.CLASS_NAME.GL.v(), variables);
