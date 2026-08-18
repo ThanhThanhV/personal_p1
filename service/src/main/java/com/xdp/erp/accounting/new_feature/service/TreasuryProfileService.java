@@ -241,12 +241,7 @@ public class TreasuryProfileService {
                 .splitAsStream(TreasuryProfile.class.getSimpleName())
                 .map(String::toLowerCase)
                 .collect(Collectors.joining("_"));
-        WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(
-                        cid, entityName, treasuryProfile.getType(), Constants.STATUS_ACTIVE)
-                .orElseThrow(() -> new BusinessException("not-found-config-workflow"));
-        String workFlowCode = workflowConfig.getWorkflowCode();
         // ? requestCode TODO
-        String requestCode = treasuryProfile.getDocumentNumber();
         Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(treasuryProfile).getMap());
         workflowService.startRequest(RequestContext.of(cid, uid), treasuryProfile.getId(), entityName, treasuryProfile.getType(), Constants.CLASS_NAME.TREASURY_PROFILE.v(), variables);
 
