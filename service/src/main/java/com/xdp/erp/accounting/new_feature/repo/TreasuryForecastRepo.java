@@ -7,6 +7,7 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -84,4 +85,18 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
        )
     """)
     Page<Map<String, Object>> search(@Param("filter") TreasuryForecastFilter filter, Pageable pageable);
+
+    @Modifying
+    @Query(value = """
+    UPDATE erp_accounting_service_v2.treasury_forecast f
+    SET
+        state = 'OVERDUE',
+        fee_due = t.fee_due,
+        total_due = t.total_due
+    FROM erp_accounting_service_v2.treasury_transaction t
+    WHERE f.id = t.forecast_id
+      AND f.state = 'PENDING'
+      AND f.period_to < CURRENT_TIMESTAMP
+    """, nativeQuery = true)
+    int updateOverdueForecasts();
 }
