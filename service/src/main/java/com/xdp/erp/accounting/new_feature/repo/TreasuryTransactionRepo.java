@@ -21,7 +21,7 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
 
     Optional<TreasuryTransaction> findByCompanyIdAndForecastId(Long companyId, Long forecastId);
 
-    List<TreasuryTransaction> findByStatusAndTreasuryProfileIdInAndCompanyIdAndStateIn(
+    List<TreasuryTransaction> findByStatusAndTreasuryProfileIdInAndCompanyIdAndStateInOrderByPeriodFromAsc(
             Integer status, List<Long> treasuryProfileIds, Long companyId, List<String> states);
 
     Optional<List<TreasuryTransaction>> findByIdInAndCompanyId(List<Long> ids, Long companyId);
@@ -33,7 +33,11 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
     @Query("""
         SELECT
                 t.id as id,
+                t.code as code,
                 t.treasuryProfileId as profileId,
+                p.code as profileCode,
+                p.name as profileName,
+                p.treasuryType as type,
                 t.forecastId as forecastId,
                 t.description as description,
                 t.productTypeId as productTypeId,
@@ -81,6 +85,8 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
             :#{#filter.periodTo == NULL} = true
             OR t.periodTo <= :#{#filter.periodTo}
         )
+        
+        order by t.createDate desc
         
         """)
     Page<Map<String, Object>> search(@Param("filter") TreasuryTransactionFilter filter, Pageable pageable);
