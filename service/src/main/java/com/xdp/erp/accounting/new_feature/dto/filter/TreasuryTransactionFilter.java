@@ -4,7 +4,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.apache.commons.collections.CollectionUtils;
 
 import java.time.Instant;
 import java.util.List;
@@ -15,7 +14,7 @@ import java.util.List;
 @AllArgsConstructor
 public class TreasuryTransactionFilter {
 
-    private String search;
+    private String keyword;
 
     private Long forecastId;
 
@@ -56,14 +55,9 @@ public class TreasuryTransactionFilter {
     private String uid;
 
     public void normalize() {
-        if (CollectionUtils.isEmpty(states)) {
-            states = null;
-        }
-        if (CollectionUtils.isEmpty(treasuryTypes)) {
-            states = null;
-        }
-        if (CollectionUtils.isEmpty(currencyIds)) {
-            states = null;
+
+        if (keyword == null || keyword.trim().isEmpty()) {
+            keyword = "#";
         }
     }
 }
