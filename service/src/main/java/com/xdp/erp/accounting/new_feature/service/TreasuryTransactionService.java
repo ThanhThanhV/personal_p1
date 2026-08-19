@@ -96,8 +96,13 @@ public class TreasuryTransactionService {
             TreasuryTransaction transaction = Optional.ofNullable(transactionMap.get(dto.getId()))
                     .orElseThrow(() -> new BusinessException("Transaction not found with id: " + dto.getId()));
 
+            if (transaction.getState().equals("PAID")){
+                continue;
+            }
+
             BigDecimal currentPaidAmount = Optional.ofNullable(transaction.getPaidAmount()).orElse(BigDecimal.ZERO);
             BigDecimal paymentAmount = Optional.ofNullable(dto.getPaidAmount()).orElse(BigDecimal.ZERO);
+            BigDecimal totalDue = Optional.ofNullable(transaction.getTotalDue()).orElse(BigDecimal.ZERO);
             // update transaction
             transaction.updateFromDTO(cid, uid, dto);
             BigDecimal paidAmount = currentPaidAmount.add(paymentAmount);
@@ -125,6 +130,7 @@ public class TreasuryTransactionService {
                 forecast.setFeeDue(transaction.getFeeDue());
                 forecast.setTotalDue(transaction.getTotalDue());
                 forecast.setPaidAmount(transaction.getPaidAmount());
+                forecast.setRemainingAmount(totalDue.subtract(paidAmount).max(BigDecimal.ZERO));
             }
         }
 
@@ -349,13 +355,11 @@ public class TreasuryTransactionService {
                 // Gặp kỳ unpaid đầu tiên không được chọn
                 // => tất cả kỳ phía sau cũng không được chọn
                 boolean hasLaterSelected = forecasts.stream()
-                        .filter(f -> f.getPaymentDate()
-                                .isAfter(forecast.getPaymentDate()))
+                        .filter(f -> f.getPaymentDate().isAfter(forecast.getPaymentDate()))
                         .anyMatch(f -> selectedForecastIds.contains(f.getId()));
 
                 if (hasLaterSelected) {
-                    throw new BusinessException("Please pay installment no " + forecast.getInstallmentNo() + " first"
-                    );
+                    throw new BusinessException("Please pay installment no " + forecast.getInstallmentNo() + " first");
                 }
 
                 break;
