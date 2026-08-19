@@ -58,40 +58,6 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
                     lp.modifiedDate as modifiedDate
         from TreasuryProfile lp
         where lp.status = 1
-        and (
-            coalesce(:#{#filter.code}, '') = ''
-            or lp.code = :#{#filter.code}
-        )
-
-        and (
-            coalesce(:#{#filter.contractCode}, '') = ''
-            or lp.contractCode = :#{#filter.contractCode}
-        )
-
-        and (
-            :#{#filter.productTypeId} is null
-            or lp.productTypeId = :#{#filter.productTypeId}
-        )
-
-        and (
-            :#{#filter.cashFlowTypeId} is null
-            or lp.cashFlowTypeId = :#{#filter.cashFlowTypeId}
-        )
-
-        and (
-            :#{#filter.states} is null
-            or lp.state in :#{#filter.states}
-        )
-
-        and (
-            :#{#filter.currencyIds} is null
-            or lp.currencyId in :#{#filter.currencyIds}
-        )
-
-        and (
-            :#{#filter.disbursementMethod} is null
-            or lp.disbursementMethod = :#{#filter.disbursementMethod}
-        )
 
         and (
             :#{#filter.startDate == null} = true
@@ -104,29 +70,16 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
         )
 
         and (
-            coalesce(:#{#filter.description}, '') = ''
-            or lower(lp.description)
-                like lower(concat('%', :#{#filter.description}, '%'))
-        )
-
-        and (
-            coalesce(:#{#filter.search}, '') = ''
-            or :#{#filter.search} = '#'
-            or lower(lp.code)
-                like lower(concat('%', :#{#filter.search}, '%'))
-            or lower(lp.contractCode)
-                like lower(concat('%', :#{#filter.search}, '%'))
+            :#{#filter.keyword} = '#'
+            or lower(lp.code) like lower(concat('%', :#{#filter.keyword}, '%'))
+            or lower(lp.contractCode) like lower(concat('%', :#{#filter.keyword}, '%'))
+            or lower(lp.description) like lower(concat('%', :#{#filter.keyword}, '%'))
+            or lower(lp.name) like lower(concat('%', :#{#filter.keyword}, '%'))
+            or lower(lp.documentNumber) like lower(concat('%', :#{#filter.keyword}, '%'))
         )
         
-        and (
-            :#{#filter.interestType} is null
-            or exists (
-                select 1
-                from TreasuryInterest ti
-                where ti.treasuryProfileId = lp.id
-                  and ti.interestType in :#{#filter.interestType}
-            )
-        )
+        order by lp.createDate desc
+
         """)
     Page<Map<String, Object>> search(@Param("filter") TreasuryProfileFilter filter, Pageable pageable);
 

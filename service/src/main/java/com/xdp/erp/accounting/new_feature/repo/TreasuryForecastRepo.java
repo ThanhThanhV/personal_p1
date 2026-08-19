@@ -26,7 +26,7 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
             Instant periodTo
     );
 
-    List<TreasuryForecast> findByStatusAndCompanyIdAndTreasuryProfileIdInAndStateIn(Integer status,
+    List<TreasuryForecast> findByStatusAndCompanyIdAndTreasuryProfileIdInAndStateInOrderByPeriodFromAsc(Integer status,
                                                                                     Long companyId,
                                                                                     List<Long> treasuryProfileId,
                                                                                     List<String> states);

@@ -41,15 +41,12 @@ public class TreasuryProfileFilter {
 
     private Long cid;
     private String uid;
-    private String search;
+    private String keyword;
 
     public void normalize() {
-        if (CollectionUtils.isEmpty(states)) {
-            states = null;
-        }
 
-        if (CollectionUtils.isEmpty(currencyIds)) {
-            currencyIds = null;
+        if (keyword.isEmpty()) {
+            keyword = "#";
         }
     }
 
