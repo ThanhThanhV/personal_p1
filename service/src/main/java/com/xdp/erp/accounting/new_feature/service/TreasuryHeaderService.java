@@ -102,9 +102,6 @@ public class TreasuryHeaderService {
 
     private void startProcess(Long cid, String uid, TreasuryHeader treasuryHeader, String locale) {
         String entityName = Pattern.compile("(?=\\p{Upper})").splitAsStream(TreasuryHeader.class.getSimpleName()).map(String::toLowerCase).collect(Collectors.joining("_"));
-        WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(cid, entityName, treasuryHeader.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
-        String workFlowCode = workflowConfig.getWorkflowCode();
-        String requestCode = treasuryHeader.getDocumentNumber();
         Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(treasuryHeader).getMap());
         workflowService.startRequest(RequestContext.of(cid, uid), treasuryHeader.getId(), "treasury_header", treasuryHeader.getType(), treasuryHeader.getDocumentNumber(), variables);
     }
