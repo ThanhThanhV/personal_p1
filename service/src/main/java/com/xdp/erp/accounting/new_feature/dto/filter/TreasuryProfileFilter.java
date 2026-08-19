@@ -45,7 +45,7 @@ public class TreasuryProfileFilter {
 
     public void normalize() {
 
-        if (keyword.isEmpty()) {
+        if (keyword== null || keyword.isEmpty()) {
             keyword = "#";
         }
     }
