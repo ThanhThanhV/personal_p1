@@ -3638,11 +3638,17 @@ public class ArTransHeaderService {
                 var key = ConstantsAccounting.genKeyAccount(accountLine, customerLine);
                 AccountCustomerHistory history = null;
 
+                // Cộng dồn NET (debit + credit) rồi mới phân loại dấu — mirror
+                // accountsReceivablePaymentsReportVer3 (xem sumOpenDebitAmount/sumOpenCreditAmount).
+                // Trước đây openDebitBalance/openCreditBalance được cộng RIÊNG BIỆT vào openDebit/
+                // openCredit; nếu 1 trong 2 field mang dấu âm (chứng từ "hạch toán âm" đã đóng vào
+                // lịch sử kỳ trước) thì openCredit/openDebit bị âm theo, khiến endBalance tính sai
+                // (double-count) ở phía dưới.
+                BigDecimal sumAmount = BigDecimal.ZERO;
                 if (lineFromAccountCustomerMap.containsKey(key)) {
                     history = lineFromAccountCustomerMap.get(key);
                     if (!history.isNew()) {
-                        openDebit = openDebit.add(history.getOpenDebitBalance());
-                        openCredit = openCredit.add(history.getOpenCreditBalance());
+                        sumAmount = history.getOpenDebitBalance().add(history.getOpenCreditBalance());
                     }
                 } else if (lineFromAccountCustomerOthersMap.containsKey(key)) {
 
@@ -3655,14 +3661,14 @@ public class ArTransHeaderService {
 
                         history = histories.getLast();
                         if (!history.isNew()) {
-                            BigDecimal end = history.getEndBalance();
-                            if (end.compareTo(BigDecimal.ZERO) >= 0) {
-                                openDebit = openDebit.add(end);
-                            } else {
-                                openCredit = openCredit.add(end.abs());
-                            }
+                            sumAmount = history.getEndBalance();
                         }
                     }
+                }
+                if (sumAmount.signum() < 0) {
+                    openCredit = openCredit.add(sumAmount.abs());
+                } else if (sumAmount.signum() > 0) {
+                    openDebit = openDebit.add(sumAmount);
                 }
             }
 
@@ -3731,6 +3737,14 @@ public class ArTransHeaderService {
                 }
             }
 
+            // Số dư cuối kỳ đi lũy kế theo TỪNG dòng chứng từ hiển thị bên dưới (bắt đầu từ số dư đầu
+            // kỳ đã chuẩn hoá ở trên), thay vì dùng công thức openDebit - openCredit + sumDebitAmount -
+            // sumCreditAmount — mirror accountsReceivablePaymentsReportVer3 (sumDebitTopLine/
+            // sumCreditTopLine). Công thức cộng dồn riêng chỉ đúng khi mọi chứng từ đều đúng bên Nợ/Có
+            // gốc; với chứng từ "hạch toán âm" (dấu bị đảo), sumDebitAmount/sumCreditAmount đã mang dấu
+            // thật nên trừ/cộng lại lần nữa vào openDebit/openCredit sẽ cộng dội (mirror bug đã fix ở
+            // ApTransHeaderService.trialBalanceReport).
+            BigDecimal runningBalance = openDebit.subtract(openCredit);
             for (var accountLine : listAccountIdsTemp) {
 
                 List<OffSettingItemReportAr> offSettingItemReportArs =
@@ -3808,6 +3822,10 @@ public class ArTransHeaderService {
                         }
                     }
                     result.add(line);
+                    // debitAmount/creditAmount mặc định ZERO nên chỉ vế thực sự được set (Nợ hoặc Có)
+                    // mới đóng góp vào số dư lũy kế — cùng công thức với balance ở
+                    // accountsReceivablePaymentsReportVer3.
+                    runningBalance = runningBalance.add(line.getDebitAmount()).subtract(line.getCreditAmount());
                 }
             }
             ArTrialBalanceDetailReportDTO ariseLine = new ArTrialBalanceDetailReportDTO();
@@ -3817,10 +3835,7 @@ public class ArTransHeaderService {
             ariseLine.setCreditAmount(sumCreditAmount);
             result.add(ariseLine);
 
-            BigDecimal endBalance =
-                    openDebit.subtract(openCredit)
-                            .add(sumDebitAmount)
-                            .subtract(sumCreditAmount);
+            BigDecimal endBalance = runningBalance;
 
             ArTrialBalanceDetailReportDTO endLine = new ArTrialBalanceDetailReportDTO();
             endLine.setCustomerId(customerLine);

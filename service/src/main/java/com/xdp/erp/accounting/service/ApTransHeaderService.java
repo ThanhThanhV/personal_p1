@@ -4202,11 +4202,17 @@ public class ApTransHeaderService {
             for (var accountLine : listAccountIdsTemp) {
                 var key = ConstantsAccounting.genKeyAccount(accountLine, vendorLine);
                 AccountVendorHistory history = null;
+                // Cộng dồn NET (debit + credit) rồi mới phân loại dấu — mirror
+                // accountsPayablePaymentsReportVer3 (xem sumOpenDebitAmount/sumOpenCreditAmount).
+                // Trước đây openDebitBalance/openCreditBalance được cộng RIÊNG BIỆT vào openDebit/
+                // openCredit; nếu 1 trong 2 field mang dấu âm (chứng từ "hạch toán âm" đã đóng vào
+                // lịch sử kỳ trước) thì openCredit/openDebit bị âm theo, khiến endBalance tính sai
+                // (double-count) ở phía dưới.
+                BigDecimal sumAmount = BigDecimal.ZERO;
                 if (lineFromAccountVendorMap.containsKey(key)) {
                     history = lineFromAccountVendorMap.get(key);
                     if (!history.isNew()) {
-                        openDebit = openDebit.add(history.getOpenDebitBalance());
-                        openCredit = openCredit.add(history.getOpenCreditBalance());
+                        sumAmount = history.getOpenDebitBalance().add(history.getOpenCreditBalance());
                     }
                 } else if (lineFromAccountVendorOthersMap.containsKey(key)) {
                     var histories = lineFromAccountVendorOthersMap.get(key);
@@ -4217,14 +4223,14 @@ public class ApTransHeaderService {
                         ));
                         history = histories.getLast();
                         if (!history.isNew()) {
-                            BigDecimal end = history.getEndBalance();
-                            if (end.compareTo(BigDecimal.ZERO) >= 0) {
-                                openDebit = openDebit.add(end);
-                            } else {
-                                openCredit = openCredit.add(end.abs());
-                            }
+                            sumAmount = history.getEndBalance();
                         }
                     }
+                }
+                if (sumAmount.signum() < 0) {
+                    openCredit = openCredit.add(sumAmount.abs());
+                } else if (sumAmount.signum() > 0) {
+                    openDebit = openDebit.add(sumAmount);
                 }
             }
             ApTrialBalanceDetailReportDTO openLine = new ApTrialBalanceDetailReportDTO();
@@ -4288,6 +4294,14 @@ public class ApTransHeaderService {
                 }
             }
 
+            // Số dư cuối kỳ đi lũy kế theo TỪNG dòng chứng từ hiển thị bên dưới (bắt đầu từ số dư đầu
+            // kỳ đã chuẩn hoá ở trên), thay vì dùng công thức openDebit - openCredit + sumDebitAmount -
+            // sumCreditAmount — mirror accountsPayablePaymentsReportVer3 (sumDebitTopLine/
+            // sumCreditTopLine). Công thức cộng dồn riêng chỉ đúng khi mọi chứng từ đều đúng bên Nợ/Có
+            // gốc; với chứng từ "hạch toán âm" (dấu bị đảo), sumDebitAmount/sumCreditAmount đã mang dấu
+            // thật nên trừ/cộng lại lần nữa vào openDebit/openCredit sẽ cộng dội — xem thảo luận thực tế
+            // tại PKT-202607-00040 (đối chiếu với accounts-payable-payments-ver2 luôn khớp).
+            BigDecimal runningBalance = openDebit.subtract(openCredit);
             for (var accountLine : listAccountIdsTemp) {
                 List<OffSettingItemReportAp> offSettingItemReportAps =
                         listReportGroupAccountId.get(accountLine);
@@ -4344,6 +4358,10 @@ public class ApTransHeaderService {
                         }
                     }
                     result.add(line);
+                    // debitAmount/creditAmount mặc định ZERO nên chỉ vế thực sự được set (Nợ hoặc Có)
+                    // mới đóng góp vào số dư lũy kế — cùng công thức với balance ở
+                    // accountsPayablePaymentsReportVer3.
+                    runningBalance = runningBalance.add(line.getDebitAmount()).subtract(line.getCreditAmount());
                 }
             }
             ApTrialBalanceDetailReportDTO ariseLine = new ApTrialBalanceDetailReportDTO();
@@ -4352,7 +4370,7 @@ public class ApTransHeaderService {
             ariseLine.setDebitAmount(sumDebitAmount);
             ariseLine.setCreditAmount(sumCreditAmount);
             result.add(ariseLine);
-            BigDecimal endBalance = openDebit.subtract(openCredit).add(sumDebitAmount).subtract(sumCreditAmount);
+            BigDecimal endBalance = runningBalance;
             ApTrialBalanceDetailReportDTO endLine = new ApTrialBalanceDetailReportDTO();
             endLine.setVendorId(vendorLine);
             endLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
