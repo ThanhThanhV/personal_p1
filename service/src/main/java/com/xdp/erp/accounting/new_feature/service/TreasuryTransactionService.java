@@ -96,17 +96,42 @@ public class TreasuryTransactionService {
             TreasuryTransaction transaction = Optional.ofNullable(transactionMap.get(dto.getId()))
                     .orElseThrow(() -> new BusinessException("Transaction not found with id: " + dto.getId()));
 
-            transaction.updateFromDTO(cid, uid, dto);
-            transaction.setState("PAID");
-            updateTreasuryProfile(uid, transaction, profile);
-            TreasuryForecast forecast = Optional.ofNullable(forecastMap.get(transaction.getForecastId()))
-                    .orElseThrow(() ->
-                            new BusinessException("Forecast not found with id: "
-                                    + transaction.getForecastId()));
+            if (transaction.getState().equals("PAID")){
+                continue;
+            }
 
-            forecast.setState("PAID");
-            forecast.setFeeDue(dto.getFeeDue());
-            forecast.setTotalDue(dto.getTotalDue());
+            BigDecimal currentPaidAmount = Optional.ofNullable(transaction.getPaidAmount()).orElse(BigDecimal.ZERO);
+            BigDecimal paymentAmount = Optional.ofNullable(dto.getPaidAmount()).orElse(BigDecimal.ZERO);
+            BigDecimal totalDue = Optional.ofNullable(transaction.getTotalDue()).orElse(BigDecimal.ZERO);
+            // update transaction
+            transaction.updateFromDTO(cid, uid, dto);
+            BigDecimal paidAmount = currentPaidAmount.add(paymentAmount);
+            transaction.setPaidAmount(paidAmount);
+
+            boolean isPaid = transaction.getTotalDue() != null && paidAmount.compareTo(transaction.getTotalDue()) >= 0;
+
+            if (isPaid) {
+                transaction.setState("PAID");
+            }
+
+            // update profile
+            updateTreasuryProfile(uid, transaction, profile);
+
+            // update forecast
+            if (transaction.getForecastId() != null) {
+                TreasuryForecast forecast = Optional.ofNullable(forecastMap.get(transaction.getForecastId()))
+                        .orElseThrow(() ->
+                                new BusinessException("Forecast not found with id: "
+                                        + transaction.getForecastId()));
+
+                if (isPaid) {
+                    forecast.setState("PAID");
+                }
+                forecast.setFeeDue(transaction.getFeeDue());
+                forecast.setTotalDue(transaction.getTotalDue());
+                forecast.setPaidAmount(transaction.getPaidAmount());
+                forecast.setRemainingAmount(totalDue.subtract(paidAmount).max(BigDecimal.ZERO));
+            }
         }
 
         transactionRepo.saveAll(transactions);
@@ -131,22 +156,14 @@ public class TreasuryTransactionService {
             request.setStates(List.of("PENDING", "PARTIAL", "PAID", "OVERDUE"));
         }
         List<TreasuryTransaction> transactions = transactionRepo
-                .findByStatusAndTreasuryProfileIdInAndCompanyIdAndStateIn(
+                .findByStatusAndTreasuryProfileIdInAndCompanyIdAndStateInOrderByPeriodFromAsc(
                         Constants.ENTITY_ACTIVE,
                         request.getProfileIds(),
                         cid,
                         request.getStates()
                 );
 
-        List<TreasuryTransactionDTO> result = new ArrayList<>();
-        if (!transactions.isEmpty()){
-            for (TreasuryTransaction transaction : transactions) {
-                TreasuryTransactionDTO dto = TreasuryTransaction.toDTO(transaction);
-                normalizedOutput(cid, uid, dto, transaction);
-                result.add(dto);
-            }
-        }
-        return result;
+        return TreasuryTransaction.toListDTO(transactions);
     }
 
     public TreasuryTransactionDTO getDetail(Long cid, String uid, Long id) {
@@ -338,13 +355,11 @@ public class TreasuryTransactionService {
                 // Gặp kỳ unpaid đầu tiên không được chọn
                 // => tất cả kỳ phía sau cũng không được chọn
                 boolean hasLaterSelected = forecasts.stream()
-                        .filter(f -> f.getPaymentDate()
-                                .isAfter(forecast.getPaymentDate()))
+                        .filter(f -> f.getPaymentDate().isAfter(forecast.getPaymentDate()))
                         .anyMatch(f -> selectedForecastIds.contains(f.getId()));
 
                 if (hasLaterSelected) {
-                    throw new BusinessException("Please pay installment no " + forecast.getInstallmentNo() + " first"
-                    );
+                    throw new BusinessException("Please pay installment no " + forecast.getInstallmentNo() + " first");
                 }
 
                 break;
