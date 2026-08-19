@@ -197,7 +197,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
         this.exchangeRateTypeId = dto.getExchangeRateTypeId();
         this.exchangeRate = dto.getExchangeRate();
         this.description = dto.getDescription();
-        this.paidAmount = dto.getPaidAmount(); // ? should update
+        //this.paidAmount = dto.getPaidAmount(); // ? should update
         this.treasuryPaymentId = dto.getTreasuryPaymentId(); // ? should update
         this.state = dto.getState(); // ? should update
         this.feeDue = dto.getFeeDue();

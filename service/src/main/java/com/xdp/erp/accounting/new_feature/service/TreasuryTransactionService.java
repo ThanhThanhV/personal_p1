@@ -96,27 +96,36 @@ public class TreasuryTransactionService {
             TreasuryTransaction transaction = Optional.ofNullable(transactionMap.get(dto.getId()))
                     .orElseThrow(() -> new BusinessException("Transaction not found with id: " + dto.getId()));
 
+            BigDecimal currentPaidAmount = Optional.ofNullable(transaction.getPaidAmount()).orElse(BigDecimal.ZERO);
+            BigDecimal paymentAmount = Optional.ofNullable(dto.getPaidAmount()).orElse(BigDecimal.ZERO);
+            // update transaction
             transaction.updateFromDTO(cid, uid, dto);
+            BigDecimal paidAmount = currentPaidAmount.add(paymentAmount);
+            transaction.setPaidAmount(paidAmount);
 
-            boolean isPaid = transaction.getPaidAmount() != null
-                    && transaction.getTotalDue() != null
-                    && transaction.getPaidAmount().compareTo(transaction.getTotalDue()) >= 0;
+            boolean isPaid = transaction.getTotalDue() != null && paidAmount.compareTo(transaction.getTotalDue()) >= 0;
 
             if (isPaid) {
                 transaction.setState("PAID");
             }
 
+            // update profile
             updateTreasuryProfile(uid, transaction, profile);
-            TreasuryForecast forecast = Optional.ofNullable(forecastMap.get(transaction.getForecastId()))
-                    .orElseThrow(() ->
-                            new BusinessException("Forecast not found with id: "
-                                    + transaction.getForecastId()));
 
-            if (isPaid) {
-                forecast.setState("PAID");
+            // update forecast
+            if (transaction.getForecastId() != null) {
+                TreasuryForecast forecast = Optional.ofNullable(forecastMap.get(transaction.getForecastId()))
+                        .orElseThrow(() ->
+                                new BusinessException("Forecast not found with id: "
+                                        + transaction.getForecastId()));
+
+                if (isPaid) {
+                    forecast.setState("PAID");
+                }
+                forecast.setFeeDue(transaction.getFeeDue());
+                forecast.setTotalDue(transaction.getTotalDue());
+                forecast.setPaidAmount(transaction.getPaidAmount());
             }
-            forecast.setFeeDue(transaction.getFeeDue());
-            forecast.setTotalDue(transaction.getTotalDue());
         }
 
         transactionRepo.saveAll(transactions);
@@ -141,7 +150,7 @@ public class TreasuryTransactionService {
             request.setStates(List.of("PENDING", "PARTIAL", "PAID", "OVERDUE"));
         }
         List<TreasuryTransaction> transactions = transactionRepo
-                .findByStatusAndTreasuryProfileIdInAndCompanyIdAndStateIn(
+                .findByStatusAndTreasuryProfileIdInAndCompanyIdAndStateInOrderByPeriodFromAsc(
                         Constants.ENTITY_ACTIVE,
                         request.getProfileIds(),
                         cid,

@@ -466,7 +466,7 @@ public class TreasuryForecastService {
             request.setStates(List.of("PENDING", "PAID"));
         }
         List<TreasuryForecast> forecasts = treasuryForecastRepo
-                .findByStatusAndCompanyIdAndTreasuryProfileIdInAndStateIn(
+                .findByStatusAndCompanyIdAndTreasuryProfileIdInAndStateInOrderByPeriodFromAsc(
                         Constants.ENTITY_ACTIVE,
                         cid,
                         request.getProfileIds(),
@@ -489,7 +489,7 @@ public class TreasuryForecastService {
             request.setStates(List.of("PENDING", "PAID", "OVERDUE"));
         }
         List<TreasuryForecast> forecasts = treasuryForecastRepo
-                .findByStatusAndCompanyIdAndTreasuryProfileIdInAndStateIn(
+                .findByStatusAndCompanyIdAndTreasuryProfileIdInAndStateInOrderByPeriodFromAsc(
                         Constants.ENTITY_ACTIVE,
                         cid,
                         request.getProfileIds(),
