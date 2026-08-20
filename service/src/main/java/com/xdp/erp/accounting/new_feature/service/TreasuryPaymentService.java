@@ -67,7 +67,7 @@ public class TreasuryPaymentService {
     }
 
     public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds,
-                                            String currencyIds, Integer statusWork, Pageable pageable) {
+                                            String currencyIds, Integer statusWork, String typeCreate, Pageable pageable) {
         var transactionTypeIdsToQuery = new ArrayList<Long>();
         var fromCurrencyIdsToQuery = new ArrayList<Long>();
         for (String x : transactionTypeIds.split(",")) {

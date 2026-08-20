@@ -41,6 +41,7 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
             "AND (CAST(:search AS string) IS NULL OR :search = '' OR :search = '#' OR " +
             "LOWER(th.documentNumber) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
             "LOWER(th.description) LIKE LOWER(CONCAT('%', :search, '%')))" +
+            "AND (:typeCreate = '#' OR th.typeCreate = :typeCreate)" +
             "AND (0L in :currencyIds OR th.currencyId IN :currencyIds) " +
             "              AND (:statusWork = -1" +
             "                    OR (:statusWork = 0 AND th.createBy = :uid)" +

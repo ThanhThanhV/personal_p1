@@ -89,10 +89,11 @@ public class TreasuryPaymentApi {
             , @RequestParam(value = "transactionTypeIds", defaultValue = "0") String transactionTypeIds
             , @RequestParam(value = "currencyIds", defaultValue = "0") String currencyIds
             , @RequestParam(value = "statusWork", defaultValue = "-1") Integer statusWork
+            ,@RequestParam(value = "typeCreate", defaultValue = "#") Integer typeCreate
             , Pageable pageable) {
         try {
             Page<Map<String, Object>> results = treasuryPaymentService.search(
-                    cid, uid, processSearchString(search.trim()), transactionTypeIds, currencyIds, statusWork, pageable);
+                    cid, uid, processSearchString(search.trim()), transactionTypeIds, currencyIds, statusWork, typeCreate, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
