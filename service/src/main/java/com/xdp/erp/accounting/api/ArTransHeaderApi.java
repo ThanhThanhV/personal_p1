@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
+import com.xdp.erp.accounting.request.ApListByTypeRequest;
 import com.xdp.erp.accounting.request.ArTransHeaderFilterReq;
 import com.xdp.erp.accounting.request.CreateArTransHeader;
 import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
@@ -325,7 +326,7 @@ public class ArTransHeaderApi {
         }
     }
 
-    @GetMapping("/list-by-type")
+    @PostMapping("/list-by-type")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "List by customer Id"
             , description = "List by customer Id "
@@ -336,14 +337,12 @@ public class ArTransHeaderApi {
     protected ResponseEntity listByCustomerId(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
             , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
-            , @Parameter(description = "CustomerId") @RequestParam String customerIds
-            , @RequestParam(value = "accountIds", required = false) String accountIds
-            , @RequestParam(value = "currencyId", defaultValue = "0") Long currencyId
-            , @RequestParam(value = "toDate", required = false) String toDate
+            , @RequestBody ApListByTypeRequest request
+            , Pageable pageable
     ) {
         try {
-            Instant toDateInstant = DateTimeUtils.convertStringToInstant(toDate);
-            return ResponseUtils.handlerSuccess(service.listByCustomerIdAndType(cid, uid, customerIds, accountIds, currencyId, toDateInstant));
+            return ResponseUtils.handlerSuccess(service.listByCustomerIdAndType(cid, uid, request.getCustomerIds(), request.getAccountIds(), request.getCurrencyId(),
+                    request.getFromDate(), request.getToDate(), request.getKeyword(), request.getMaxAmount(), pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

@@ -9,8 +9,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.*; 
+import java.util.*;
 import java.time.*;
 import java.util.*;
 
@@ -171,13 +172,117 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             " and a.transStage = 3" +
             " and a.isPaymentBlock = false" +
             " and (a.fromCurrencyId = :currencyId or 0 = :currencyId) " +
+            " and (cast(:fromDate as timestamp) is null or a.postingDate >= :fromDate) " +
             " and (cast(:toDate as timestamp) is null or a.postingDate < :toDate)"    )
     List<ApTransHeader> listByVendorId(
             @Param("companyId") Long cid
             , @Param("vendorIds") List<Long> vendorId
             , @Param("types") List<Integer> types
             , @Param("currencyId") Long currencyId
+            , @Param("fromDate") Instant fromDate
             , @Param("toDate") Instant toDate
+    );
+
+    // Bản gộp (header + details + invoice) của listByVendorId ở trên, dùng cho
+    // ApTransHeaderService#listByVendorIdAndType: đẩy keyword/maxAmount/phân trang xuống DB
+    // bằng 1 native query thay vì load hết rồi filter/paginate trong Java.
+    @Query(
+            value = """
+                    SELECT
+                        ath.id                    AS ap_header_id,
+                        ath.transaction_type_id   AS transaction_type_id,
+                        ath.reference_document     AS reference_document,
+                        ath.doc_date                AS doc_date,
+                        ath.base_line_date          AS base_line_date,
+                        ath.document_type_id         AS document_type_id,
+                        atd.invoice_id                AS invoice_id,
+                        inv.invoice_number             AS invoice_number,
+                        ath.trans_stage                 AS trans_stage,
+                        ath.document_number              AS document_number,
+                        ath.posting_date                  AS posting_date,
+                        atd.due_date                        AS due_date,
+                        ath.vendor_id                        AS vendor_id,
+                        ath.exchange_rate_id                  AS exchange_rate_id,
+                        ath.exchange_rate                      AS exchange_rate,
+                        ath.term_id                             AS term_id,
+                        ath.sob_id                               AS sob_id,
+                        atd.account_id                            AS account_id,
+                        atd.base_amount                            AS base_amount,
+                        atd.local_amount                            AS local_amount,
+                        atd.description                              AS description,
+                        ath.ap_doc_type                               AS ap_doc_type,
+                        atd.clearing_status                           AS clearing_status,
+                        ath.is_clearing                                AS is_clearing,
+                        ath.from_currency_id                            AS from_currency_id,
+                        atd.id                                           AS item_id,
+                        ath.print_format_number                          AS print_format_number,
+                        ath.print_format_id                               AS print_format_id
+                    FROM {h-schema}ap_trans_header ath
+                    INNER JOIN {h-schema}ap_trans_details atd ON atd.ap_trans_header_id = ath.id
+                    LEFT JOIN {h-schema}invoice inv ON inv.trans_header_id = ath.id AND inv.company_id = :cid AND inv.status = :status
+                    WHERE ath.company_id = :cid
+                      AND ath.status = :status
+                      AND ath.vendor_id IN :vendorIds
+                      AND ath.ap_doc_type IN :types
+                      AND ath.trans_stage = 3
+                      AND ath.is_payment_block = false
+                      AND (ath.from_currency_id = :currencyId OR :currencyId = 0)
+                      AND (CAST(:fromDate AS timestamptz) IS NULL OR ath.posting_date >= CAST(:fromDate AS timestamptz))
+                      AND (CAST(:toDate AS timestamptz) IS NULL OR ath.posting_date < CAST(:toDate AS timestamptz))
+                      AND atd.company_id = :cid
+                      AND atd.account_id IN :accountIds
+                      AND atd.status = :status
+                      AND atd.block_status = :blockStatus
+                      AND atd.clearing_status = :clearingStatusOpen
+                      AND atd.vendor_id = ath.vendor_id
+                      AND (CAST(:keyword AS text) IS NULL OR CAST(:keyword AS text) = ''
+                           OR lower(coalesce(ath.document_number, '')) LIKE lower('%' || CAST(:keyword AS text) || '%') ESCAPE '\\'
+                           OR lower(coalesce(atd.description, '')) LIKE lower('%' || CAST(:keyword AS text) || '%') ESCAPE '\\'
+                      )
+                      AND (CAST(:maxAmount AS numeric) IS NULL OR atd.base_amount <= CAST(:maxAmount AS numeric))
+                    ORDER BY ath.posting_date DESC, ath.id DESC, atd.id ASC
+                    """,
+            countQuery = """
+                    SELECT COUNT(*)
+                    FROM {h-schema}ap_trans_header ath
+                    INNER JOIN {h-schema}ap_trans_details atd ON atd.ap_trans_header_id = ath.id
+                    WHERE ath.company_id = :cid
+                      AND ath.status = :status
+                      AND ath.vendor_id IN :vendorIds
+                      AND ath.ap_doc_type IN :types
+                      AND ath.trans_stage = 3
+                      AND ath.is_payment_block = false
+                      AND (ath.from_currency_id = :currencyId OR :currencyId = 0)
+                      AND (CAST(:fromDate AS timestamptz) IS NULL OR ath.posting_date >= CAST(:fromDate AS timestamptz))
+                      AND (CAST(:toDate AS timestamptz) IS NULL OR ath.posting_date < CAST(:toDate AS timestamptz))
+                      AND atd.company_id = :cid
+                      AND atd.account_id IN :accountIds
+                      AND atd.status = :status
+                      AND atd.block_status = :blockStatus
+                      AND atd.clearing_status = :clearingStatusOpen
+                      AND atd.vendor_id = ath.vendor_id
+                      AND (CAST(:keyword AS text) IS NULL OR CAST(:keyword AS text) = ''
+                           OR lower(coalesce(ath.document_number, '')) LIKE lower('%' || CAST(:keyword AS text) || '%') ESCAPE '\\'
+                           OR lower(coalesce(atd.description, '')) LIKE lower('%' || CAST(:keyword AS text) || '%') ESCAPE '\\'
+                      )
+                      AND (CAST(:maxAmount AS numeric) IS NULL OR atd.base_amount <= CAST(:maxAmount AS numeric))
+                    """,
+            nativeQuery = true
+    )
+    Page<Map<String, Object>> pageByVendorIdAndType(
+            @Param("cid") Long cid
+            , @Param("vendorIds") List<Long> vendorIds
+            , @Param("types") List<Integer> types
+            , @Param("accountIds") List<Long> accountIds
+            , @Param("currencyId") Long currencyId
+            , @Param("fromDate") Instant fromDate
+            , @Param("toDate") Instant toDate
+            , @Param("status") Integer status
+            , @Param("blockStatus") Integer blockStatus
+            , @Param("clearingStatusOpen") Integer clearingStatusOpen
+            , @Param("keyword") String keyword
+            , @Param("maxAmount") BigDecimal maxAmount
+            , Pageable pageable
     );
 
     @Query(value = "select a.id as id " +

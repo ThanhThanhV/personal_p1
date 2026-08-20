@@ -3064,22 +3064,14 @@ public class ApTransHeaderService {
     }
 
 
-    public List<ApDocDTO> listByVendorIdAndType(Long cid, String uid, String vendorIds, String accountIds, Long currencyId, Instant toDate) throws ParseException {
-
-        var result = new ArrayList<ApDocDTO>();
+    public Page<ApDocDTO> listByVendorIdAndType(Long cid, String uid, List<Long> vendorIds, List<Long> accountIds, Long currencyId, Instant fromDate, Instant toDate, String keyword, BigDecimal maxAmount, Pageable pageable) throws ParseException {
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
 
-//        if (toDate != null) {
-//            toDate = toDate.plus(1, ChronoUnit.DAYS);
-//        }
-
         var listAccountIds = new ArrayList<Long>();
 
-        if (accountIds != null && !accountIds.isEmpty()) {
-            for (var accountId : accountIds.split(",")) {
-                listAccountIds.add(Long.parseLong(accountId));
-            }
+        if (!CollectionUtils.isEmpty(accountIds)) {
+            listAccountIds.addAll(accountIds);
         } else {
             for (var account : listAccount) {
                 listAccountIds.add(account.getId());
@@ -3093,74 +3085,90 @@ public class ApTransHeaderService {
         types.add(Constants.AP_DOC_TYPE.postWithClearing.v());
         types.add(Constants.AP_DOC_TYPE.vendorInvoicePo.v());
 
-        var vendorIdQuery = new ArrayList<Long>();
+        var vendorIdQuery = new ArrayList<>(vendorIds);
 
-        for (var vendorId : vendorIds.split(",")) {
-            vendorIdQuery.add(Long.parseLong(vendorId));
+        // Escape ký tự wildcard của LIKE (%, _) để giữ đúng ngữ nghĩa "contains" như bản lọc in-memory cũ.
+        String keywordParam = null;
+        if (StringUtils.isNotBlank(keyword)) {
+            keywordParam = keyword.trim()
+                    .replace("\\", "\\\\")
+                    .replace("%", "\\%")
+                    .replace("_", "\\_");
         }
 
-        var listApTrans = repo.listByVendorId(cid, vendorIdQuery, types, currencyId, toDate); //byType
+        // Query header+details+invoice, lọc keyword/maxAmount và phân trang đều được đẩy xuống DB
+        // trong 1 native query duy nhất (xem ApTransHeaderRepo#pageByVendorIdAndType) thay vì
+        // load hết dữ liệu rồi filter/paginate bằng Java.
+        var page = repo.pageByVendorIdAndType(
+                cid, vendorIdQuery, types, listAccountIds, currencyId, fromDate, toDate,
+                Constants.ENTITY_ACTIVE, Constants.BLOCK_STATUS_OPEN, Constants.CONTRA_STATUS_OPEN,
+                keywordParam, maxAmount, pageable
+        );
 
-        var vendors = erpMdModuleService.findByVendorIds(cid, uid, new HashSet<>(vendorIdQuery));
+        var rows = page.getContent();
 
-        var listApTransIds = new ArrayList<Long>();
+        var vendorIdsInPage = rows.stream()
+                .map(row -> SqlUtil.toLong(row.get("vendor_id")))
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
 
-        for (ApTransHeader apTransHeader : listApTrans) {
-            listApTransIds.add(apTransHeader.getId());
-        }
+        var vendors = vendorIdsInPage.isEmpty()
+                ? new ArrayList<VendorDTO>()
+                : erpMdModuleService.findByVendorIds(cid, uid, vendorIdsInPage);
 
-        var listInvoice = invoiceRepo.findByCompanyIdAndTransHeaderIdInAndStatus(cid, listApTransIds, Constants.ENTITY_ACTIVE);
+        var result = rows.stream().map(row -> {
 
-        if (!listApTrans.isEmpty()) {
+            var apDoc = new ApDocDTO();
 
-            for (ApTransHeader apTrans : listApTrans) {
+            apDoc.setApHeaderId(SqlUtil.toLong(row.get("ap_header_id")));
+            apDoc.setTransactionTypeId(SqlUtil.toLong(row.get("transaction_type_id")));
+            apDoc.setReferenceDocument((String) row.get("reference_document"));
+            apDoc.setDocDate(SqlUtil.toInstant(row.get("doc_date")));
+            apDoc.setBaseLineDate(SqlUtil.toInstant(row.get("base_line_date")));
+            apDoc.setDocumentTypeId(SqlUtil.toLong(row.get("document_type_id")));
+            apDoc.setInvoiceId(SqlUtil.toLong(row.get("invoice_id")));
+            apDoc.setInvoiceNumber((String) row.get("invoice_number"));
+            apDoc.setTransStage(SqlUtil.toInteger(row.get("trans_stage")));
+            apDoc.setDocumentNumber((String) row.get("document_number"));
+            apDoc.setPostingDate(SqlUtil.toInstant(row.get("posting_date")));
+            apDoc.setDueDate(SqlUtil.toInstant(row.get("due_date")));
+            apDoc.setExchangeRateId(SqlUtil.toLong(row.get("exchange_rate_id")));
+            apDoc.setExchangeRate(SqlUtil.toBigDecimal(row.get("exchange_rate")));
+            apDoc.setTermId(SqlUtil.toLong(row.get("term_id")));
+            apDoc.setSobId(SqlUtil.toLong(row.get("sob_id")));
+            apDoc.setBaseAmount(SqlUtil.toBigDecimal(row.get("base_amount")));
+            apDoc.setLocalAmount(SqlUtil.toBigDecimal(row.get("local_amount")));
+            apDoc.setDescription((String) row.get("description"));
+            apDoc.setApDocType(SqlUtil.toInteger(row.get("ap_doc_type")));
+            apDoc.setClearingStatus(SqlUtil.toInteger(row.get("clearing_status")));
+            apDoc.setIsClearing((Boolean) row.get("is_clearing"));
+            apDoc.setFromCurrencyId(SqlUtil.toLong(row.get("from_currency_id")));
+            apDoc.setItemId(SqlUtil.toLong(row.get("item_id")));
+            apDoc.setPrintFormatNumber((String) row.get("print_format_number"));
+            apDoc.setPrintFormatId(SqlUtil.toLong(row.get("print_format_id")));
 
-                var vendorDTO = vendors.stream().filter(x -> x.getId().equals(apTrans.getVendorId())).findAny().orElse(new VendorDTO());
-
-                var listDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAndBlockStatusAndClearingStatusAndVendorId
-                        (cid
-                                , apTrans.getId()
-                                , listAccountIds
-                                , Constants.ENTITY_ACTIVE
-                                , Constants.BLOCK_STATUS_OPEN
-                                , Constants.CONTRA_STATUS_OPEN
-                                , apTrans.getVendorId()
-                        );
-
-                var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(apTrans.getId())).findFirst().orElse(new Invoice());
-
-                for (var details : listDetails) {
-
-                    var apDoc = ApDocDTO.ofFromTransHeader(apTrans);
-
-                    apDoc.setVendorId(apTrans.getVendorId());
-
-                    if (vendorDTO.getVendorName() != null) {
-                        apDoc.setVendorName(vendorDTO.getVendorName());
-                        apDoc.setVendorCode(vendorDTO.getVendorCode());
-                    }
-
-                    var detailAccountCode = listAccount.stream().filter(x -> x.getId().equals(details.getAccountId())).findAny().orElse(null);
-
-                    apDoc.setAccountId(details.getAccountId());
-                    apDoc.setAccountCode(detailAccountCode.getAccountCode());
-                    apDoc.setAccountName(detailAccountCode.getAccountName());
-                    apDoc.setItemId(details.getId());
-                    apDoc.setClearingStatus(details.getClearingStatus());
-                    apDoc.setBaseAmount(details.getBaseAmount());
-                    apDoc.setLocalAmount(details.getLocalAmount());
-                    apDoc.setDescription(details.getDescription());
-                    apDoc.setInvoiceId(details.getInvoiceId());
-                    apDoc.setInvoiceNumber(invoice.getInvoiceNumber());
-                    apDoc.setDueDate(details.getDueDate());
-
-                    result.add(apDoc);
-                }
+            var vendorId = SqlUtil.toLong(row.get("vendor_id"));
+            apDoc.setVendorId(vendorId);
+            var vendorDTO = vendors.stream().filter(x -> x.getId().equals(vendorId)).findAny().orElse(null);
+            if (vendorDTO != null && vendorDTO.getVendorName() != null) {
+                apDoc.setVendorName(vendorDTO.getVendorName());
+                apDoc.setVendorCode(vendorDTO.getVendorCode());
             }
-        }
 
-        return result;
+            var accountId = SqlUtil.toLong(row.get("account_id"));
+            apDoc.setAccountId(accountId);
+            var accountDTO = listAccount.stream().filter(x -> x.getId().equals(accountId)).findAny().orElse(null);
+            if (accountDTO != null) {
+                apDoc.setAccountCode(accountDTO.getAccountCode());
+                apDoc.setAccountName(accountDTO.getAccountName());
+            }
+
+            return apDoc;
+        }).collect(Collectors.toList());
+
+        return new PageImpl<>(result, pageable, page.getTotalElements());
     }
+
 
     public Page<ApVendorDTO> searchApVendor(Long cid, String uid, String vendorIdStr, String search, Pageable pageable) {
         List<Long> vendorIds = new ArrayList<>();

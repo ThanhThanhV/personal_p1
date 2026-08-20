@@ -2147,29 +2147,19 @@ public class ArTransHeaderService {
 
     }
 
-    public List<ArDocDTO> listByCustomerIdAndType(Long cid, String uid, String customerIds, String accountIds, Long currencyId, Instant toDate) throws ParseException {
-
-        var result = new ArrayList<ArDocDTO>();
+    public Page<ArDocDTO> listByCustomerIdAndType(Long cid, String uid, List<Long> customerIds, List<Long> accountIds, Long currencyId, Instant fromDate, Instant toDate, String keyword, BigDecimal maxAmount, Pageable pageable) throws ParseException {
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
 
-//        if (toDate != null) {
-//            toDate = toDate.plus(1, ChronoUnit.DAYS);
-//        }
-
         var listAccountIds = new ArrayList<Long>();
 
-        if (accountIds != null && !accountIds.isEmpty()) {
-            for (var accountId : accountIds.split(",")) {
-                listAccountIds.add(Long.parseLong(accountId));
-            }
+        if (!CollectionUtils.isEmpty(accountIds)) {
+            listAccountIds.addAll(accountIds);
         } else {
             for (var account : listAccount) {
                 listAccountIds.add(account.getId());
             }
         }
-        var accountById = listAccount.stream()
-                .collect(Collectors.toMap(ErpAccountDTO::getId, Function.identity(), (a, b) -> a));
 
         var types = new ArrayList<Integer>();
         types.add(Constants.AR_DOC_TYPE.customerInvoice.v());
@@ -2178,86 +2168,87 @@ public class ArTransHeaderService {
         types.add(Constants.AR_DOC_TYPE.postWithClearing.v());
         types.add(Constants.AR_DOC_TYPE.customerInvoiceDo.v());
 
-        var customerIdsQuery = new ArrayList<Long>();
+        var customerIdsQuery = new ArrayList<>(customerIds);
 
-        for (var customerId : customerIds.split(",")) {
-            customerIdsQuery.add(Long.parseLong(customerId));
+        // Escape ký tự wildcard của LIKE (%, _) để giữ đúng ngữ nghĩa "contains" như bản lọc in-memory cũ.
+        String keywordParam = null;
+        if (StringUtils.isNotBlank(keyword)) {
+            keywordParam = keyword.trim()
+                    .replace("\\", "\\\\")
+                    .replace("%", "\\%")
+                    .replace("_", "\\_");
         }
 
-        var listArTrans = repo.listByCustomerId(cid, customerIdsQuery, types, currencyId, toDate); //byType
+        // Query header+details+invoice, lọc keyword/maxAmount và phân trang đều được đẩy xuống DB
+        // trong 1 native query duy nhất (xem ArTransHeaderRepo#pageByCustomerIdAndType) thay vì
+        // load hết header/detail rồi ghép + subList trong Java.
+        var page = repo.pageByCustomerIdAndType(
+                cid, customerIdsQuery, types, listAccountIds, currencyId, fromDate, toDate,
+                Constants.ENTITY_ACTIVE, Constants.BLOCK_STATUS_OPEN, Constants.CONTRA_STATUS_OPEN,
+                keywordParam, maxAmount, pageable
+        );
 
-        if (listArTrans.isEmpty()) {
-            return result;
-        }
+        var rows = page.getContent();
 
+        var customerIdsInPage = rows.stream()
+                .map(row -> SqlUtil.toLong(row.get("customer_id")))
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
 
-        var listCustomer = erpMdModuleService.listCustomerByIds(cid, uid, new HashSet<>(customerIdsQuery));
-        var customerById = listCustomer.stream()
-                .collect(Collectors.toMap(CustomerDTO::getId, Function.identity(), (a, b) -> a));
+        var customers = customerIdsInPage.isEmpty()
+                ? new ArrayList<CustomerDTO>()
+                : erpMdModuleService.listCustomerByIds(cid, uid, customerIdsInPage);
 
-        var listArTransIds = new ArrayList<Long>();
+        var result = rows.stream().map(row -> {
 
-        for (ArTransHeader arTransHeader : listArTrans) {
-            listArTransIds.add(arTransHeader.getId());
-        }
+            var arDoc = new ArDocDTO();
 
-        var listInvoice = invoiceRepo.findByCompanyIdAndTransHeaderIdInAndStatus(cid, listArTransIds, Constants.ENTITY_ACTIVE);
-        var invoiceByHeaderId = listInvoice.stream()
-                .collect(Collectors.toMap(Invoice::getTransHeaderId, Function.identity(), (a, b) -> a));
+            arDoc.setArHeaderId(SqlUtil.toLong(row.get("ar_header_id")));
+            arDoc.setTransactionTypeId(SqlUtil.toLong(row.get("transaction_type_id")));
+            arDoc.setReferenceDocument((String) row.get("reference_document"));
+            arDoc.setDocDate(SqlUtil.toInstant(row.get("doc_date")));
+            arDoc.setBaseLineDate(SqlUtil.toInstant(row.get("base_line_date")));
+            arDoc.setDocumentTypeId(SqlUtil.toLong(row.get("document_type_id")));
+            arDoc.setInvoiceId(SqlUtil.toLong(row.get("invoice_id")));
+            arDoc.setInvoiceNumber((String) row.get("invoice_number"));
+            arDoc.setTransStage(SqlUtil.toInteger(row.get("trans_stage")));
+            arDoc.setDocumentNumber((String) row.get("document_number"));
+            arDoc.setPostingDate(SqlUtil.toInstant(row.get("posting_date")));
+            arDoc.setDueDate(SqlUtil.toInstant(row.get("due_date")));
+            arDoc.setExchangeRateId(SqlUtil.toLong(row.get("exchange_rate_id")));
+            arDoc.setTermId(SqlUtil.toLong(row.get("term_id")));
+            arDoc.setSobId(SqlUtil.toLong(row.get("sob_id")));
+            arDoc.setBaseAmount(SqlUtil.toBigDecimal(row.get("base_amount")));
+            arDoc.setLocalAmount(SqlUtil.toBigDecimal(row.get("local_amount")));
+            arDoc.setDescription((String) row.get("description"));
+            arDoc.setArDocType(SqlUtil.toInteger(row.get("ar_doc_type")));
+            arDoc.setClearingStatus(SqlUtil.toInteger(row.get("clearing_status")));
+            arDoc.setIsClearing((Boolean) row.get("is_clearing"));
+            arDoc.setFromCurrencyId(SqlUtil.toLong(row.get("from_currency_id")));
+            arDoc.setItemId(SqlUtil.toLong(row.get("item_id")));
+            arDoc.setPrintFormatNumber((String) row.get("print_format_number"));
+            arDoc.setPrintFormatId(SqlUtil.toLong(row.get("print_format_id")));
 
-        // Single batched query for all headers instead of one query per header (was N+1).
-        var listDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdInAndAccountIdInAndStatusAndBlockStatusAndClearingStatus(
-                cid, listArTransIds, listAccountIds, Constants.ENTITY_ACTIVE, Constants.BLOCK_STATUS_OPEN, Constants.CONTRA_STATUS_OPEN);
-        var detailsByHeaderId = listDetails.stream()
-                .collect(Collectors.groupingBy(ArTransDetails::getArTransHeaderId));
-
-        for (ArTransHeader arTrans : listArTrans) {
-            if (arTrans.getId() == 669066295415298L) {
-                log.info("a");
+            var customerId = SqlUtil.toLong(row.get("customer_id"));
+            arDoc.setCustomerId(customerId);
+            var customerDTO = customers.stream().filter(x -> x.getId().equals(customerId)).findAny().orElse(null);
+            if (customerDTO != null && customerDTO.getAccountName() != null) {
+                arDoc.setCustomerName(customerDTO.getAccountName());
+                arDoc.setCustomerCode(customerDTO.getAccountCode());
             }
-            var details = detailsByHeaderId.getOrDefault(arTrans.getId(), Collections.emptyList());
 
-            if (details.isEmpty()) {
-                continue;
+            var accountId = SqlUtil.toLong(row.get("account_id"));
+            arDoc.setAccountId(accountId);
+            var accountDTO = listAccount.stream().filter(x -> x.getId().equals(accountId)).findAny().orElse(null);
+            if (accountDTO != null) {
+                arDoc.setAccountCode(accountDTO.getAccountCode());
+                arDoc.setAccountName(accountDTO.getAccountName());
             }
 
-            var invoice = invoiceByHeaderId.getOrDefault(arTrans.getId(), new Invoice());
-            var customerDTO = customerById.getOrDefault(arTrans.getCustomerId(), new CustomerDTO());
+            return arDoc;
+        }).collect(Collectors.toList());
 
-            for (var detail : details) {
-
-                // preserve original semantics: detail's customer must match its header's customer
-                if (!Objects.equals(detail.getCustomerId(), arTrans.getCustomerId())) {
-                    continue;
-                }
-
-                var arDoc = ArDocDTO.ofFromTransHeader(arTrans);
-
-                arDoc.setCustomerId(arTrans.getCustomerId());
-                if (customerDTO.getAccountName() != null) {
-                    arDoc.setCustomerName(customerDTO.getAccountName());
-                    arDoc.setCustomerCode(customerDTO.getAccountCode());
-                }
-                var detailAccountCode = accountById.get(detail.getAccountId());
-
-                arDoc.setAccountId(detail.getAccountId());
-                if (detailAccountCode != null) {
-                    arDoc.setAccountCode(detailAccountCode.getAccountCode());
-                    arDoc.setAccountName(detailAccountCode.getAccountName());
-                }
-                arDoc.setItemId(detail.getId());
-                arDoc.setClearingStatus(detail.getClearingStatus());
-                arDoc.setBaseAmount(detail.getBaseAmount());
-                arDoc.setLocalAmount(detail.getLocalAmount());
-                arDoc.setDescription(detail.getDescription());
-                arDoc.setInvoiceId(detail.getInvoiceId());
-                arDoc.setInvoiceNumber(invoice.getInvoiceNumber());
-                arDoc.setDueDate(detail.getDueDate());
-                result.add(arDoc);
-            }
-        }
-
-        return result;
+        return new PageImpl<>(result, pageable, page.getTotalElements());
     }
 
     public Page<ArDocumentDTO> searchAllDocument(Long cid, String uid, Long customerId, Instant fromDate, Instant toDate, String search, String transStageIds, Pageable pageable) {
