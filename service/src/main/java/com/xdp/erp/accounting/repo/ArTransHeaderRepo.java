@@ -172,8 +172,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
     );
 
     // Bản gộp (header + details + invoice) của listByCustomerId ở trên, dùng cho
-    // ArTransHeaderService#listByCustomerIdAndType: đẩy phân trang xuống DB bằng 1 native query
-    // duy nhất thay vì load hết header/detail rồi ghép + subList trong Java.
+    // ArTransHeaderService#listByCustomerIdAndType: đẩy lọc keyword/maxAmount xuống DB bằng
+    // 1 native query duy nhất thay vì load hết header/detail rồi ghép trong Java.
     @Query(
             value = """
                     SELECT
@@ -228,33 +228,9 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
                       AND (CAST(:maxAmount AS numeric) IS NULL OR atd.base_amount <= CAST(:maxAmount AS numeric))
                     ORDER BY ath.posting_date DESC, ath.id DESC, atd.id ASC
                     """,
-            countQuery = """
-                    SELECT COUNT(*)
-                    FROM {h-schema}ar_trans_header ath
-                    INNER JOIN {h-schema}ar_trans_details atd ON atd.ar_trans_header_id = ath.id
-                    WHERE ath.company_id = :cid
-                      AND ath.status = :status
-                      AND ath.customer_id IN :customerIds
-                      AND ath.ar_doc_type IN :types
-                      AND ath.trans_stage = 3
-                      AND (ath.from_currency_id = :currencyId OR :currencyId = 0)
-                      AND (CAST(:fromDate AS timestamptz) IS NULL OR ath.posting_date >= CAST(:fromDate AS timestamptz))
-                      AND (CAST(:toDate AS timestamptz) IS NULL OR ath.posting_date < CAST(:toDate AS timestamptz))
-                      AND atd.company_id = :cid
-                      AND atd.account_id IN :accountIds
-                      AND atd.status = :status
-                      AND atd.block_status = :blockStatus
-                      AND atd.clearing_status = :clearingStatusOpen
-                      AND atd.customer_id = ath.customer_id
-                      AND (CAST(:keyword AS text) IS NULL OR CAST(:keyword AS text) = ''
-                           OR lower(coalesce(ath.document_number, '')) LIKE lower('%' || CAST(:keyword AS text) || '%') ESCAPE '\\'
-                           OR lower(coalesce(atd.description, '')) LIKE lower('%' || CAST(:keyword AS text) || '%') ESCAPE '\\'
-                      )
-                      AND (CAST(:maxAmount AS numeric) IS NULL OR atd.base_amount <= CAST(:maxAmount AS numeric))
-                    """,
             nativeQuery = true
     )
-    Page<Map<String, Object>> pageByCustomerIdAndType(
+    List<Map<String, Object>> listByCustomerIdAndType(
             @Param("cid") Long cid
             , @Param("customerIds") List<Long> customerIds
             , @Param("types") List<Integer> types
@@ -267,7 +243,6 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             , @Param("clearingStatusOpen") Integer clearingStatusOpen
             , @Param("keyword") String keyword
             , @Param("maxAmount") BigDecimal maxAmount
-            , Pageable pageable
     );
 
     @Query(value = " select ath.id as id " +

@@ -429,11 +429,10 @@ public class ApTransHeaderApi {
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
             , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody ApListByTypeRequest request
-            , Pageable pageable
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.listByVendorIdAndType(cid, uid, request.getVendorIds(), request.getAccountIds(), request.getCurrencyId(),
-                    request.getFromDate(), request.getToDate(), request.getKeyword(), request.getMaxAmount(), pageable));
+                    request.getFromDate(), request.getToDate(), request.getKeyword(), request.getMaxAmount()));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

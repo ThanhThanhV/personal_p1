@@ -2147,7 +2147,7 @@ public class ArTransHeaderService {
 
     }
 
-    public Page<ArDocDTO> listByCustomerIdAndType(Long cid, String uid, List<Long> customerIds, List<Long> accountIds, Long currencyId, Instant fromDate, Instant toDate, String keyword, BigDecimal maxAmount, Pageable pageable) throws ParseException {
+    public List<ArDocDTO> listByCustomerIdAndType(Long cid, String uid, List<Long> customerIds, List<Long> accountIds, Long currencyId, Instant fromDate, Instant toDate, String keyword, BigDecimal maxAmount) throws ParseException {
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
 
@@ -2179,16 +2179,14 @@ public class ArTransHeaderService {
                     .replace("_", "\\_");
         }
 
-        // Query header+details+invoice, lọc keyword/maxAmount và phân trang đều được đẩy xuống DB
-        // trong 1 native query duy nhất (xem ArTransHeaderRepo#pageByCustomerIdAndType) thay vì
-        // load hết header/detail rồi ghép + subList trong Java.
-        var page = repo.pageByCustomerIdAndType(
+        // Query header+details+invoice, lọc keyword/maxAmount được đẩy xuống DB trong 1 native
+        // query duy nhất (xem ArTransHeaderRepo#listByCustomerIdAndType) thay vì load hết
+        // header/detail rồi ghép trong Java.
+        var rows = repo.listByCustomerIdAndType(
                 cid, customerIdsQuery, types, listAccountIds, currencyId, fromDate, toDate,
                 Constants.ENTITY_ACTIVE, Constants.BLOCK_STATUS_OPEN, Constants.CONTRA_STATUS_OPEN,
-                keywordParam, maxAmount, pageable
+                keywordParam, maxAmount
         );
-
-        var rows = page.getContent();
 
         var customerIdsInPage = rows.stream()
                 .map(row -> SqlUtil.toLong(row.get("customer_id")))
@@ -2248,7 +2246,7 @@ public class ArTransHeaderService {
             return arDoc;
         }).collect(Collectors.toList());
 
-        return new PageImpl<>(result, pageable, page.getTotalElements());
+        return result;
     }
 
     public Page<ArDocumentDTO> searchAllDocument(Long cid, String uid, Long customerId, Instant fromDate, Instant toDate, String search, String transStageIds, Pageable pageable) {

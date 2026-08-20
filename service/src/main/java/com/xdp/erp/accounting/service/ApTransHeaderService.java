@@ -3064,7 +3064,7 @@ public class ApTransHeaderService {
     }
 
 
-    public Page<ApDocDTO> listByVendorIdAndType(Long cid, String uid, List<Long> vendorIds, List<Long> accountIds, Long currencyId, Instant fromDate, Instant toDate, String keyword, BigDecimal maxAmount, Pageable pageable) throws ParseException {
+    public List<ApDocDTO> listByVendorIdAndType(Long cid, String uid, List<Long> vendorIds, List<Long> accountIds, Long currencyId, Instant fromDate, Instant toDate, String keyword, BigDecimal maxAmount) throws ParseException {
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
 
@@ -3096,16 +3096,14 @@ public class ApTransHeaderService {
                     .replace("_", "\\_");
         }
 
-        // Query header+details+invoice, lọc keyword/maxAmount và phân trang đều được đẩy xuống DB
-        // trong 1 native query duy nhất (xem ApTransHeaderRepo#pageByVendorIdAndType) thay vì
-        // load hết dữ liệu rồi filter/paginate bằng Java.
-        var page = repo.pageByVendorIdAndType(
+        // Query header+details+invoice, lọc keyword/maxAmount được đẩy xuống DB trong 1 native
+        // query duy nhất (xem ApTransHeaderRepo#listByVendorIdAndType) thay vì load hết dữ liệu
+        // rồi filter bằng Java.
+        var rows = repo.listByVendorIdAndType(
                 cid, vendorIdQuery, types, listAccountIds, currencyId, fromDate, toDate,
                 Constants.ENTITY_ACTIVE, Constants.BLOCK_STATUS_OPEN, Constants.CONTRA_STATUS_OPEN,
-                keywordParam, maxAmount, pageable
+                keywordParam, maxAmount
         );
-
-        var rows = page.getContent();
 
         var vendorIdsInPage = rows.stream()
                 .map(row -> SqlUtil.toLong(row.get("vendor_id")))
@@ -3166,7 +3164,7 @@ public class ApTransHeaderService {
             return apDoc;
         }).collect(Collectors.toList());
 
-        return new PageImpl<>(result, pageable, page.getTotalElements());
+        return result;
     }
 
 
