@@ -171,7 +171,7 @@ public class TreasuryProfileService {
     }
 
     private void updateHeader(Long cid, String uid, TreasuryProfile header, TreasuryProfileDTO headerDTO) {
-        if (Objects.equals(header.getTreasuryProfileState(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+        if (Objects.equals(header.getTreasuryProfileState(), Constants.WORKFLOW_STATUS.approved.v())) {
             throw new BusinessException("Invalid treasury profile state");
         }
         header.updateFromDTO(cid, uid, headerDTO);

@@ -85,6 +85,12 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
     private BigDecimal paidAmount;
     // Trạng thai PENDING/PARTIAL/PAID/OVERDUE/CANCELLED
     private String state;
+    // Trang thai phe duyet
+    private Integer treasuryTransactionState;
+    // PRINCIPAL/INTEREST/FEE/PENALTY
+    private String type;
+    // So tien phai tra
+    private BigDecimal amount;
 
     private Long treasuryPaymentId;
 
@@ -119,6 +125,9 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .postingDate(dto.getPostingDate())
                 .paidAmount(dto.getPaidAmount())
                 .state(dto.getState())
+                .type(dto.getType())
+                .amount(dto.getAmount())
+                .treasuryTransactionState(dto.getTreasuryTransactionState())
                 .treasuryPaymentId(dto.getTreasuryPaymentId())
                 .companyId(cid)
                 .createBy(uid)
@@ -159,6 +168,9 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .overdueDays(entity.getOverdueDays())
                 .treasuryPaymentId(entity.getTreasuryPaymentId())
                 .state(entity.getState())
+                .treasuryTransactionState(entity.getTreasuryTransactionState())
+                .type((entity.getType()))
+                .amount(entity.getAmount())
                 .createBy(entity.getCreateBy())
                 .createDate(entity.getCreateDate())
                 .build();
