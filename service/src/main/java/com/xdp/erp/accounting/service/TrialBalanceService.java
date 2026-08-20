@@ -451,6 +451,11 @@ public class TrialBalanceService {
         if (ObjectUtils.isEmpty(listAccount)) {
             return new TrialBalanceDTO();
         }
+
+        listAccount = listAccount.stream()
+                .filter(acc -> acc.getNonReport() == null || acc.getNonReport() == 0)
+                .toList();
+
         if(search != null && !search.isEmpty()) {
             listAccount = listAccount.stream()
                     .filter(acc -> acc.getAccountCode().toLowerCase().contains(search.toLowerCase())
@@ -469,23 +474,6 @@ public class TrialBalanceService {
             accountIds = listAccountIds;
         }
 
-//        List<AccountLevelDTO> listAccountLevel = new ArrayList<>();
-        Set<Long> parentIds = new HashSet<>();
-        if (level != null) {
-//            var _listAccountLevel = erpMdModuleService.listAccountLevelByAccountIds(cid, uid, accountIds);
-//            listAccountLevel = _listAccountLevel;
-            parentIds = listAccount.stream()
-                    .map(ErpAccountDTO::getParentId)
-                    .filter(Objects::nonNull)
-                    .collect(Collectors.toSet());
-
-            var _parentIds = parentIds;
-            List<ErpAccountDTO> leafNodes = listAccount.stream()
-                    .filter(a -> !_parentIds.contains(a.getId()))
-                    .toList();
-//            var _listAccountLevelChild = _listAccountLevel.stream().filter(o -> o.getLevel() == level + 1).collect(Collectors.toList());
-//            listAccount = listAccount.stream().filter(o -> leafNodes.stream().filter(x -> x.getAccountId().equals(o.getId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
-        }
         List<ExtendPeriodDTO> periodDTOS = new ArrayList<>();
         if (Objects.nonNull(fiscalYearId)) {
             periodDTOS = erpMdModuleService.getPeriodByFiscalYearId(cid, uid, fiscalYearId);
@@ -569,11 +557,6 @@ public class TrialBalanceService {
             accountTrial.setAccountId(accountDTO.getId());
             accountTrial.setAccountName(accountDTO.getAccountName());
             accountTrial.setAccountCode(accountDTO.getAccountCode());
-//            if (mapParentId.get(accountDTO.getId()) != null) {
-//                accountTrial.setParentId(mapParentId.get(accountDTO.getId()));
-//            } else {
-//                accountTrial.setParentId(null);
-//            }
             BigDecimal ptdDebitAmount = BigDecimal.ZERO;
             BigDecimal ptdCreditAmount = BigDecimal.ZERO;
 
@@ -582,29 +565,6 @@ public class TrialBalanceService {
 
             BigDecimal endDebitAmount = BigDecimal.ZERO;
             BigDecimal endCreditAmount = BigDecimal.ZERO;
-
-            //ky dau
-//            List<PeriodDTO> beforePeriod = new ArrayList<>(listBeforeFromPeriod);
-//            beforePeriod.remove(0);
-//            AccountHistory accountHistoryFromPeriod = accountHistory.stream()
-//                    .filter(ah -> ah.getAccountId().equals(ErpAccountDTO.getId())
-//                            && ah.getPeriodId().equals(fromPeriodDTO.getId()))
-//                    .findFirst().orElse(null);
-//            if(accountHistoryFromPeriod == null) {
-//                accountHistoryFromPeriod = getAccountHistoryInBeforePeriod(ErpAccountDTO.getId(), cid, beforePeriod);
-//            }
-//            if(accountHistoryFromPeriod != null){
-//                if(accountHistoryFromPeriod.getPeriodId().equals(fromPeriodDTO.getId())) {
-//                    ptdDebitAmount = ptdDebitAmount.add(accountHistoryFromPeriod.getPtdDebitBalance());
-//                    ptdCreditAmount = ptdCreditAmount.add(accountHistoryFromPeriod.getPtdCreditBalance());
-//                } else {
-//                    if (accountHistoryFromPeriod.getEndBalance().compareTo(BigDecimal.ZERO) >= 0 ) {
-//                        ptdDebitAmount = ptdDebitAmount.add(accountHistoryFromPeriod.getEndBalance());
-//                    } else {
-//                        ptdCreditAmount = ptdCreditAmount.add(accountHistoryFromPeriod.getEndBalance());
-//                    }
-//                }
-//            }
 
             OffsettingAccountHistory accountHistory = accountHistoryMap.get(accountDTO.getId());
 
@@ -638,9 +598,6 @@ public class TrialBalanceService {
                 ptdCreditAmount = ptdCreditAmount.add(sumAmount);
             }
             for (DetailAccountDTO detailAccountDTO : detailAccountDTOList) {
-                if (detailAccountDTO.getTransHeaderId() == 587928770737152L) {
-                    log.info("debug");
-                }
                 if (detailAccountDTO.getFuncId() != null) {
                     if (arTransHeaderMap.containsKey(detailAccountDTO.getFuncId())) {
                         if (!arTransHeaderMap.get(detailAccountDTO.getFuncId()).getCancelStatus().equals(Constants.CANCEL_STATUS_NORMAL)) {
@@ -741,16 +698,6 @@ public class TrialBalanceService {
             totalEndCreditAmount = totalEndCreditAmount.add(endCreditAmount);
         }
 
-
-//        for(AccountTrialBalanceDTO accountTrialDTO : accountTrialBalanceDTOS) {
-//            totalPtdDebitAmount = totalPtdDebitAmount.add(accountTrialDTO.getPtdDebitAmount());
-//            totalPtdCreditAmount = totalPtdCreditAmount.add(accountTrialDTO.getPtdCreditAmount());
-//            totalCreditAmount = totalCreditAmount.add(accountTrialDTO.getCreditAmount());
-//            totalDebitAmount = totalDebitAmount.add(accountTrialDTO.getDebitAmount());
-//            totalEndDebitAmount = totalEndDebitAmount.add(accountTrialDTO.getEndDebitAmount());
-//            totalEndCreditAmount = totalEndCreditAmount.add(accountTrialDTO.getEndCreditAmount());
-//        }
-        //calculateParentValues(accountTrialBalanceDTOS);
         if (level != null) {
 
             Map<Long, AccountTrialBalanceDTO> amountMap = new HashMap<>();

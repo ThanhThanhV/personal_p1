@@ -699,32 +699,17 @@ public class AccountBalanceService {
 
         // lay danh sach tai khoan theo sob
         var listAccount = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
+        listAccount = listAccount.stream()
+                .filter(acc -> acc.getNonReport() == null || acc.getNonReport() == 0)
+                .toList();
         var listAccountIds = new ArrayList<Long>();
         for (var account : listAccount) {
             listAccountIds.add(account.getId());
         }
-        List<AccountLevelDTO> listAccountLevel = new ArrayList<>();
         // id -> accountCode: dung de xac dinh tinh chat tai khoan khi hien thi so du
         Map<Long, String> idToCodeMap = listAccount.stream()
                 .filter(a -> a.getId() != null && a.getAccountCode() != null)
                 .collect(Collectors.toMap(ErpAccountDTO::getId, ErpAccountDTO::getAccountCode, (a, b) -> a));
-//        List<AccountLevelDTO> listAccountLevel = new ArrayList<>();
-        Set<Long> parentIds = new HashSet<>();
-        if (level != null) {
-//            var _listAccountLevel = erpMdModuleService.listAccountLevelByAccountIds(cid, uid, listAccountIds);
-//            listAccountLevel = _listAccountLevel;
-            parentIds = listAccount.stream()
-                    .map(ErpAccountDTO::getParentId)
-                    .filter(Objects::nonNull)
-                    .collect(Collectors.toSet());
-
-            var _parentIds = parentIds;
-            List<ErpAccountDTO> leafNodes = listAccount.stream()
-                    .filter(a -> !_parentIds.contains(a.getId()))
-                    .toList();
-//            listAccount = listAccount.stream().filter(o -> leafNodes.stream().filter(x -> x.getAccountId().equals(o.getId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
-        }
-
         // lay danh sach ky ke toan nam trong khoang [fromDate, toDate], sap theo thu tu thoi gian
         List<Long> periodIds = erpMdModuleService.getBetweenPeriod(cid, uid, fromDate, toDate).stream()
                 .sorted(Comparator.comparing(PeriodDTO::getStartDate))
