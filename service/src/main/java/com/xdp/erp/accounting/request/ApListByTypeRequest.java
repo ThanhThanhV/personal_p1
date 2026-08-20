@@ -30,4 +30,8 @@ public class ApListByTypeRequest {
     private String keyword; // loc theo document_number và description
 
     private BigDecimal maxAmount;
+
+    public Long getCurrencyId() {
+        return currencyId == null ? 0L : currencyId;
+    }
 }
