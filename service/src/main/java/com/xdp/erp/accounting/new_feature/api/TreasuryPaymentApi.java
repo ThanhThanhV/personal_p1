@@ -89,7 +89,7 @@ public class TreasuryPaymentApi {
             , @RequestParam(value = "transactionTypeIds", defaultValue = "0") String transactionTypeIds
             , @RequestParam(value = "currencyIds", defaultValue = "0") String currencyIds
             , @RequestParam(value = "statusWork", defaultValue = "-1") Integer statusWork
-            ,@RequestParam(value = "typeCreate", defaultValue = "#") Integer typeCreate
+            ,@RequestParam(value = "typeCreate", defaultValue = "-1") Integer typeCreate
             , Pageable pageable) {
         try {
             Page<Map<String, Object>> results = treasuryPaymentService.search(
