@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.new_feature.repo;
 
+import com.xdp.erp.accounting.dto.TaskCountResponse;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryTransactionFilter;
 import com.xdp.erp.accounting.new_feature.model.TreasuryTransaction;
 import com.xdp.lib.repo.BaseRepo;
@@ -10,19 +11,19 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 @Repository
 public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, Long> {
+
+    Optional<TreasuryTransaction> findByCompanyIdAndId(Long companyId, Long id);
 
     List<TreasuryTransaction> findByForecastId(Long forecastId);
 
     Optional<TreasuryTransaction> findByCompanyIdAndForecastId(Long companyId, Long forecastId);
 
-    List<TreasuryTransaction> findByStatusAndTreasuryProfileIdInAndCompanyIdAndStateInOrderByPeriodFromAsc(
-            Integer status, List<Long> treasuryProfileIds, Long companyId, List<String> states);
+    List<TreasuryTransaction> findByTreasuryTransactionStateAndTreasuryProfileIdInAndCompanyIdAndStateInOrderByPeriodFromAsc(
+            Integer state, List<Long> treasuryProfileIds, Long companyId, List<String> states);
 
     Optional<List<TreasuryTransaction>> findByIdInAndCompanyId(List<Long> ids, Long companyId);
 
@@ -107,5 +108,69 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
       AND t.periodTo < CURRENT_TIMESTAMP
     """)
     List<TreasuryTransaction> findOverdueTransactions();
+
+    @Query("""
+                SELECT
+                    COUNT(prd.id) AS countAll,
+                    SUM(
+                        CASE WHEN EXISTS (
+                            SELECT 1
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve  wi ON wt.id = wi.taskId
+                            WHERE wt.rootId = prd.id
+                                        AND wi.involveType = 'user'
+                                        AND wi.role = 'responsible'
+                                        AND wi.involveId = :uid
+                                        AND wt.status = 0
+                        ) OR EXISTS (
+                            SELECT 1
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                            INNER JOIN WorkflowGroup wg ON wi.involveId = wg.code AND wg.companyId = :cid
+                            WHERE wt.rootId = prd.id
+                                        AND wi.involveType = 'group'
+                                        AND wi.role = 'responsible'
+                                        AND function('array_position', wg.involveIds, :uid) IS NOT NULL
+                                        AND wt.status = 0
+                        ) THEN 1 ELSE 0 END
+                    ) AS countPending,
+                    SUM(
+                            CASE
+                                WHEN EXISTS (
+                                    SELECT 1
+                                    FROM WorkflowTask wt
+                                    INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                    WHERE wt.rootId = prd.id
+                                        AND wi.involveType = 'user'
+                                        AND wi.role = 'responsible'
+                                        AND wi.involveId = :uid
+                                        AND wt.status IN (1, 3)
+                                ) OR EXISTS (
+                                    SELECT 1
+                                    FROM WorkflowTask wt
+                                    INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                    INNER JOIN WorkflowGroup wg ON wi.involveId = wg.code AND wg.companyId = :cid
+                                    WHERE wt.rootId = prd.id
+                                        AND wi.involveType = 'group'
+                                        AND wi.role = 'responsible'
+                                        AND function('array_position', wg.involveIds, :uid) IS NOT NULL
+                                        AND wt.status IN (1, 3)
+                                )
+                                THEN 1 ELSE 0
+                            END
+                        ) AS countApproved,
+                    SUM(
+                        CASE WHEN prd.createBy = :uid THEN 1 ELSE 0 END
+                    ) AS countRequest
+
+                FROM TreasuryTransaction prd
+                WHERE prd.companyId = :cid and prd.status = 1
+            """)
+    TaskCountResponse countTaskSummary(
+            @Param("cid") Long cid,
+            @Param("uid") String uid
+    );
+
+    List<TreasuryTransaction> findByForecastIdIn(Collection<Long> forecastIds);
 
 }
