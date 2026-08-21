@@ -45,6 +45,7 @@ public class TreasuryTransactionService {
     private final TreasuryProfileRepo treasuryProfileRepo;
     private final WorkflowService workflowService;
     private final TreasuryTransactionDetailRepo treasuryTransactionDetailRepo;
+    private final TransactionPaymentHistoryRepo transactionPaymentHistoryRepo;
 
     @Transactional
     public TreasuryTransactionDTO create(Long cid, String uid, TreasuryTransactionDTO dto) {
@@ -74,6 +75,8 @@ public class TreasuryTransactionService {
     @Transactional
     public List<TreasuryTransactionDTO> updateList(Long cid, String uid, List<TreasuryTransactionDTO> dtos,
                                                    Long treasuryProfileId) {
+
+        List<TransactionPaymentHistory> histories = new ArrayList<>();
 
         TreasuryProfile profile = profileRepo.findByIdAndStatus(treasuryProfileId, Constants.ENTITY_ACTIVE)
                 .orElseThrow(() -> new BusinessException("treasury-profile-not-found"));
@@ -121,11 +124,15 @@ public class TreasuryTransactionService {
                 transaction.setState("PAID");
             }
 
+            TransactionPaymentHistory history = TransactionPaymentHistory.of(cid, uid, dto);
+            histories.add(history);
+
             // update profile
             updateTreasuryProfile(uid, transaction, profile);
         }
 
         transactionRepo.saveAll(transactions);
+        transactionPaymentHistoryRepo.saveAll(histories);
 
         if (!forecastIds.isEmpty()){
             List<TreasuryTransaction> forecastTransactions = transactionRepo.findByForecastIdIn(forecastIds);
@@ -286,6 +293,44 @@ public class TreasuryTransactionService {
         return result;
     }
 
+    public List<TreasuryTransactionDTO> getByPaymentIds(Long cid, String uid, TreasuryTransactionRequest request) {
+
+        List<TreasuryTransaction> transactions = transactionRepo.findByPaymentIdIn(request.getPaymentIds());
+
+        if (transactions.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        // Convert transaction -> DTO
+        List<TreasuryTransactionDTO> result = TreasuryTransaction.toListDTO(transactions);
+
+        // Get transaction IDs
+        List<Long> transactionIds = transactions.stream()
+                .map(TreasuryTransaction::getId)
+                .toList();
+
+        // Load all details in one query
+        List<TreasuryTransactionDetail> details = treasuryTransactionDetailRepo
+                .findByTreasuryTransactionIdIn(transactionIds);
+
+        // Group details by transaction ID
+        Map<Long, List<TreasuryTransactionDetail>> detailMap = details
+                .stream()
+                .collect(Collectors.groupingBy(TreasuryTransactionDetail::getTreasuryTransactionId));
+
+        // Attach details to DTO
+        for (TreasuryTransactionDTO dto : result) {
+            List<TreasuryTransactionDetail> transactionDetails = detailMap.getOrDefault(
+                    dto.getId(),
+                    Collections.emptyList()
+            );
+
+            dto.setTreasuryTransactionDetailDTOS(TreasuryTransactionDetail.toListDTO(transactionDetails));
+        }
+
+        return result;
+    }
+
     public TreasuryTransactionDTO getDetail(Long cid, String uid, Long id) {
         TreasuryTransaction transaction = getById(id);
         TreasuryTransactionDTO result = TreasuryTransaction.toDTO(transaction);
@@ -323,6 +368,10 @@ public class TreasuryTransactionService {
 
         if (Objects.requireNonNull(dto.getPeriodFrom()).isAfter(dto.getPeriodTo())) {
             throw new BusinessException("period-from-must-be-before-period-to");
+        }
+
+        if (dto.getType() == null){
+            throw new BusinessException("Invalid treasury transaction type");
         }
 
         TreasuryProfile profile = profileRepo

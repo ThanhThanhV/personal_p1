@@ -134,6 +134,21 @@ public class TreasuryTransactionApi{
         }
     }
 
+    @PostMapping("/get-by-payment")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> getByPayment(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @RequestBody TreasuryTransactionRequest request
+    ) {
+        try {
+            List<TreasuryTransactionDTO> result = treasuryTransactionService.getByPaymentIds(cid, uid, request);
+            return ResponseUtils.handlerSuccess(result);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @PutMapping("/send-request/{id}/{state}")
     @ActionMapping(action = Permission.UPDATE)
     public ResponseEntity<?> sendRequest(@RequestHeader(name = "cid") Long cid,

@@ -116,10 +116,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .periodTo(dto.getPeriodTo())
                 .paymentMethod(dto.getPaymentMethod())
                 .profileAmount(dto.getProfileAmount())
-                .principalDue(dto.getPrincipalDue())
-                .interestDue(dto.getInterestDue())
                 .totalDue(dto.getTotalDue())
-                .feeDue(dto.getFeeDue())
                 .overdueDays(dto.getOverdueDays())
                 .documentNumber(dto.getDocumentNumber())
                 .transactionTypeId(dto.getTransactionTypeId())
@@ -128,7 +125,6 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .paidAmount(dto.getPaidAmount())
                 .state(dto.getState())
                 .type(dto.getType())
-                .amount(dto.getAmount())
                 .status(dto.getStatus())
                 .treasuryTransactionState(dto.getTreasuryTransactionState())
                 .treasuryPaymentId(dto.getTreasuryPaymentId())
@@ -160,10 +156,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .periodTo(entity.getPeriodTo())
                 .paymentMethod(entity.getPaymentMethod())
                 .profileAmount(entity.getProfileAmount())
-                .principalDue(entity.getPrincipalDue())
-                .interestDue(entity.getInterestDue())
                 .totalDue(entity.getTotalDue())
-                .feeDue(entity.getFeeDue())
                 .documentNumber(entity.getDocumentNumber())
                 .transactionTypeId(entity.getTransactionTypeId())
                 .docDate(entity.getDocDate())
@@ -174,7 +167,6 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .state(entity.getState())
                 .treasuryTransactionState(entity.getTreasuryTransactionState())
                 .type((entity.getType()))
-                .amount(entity.getAmount())
                 .status(entity.getStatus())
                 .createBy(entity.getCreateBy())
                 .createDate(entity.getCreateDate())
@@ -213,7 +205,6 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
         this.exchangeRate = dto.getExchangeRate();
         this.description = dto.getDescription();
         this.totalDue = dto.getTotalDue();
-        this.amount = dto.getAmount();
         this.setUpdateBy(uid);
     }
 
