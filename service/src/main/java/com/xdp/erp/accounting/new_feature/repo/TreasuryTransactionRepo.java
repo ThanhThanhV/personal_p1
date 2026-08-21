@@ -182,4 +182,15 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
 
     List<TreasuryTransaction> findByForecastIdIn(Collection<Long> forecastIds);
 
+    @Query("""
+    SELECT DISTINCT t
+    FROM TreasuryTransaction t
+    JOIN TransactionPaymentHistory h
+        ON t.id = h.treasuryTransactionId
+    WHERE h.treasuryPaymentId IN :treasuryPaymentIds
+    """)
+    List<TreasuryTransaction> findByPaymentIdIn(
+            @Param("treasuryPaymentIds") List<Long> treasuryPaymentIds
+    );
+
 }

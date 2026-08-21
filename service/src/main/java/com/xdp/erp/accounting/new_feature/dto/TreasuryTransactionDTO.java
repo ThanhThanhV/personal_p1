@@ -94,8 +94,6 @@ public class TreasuryTransactionDTO extends BaseDTO {
     private String type;
     // Trang thai phe duyet
     private Integer treasuryTransactionState;
-    // So tien phai tra:
-    private BigDecimal amount;
     // id thanh toán
     private Long treasuryPaymentId;
     // Flag period
