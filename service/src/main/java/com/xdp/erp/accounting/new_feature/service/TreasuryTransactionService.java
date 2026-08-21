@@ -39,8 +39,6 @@ public class TreasuryTransactionService {
     private final TreasuryTransactionRepo transactionRepo;
     private final TreasuryProfileRepo profileRepo;
     private final TreasuryForecastRepo forecastRepo;
-    private final TreasuryCalculator calculator;
-    private final TreasuryInterestRepo treasuryInterestRepo;
     private final SequenceService sequenceService;
     private final TreasuryProfileRepo treasuryProfileRepo;
     private final WorkflowService workflowService;
@@ -66,7 +64,6 @@ public class TreasuryTransactionService {
         validateUpdateRequest(dto);
         TreasuryTransaction header = getById(dto.getId());
         List<TreasuryTransactionDetail> details = getDetailsById(dto.getId());
-        normalizedUpdate(dto, header);
         updateHeader(cid, uid, header, dto);
         updateDetails(cid, uid, details, dto.getTreasuryTransactionDetailDTOS());
         return TreasuryTransaction.toDTO(header);
@@ -333,27 +330,12 @@ public class TreasuryTransactionService {
     }
 
     private void normalizedCreate(TreasuryTransactionDTO dto) {
-        BigDecimal totalDue = BigDecimal.ZERO;
-        totalDue = totalDue.add(dto.getPrincipalDue());
-        totalDue = totalDue.add(dto.getInterestDue());
-        totalDue = totalDue.add(dto.getFeeDue());
-        dto.setTotalDue(totalDue);
         dto.setState("PENDING");
         dto.setForecastId(null);
         dto.setTreasuryPaymentId(null);
         dto.setTreasuryTransactionState(Constants.WORKFLOW_STATUS.draft.v());
+        dto.setStatus(Constants.ENTITY_ACTIVE);
         dto.setRootType("TREASURY_TRANSACTION");
-    }
-
-    private void normalizedUpdate(TreasuryTransactionDTO dto, TreasuryTransaction header) {
-        BigDecimal totalDue = BigDecimal.ZERO;
-        totalDue = totalDue.add(dto.getPrincipalDue());
-        totalDue = totalDue.add(dto.getInterestDue());
-        totalDue = totalDue.add(dto.getFeeDue());
-        dto.setTotalDue(totalDue);
-        dto.setState(header.getState());
-        dto.setForecastId(header.getForecastId());
-        dto.setTreasuryPaymentId(header.getTreasuryPaymentId());
     }
 
     private void updateHeader(Long cid, String uid, TreasuryTransaction header, TreasuryTransactionDTO dto) {
@@ -458,40 +440,6 @@ public class TreasuryTransactionService {
         profile.setUpdateBy(uid);
         profile.setModifiedDate(Instant.now());
     }
-
-    /*private void normalizedOutput(Long cid, String uid, TreasuryTransactionDTO output, TreasuryTransaction transaction){
-        forecastRepo.findByStatusAndCompanyIdAndTreasuryProfileIdAndPeriodFromAndPeriodTo(
-                        Constants.ENTITY_ACTIVE,
-                        cid,
-                        output.getTreasuryProfileId(),
-                        output.getPeriodFrom(),
-                        output.getPeriodTo()
-                ).ifPresent(f -> output.setRefForecastId(f.getId()));
-
-
-        // Normalized feeDue
-        TreasuryProfile profile = profileRepo
-                .findByIdAndStatus(transaction.getTreasuryProfileId(), Constants.ENTITY_ACTIVE).
-                orElseThrow(() -> new BusinessException("Treasury Profile not found"));
-        List<TreasuryInterest> interests = treasuryInterestRepo
-                .findByTreasuryProfileIdAndStateOrderByEffectiveDateAsc(profile.getId(), "ACTIVE");
-        BigDecimal feeDue = calculator
-                .calculateOverdueInterest(transaction, Instant.now(), interests, profile.getBaseDays());
-        output.setFeeDue(feeDue);
-        BigDecimal totalDue = output.getTotalDue().add(feeDue);
-        output.setTotalDue(totalDue);
-
-        // Normalized overdueDays
-        ZoneId zone = ZoneId.systemDefault();
-        LocalDate fromDate = transaction.getPeriodTo().atZone(zone).toLocalDate();
-        LocalDate toDate = LocalDate.now();
-        long days = ChronoUnit.DAYS.between(fromDate, toDate);
-        output.setOverdueDays(days);
-        if (days < 0) {
-            transaction.setState("OVERDUE");
-        }
-
-    }*/
 
     private void validatePaymentOrder(Long treasuryProfileId, Set<Long> selectedForecastIds) {
         List<TreasuryForecast> forecasts =

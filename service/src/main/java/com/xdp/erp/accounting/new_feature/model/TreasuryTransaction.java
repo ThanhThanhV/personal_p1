@@ -129,6 +129,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .state(dto.getState())
                 .type(dto.getType())
                 .amount(dto.getAmount())
+                .status(dto.getStatus())
                 .treasuryTransactionState(dto.getTreasuryTransactionState())
                 .treasuryPaymentId(dto.getTreasuryPaymentId())
                 .rootType(dto.getRootType())
@@ -174,6 +175,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .treasuryTransactionState(entity.getTreasuryTransactionState())
                 .type((entity.getType()))
                 .amount(entity.getAmount())
+                .status(entity.getStatus())
                 .createBy(entity.getCreateBy())
                 .createDate(entity.getCreateDate())
                 .build();
@@ -192,8 +194,6 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
             this.periodFrom = dto.getPeriodFrom();
             this.periodTo = dto.getPeriodTo();
             this.profileAmount = dto.getProfileAmount();
-            this.principalDue = dto.getPrincipalDue();
-            this.interestDue = dto.getInterestDue();
             this.productTypeId = dto.getProductTypeId();
             this.cashFlowTypeId = dto.getCashFlowTypeId();
             this.treasuryType = dto.getTreasuryType();
@@ -212,12 +212,8 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
         this.exchangeRateTypeId = dto.getExchangeRateTypeId();
         this.exchangeRate = dto.getExchangeRate();
         this.description = dto.getDescription();
-        //this.paidAmount = dto.getPaidAmount(); // ? should update
-        this.treasuryPaymentId = dto.getTreasuryPaymentId(); // ? should update
-        this.state = dto.getState(); // ? should update
-        this.feeDue = dto.getFeeDue();
         this.totalDue = dto.getTotalDue();
-        this.setCompanyId(cid);
+        this.amount = dto.getAmount();
         this.setUpdateBy(uid);
     }
 
