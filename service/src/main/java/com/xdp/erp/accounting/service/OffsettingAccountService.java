@@ -132,7 +132,7 @@ public class OffsettingAccountService {
     @Transactional
     public DocumentOffsettingDTO offsettingDocument(Long cid, String uid, OffsettingDocumentRequest offsettingRequest) {
         GlTransHeader glTransHeader = transHeaderRepo.findByCompanyIdAndId(cid, offsettingRequest.getTransHeaderId())
-                .orElseThrow(() -> new BusinessException("Transaction header not found"));
+                .orElseThrow(() -> new BusinessException("transaction-header-not-found"));
 
         if (offsettingHeaderRepo.existByTransHeaderIdAndOffsetStatus(offsettingRequest.getTransHeaderId(), 1)) {
             throw new BusinessException(errorMessage("offsetting_already_existed"));
@@ -154,11 +154,11 @@ public class OffsettingAccountService {
 
         offsettingAccountItems.forEach(o -> {
             if (!creditAccounts.contains(o.getCreditAcct()) || !debitAccounts.contains(o.getDebitAcct())) {
-                throw new BusinessException("Invalid offsetting account");
+                throw new BusinessException("invalid-offsetting-account");
             }
         });
         if (glTransHeader.getPostingType() == null) {
-            throw new BusinessException("Invalid posting type");
+            throw new BusinessException("invalid-posting-type");
         }
         validateTotalAmount(transDetailsDTOList, offsettingAccountItems, glTransHeader.getPostingType());
 
@@ -286,7 +286,7 @@ public class OffsettingAccountService {
     public void updateOffsetStatus(Long cid, String uid, Long transHeaderId) {
         OffsettingAccountHeader offsettingAccountHeader = offsettingHeaderRepo.findByCompanyIdAndTransHeaderId(cid, transHeaderId);
         if (offsettingAccountHeader == null) {
-            throw new BusinessException("Offsetting not found");
+            throw new BusinessException("offsetting_not_found");
         }
         // Chỉ rollback khi đang chuyển từ 1 → 0 (guard double-rollback)
         boolean wasOffset = Integer.valueOf(1).equals(offsettingAccountHeader.getOffsetStatus());

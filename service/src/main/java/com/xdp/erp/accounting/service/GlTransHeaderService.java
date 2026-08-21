@@ -308,13 +308,13 @@ public class GlTransHeaderService {
         GlTransHeader canceled = repo.getByCancelFromIdAndTransactionStage(cid, Constants.ENTITY_ACTIVE, id, Constants.TRANSACTION_HEADER_STATUS.reject.v());
         var listAdjustment = repo.findAllByCompanyIdAndStatusAndEditFromId(cid, Constants.ENTITY_ACTIVE, id);
         if (canceled != null) {
-            throw new BusinessException(errorMessage("Đã có bản ghi hủy"));
+            throw new BusinessException(errorMessage("cancellation-record-already-exists"));
         }
 
         if (!listAdjustment.isEmpty()) {
             for (var item : listAdjustment) {
                 if (!item.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v()) && !Objects.equals(item.getCancelStatus(), CANCELED)) {
-                    throw new BusinessException(errorMessage("Xóa những bản ghi điều chỉnh trước khi hủy"));
+                    throw new BusinessException(errorMessage("delete-adjustment-records-before-cancel"));
                 }
             }
         }
@@ -655,13 +655,13 @@ public class GlTransHeaderService {
             if (accountDTO.getAccountType() == null || accountDTO.getAccountType() != 1) continue;
 
             if (Objects.isNull(accountDTO)) {
-                throw new BusinessException("Không tìm thấy thông tin tài khoản accountId: " + detailsDTO.getAccountId());
+                throw new BusinessException(errorMessage("account-not-found-by-id", detailsDTO.getAccountId()));
             }
             accountCode = accountDTO.getAccountCode();
 
             String activityCenterCode = mapIdNameSegment.get(activityCenterId);
             if (Objects.isNull(activityCenterCode)) {
-                throw new BusinessException("Không tìm thấy trung tâm hoạt động với id: " + detailsDTO.getActivityCenterId());
+                throw new BusinessException(errorMessage("activity-center-not-found-by-id", detailsDTO.getActivityCenterId()));
             }
 
             BudgetTransactionDTO budgetTransaction = new BudgetTransactionDTO();
@@ -681,7 +681,7 @@ public class GlTransHeaderService {
             budgetTransactions.add(budgetTransaction);
         }
         if (budgetTransactions.isEmpty()) {
-            throw new BusinessException("Không tìm thấy loại tài khoản hoặc trung tâm hoạt động yêu cầu!");
+            throw new BusinessException("account-or-activity-center-required");
         }
         request.setBudgetTransactionDTOs(budgetTransactions);
 
@@ -753,13 +753,13 @@ public class GlTransHeaderService {
             if (accountDTO.getAccountType() == null || accountDTO.getAccountType() != 1) continue;
 
             if (Objects.isNull(accountDTO)) {
-                throw new BusinessException("Không tìm thấy thông tin tài khoản accountId: " + detailsDTO.getAccountId());
+                throw new BusinessException(errorMessage("account-not-found-by-id", detailsDTO.getAccountId()));
             }
             accountCode = accountDTO.getAccountCode();
 
             String activityCenterCode = mapIdNameSegment.get(activityCenterId);
             if (Objects.isNull(activityCenterCode)) {
-                throw new BusinessException("Không tìm thấy trung tâm hoạt động với id: " + activityCenterId);
+                throw new BusinessException(errorMessage("activity-center-not-found-by-id", activityCenterId));
             }
 
             BudgetTransactionDTO budgetTransaction = new BudgetTransactionDTO();
@@ -779,7 +779,7 @@ public class GlTransHeaderService {
             budgetTransactions.add(budgetTransaction);
         }
         if (budgetTransactions.isEmpty()) {
-            throw new BusinessException("Không tìm thấy loại tài khoản hoặc trung tâm hoạt động yêu cầu!");
+            throw new BusinessException("account-or-activity-center-required");
         }
         request.setBudgetTransactionDTOs(budgetTransactions);
 
@@ -2621,7 +2621,7 @@ public class GlTransHeaderService {
                             }
                         }
                     } else {
-                        throw new BusinessException("Không tìm thấy bản ghi bị hủy");
+                        throw new BusinessException("cancelled-record-not-found");
                     }
                 }
 
@@ -2678,7 +2678,7 @@ public class GlTransHeaderService {
                         IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, transactionHeader, listTransactionItem, new HashSet<>());
                         BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
                         if (valid == null || valid.getCountError() > 0) {
-                            throw new BusinessException("Lỗi xử lý dữ liệu FM");
+                            throw new BusinessException("fm-data-processing-error");
                         }
                         shareTransactionAPI.create(RequestContext.of(cid, uid), integratedTransactionRequest);
                     }
@@ -4004,7 +4004,7 @@ public class GlTransHeaderService {
         } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         } else {
-            throw new BusinessException("type note found");
+            throw new BusinessException("type-not-found");
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
@@ -4170,7 +4170,7 @@ public class GlTransHeaderService {
         } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         } else {
-            throw new BusinessException("type note found");
+            throw new BusinessException("type-not-found");
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
@@ -4319,7 +4319,7 @@ public class GlTransHeaderService {
         } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         } else {
-            throw new BusinessException("type note found");
+            throw new BusinessException("type-not-found");
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
@@ -4513,7 +4513,7 @@ public class GlTransHeaderService {
         } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         } else {
-            throw new BusinessException("type note found");
+            throw new BusinessException("type-not-found");
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
@@ -4632,7 +4632,7 @@ public class GlTransHeaderService {
 
     public GlTransHeaderDTO changeStatus(Long cid, String uid, Long id, String state) {
         GlTransHeader courseHeader = repo.findById(id)
-                .orElseThrow(() -> new BusinessException("transheader not found"));
+                .orElseThrow(() -> new BusinessException("transaction-header-not-found"));
         courseHeader.setState(state);
         courseHeader.setUpdateBy(uid);
         return GlTransHeader.toDTO(repo.save(courseHeader));
@@ -4647,7 +4647,7 @@ public class GlTransHeaderService {
                 IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, form, listTransactionItem, new HashSet<>());
                 BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
                 if (valid == null || valid.getCountError() > 0) {
-                    throw new BusinessException("Lỗi xử lý dữ liệu FM");
+                    throw new BusinessException("fm-data-processing-error");
                 }
                 shareTransactionAPI.create(RequestContext.of(cid, uid), integratedTransactionRequest);
             }
@@ -4685,7 +4685,7 @@ public class GlTransHeaderService {
                             IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, form, listTransactionItem, new HashSet<>());
                             BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
                             if (valid == null || valid.getCountError() > 0) {
-                                throw new BusinessException("Lỗi xử lý dữ liệu FM");
+                                throw new BusinessException("fm-data-processing-error");
                             }
                             shareTransactionAPI.create(RequestContext.of(cid, uid), integratedTransactionRequest);
                         }

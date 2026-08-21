@@ -198,7 +198,7 @@ public class TreasuryCalculator {
 
             default:
                 throw new BusinessException(
-                        "Unsupported interest calculation method");
+                        "unsupported-interest-calculation-method");
         }
 
         return builder.build();
@@ -464,7 +464,7 @@ public class TreasuryCalculator {
             return objectMapper.writeValueAsString(details);
 
         } catch (Exception ex) {
-            throw new BusinessException("Cannot build interest calculation detail");
+            throw new BusinessException("cannot-build-interest-calculation-detail");
         }
     }
 }

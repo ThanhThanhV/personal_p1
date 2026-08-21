@@ -141,38 +141,38 @@ public class TreasuryProfileService {
     private void validateUpdateRequest(TreasuryProfileDTO headerDTO) {
 
         if (headerDTO == null) {
-            throw new BusinessException("TreasuryProfileHeader is required");
+            throw new BusinessException("treasury-profile-header-is-required");
         }
 
         if (headerDTO.getId() == null) {
-            throw new BusinessException("TreasuryProfileHeader id is required");
+            throw new BusinessException("treasury-profile-header-id-is-required");
         }
 
         if (headerDTO.getTreasuryInterests() == null || headerDTO.getTreasuryInterests().isEmpty()) {
-            throw new BusinessException("TreasuryInterests is required");
+            throw new BusinessException("treasury-interests-is-required");
         }
 
     }
 
     private void validateCreateRequest(TreasuryProfileDTO headerDTO) {
         if (headerDTO == null) {
-            throw new BusinessException("TreasuryProfileHeader is required");
+            throw new BusinessException("treasury-profile-header-is-required");
         }
         if (headerDTO.getTreasuryInterests() == null || headerDTO.getTreasuryInterests().isEmpty()) {
-            throw new BusinessException("TreasuryInterests is required");
+            throw new BusinessException("treasury-interests-is-required");
         }
     }
 
     private TreasuryProfile getHeader(Long id) {
         return treasuryProfileRepo.findById(id)
                 .orElseThrow(() ->
-                        new BusinessException("TreasuryProfileHeader not found")
+                        new BusinessException("treasury-profile-header-not-found")
                 );
     }
 
     private void updateHeader(Long cid, String uid, TreasuryProfile header, TreasuryProfileDTO headerDTO) {
         if (Objects.equals(header.getTreasuryProfileState(), Constants.WORKFLOW_STATUS.approved.v())) {
-            throw new BusinessException("Invalid treasury profile state");
+            throw new BusinessException("invalid-treasury-profile-state");
         }
         header.updateFromDTO(cid, uid, headerDTO);
         treasuryProfileRepo.save(header);

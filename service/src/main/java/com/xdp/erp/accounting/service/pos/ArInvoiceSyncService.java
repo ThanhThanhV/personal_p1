@@ -14,6 +14,8 @@ import com.xdp.erp.accounting.share.dto.GlTransDetailsSegmentDTO;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
+
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 import com.xdp.md.sdk.dto.erp.PeriodDTO;
 import com.xdp.md.sdk.dto.erp.SegmentDTO;
 import com.xdp.md.sdk.dto.erp.TransCoaDTO;
@@ -52,18 +54,18 @@ public class ArInvoiceSyncService {
 
         List<TransCoaDTO> transCoaDTOS = mdService.getTransCoaByCode(cid, uid, message.getTransCode());
         if (ObjectUtils.isEmpty(transCoaDTOS)) {
-            throw new BusinessException("Không tìm thấy loại giao dịch: " + message.getTransCode());
+            throw new BusinessException(errorMessage("transaction-type-not-found-by-code", message.getTransCode()));
         }
         TransCoaDTO transCoaDTO = transCoaDTOS.get(0);
 
         CurrencyDetailDTO currencyDTO = mdService.getCurrencyByCode(cid, uid, message.getCurrency());
         if (currencyDTO == null) {
-            throw new BusinessException("Không tìm thấy tiền tệ: " + message.getCurrency());
+            throw new BusinessException(errorMessage("currency-not-found-message", message.getCurrency()));
         }
 
         PeriodDTO periodDTO = mdService.getPeriodByDate(cid, uid, message.getPostingDate());
         if (periodDTO == null) {
-            throw new BusinessException("Không tìm thấy kỳ kế toán cho ngày: " + message.getPostingDate());
+            throw new BusinessException(errorMessage("period-not-found-for-date", message.getPostingDate()));
         }
 
         Map<String, Long> accountCodeToIdMap = mdService.getAllAccountByCid(cid, uid)
@@ -132,7 +134,7 @@ public class ArInvoiceSyncService {
         }
 
         if (details.isEmpty()) {
-            throw new BusinessException("Không có dòng kế toán hợp lệ để tạo AR, invoiceId=" + message.getInvoiceId());
+            throw new BusinessException(errorMessage("no-valid-gl-line-to-create-ar", message.getInvoiceId()));
         }
 
         ArTransHeaderShareDto dto = new ArTransHeaderShareDto();
@@ -176,7 +178,7 @@ public class ArInvoiceSyncService {
             log.info("---> ArInvoiceSyncService.syncInvoiceToAr() DONE cid={}, invoiceId={}, arHeaderId={}", cid, message.getInvoiceId(), result.getId());
         } catch (ParseException e) {
             log.error("---> ArInvoiceSyncService: changeStage FAILED headerId={}: {}", result.getId(), e.getMessage(), e);
-            throw new BusinessException("Lỗi approve AR Trans: " + e.getMessage());
+            throw new BusinessException(errorMessage("approve-ar-trans-failed", e.getMessage()));
         }
     }
 }

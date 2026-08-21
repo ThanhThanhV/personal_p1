@@ -15,6 +15,8 @@ import com.xdp.erp.accounting.share.dto.ArTransHeaderShareDto;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.dto.erp.AccountRefDTO;
+
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 import com.xdp.md.sdk.dto.erp.PeriodDTO;
 import com.xdp.md.sdk.dto.erp.TransCoaDTO;
 import com.xdp.scm_inv.sdk.dto.pos.DoHeaderDTO;
@@ -62,11 +64,11 @@ public class PosAccountingService {
             // 3. Lấy master data
             List<TransCoaDTO> transCoaDTOS = erpMdModuleService.getTransCoaByCode(cid, uid, PosEventConstants.TRANSACTION_CODE);
             if (ObjectUtils.isEmpty(transCoaDTOS)) {
-                throw new BusinessException("Không tìm thấy loại giao dịch: " + PosEventConstants.TRANSACTION_CODE);
+                throw new BusinessException(errorMessage("transaction-type-not-found-by-code", PosEventConstants.TRANSACTION_CODE));
             }
             PeriodDTO periodDTO = erpMdModuleService.getPeriodByDate(cid, uid, doHeader.getDeliDate().toInstant());
             if (periodDTO == null) {
-                throw new BusinessException("Không tìm thấy kỳ thanh toán: " + doHeader.getDeliDate().toString());
+                throw new BusinessException(errorMessage("period-not-found-for-date", doHeader.getDeliDate().toString()));
             }
 
             // 4. Mỗi DoPayment tạo 1 ArTransHeaderShareDto riêng
@@ -183,7 +185,7 @@ public class PosAccountingService {
                     arTransHeaderService.changeStage(cid, uid, new ApproveRequest(result.getId(), Constants.TRANSACTION_HEADER_STATUS.approved.v()));
                 } catch (ParseException e) {
                     log.error("---> PosAccountingService.processCreate() ---> changeStage FAILED headerId={}: {}", result.getId(), e.getMessage(), e);
-                    throw new BusinessException("Lỗi approve AR Trans: " + e.getMessage());
+                    throw new BusinessException(errorMessage("approve-ar-trans-failed", e.getMessage()));
                 }
             }
 
@@ -294,7 +296,7 @@ public class PosAccountingService {
                 arTransHeaderService.changeStage(cid, uid, new ApproveRequest(result.getId(), approvedStage));
             } catch (ParseException e) {
                 log.error("---> PosAccountingService.reverseByBillId() ---> approve reversal FAILED headerId={}: {}", result.getId(), e.getMessage(), e);
-                throw new BusinessException("Lỗi approve đảo bút toán AR: " + e.getMessage());
+                throw new BusinessException(errorMessage("approve-reverse-ar-trans-failed", e.getMessage()));
             }
 
             header.setCancelStatus(2);
@@ -343,13 +345,13 @@ public class PosAccountingService {
 
     private void validatePosData(DoHeaderDTO doHeader) {
         if (doHeader.getCustomerId() == null) {
-            throw new BusinessException("Mã khách hàng không được để trống");
+            throw new BusinessException("customer-code-is-required");
         }
         if (doHeader.getDeliDate() == null) {
-            throw new BusinessException("Ngày hạch toán không được để trống");
+            throw new BusinessException("posting_date_is_null");
         }
         if (ObjectUtils.isEmpty(doHeader.getPayment())) {
-            throw new BusinessException("Danh sách thanh toán không được để trống");
+            throw new BusinessException("payment-list-is-required");
         }
     }
 }

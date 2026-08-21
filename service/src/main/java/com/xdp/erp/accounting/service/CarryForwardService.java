@@ -215,13 +215,13 @@ public class CarryForwardService {
             var accountReceiver = listAccountRef.stream().filter(x -> x.getAccountType().equals(Constants.ACC_FORWARD_TYPE_RECEIVER)).findAny().orElse(null);
 
             if (accountReceiver == null) {
-                throw new BusinessException("cant find account receiver");
+                throw new BusinessException("account-receiver-not-found");
             }
 
             var accountSender = listAccountRef.stream().filter(x -> x.getAccountType().equals(Constants.ACC_FORWARD_TYPE_SENDER)).collect(Collectors.toList());
 
             if (accountSender.size() == 0) {
-                throw new BusinessException("cant find account sender");
+                throw new BusinessException("account-sender-not-found");
             }
 
             for (var accSender : accountSender) {
@@ -781,7 +781,7 @@ public class CarryForwardService {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         }
         else {
-            throw  new BusinessException("type note found");
+            throw  new BusinessException("type-not-found");
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);

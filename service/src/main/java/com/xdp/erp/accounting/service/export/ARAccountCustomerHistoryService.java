@@ -352,7 +352,7 @@ public class ARAccountCustomerHistoryService {
             reportRequest = objectMapper.readValue(jsonData, ARReportRequest.class);
         } catch (Exception e) {
             LOGGER.error(e.getMessage());
-            throw new BusinessException("Error Convert Json");
+            throw new BusinessException("error-convert-json");
         }
 
         if (ObjectUtils.isEmpty(reportRequest.getExportType()) || reportRequest.getExportType().equals(StringUtils.EMPTY)) {

@@ -11,6 +11,8 @@ import com.xdp.erp.accounting.repo.InventoryRepository;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.RequiredArgsConstructor;
+
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -32,7 +34,7 @@ public class InventoryService {
         Optional<Inventory> checkExist = inventoryRepository.findByNameAndCompanyId(inventoryDTO.getName(), cid);
 
         if(checkExist.isPresent()){
-            throw new BusinessException("Inventory name duplicate: " + inventoryDTO.getName());
+            throw new BusinessException(errorMessage("inventory-name-duplicate", inventoryDTO.getName()));
         }
         Inventory inventory = new Inventory();
         inventory.setInventoryPeriod(inventoryDTO.getInventoryPeriod());
@@ -89,7 +91,7 @@ public class InventoryService {
     public Inventory update(Long cid, String uid, InventoryDTO inventoryDTO) {
         // Kiểm tra sự tồn tại của inventory
         Inventory inventory = inventoryRepository.findByCompanyIdAndId(cid, inventoryDTO.getId())
-                .orElseThrow( ()-> new BusinessException("Not found inventory with id: " + inventoryDTO.getId()));
+                .orElseThrow( ()-> new BusinessException(errorMessage("inventory-not-found-by-id", inventoryDTO.getId())));
 
         // Cập nhật thông tin của inventory
         inventory.setInventoryPeriod(inventoryDTO.getInventoryPeriod());
@@ -211,7 +213,7 @@ public class InventoryService {
 
     public InventoryDTO getDetails(Long cid, String uid, Long id, InventoryDetailsFilterDTO request){
             Inventory inventory = inventoryRepository.findById(id)
-                    .orElseThrow( ()-> new BusinessException("Not found inventory with id: " + id));
+                    .orElseThrow( ()-> new BusinessException(errorMessage("inventory-not-found-by-id", id)));
         List<InventoryDetails> inventoryDetailsList = new ArrayList<>();
         if(request.getCompanyCodeId().isEmpty() && request.getOrganizationId().isEmpty() && request.getManagermentId().isEmpty()) {
 
@@ -287,7 +289,7 @@ public class InventoryService {
         Optional<Inventory> checkExist = inventoryRepository.findByNameAndCompanyId(inventoryDTO.getName(), cid);
 
         if(checkExist.isPresent()){
-            throw new BusinessException("Inventory name duplicate: " + inventoryDTO.getName());
+            throw new BusinessException(errorMessage("inventory-name-duplicate", inventoryDTO.getName()));
         }
         Inventory inventory = new Inventory();
         inventory.setInventoryPeriod(inventoryDTO.getInventoryPeriod());

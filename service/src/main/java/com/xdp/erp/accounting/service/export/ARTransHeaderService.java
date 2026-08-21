@@ -1550,7 +1550,7 @@ public class ARTransHeaderService {
                 );
                 break;
             default:
-                throw new BusinessException("Not Found Report");
+                throw new BusinessException("report-not-found");
         }
         List<ExcelSheet> excelSheets = List.of(excelSheet);
         // Goi ham xu ly export
@@ -1626,7 +1626,7 @@ public class ARTransHeaderService {
                 headers.setContentDispositionFormData("attachment", "example.xlsx");
                 break;
             default:
-                throw new BusinessException("Type note found");
+                throw new BusinessException("type-not-found");
         }
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
@@ -1856,7 +1856,7 @@ public class ARTransHeaderService {
                 );
                 break;
             default:
-                throw new BusinessException("Not Found Report");
+                throw new BusinessException("report-not-found");
         }
 
         List<ExcelSheet> excelSheets = List.of(excelSheet);
@@ -1878,7 +1878,7 @@ public class ARTransHeaderService {
                 headers.setContentDispositionFormData("attachment", "example.xlsx");
                 break;
             default:
-                throw new BusinessException("Type note found");
+                throw new BusinessException("type-not-found");
         }
 
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
@@ -2235,7 +2235,7 @@ public class ARTransHeaderService {
             reportRequest = objectMapper.readValue(jsonData, ARReportRequest.class);
         } catch (Exception e) {
             LOGGER.error(e.getMessage());
-            throw new BusinessException("Error Convert Json");
+            throw new BusinessException("error-convert-json");
         }
 
         if (ObjectUtils.isEmpty(reportRequest.getExportType()) || reportRequest.getExportType().equals(StringUtils.EMPTY)) {
@@ -2255,7 +2255,7 @@ public class ARTransHeaderService {
             request = objectMapper.readValue(jsonData, ArTransHeaderFilterReq.class);
         } catch (Exception e) {
             LOGGER.error(e.getMessage());
-            throw new BusinessException("Error Convert Json");
+            throw new BusinessException("error-convert-json");
         }
 
         if (ObjectUtils.isEmpty(request.getExportType()) || request.getExportType().equals(StringUtils.EMPTY)) {

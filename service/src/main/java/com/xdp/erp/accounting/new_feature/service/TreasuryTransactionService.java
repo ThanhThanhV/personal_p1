@@ -13,6 +13,8 @@ import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 import com.xdp.lib.utils.CompareUtil;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import io.vertx.core.json.JsonObject;
@@ -74,7 +76,7 @@ public class TreasuryTransactionService {
                                                    Long treasuryProfileId) {
 
         TreasuryProfile profile = profileRepo.findByIdAndStatus(treasuryProfileId, Constants.ENTITY_ACTIVE)
-                .orElseThrow(() -> new BusinessException("Treasury Profile not found"));
+                .orElseThrow(() -> new BusinessException("treasury-profile-not-found"));
 
         List<Long> transactionIds = dtos.stream().map(TreasuryTransactionDTO::getId).toList();
 
@@ -99,7 +101,7 @@ public class TreasuryTransactionService {
 
         for (TreasuryTransactionDTO dto : dtos) {
             TreasuryTransaction transaction = Optional.ofNullable(transactionMap.get(dto.getId()))
-                    .orElseThrow(() -> new BusinessException("Transaction not found with id: " + dto.getId()));
+                    .orElseThrow(() -> new BusinessException(errorMessage("transaction-not-found-by-id", dto.getId())));
 
             if (transaction.getState().equals("PAID")){
                 continue;
@@ -134,7 +136,7 @@ public class TreasuryTransactionService {
 
             for (Long forecastId : forecastIds) {
                 TreasuryForecast forecast = Optional.ofNullable(forecastMap.get(forecastId))
-                        .orElseThrow(() -> new BusinessException("Forecast not found with id: " + forecastId));
+                        .orElseThrow(() -> new BusinessException(errorMessage("forecast-not-found-by-id", forecastId)));
 
                 List<TreasuryTransaction> txs = transactionsByForecast.getOrDefault(forecastId, Collections.emptyList());
 
@@ -301,31 +303,31 @@ public class TreasuryTransactionService {
     private void validateUpdateRequest(TreasuryTransactionDTO dto) {
 
         if (dto == null) {
-            throw new BusinessException("Treasury Transaction is required");
+            throw new BusinessException("treasury-transaction-is-required");
         }
 
         TreasuryProfile profile = profileRepo
                 .findByIdAndStatus(dto.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
-                .orElseThrow(() -> new BusinessException("Treasury Profile not found"));
+                .orElseThrow(() -> new BusinessException("treasury-profile-not-found"));
     }
 
     private void validateCreateRequest(TreasuryTransactionDTO dto) {
 
         if (dto == null) {
-            throw new BusinessException("Treasury Transaction is required");
+            throw new BusinessException("treasury-transaction-is-required");
         }
 
         if (dto.getPeriodFrom() == null && dto.getPeriodTo() == null && dto.getRefForecastId() == null) {
-            throw new BusinessException("Period is required");
+            throw new BusinessException("period_id_is_null");
         }
 
         if (Objects.requireNonNull(dto.getPeriodFrom()).isAfter(dto.getPeriodTo())) {
-            throw new BusinessException("periodFrom must be before periodTo");
+            throw new BusinessException("period-from-must-be-before-period-to");
         }
 
         TreasuryProfile profile = profileRepo
                 .findByIdAndStatus(dto.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
-                .orElseThrow(() -> new BusinessException("Treasury Profile not found"));
+                .orElseThrow(() -> new BusinessException("treasury-profile-not-found"));
 
     }
 
@@ -340,7 +342,7 @@ public class TreasuryTransactionService {
 
     private void updateHeader(Long cid, String uid, TreasuryTransaction header, TreasuryTransactionDTO dto) {
         if (!Objects.equals("PENDING", dto.getState())) {
-            throw new BusinessException("Invalid state, expected PENDING");
+            throw new BusinessException("invalid-state-expected-pending");
         }
         header.updateFromDTO(cid, uid, dto);
         updatePeriod(header, dto);
@@ -361,7 +363,7 @@ public class TreasuryTransactionService {
 
         for (TreasuryTransactionDetailDTO dto : dtos) {
             TreasuryTransactionDetail detail = Optional.ofNullable(detailMap.get(dto.getId()))
-                    .orElseThrow(() -> new BusinessException("Treasury transaction detail not found: " + dto.getId()));
+                    .orElseThrow(() -> new BusinessException(errorMessage("treasury-transaction-detail-not-found-by-id", dto.getId())));
 
             detail.updateFromDTO(cid, uid, dto);
         }
@@ -374,7 +376,7 @@ public class TreasuryTransactionService {
             return;
         }
         TreasuryForecast forecast = forecastRepo.findByIdForUpdate(dto.getRefForecastId())
-                .orElseThrow(() -> new BusinessException("Treasury Forecast not found"));
+                .orElseThrow(() -> new BusinessException("forecast-not-found"));
         header.setPeriodFrom(forecast.getPeriodFrom());
         header.setPeriodTo(forecast.getPeriodTo());
     }
@@ -382,7 +384,7 @@ public class TreasuryTransactionService {
     private TreasuryTransaction getById(Long id) {
         TreasuryTransaction transaction = transactionRepo.findByIdAndStatus(id, Constants.ENTITY_ACTIVE);
         if (transaction == null) {
-            throw new BusinessException("TreasuryTransaction not found");
+            throw new BusinessException("treasury-transaction-not-found");
         }
         return transaction;
     }
@@ -390,7 +392,7 @@ public class TreasuryTransactionService {
     private List<TreasuryTransactionDetail> getDetailsById(Long id) {
         List<TreasuryTransactionDetail> details = treasuryTransactionDetailRepo.findByTreasuryTransactionId(id);
         if (details.isEmpty()) {
-            throw new BusinessException("TreasuryTransactionDetail not found");
+            throw new BusinessException("treasury-transaction-detail-not-found");
         }
         return details;
     }
@@ -459,7 +461,7 @@ public class TreasuryTransactionService {
                         .anyMatch(f -> selectedForecastIds.contains(f.getId()));
 
                 if (hasLaterSelected) {
-                    throw new BusinessException("Please pay installment no " + forecast.getInstallmentNo() + " first");
+                    throw new BusinessException(errorMessage("pay-installment-first", forecast.getInstallmentNo()));
                 }
 
                 break;
