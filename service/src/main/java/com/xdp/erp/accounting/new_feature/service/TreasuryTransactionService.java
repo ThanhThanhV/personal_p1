@@ -344,6 +344,7 @@ public class TreasuryTransactionService {
         dto.setState("PENDING");
         dto.setForecastId(null);
         dto.setTreasuryPaymentId(null);
+        dto.setTreasuryTransactionState(Constants.WORKFLOW_STATUS.draft.v());
     }
 
     private void normalizedUpdate(TreasuryTransactionDTO dto, TreasuryTransaction header) {

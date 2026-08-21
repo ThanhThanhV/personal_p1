@@ -38,15 +38,22 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
                 t.treasuryProfileId as profileId,
                 p.code as profileCode,
                 p.name as profileName,
-                p.treasuryType as type,
+                p.treasuryType as treasuryType,
+                p.contractCode as contractCode,
+                p.effectiveDate as effectiveDate,
+                p.lenderId as lenderId,
+                p.borrowerId as borrowerId,
+                p.lenderBank as lenderBank,
+                p.borrowerBank as borrowerBank,
+                p.lenderBankAccount as lenderBankAccount,
+                p.borrowerBankAccount as borrowerBankAccount,
                 t.forecastId as forecastId,
-                t.description as description,
+                p.description as description,
                 t.productTypeId as productTypeId,
                 t.cashFlowTypeId as cashFlowTypeId,
                 t.currencyId as currencyId,
                 t.exchangeRateTypeId as exchangeRateTypeId,
                 t.exchangeRate as exchangeRate,
-                t.treasuryType as treasuryType,
                 t.customerId as customerId,
                 t.bankAccount as bankAccount,
                 t.bank as bank,
@@ -54,16 +61,16 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
                 t.periodTo as periodTo,
                 t.paymentMethod as paymentMethod,
                 t.profileAmount as profileAmount,
-                t.principalDue as principalDue,
-                t.interestDue as interestDue,
                 t.totalDue as totalDue,
-                t.feeDue as feeDue,
+                t.amount as amount,
                 t.documentNumber as documentNumber,
                 t.transactionTypeId as transactionTypeId,
                 t.docDate as docDate,
                 t.postingDate as postingDate,
                 t.paidAmount as paidAmount,
-                t.state as state
+                t.type as type,
+                t.state as state,
+                t.treasuryTransactionState as treasuryTransactionState
         FROM TreasuryTransaction t
         JOIN TreasuryProfile p ON t.treasuryProfileId = p.id
         WHERE t.status = 1
@@ -75,6 +82,7 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
             OR lower(t.documentNumber) like lower(concat('%', :#{#filter.keyword}, '%'))
             OR lower(p.code) like lower(concat('%', :#{#filter.keyword}, '%'))
             OR lower(p.name) like lower(concat('%', :#{#filter.keyword}, '%'))
+            OR lower(p.contractCode) like lower(concat('%', :#{#filter.keyword}, '%'))
         )
         
         AND (
