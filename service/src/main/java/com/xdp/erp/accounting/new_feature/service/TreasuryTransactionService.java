@@ -428,11 +428,11 @@ public class TreasuryTransactionService {
 
         if ("PRINCIPAL".equals(transaction.getType())) {
             // Tổng tiền gốc đã trả (nguyên tệ)
-            BigDecimal totalPrincipalPaidFcy = profile.getTotalPrincipalPaidFcy().add(transaction.getPrincipalDue());
+            BigDecimal totalPrincipalPaidFcy = profile.getTotalPrincipalPaidFcy().add(transaction.getTotalDue());
             // Tổng tiền gốc đã trả (bản tệ)
             BigDecimal totalPrincipalPaidLcy = totalPrincipalPaidFcy.multiply(exchangeRate);
             // Số dư nợ gốc còn lại (nguyên tệ)
-            BigDecimal remainingPrincipalFcy = profile.getAmount().subtract(transaction.getPrincipalDue());
+            BigDecimal remainingPrincipalFcy = profile.getAmount().subtract(transaction.getTotalDue());
             // Số dư nợ gốc còn lại (bản tệ)
             BigDecimal remainingPrincipalLcy = remainingPrincipalFcy.multiply(exchangeRate);
             profile.setTotalPrincipalPaidLcy(totalPrincipalPaidLcy);
@@ -443,7 +443,7 @@ public class TreasuryTransactionService {
 
         if ("INTEREST".equals(transaction.getType())) {
             // Tổng tiền lãi đã trả (nguyên tệ)
-            BigDecimal totalInterestPaidFcy = profile.getTotalInterestPaidFcy().add(transaction.getInterestDue());
+            BigDecimal totalInterestPaidFcy = profile.getTotalInterestPaidFcy().add(transaction.getTotalDue());
             // Tổng tiền lãi đã trả (bản tệ)
             BigDecimal totalInterestPaidLcy = totalInterestPaidFcy.multiply(exchangeRate);
             profile.setTotalInterestPaidLcy(totalInterestPaidLcy);
@@ -452,7 +452,7 @@ public class TreasuryTransactionService {
 
         if ("PENALTY".equals(transaction.getType())) {
             // Tổng tiền lãi phạt đã trả (nguyên tệ)
-            BigDecimal totalPenaltyInterestPaidFcy = profile.getTotalPenaltyInterestPaidLcy().add(transaction.getFeeDue());
+            BigDecimal totalPenaltyInterestPaidFcy = profile.getTotalPenaltyInterestPaidLcy().add(transaction.getTotalDue());
             // Tổng tiền lãi phạt đã trả (bản tệ)
             BigDecimal totalPenaltyInterestPaidLcy = totalPenaltyInterestPaidFcy.multiply(exchangeRate);
             profile.setTotalPenaltyInterestLcy(totalPenaltyInterestPaidLcy);
