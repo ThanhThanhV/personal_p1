@@ -3064,22 +3064,14 @@ public class ApTransHeaderService {
     }
 
 
-    public List<ApDocDTO> listByVendorIdAndType(Long cid, String uid, String vendorIds, String accountIds, Long currencyId, Instant toDate) throws ParseException {
-
-        var result = new ArrayList<ApDocDTO>();
+    public List<ApDocDTO> listByVendorIdAndType(Long cid, String uid, List<Long> vendorIds, List<Long> accountIds, Long currencyId, Instant fromDate, Instant toDate, String keyword, BigDecimal maxAmount) throws ParseException {
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
 
-//        if (toDate != null) {
-//            toDate = toDate.plus(1, ChronoUnit.DAYS);
-//        }
-
         var listAccountIds = new ArrayList<Long>();
 
-        if (accountIds != null && !accountIds.isEmpty()) {
-            for (var accountId : accountIds.split(",")) {
-                listAccountIds.add(Long.parseLong(accountId));
-            }
+        if (!CollectionUtils.isEmpty(accountIds)) {
+            listAccountIds.addAll(accountIds);
         } else {
             for (var account : listAccount) {
                 listAccountIds.add(account.getId());
@@ -3093,74 +3085,88 @@ public class ApTransHeaderService {
         types.add(Constants.AP_DOC_TYPE.postWithClearing.v());
         types.add(Constants.AP_DOC_TYPE.vendorInvoicePo.v());
 
-        var vendorIdQuery = new ArrayList<Long>();
+        var vendorIdQuery = new ArrayList<>(vendorIds);
 
-        for (var vendorId : vendorIds.split(",")) {
-            vendorIdQuery.add(Long.parseLong(vendorId));
+        // Escape ký tự wildcard của LIKE (%, _) để giữ đúng ngữ nghĩa "contains" như bản lọc in-memory cũ.
+        String keywordParam = null;
+        if (StringUtils.isNotBlank(keyword)) {
+            keywordParam = keyword.trim()
+                    .replace("\\", "\\\\")
+                    .replace("%", "\\%")
+                    .replace("_", "\\_");
         }
 
-        var listApTrans = repo.listByVendorId(cid, vendorIdQuery, types, currencyId, toDate); //byType
+        // Query header+details+invoice, lọc keyword/maxAmount được đẩy xuống DB trong 1 native
+        // query duy nhất (xem ApTransHeaderRepo#listByVendorIdAndType) thay vì load hết dữ liệu
+        // rồi filter bằng Java.
+        var rows = repo.listByVendorIdAndType(
+                cid, vendorIdQuery, types, listAccountIds, currencyId, fromDate, toDate,
+                Constants.ENTITY_ACTIVE, Constants.BLOCK_STATUS_OPEN, Constants.CONTRA_STATUS_OPEN,
+                keywordParam, maxAmount
+        );
 
-        var vendors = erpMdModuleService.findByVendorIds(cid, uid, new HashSet<>(vendorIdQuery));
+        var vendorIdsInPage = rows.stream()
+                .map(row -> SqlUtil.toLong(row.get("vendor_id")))
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
 
-        var listApTransIds = new ArrayList<Long>();
+        var vendors = vendorIdsInPage.isEmpty()
+                ? new ArrayList<VendorDTO>()
+                : erpMdModuleService.findByVendorIds(cid, uid, vendorIdsInPage);
 
-        for (ApTransHeader apTransHeader : listApTrans) {
-            listApTransIds.add(apTransHeader.getId());
-        }
+        var result = rows.stream().map(row -> {
 
-        var listInvoice = invoiceRepo.findByCompanyIdAndTransHeaderIdInAndStatus(cid, listApTransIds, Constants.ENTITY_ACTIVE);
+            var apDoc = new ApDocDTO();
 
-        if (!listApTrans.isEmpty()) {
+            apDoc.setApHeaderId(SqlUtil.toLong(row.get("ap_header_id")));
+            apDoc.setTransactionTypeId(SqlUtil.toLong(row.get("transaction_type_id")));
+            apDoc.setReferenceDocument((String) row.get("reference_document"));
+            apDoc.setDocDate(SqlUtil.toInstant(row.get("doc_date")));
+            apDoc.setBaseLineDate(SqlUtil.toInstant(row.get("base_line_date")));
+            apDoc.setDocumentTypeId(SqlUtil.toLong(row.get("document_type_id")));
+            apDoc.setInvoiceId(SqlUtil.toLong(row.get("invoice_id")));
+            apDoc.setInvoiceNumber((String) row.get("invoice_number"));
+            apDoc.setTransStage(SqlUtil.toInteger(row.get("trans_stage")));
+            apDoc.setDocumentNumber((String) row.get("document_number"));
+            apDoc.setPostingDate(SqlUtil.toInstant(row.get("posting_date")));
+            apDoc.setDueDate(SqlUtil.toInstant(row.get("due_date")));
+            apDoc.setExchangeRateId(SqlUtil.toLong(row.get("exchange_rate_id")));
+            apDoc.setExchangeRate(SqlUtil.toBigDecimal(row.get("exchange_rate")));
+            apDoc.setTermId(SqlUtil.toLong(row.get("term_id")));
+            apDoc.setSobId(SqlUtil.toLong(row.get("sob_id")));
+            apDoc.setBaseAmount(SqlUtil.toBigDecimal(row.get("base_amount")));
+            apDoc.setLocalAmount(SqlUtil.toBigDecimal(row.get("local_amount")));
+            apDoc.setDescription((String) row.get("description"));
+            apDoc.setApDocType(SqlUtil.toInteger(row.get("ap_doc_type")));
+            apDoc.setClearingStatus(SqlUtil.toInteger(row.get("clearing_status")));
+            apDoc.setIsClearing((Boolean) row.get("is_clearing"));
+            apDoc.setFromCurrencyId(SqlUtil.toLong(row.get("from_currency_id")));
+            apDoc.setItemId(SqlUtil.toLong(row.get("item_id")));
+            apDoc.setPrintFormatNumber((String) row.get("print_format_number"));
+            apDoc.setPrintFormatId(SqlUtil.toLong(row.get("print_format_id")));
 
-            for (ApTransHeader apTrans : listApTrans) {
-
-                var vendorDTO = vendors.stream().filter(x -> x.getId().equals(apTrans.getVendorId())).findAny().orElse(new VendorDTO());
-
-                var listDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAndBlockStatusAndClearingStatusAndVendorId
-                        (cid
-                                , apTrans.getId()
-                                , listAccountIds
-                                , Constants.ENTITY_ACTIVE
-                                , Constants.BLOCK_STATUS_OPEN
-                                , Constants.CONTRA_STATUS_OPEN
-                                , apTrans.getVendorId()
-                        );
-
-                var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(apTrans.getId())).findFirst().orElse(new Invoice());
-
-                for (var details : listDetails) {
-
-                    var apDoc = ApDocDTO.ofFromTransHeader(apTrans);
-
-                    apDoc.setVendorId(apTrans.getVendorId());
-
-                    if (vendorDTO.getVendorName() != null) {
-                        apDoc.setVendorName(vendorDTO.getVendorName());
-                        apDoc.setVendorCode(vendorDTO.getVendorCode());
-                    }
-
-                    var detailAccountCode = listAccount.stream().filter(x -> x.getId().equals(details.getAccountId())).findAny().orElse(null);
-
-                    apDoc.setAccountId(details.getAccountId());
-                    apDoc.setAccountCode(detailAccountCode.getAccountCode());
-                    apDoc.setAccountName(detailAccountCode.getAccountName());
-                    apDoc.setItemId(details.getId());
-                    apDoc.setClearingStatus(details.getClearingStatus());
-                    apDoc.setBaseAmount(details.getBaseAmount());
-                    apDoc.setLocalAmount(details.getLocalAmount());
-                    apDoc.setDescription(details.getDescription());
-                    apDoc.setInvoiceId(details.getInvoiceId());
-                    apDoc.setInvoiceNumber(invoice.getInvoiceNumber());
-                    apDoc.setDueDate(details.getDueDate());
-
-                    result.add(apDoc);
-                }
+            var vendorId = SqlUtil.toLong(row.get("vendor_id"));
+            apDoc.setVendorId(vendorId);
+            var vendorDTO = vendors.stream().filter(x -> x.getId().equals(vendorId)).findAny().orElse(null);
+            if (vendorDTO != null && vendorDTO.getVendorName() != null) {
+                apDoc.setVendorName(vendorDTO.getVendorName());
+                apDoc.setVendorCode(vendorDTO.getVendorCode());
             }
-        }
+
+            var accountId = SqlUtil.toLong(row.get("account_id"));
+            apDoc.setAccountId(accountId);
+            var accountDTO = listAccount.stream().filter(x -> x.getId().equals(accountId)).findAny().orElse(null);
+            if (accountDTO != null) {
+                apDoc.setAccountCode(accountDTO.getAccountCode());
+                apDoc.setAccountName(accountDTO.getAccountName());
+            }
+
+            return apDoc;
+        }).collect(Collectors.toList());
 
         return result;
     }
+
 
     public Page<ApVendorDTO> searchApVendor(Long cid, String uid, String vendorIdStr, String search, Pageable pageable) {
         List<Long> vendorIds = new ArrayList<>();
@@ -4202,11 +4208,17 @@ public class ApTransHeaderService {
             for (var accountLine : listAccountIdsTemp) {
                 var key = ConstantsAccounting.genKeyAccount(accountLine, vendorLine);
                 AccountVendorHistory history = null;
+                // Cộng dồn NET (debit + credit) rồi mới phân loại dấu — mirror
+                // accountsPayablePaymentsReportVer3 (xem sumOpenDebitAmount/sumOpenCreditAmount).
+                // Trước đây openDebitBalance/openCreditBalance được cộng RIÊNG BIỆT vào openDebit/
+                // openCredit; nếu 1 trong 2 field mang dấu âm (chứng từ "hạch toán âm" đã đóng vào
+                // lịch sử kỳ trước) thì openCredit/openDebit bị âm theo, khiến endBalance tính sai
+                // (double-count) ở phía dưới.
+                BigDecimal sumAmount = BigDecimal.ZERO;
                 if (lineFromAccountVendorMap.containsKey(key)) {
                     history = lineFromAccountVendorMap.get(key);
                     if (!history.isNew()) {
-                        openDebit = openDebit.add(history.getOpenDebitBalance());
-                        openCredit = openCredit.add(history.getOpenCreditBalance());
+                        sumAmount = history.getOpenDebitBalance().add(history.getOpenCreditBalance());
                     }
                 } else if (lineFromAccountVendorOthersMap.containsKey(key)) {
                     var histories = lineFromAccountVendorOthersMap.get(key);
@@ -4217,14 +4229,14 @@ public class ApTransHeaderService {
                         ));
                         history = histories.getLast();
                         if (!history.isNew()) {
-                            BigDecimal end = history.getEndBalance();
-                            if (end.compareTo(BigDecimal.ZERO) >= 0) {
-                                openDebit = openDebit.add(end);
-                            } else {
-                                openCredit = openCredit.add(end.abs());
-                            }
+                            sumAmount = history.getEndBalance();
                         }
                     }
+                }
+                if (sumAmount.signum() < 0) {
+                    openCredit = openCredit.add(sumAmount.abs());
+                } else if (sumAmount.signum() > 0) {
+                    openDebit = openDebit.add(sumAmount);
                 }
             }
             ApTrialBalanceDetailReportDTO openLine = new ApTrialBalanceDetailReportDTO();
@@ -4288,6 +4300,14 @@ public class ApTransHeaderService {
                 }
             }
 
+            // Số dư cuối kỳ đi lũy kế theo TỪNG dòng chứng từ hiển thị bên dưới (bắt đầu từ số dư đầu
+            // kỳ đã chuẩn hoá ở trên), thay vì dùng công thức openDebit - openCredit + sumDebitAmount -
+            // sumCreditAmount — mirror accountsPayablePaymentsReportVer3 (sumDebitTopLine/
+            // sumCreditTopLine). Công thức cộng dồn riêng chỉ đúng khi mọi chứng từ đều đúng bên Nợ/Có
+            // gốc; với chứng từ "hạch toán âm" (dấu bị đảo), sumDebitAmount/sumCreditAmount đã mang dấu
+            // thật nên trừ/cộng lại lần nữa vào openDebit/openCredit sẽ cộng dội — xem thảo luận thực tế
+            // tại PKT-202607-00040 (đối chiếu với accounts-payable-payments-ver2 luôn khớp).
+            BigDecimal runningBalance = openDebit.subtract(openCredit);
             for (var accountLine : listAccountIdsTemp) {
                 List<OffSettingItemReportAp> offSettingItemReportAps =
                         listReportGroupAccountId.get(accountLine);
@@ -4344,6 +4364,10 @@ public class ApTransHeaderService {
                         }
                     }
                     result.add(line);
+                    // debitAmount/creditAmount mặc định ZERO nên chỉ vế thực sự được set (Nợ hoặc Có)
+                    // mới đóng góp vào số dư lũy kế — cùng công thức với balance ở
+                    // accountsPayablePaymentsReportVer3.
+                    runningBalance = runningBalance.add(line.getDebitAmount()).subtract(line.getCreditAmount());
                 }
             }
             ApTrialBalanceDetailReportDTO ariseLine = new ApTrialBalanceDetailReportDTO();
@@ -4352,7 +4376,7 @@ public class ApTransHeaderService {
             ariseLine.setDebitAmount(sumDebitAmount);
             ariseLine.setCreditAmount(sumCreditAmount);
             result.add(ariseLine);
-            BigDecimal endBalance = openDebit.subtract(openCredit).add(sumDebitAmount).subtract(sumCreditAmount);
+            BigDecimal endBalance = runningBalance;
             ApTrialBalanceDetailReportDTO endLine = new ApTrialBalanceDetailReportDTO();
             endLine.setVendorId(vendorLine);
             endLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());

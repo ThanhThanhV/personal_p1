@@ -78,16 +78,6 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
     List<ApTransDetails> findAllByCompanyIdAndApTransHeaderId(Long cid, Long apTransHeaderId);
     List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndStatus(Long cid, Long apTransHeaderId, Integer status);
 
-    List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAndBlockStatusAndClearingStatusAndVendorId
-            (Long cid
-            , Long apTransId
-            , List<Long> accountIds
-            , Integer status
-            , Integer blockStatus
-            , Integer clearingStatus
-            , Long vendorId
-            );
-
     @Query(value = "select a " +
             " from ApTransDetails a " +
             " where (a.companyId = :companyId) " +
