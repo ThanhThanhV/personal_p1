@@ -184,12 +184,13 @@ public class TreasuryTransactionService {
 
     @Transactional
     public TreasuryTransaction sendRequest(Long cid, Long id, String uid, Integer state,
-                                       TreasuryProfileDTO req, Set<String> include) {
+                                           TreasuryTransactionDTO req, Set<String> include) {
         // ? include TODO
         TreasuryTransaction form = transactionRepo.findByCompanyIdAndId(cid, id).
                 orElseThrow(() -> new EntityNotFoundException(TreasuryProfile.class, id));
         if (Objects.equals(state, Constants.WORKFLOW_STATUS.reject.v())) {
-            workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "treasury_transaction", "TREASURY_TRANSACTION");
+            String rootType = form.getRootType() != null ? form.getRootType() : "TREASURY_TRANSACTION";
+            workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "treasury_transaction", rootType);
             form.setTreasuryTransactionState(state);
             transactionRepo.save(form);
             return form;
@@ -345,6 +346,7 @@ public class TreasuryTransactionService {
         dto.setForecastId(null);
         dto.setTreasuryPaymentId(null);
         dto.setTreasuryTransactionState(Constants.WORKFLOW_STATUS.draft.v());
+        dto.setRootType("TREASURY_TRANSACTION");
     }
 
     private void normalizedUpdate(TreasuryTransactionDTO dto, TreasuryTransaction header) {
@@ -461,7 +463,7 @@ public class TreasuryTransactionService {
         profile.setModifiedDate(Instant.now());
     }
 
-    private void normalizedOutput(Long cid, String uid, TreasuryTransactionDTO output, TreasuryTransaction transaction){
+    /*private void normalizedOutput(Long cid, String uid, TreasuryTransactionDTO output, TreasuryTransaction transaction){
         forecastRepo.findByStatusAndCompanyIdAndTreasuryProfileIdAndPeriodFromAndPeriodTo(
                         Constants.ENTITY_ACTIVE,
                         cid,
@@ -493,7 +495,7 @@ public class TreasuryTransactionService {
             transaction.setState("OVERDUE");
         }
 
-    }
+    }*/
 
     private void validatePaymentOrder(Long treasuryProfileId, Set<Long> selectedForecastIds) {
         List<TreasuryForecast> forecasts =
