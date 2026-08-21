@@ -9,9 +9,14 @@ import com.xdp.erp.accounting.new_feature.dto.response.TreasuryForecastPeriodRes
 import com.xdp.erp.accounting.new_feature.dto.response.TreasuryRepaymentScheduleGenerateResponse;
 import com.xdp.erp.accounting.new_feature.model.*;
 import com.xdp.erp.accounting.new_feature.repo.*;
+import com.xdp.erp.accounting.service.ErpMdModuleService;
+import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.md.sdk.dto.erp.AccountRefDTO;
+import com.xdp.md.sdk.dto.erp.TransCoaDTO;
+import com.xdp.md.sdk.dto.erp.TransactionTypeDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.CollectionUtils;
@@ -40,7 +45,9 @@ public class TreasuryForecastService {
     private final TreasuryTransactionRepo treasuryTransactionRepo;
     private final TreasuryTransactionDetailRepo treasuryTransactionDetailRepo;
     private final SequenceService sequenceService;
+    private final ErpMdModuleService erpMdModuleService;
     private final TreasuryCalculator calculator;
+    private static final String DEFAULT_TRANSACTION_TYPE = "Giao dịch vay";
 
     public Page<Map<String, Object>> search(TreasuryForecastFilter filter, Pageable pageable) {
         filter.normalize();
@@ -685,6 +692,38 @@ public class TreasuryForecastService {
     }
 
     private List<TreasuryTransactionDetail> createTreasuryDetail(TreasuryTransaction header){
+
+        TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(header.getTreasuryProfileId(), Constants.STATUS_ACTIVE)
+                .orElseThrow(() -> new BusinessException("Profile not found"));
+
+        List<TransCoaDTO> transCoaDTOS = erpMdModuleService
+                .getTransCoaById(profile.getCompanyId(), profile.getCreateBy(), header.getTransactionTypeId());
+
+        if (transCoaDTOS == null || transCoaDTOS.isEmpty()) {
+            throw new BusinessException("Transaction COA not found");
+        }
+
+        List<AccountRefDTO> items = transCoaDTOS.getFirst().getItems();
+
+        if (items == null || items.isEmpty()) {
+            throw new BusinessException("Account references not found");
+        }
+
+        Long defaultCreditAccountId = items.stream()
+                .filter(item -> Objects.equals(item.getAccountRefType(), 2))
+                .map(AccountRefDTO::getRefAccountId)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
+
+        Long defaultDebitAccountId = items.stream()
+                .filter(item -> Objects.equals(item.getAccountRefType(), 1))
+                .map(AccountRefDTO::getRefAccountId)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
+
+
         List<TreasuryTransactionDetail> saved = new ArrayList<>();
         // No
         TreasuryTransactionDetail credit = new TreasuryTransactionDetail();
@@ -694,7 +733,7 @@ public class TreasuryForecastService {
         credit.setRecordType(1);
         credit.setLocalAmount(header.getTotalDue());
         credit.setTransactionAmount(header.getTotalDue());
-        credit.setAccountId(null);
+        credit.setAccountId(defaultDebitAccountId);
         credit.setDescription(header.getDescription());
         saved.add(credit);
         // Co
@@ -705,7 +744,7 @@ public class TreasuryForecastService {
         debit.setRecordType(2);
         debit.setLocalAmount(header.getTotalDue());
         debit.setTransactionAmount(header.getTotalDue());
-        debit.setAccountId(null);
+        debit.setAccountId(defaultCreditAccountId);
         debit.setDescription(header.getDescription());
         saved.add(debit);
 
@@ -736,7 +775,7 @@ public class TreasuryForecastService {
                 //.totalDue(forecast.getTotalDue())
                 //.feeDue(forecast.getFeeDue())
                 .treasuryTransactionState(Constants.WORKFLOW_STATUS.draft.v())
-                .transactionTypeId(5L) // TODO new transactionType
+                //.transactionTypeId(5L) // TODO new transactionType
                 .paidAmount(BigDecimal.ZERO) // TODO
                 .type(type)
                 .rootType("TREASURY_TRANSACTION")
@@ -744,6 +783,16 @@ public class TreasuryForecastService {
                 .companyId(profile.getCompanyId())
                 .updateBy(uid)
                 .build();
+
+        Map<Long, TransactionTypeDTO> transactionTypeDTOByMap = CommonDataUtils.getTransactionTypeDTOByMap(cid, uid);
+        TransactionTypeDTO loanType = transactionTypeDTOByMap.values().stream()
+                .filter(typeDTO ->
+                        DEFAULT_TRANSACTION_TYPE.equals(typeDTO.getName())
+                                || DEFAULT_TRANSACTION_TYPE.equals(typeDTO.getTransactionTypeName())
+                )
+                .findFirst()
+                .orElseThrow(() -> new BusinessException("Transaction type " + DEFAULT_TRANSACTION_TYPE + " not found"));
+        transaction.setTransactionTypeId(loanType.getId());
 
         transaction.setCode(sequenceService.nextTreasuryProfileCode(profile.getCompanyId(), SequenceCode.TREASURY_TRANSACTION));
         if ("PRINCIPAL".equals(type)) {
