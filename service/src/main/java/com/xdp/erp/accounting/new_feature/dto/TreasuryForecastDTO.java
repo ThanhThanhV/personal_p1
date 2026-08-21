@@ -88,4 +88,7 @@ public class TreasuryForecastDTO extends XDPBaseDTO {
 
     // Ghi chú
     private String description;
+
+    // So ngay qua han
+    private Long overdueDays;
 }

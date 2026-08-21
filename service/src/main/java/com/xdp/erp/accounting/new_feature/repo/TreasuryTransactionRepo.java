@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.*;
 
 @Repository
@@ -113,9 +114,9 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
     SELECT t
     FROM TreasuryTransaction t
     WHERE t.state IN ('PENDING', 'OVERDUE')
-      AND t.periodTo < CURRENT_TIMESTAMP
+      AND t.periodTo < :today
     """)
-    List<TreasuryTransaction> findOverdueTransactions();
+    List<TreasuryTransaction> findOverdueTransactions(@Param("today") Instant today);
 
     @Query("""
                 SELECT

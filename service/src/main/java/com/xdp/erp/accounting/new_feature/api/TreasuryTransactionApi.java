@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/treasury-transaction")
@@ -127,6 +128,37 @@ public class TreasuryTransactionApi{
         try {
             List<TreasuryTransactionDTO> result = treasuryTransactionService.getByProfileIds(cid, uid, request);
             return ResponseUtils.handlerSuccess(result);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PutMapping("/send-request/{id}/{state}")
+    @ActionMapping(action = Permission.UPDATE)
+    public ResponseEntity<?> sendRequest(@RequestHeader(name = "cid") Long cid,
+                                         @RequestHeader(name = "uid") String uid,
+                                         @RequestHeader(value = "Accept-Language",defaultValue = "") String locale,
+                                         @PathVariable("id") Long id,
+                                         @PathVariable("state") Integer state,
+                                         @RequestParam(value = "include",defaultValue = "") Set<String> include,
+                                         @RequestBody TreasuryTransactionDTO req) {
+        try {
+            req.setLocale(locale);
+            return ResponseUtils.handlerSuccess(treasuryTransactionService.sendRequest(cid, id, uid, state, req, include));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/finish-request")
+    @ActionMapping(action = Permission.UPDATE)
+    protected ResponseEntity<?> finishRequest(@RequestHeader(name = "cid") Long cid
+            , @RequestHeader(name = "uid") String uid
+            , @RequestParam(value = "state") int state
+            , @RequestBody Map<String, Object> data) {
+        try {
+            treasuryTransactionService.finishRequest(cid,uid,data,state);
+            return ResponseUtils.handlerSuccess();
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

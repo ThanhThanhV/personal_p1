@@ -91,6 +91,8 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
     private String type;
     // So tien phai tra
     private BigDecimal amount;
+    // Phuc vu phe duyet
+    private String rootType;
 
     private Long treasuryPaymentId;
 
@@ -129,6 +131,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .amount(dto.getAmount())
                 .treasuryTransactionState(dto.getTreasuryTransactionState())
                 .treasuryPaymentId(dto.getTreasuryPaymentId())
+                .rootType(dto.getRootType())
                 .companyId(cid)
                 .createBy(uid)
                 .updateBy(uid)

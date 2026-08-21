@@ -100,6 +100,10 @@ public class TreasuryTransactionDTO extends BaseDTO {
     private Long treasuryPaymentId;
     // Flag period
     private Long refForecastId;
+    // Phuc vu phe duyet
+    private String rootType;
+    // Phuc vu phe duyet
+    private String locale;
 
     List<TreasuryTransactionDetailDTO> treasuryTransactionDetailDTOS;
 

@@ -739,12 +739,13 @@ public class TreasuryForecastService {
                 .transactionTypeId(5L) // TODO new transactionType
                 .paidAmount(BigDecimal.ZERO) // TODO
                 .type(type)
+                .rootType("TREASURY_TRANSACTION")
                 .createBy(uid)
-                .companyId(cid)
+                .companyId(profile.getCompanyId())
                 .updateBy(uid)
                 .build();
 
-        transaction.setCode(sequenceService.nextTreasuryProfileCode(cid, SequenceCode.TREASURY_TRANSACTION));
+        transaction.setCode(sequenceService.nextTreasuryProfileCode(profile.getCompanyId(), SequenceCode.TREASURY_TRANSACTION));
         if ("PRINCIPAL".equals(type)) {
             transaction.setAmount(forecast.getPrincipalDue());
             transaction.setTotalDue(forecast.getPrincipalDue());
