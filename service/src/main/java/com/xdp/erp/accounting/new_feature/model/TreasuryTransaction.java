@@ -89,8 +89,6 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
     private Integer treasuryTransactionState;
     // PRINCIPAL/INTEREST/FEE/PENALTY
     private String type;
-    // So tien phai tra
-    private BigDecimal amount;
     // Phuc vu phe duyet
     private String rootType;
 

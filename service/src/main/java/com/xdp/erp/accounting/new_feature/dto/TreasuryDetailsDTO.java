@@ -29,6 +29,10 @@ public class TreasuryDetailsDTO extends XDPBaseDTO {
     private Long referenceItemId; // id tham chiếu đến bảng khác (nếu có)
     private String exchangeRateType;  // loai ty gia
     private BigDecimal exchangeRate;  // ty gia
+    // Có phải dòng thuế hay không
+    private Boolean isTax;
+    // id loại thuế
+    private Long taxId;
 
     public static TreasuryDetailsDTO toThTransDetailsDTO(ApTransDetails request,
                                                         TreasuryHeaderDTO treasuryHeaderDTO) {

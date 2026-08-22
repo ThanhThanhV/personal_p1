@@ -19,6 +19,7 @@ import com.xdp.md.sdk.dto.erp.AccountRefDTO;
 import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 import com.xdp.md.sdk.dto.erp.TransCoaDTO;
 import com.xdp.md.sdk.dto.erp.TransactionTypeDTO;
+import com.xdp.scm_inv.sdk.utils.DateUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.CollectionUtils;
@@ -225,6 +226,7 @@ public class TreasuryForecastService {
 
         forecasts = treasuryForecastRepo.saveAll(forecasts);
         updateProfile(profile, totalInterest);
+        genCurrentValidForecast(cid, uid, forecasts);
         //createTransactionAfterGenerate(cid, uid, forecasts, profile);
 
         return TreasuryRepaymentScheduleGenerateResponse
@@ -238,22 +240,28 @@ public class TreasuryForecastService {
                 .build();
     }
 
-    /*public void createTransactionAfterGenerate(Long cid, String uid, List<TreasuryForecast> forecasts, TreasuryProfile profile){
-        if (!forecasts.isEmpty()) {
-            List<TreasuryTransaction> saved = new ArrayList<>();
+    private void genCurrentValidForecast(
+            Long cid,
+            String uid,
+            List<TreasuryForecast> forecasts) {
 
-            for (TreasuryForecast forecast : forecasts) {
-                if ("PAID".equals(forecast.getState())) {
-                    throw new BusinessException("Forecast already paid: " + forecast.getId());
-                }
+        LocalDate today = LocalDate.now(DateUtils.DEFAULT_ZONE_ID);
 
-                TreasuryTransaction transaction = createFromForecastAndProfile(cid, uid, forecast, profile);
-                saved.add(transaction);
-            }
+        List<Long> forecastIds = forecasts.stream()
+                .filter(f -> f.getPeriodFrom() != null)
+                .filter(f -> !f.getPeriodFrom()
+                        .atZone(DateUtils.DEFAULT_ZONE_ID)
+                        .toLocalDate()
+                        .isAfter(today))
+                .map(TreasuryForecast::getId)
+                .toList();
 
-            treasuryTransactionRepo.saveAll(saved);
+        if (!forecastIds.isEmpty()) {
+            createTreasuryTransactions(cid, uid, forecastIds);
         }
-    }*/
+    }
+
+
 
     @Transactional
     public TreasuryRepaymentScheduleGenerateResponse reGenerate(Long cid, String uid, Long treasuryProfileId) {
@@ -798,10 +806,8 @@ public class TreasuryForecastService {
 
         transaction.setCode(sequenceService.nextTreasuryProfileCode(profile.getCompanyId(), SequenceCode.TREASURY_TRANSACTION));
         if ("PRINCIPAL".equals(type)) {
-            transaction.setAmount(forecast.getPrincipalDue());
             transaction.setTotalDue(forecast.getPrincipalDue());
         }else if ("INTEREST".equals(type)) {
-            transaction.setAmount(forecast.getInterestDue());
             transaction.setTotalDue(forecast.getInterestDue());
         }
 

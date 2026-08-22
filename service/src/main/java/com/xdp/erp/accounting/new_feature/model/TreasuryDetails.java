@@ -38,6 +38,10 @@ public class TreasuryDetails extends XDPBasePersistModel<Long> {
     private Integer indexItem;
     private String exchangeRateType;  // loai ty gia
     private BigDecimal exchangeRate;  // ty gia
+    // Có phải dòng thuế hay không
+    private Boolean isTax;
+    // id loại thuế
+    private Long taxId;
 
     public static TreasuryDetails of (Long cid, String uid, TreasuryDetailsDTO request) {
         return TreasuryDetails.builder()
@@ -53,6 +57,8 @@ public class TreasuryDetails extends XDPBasePersistModel<Long> {
                 .recordType(request.getRecordType())
                 .transactionAmount(request.getTransactionAmount())
                 .localAmount(request.getLocalAmount())
+                .isTax(request.getIsTax())
+                .taxId(request.getTaxId())
                 .baseAmount(request.getBaseAmount())
                 .isAuto(request.getIsAuto())
                 .indexItem(request.getIndexItem())
@@ -77,6 +83,8 @@ public class TreasuryDetails extends XDPBasePersistModel<Long> {
                 .referenceItemId(entity.getReferenceItemId())
                 .exchangeRateType(entity.getExchangeRateType())
                 .exchangeRate(entity.getExchangeRate())
+                .isTax(entity.getIsTax())
+                .taxId(entity.getTaxId())
                 .build();
     }
 
@@ -97,6 +105,8 @@ public class TreasuryDetails extends XDPBasePersistModel<Long> {
         this.setExchangeRate(dto.getExchangeRate());
         this.setUpdateBy(uid);
         this.setModifiedDate(Instant.now());
+        this.setIsTax(dto.getIsTax());
+        this.setTaxId(dto.getTaxId());
     }
 
 }

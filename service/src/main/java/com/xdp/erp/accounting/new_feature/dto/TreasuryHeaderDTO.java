@@ -18,6 +18,8 @@ public class TreasuryHeaderDTO extends XDPBaseDTO {
     private Long id;
     // Loại sản phẩm tài chính
     private Long productTypeId;
+    // Ho so vay
+    private Long treasuryProfileId;
     // so chung tu
     private String documentNumber;
     // Ngày chung tu
@@ -69,4 +71,6 @@ public class TreasuryHeaderDTO extends XDPBaseDTO {
     private String locale;
 
     private List<TreasuryDetailsDTO> treasuryDetails;
+
+    private List<TreasuryTransactionDTO> treasuryTransactionDTOS;
 }

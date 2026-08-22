@@ -11,6 +11,7 @@ import lombok.experimental.SuperBuilder;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 @Data
 @SuperBuilder
@@ -88,6 +89,8 @@ public class TreasuryTransactionDTO extends BaseDTO {
     private Instant postingDate;
     // So tien da thanh toan
     private BigDecimal paidAmount;
+    // So tien thanh toan
+    private BigDecimal totalAmount;
     // Trạng thái
     private String state;
     // Loai giao dich: PRINCIPAL/INTEREST/FEE
@@ -104,5 +107,7 @@ public class TreasuryTransactionDTO extends BaseDTO {
     private String locale;
 
     List<TreasuryTransactionDetailDTO> treasuryTransactionDetailDTOS;
+
+    Map<String, Object> workflowConfig;
 
 }
