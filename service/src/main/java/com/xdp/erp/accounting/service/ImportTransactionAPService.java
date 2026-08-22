@@ -571,7 +571,7 @@ public class ImportTransactionAPService {
 
     public List<Object> importData(Long cid, String uid, MultipartFile file, Map<Object, Object> objectMap, int sheetIndex) throws IOException {
         if (file.isEmpty()) {
-            throw new BusinessException("File cannot be empty");
+            throw new BusinessException("file-can-not-be-empty");
         }
 
         Map.Entry<Object, Object> firstEntry = objectMap.entrySet().iterator().next();
@@ -586,13 +586,13 @@ public class ImportTransactionAPService {
             Sheet datatypeSheet = workbook.getSheetAt(sheetIndex);
 
             if (datatypeSheet == null) {
-                throw new BusinessException("Sheet not found");
+                throw new BusinessException("sheet-not-found");
             }
 
             int totalRows = datatypeSheet.getPhysicalNumberOfRows();
 
             if (totalRows <= 1) {
-                throw new BusinessException("Sheet has no data or only  row");
+                throw new BusinessException("sheet-has-no-data");
             }
 
             DataFormatter formatter = new DataFormatter();
@@ -620,7 +620,7 @@ public class ImportTransactionAPService {
             workbook.close();
         } catch (Exception e) {
             e.printStackTrace();
-            throw new BusinessException("Error occurred while importing data: " + e.getMessage());
+            throw new BusinessException(errorMessage("error-importing-data", e.getMessage()));
         }
         return dtoList;
     }

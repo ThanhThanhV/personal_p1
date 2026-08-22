@@ -3,6 +3,8 @@ package com.xdp.erp.accounting.utils;
 import com.xdp.erp.accounting.dto.ImportTransResult;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.lib.exceptions.BusinessException;
+
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 import org.apache.poi.hssf.usermodel.HSSFSheet;
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
 import org.apache.poi.ss.usermodel.*;
@@ -57,11 +59,11 @@ public class ExcelCommon {
 
     public static void checkHeader(Sheet sheet, String[] HEADERS){
         if (sheet == null) {
-            throw new BusinessException("Sheet name is wrong");
+            throw new BusinessException("sheet-name-is-wrong");
         }
         for (int col = 0; col < sheet.getRow(0).getPhysicalNumberOfCells(); col++) {
             if (!HEADERS[col].equals(sheet.getRow(0).getCell(col).toString())) {
-                throw new BusinessException("Format header is not correct: Header "+sheet.getRow(0).getCell(col).toString()+" is different with "+HEADERS[col]);
+                throw new BusinessException(errorMessage("header-format-incorrect", sheet.getRow(0).getCell(col).toString(), HEADERS[col]));
             }
         }
     }

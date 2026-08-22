@@ -15,6 +15,8 @@ import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.dto.erp.AccountRefDTO;
+
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 import com.xdp.md.sdk.dto.erp.TransCoaDTO;
 import com.xdp.md.sdk.dto.erp.TransactionTypeDTO;
 import com.xdp.scm_inv.sdk.utils.DateUtils;
@@ -58,27 +60,27 @@ public class TreasuryForecastService {
     @Transactional
     public List<TreasuryTransactionDTO> createTreasuryTransactions(Long cid, String uid, List<Long> forecastIds) {
         if (CollectionUtils.isEmpty(forecastIds)) {
-            throw new BusinessException("Treasury Forecast is empty");
+            throw new BusinessException("treasury-forecast-empty");
         }
 
         List<TreasuryTransactionDTO> result = new ArrayList<>();
         for (Long forecastId : forecastIds) {
 
             TreasuryForecast forecast = treasuryForecastRepo.findByIdForUpdate(forecastId)
-                            .orElseThrow(() -> new BusinessException("Treasury forecast not found"));
+                            .orElseThrow(() -> new BusinessException("forecast-not-found"));
 
             if ("PAID".equals(forecast.getState())) {
-                throw new BusinessException("Forecast already paid: " + forecastId);
+                throw new BusinessException(errorMessage("forecast-already-paid", forecastId));
             }
 
             List<TreasuryTransaction> exists = treasuryTransactionRepo.findByForecastId(forecastId);
             if (!exists.isEmpty()) {
-                throw new BusinessException("Transaction already exist for forecastId: " + forecastId);
+                throw new BusinessException(errorMessage("transaction-already-exists-for-forecast", forecastId));
             }
 
             TreasuryProfile profile = treasuryProfileRepo
                     .findByIdAndStatus(forecast.getTreasuryProfileId(), Constants.STATUS_ACTIVE)
-                    .orElseThrow(() -> new BusinessException("Treasury profile not found"));
+                    .orElseThrow(() -> new BusinessException("treasury-profile-not-found"));
 
             List<TreasuryTransactionDTO> transactions = createFromForecastAndProfile(cid, uid, forecast, profile);
 
@@ -94,19 +96,19 @@ public class TreasuryForecastService {
         List<TreasuryForecast> oldForecast = treasuryForecastRepo
                 .findByTreasuryProfileIdOrderByPaymentDateAsc(treasuryProfileId);
         if (!CollectionUtils.isEmpty(oldForecast)) {
-            throw new BusinessException("Treasury profile forecast already exists");
+            throw new BusinessException("treasury-profile-forecast-already-exists");
         }
 
         // Lấy hồ sơ vay
         TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(treasuryProfileId, Constants.STATUS_ACTIVE)
-                .orElseThrow(() -> new BusinessException("Treasury profile not found"));
+                .orElseThrow(() -> new BusinessException("treasury-profile-not-found"));
 
         // Lấy cấu hình lãi suất
         List<TreasuryInterest> interests = treasuryInterestRepo
                 .findByTreasuryProfileIdAndStateOrderByEffectiveDateAsc(treasuryProfileId, "ACTIVE");
 
         if (CollectionUtils.isEmpty(interests)) {
-            throw new BusinessException("Interest config not found");
+            throw new BusinessException("interest-config-not-found");
         }
 
         // Generate ngày trả gốc
@@ -265,20 +267,20 @@ public class TreasuryForecastService {
     public TreasuryRepaymentScheduleGenerateResponse reGenerate(Long cid, String uid, Long treasuryProfileId) {
 
         TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(treasuryProfileId, Constants.ENTITY_ACTIVE)
-                .orElseThrow(() -> new BusinessException("Treasury profile not found"));
+                .orElseThrow(() -> new BusinessException("treasury-profile-not-found"));
 
         List<TreasuryInterest> interests = treasuryInterestRepo
                         .findByTreasuryProfileIdAndStateOrderByEffectiveDateAsc(treasuryProfileId, "ACTIVE");
 
         if (CollectionUtils.isEmpty(interests)) {
-            throw new BusinessException("Interest config not found");
+            throw new BusinessException("interest-config-not-found");
         }
 
         List<TreasuryForecast> existingForecasts = treasuryForecastRepo
                         .findByTreasuryProfileIdOrderByPaymentDateAsc(treasuryProfileId);
 
         if (CollectionUtils.isEmpty(existingForecasts)) {
-            throw new BusinessException("Forecast not found");
+            throw new BusinessException("forecast-not-found");
         }
 
         List<TreasuryForecast> paidForecasts = existingForecasts.stream()
@@ -563,7 +565,7 @@ public class TreasuryForecastService {
             case 6 -> dateTime.plusMonths(6);
             // Yearly
             case 12 -> dateTime.plusYears(1);
-            default -> throw new BusinessException("Unsupported repayment cycle");
+            default -> throw new BusinessException("unsupported-repayment-cycle");
         };
 
         return dateTime.atZone(zoneId).toInstant();
@@ -634,24 +636,24 @@ public class TreasuryForecastService {
 
     private int calculateInstallments(Integer term, String termUnit, Long repaymentCycle) {
         if (term == null || repaymentCycle == null) {
-            throw new BusinessException("Term or repayment cycle is null");
+            throw new BusinessException("term-or-repayment-cycle-is-null");
         }
 
         int totalMonths = switch (termUnit) {
             case "DAY" -> term / 30;
             case "MONTH" -> term;
             case "YEAR" -> term * 12;
-            default -> throw new BusinessException("Unsupported term unit");
+            default -> throw new BusinessException("unsupported-term-unit");
         };
 
         if (repaymentCycle <= 0) {
-            throw new BusinessException("Invalid repayment cycle");
+            throw new BusinessException("invalid-repayment-cycle");
         }
 
         int installments = totalMonths / repaymentCycle.intValue();
 
         if (installments <= 0) {
-            throw new BusinessException("Installments must greater than 0");
+            throw new BusinessException("installments-must-be-greater-than-zero");
         }
 
         return installments;
@@ -664,7 +666,7 @@ public class TreasuryForecastService {
             case "DAY" -> localDate.plusDays(term);
             case "MONTH" -> localDate.plusMonths(term);
             case "YEAR" -> localDate.plusYears(term);
-            default -> throw new BusinessException("Unsupported term unit");
+            default -> throw new BusinessException("unsupported-term-unit");
         };
 
         return maturityDate.atStartOfDay(zoneId).toInstant();
@@ -674,7 +676,7 @@ public class TreasuryForecastService {
                                                                    TreasuryForecast forecast,
                                                                    TreasuryProfile profile) {
         if (profile.getTreasuryType() == null){
-            throw new BusinessException("Invalid treasury type of profile");
+            throw new BusinessException("invalid-treasury-type-of-profile");
         }
 
         // create transaction header
@@ -702,19 +704,19 @@ public class TreasuryForecastService {
     private List<TreasuryTransactionDetail> createTreasuryDetail(TreasuryTransaction header){
 
         TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(header.getTreasuryProfileId(), Constants.STATUS_ACTIVE)
-                .orElseThrow(() -> new BusinessException("Profile not found"));
+                .orElseThrow(() -> new BusinessException("profile-not-found"));
 
         List<TransCoaDTO> transCoaDTOS = erpMdModuleService
                 .getTransCoaById(profile.getCompanyId(), profile.getCreateBy(), header.getTransactionTypeId());
 
         if (transCoaDTOS == null || transCoaDTOS.isEmpty()) {
-            throw new BusinessException("Transaction COA not found");
+            throw new BusinessException("transaction-coa-not-found");
         }
 
         List<AccountRefDTO> items = transCoaDTOS.getFirst().getItems();
 
         if (items == null || items.isEmpty()) {
-            throw new BusinessException("Account references not found");
+            throw new BusinessException("account-references-not-found");
         }
 
         Long defaultCreditAccountId = items.stream()
@@ -799,7 +801,7 @@ public class TreasuryForecastService {
                                 || DEFAULT_TRANSACTION_TYPE.equals(typeDTO.getTransactionTypeName())
                 )
                 .findFirst()
-                .orElseThrow(() -> new BusinessException("Transaction type " + DEFAULT_TRANSACTION_TYPE + " not found"));
+                .orElseThrow(() -> new BusinessException(errorMessage("transaction-type-default-not-found", DEFAULT_TRANSACTION_TYPE)));
         transaction.setTransactionTypeId(loanType.getId());
 
         transaction.setCode(sequenceService.nextTreasuryProfileCode(profile.getCompanyId(), SequenceCode.TREASURY_TRANSACTION));

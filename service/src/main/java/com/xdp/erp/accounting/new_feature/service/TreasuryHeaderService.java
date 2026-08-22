@@ -149,21 +149,21 @@ public class TreasuryHeaderService {
 
     private void validateCreateRequest(TreasuryHeaderDTO createRequest) {
         if (createRequest == null) {
-            throw new BusinessException("TreasuryHeader is required");
+            throw new BusinessException("treasury-header-is-required");
         }
 
         if (createRequest.getTreasuryDetails() == null || createRequest.getTreasuryDetails().isEmpty()) {
-            throw new BusinessException("TreasuryDetails is required");
+            throw new BusinessException("treasury-details-is-required");
         }
     }
 
     private void validateUpdateRequest(TreasuryHeaderDTO updateRequest) {
         if (updateRequest == null) {
-            throw new BusinessException("TreasuryHeader is required");
+            throw new BusinessException("treasury-header-is-required");
         }
 
         if (updateRequest.getTreasuryDetails() == null || updateRequest.getTreasuryDetails().isEmpty()) {
-            throw new BusinessException("TreasuryDetails is required");
+            throw new BusinessException("treasury-details-is-required");
         }
     }
 
@@ -188,14 +188,14 @@ public class TreasuryHeaderService {
     private TreasuryHeader getHeader(Long id) {
         return treasuryHeaderRepo.findById(id)
                 .orElseThrow(() ->
-                        new BusinessException("TreasuryHeader not found")
+                        new BusinessException("treasury-header-not-found")
                 );
     }
 
     private List<TreasuryDetails> getDetails(Long treasuryHeaderId) {
         List<TreasuryDetails> details = treasuryDetailsRepo.findAllByTreasuryHeaderId(treasuryHeaderId);
         if (details == null || details.isEmpty()) {
-            throw new BusinessException("TreasuryDetails not found");
+            throw new BusinessException("treasury-details-not-found");
         }
         return details;
     }

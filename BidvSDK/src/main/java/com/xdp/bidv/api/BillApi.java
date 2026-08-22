@@ -34,7 +34,7 @@ public class BillApi {
             GetBillResponse response = billService.getBill(companyId, request);
             return ResponseEntity.ok(response);
         } catch (Exception e) {
-            throw new BusinessException("not found tenant");
+            throw new BusinessException("tenant-not-found");
         }
     }
 
@@ -45,7 +45,7 @@ public class BillApi {
             PayBillResponse response = billService.payBill(companyId, request);
             return ResponseEntity.ok(response);
         } catch (Exception e) {
-            throw new BusinessException("not found tenant");
+            throw new BusinessException("tenant-not-found");
         }
     }
 }

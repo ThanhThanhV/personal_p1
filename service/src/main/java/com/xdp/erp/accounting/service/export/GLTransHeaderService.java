@@ -611,7 +611,7 @@ public class GLTransHeaderService {
                 );
                 break;
             default:
-                throw new BusinessException("Not Found Report");
+                throw new BusinessException("report-not-found");
         }
         List<ExcelSheet> excelSheets = List.of(excelSheet);
         // Goi ham xu ly export
@@ -660,7 +660,7 @@ public class GLTransHeaderService {
                 headers.setContentDispositionFormData("attachment", "example.xlsx");
                 break;
             default:
-                throw new BusinessException("Type note found");
+                throw new BusinessException("type-not-found");
         }
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }

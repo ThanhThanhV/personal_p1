@@ -15,6 +15,8 @@ import com.xdp.erp.accounting.repo.TaxReportItemRepo;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.RequiredArgsConstructor;
+
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 import org.apache.commons.collections.CollectionUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -209,7 +211,7 @@ public class TaxReportConfigService {
         for (TaxConfigItemDTO item : items) {
             // itemName bắt buộc (thay itemCode)
             if (item.getItemName() == null || item.getItemName().isBlank())
-                throw new BusinessException("Tên chỉ tiêu (itemName) không được để trống");
+                throw new BusinessException("item-name-is-required");
 
             // itemCode có thể null — chỉ check trùng khi có giá trị
             if (!ObjectUtils.isEmpty(item.getItemCode())) {
@@ -222,7 +224,7 @@ public class TaxReportConfigService {
                     String groupName = "DEFAULT_TAB".equals(currentTab)
                             ? "nhóm không có mã tab"
                             : "mã tab [" + currentTab + "]";
-                    throw new BusinessException("Mã chỉ tiêu [" + item.getItemCode() + "] bị trùng lặp trong " + groupName);
+                    throw new BusinessException(errorMessage("item-code-duplicate", item.getItemCode(), groupName));
                 }
             } else {
                 item.setItemCode(null);
@@ -249,17 +251,17 @@ public class TaxReportConfigService {
                 for (TaxConfigFormulaLineDTO line : formula.getLines()) {
                     if (TONG_HOP.equals(item.getItemType())) {
                         if (line.getRefItemCode() == null || line.getRefItemCode().isBlank())
-                            throw new BusinessException(itemLabel + " loại Tổng hợp: refItemCode không được để trống");
+                            throw new BusinessException(errorMessage("ref-item-code-required", itemLabel));
                         if (!validItemCodes.contains(line.getRefItemCode()))
-                            throw new BusinessException(itemLabel + " loại Tổng hợp: refItemCode [" + line.getRefItemCode() + "] không tồn tại trong danh sách chỉ tiêu");
+                            throw new BusinessException(errorMessage("ref-item-code-not-found", itemLabel, line.getRefItemCode()));
                         if (line.getOperation() == null || line.getOperation().isBlank())
-                            throw new BusinessException(itemLabel + " loại Tổng hợp: operation không được để trống");
+                            throw new BusinessException(errorMessage("operation-required", itemLabel));
 
                     } else if (CHI_TIET.equals(item.getItemType())) {
                         if (line.getFormulaSymbol() == null || line.getFormulaSymbol().isBlank())
-                            throw new BusinessException(itemLabel + " loại Chi tiết: formulaSymbol không được để trống");
+                            throw new BusinessException(errorMessage("formula-symbol-required", itemLabel));
                         if (CollectionUtils.isEmpty(line.getAccountCodes()))
-                            throw new BusinessException(itemLabel + " loại Chi tiết: accountCodes không được để trống");
+                            throw new BusinessException(errorMessage("account-codes-required", itemLabel));
                     }
                 }
             }
