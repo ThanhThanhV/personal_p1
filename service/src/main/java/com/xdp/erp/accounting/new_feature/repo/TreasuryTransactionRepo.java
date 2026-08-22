@@ -63,7 +63,6 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
                 t.paymentMethod as paymentMethod,
                 t.profileAmount as profileAmount,
                 t.totalDue as totalDue,
-                t.amount as amount,
                 t.documentNumber as documentNumber,
                 t.transactionTypeId as transactionTypeId,
                 t.docDate as docDate,
@@ -187,7 +186,7 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
     FROM TreasuryTransaction t
     JOIN TransactionPaymentHistory h
         ON t.id = h.treasuryTransactionId
-    WHERE h.treasuryPaymentId IN :treasuryPaymentIds
+    WHERE h.treasuryHeaderId IN :treasuryPaymentIds
     """)
     List<TreasuryTransaction> findByPaymentIdIn(
             @Param("treasuryPaymentIds") List<Long> treasuryPaymentIds

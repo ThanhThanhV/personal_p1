@@ -65,7 +65,7 @@ public class TreasuryHeaderApi {
             @PathVariable("id") Long id
     ) {
         try {
-            TreasuryHeaderDTO result = treasuryHeaderService.getDetail(id);
+            TreasuryHeaderDTO result = treasuryHeaderService.getDetail(cid, uid, id);
             return ResponseUtils.handlerSuccess(result);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);

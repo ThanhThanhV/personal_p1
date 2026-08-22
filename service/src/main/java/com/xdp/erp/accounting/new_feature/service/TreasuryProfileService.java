@@ -4,15 +4,12 @@ import com.xdp.erp.accounting.XDPBasePersistModel;
 import com.xdp.erp.accounting.dto.TaskCountResponse;
 import com.xdp.erp.accounting.new_feature.constant.SequenceCode;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryInterestDTO;
-import com.xdp.erp.accounting.model.WorkflowConfig;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryProfileDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryProfileFilter;
 import com.xdp.erp.accounting.new_feature.model.TreasuryInterest;
 import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryInterestRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
-import com.xdp.erp.accounting.repo.WorkflowConfigRepo;
-import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
@@ -40,12 +37,10 @@ public class TreasuryProfileService {
 
     private final TreasuryProfileRepo treasuryProfileRepo;
     private final WorkflowService workflowService;
-    private final WorkflowConfigRepo workflowConfigRepo;
     private final TreasuryInterestRepo treasuryInterestRepo;
 
     private final TreasuryForecastService treasuryForecastService;
     private final SequenceService sequenceService;
-    private final ErpMdModuleService erpMdModuleService;
 
 
     @Transactional
@@ -206,17 +201,17 @@ public class TreasuryProfileService {
         List<TreasuryInterestDTO> treasuryInterests = headerDTO.getTreasuryInterests();
         List<TreasuryInterest> detailsListSave = new ArrayList<>();
         for (TreasuryInterestDTO interestDTO : treasuryInterests) {
+            TreasuryInterest interest;
             if (interestDTO.getId() != null && oldDetailsMap.containsKey(interestDTO.getId())) {
                 // Update bản ghi cũ
-                TreasuryInterest interest = oldDetailsMap.get(interestDTO.getId());
+                interest = oldDetailsMap.get(interestDTO.getId());
                 interest.updateFromDTO(cid, uid, interestDTO);
-                detailsListSave.add(interest);
             }else {
                 // Thêm mới
-                TreasuryInterest interest = TreasuryInterest.of(cid, uid, interestDTO);
+                interest = TreasuryInterest.of(cid, uid, interestDTO);
                 interest.setTreasuryProfileId(headerDTO.getId());
-                detailsListSave.add(interest);
             }
+            detailsListSave.add(interest);
         }
 
         return treasuryInterestRepo.saveAll(detailsListSave);

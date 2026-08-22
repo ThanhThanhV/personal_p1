@@ -43,7 +43,7 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
                                                                                     List<Long> treasuryProfileId,
                                                                                     List<String> states);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    //@Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
     select f
        from TreasuryForecast f

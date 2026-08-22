@@ -1,7 +1,6 @@
 package com.xdp.erp.accounting.new_feature.model;
 
 import com.xdp.erp.accounting.XDPBasePersistModel;
-import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.lib.annotation.IdSnowflake;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -32,20 +31,28 @@ public class TransactionPaymentHistory extends XDPBasePersistModel<Long> {
 
     private Long treasuryTransactionId;
 
-    private Long treasuryPaymentId;
+    private Long treasuryHeaderId;
 
     private Instant paymentDate;
 
     private BigDecimal amount;
 
-    public static TransactionPaymentHistory of (Long cid, String uid, TreasuryTransactionDTO transaction) {
+    private String state;
+
+    public static TransactionPaymentHistory of (Long cid,
+                                                String uid,
+                                                Long treasuryTransactionId,
+                                                Long treasuryHeaderId,
+                                                BigDecimal amount,
+                                                String state) {
         return TransactionPaymentHistory.builder()
-                .treasuryTransactionId(transaction.getId())
-                .treasuryPaymentId(transaction.getTreasuryPaymentId())
+                .treasuryTransactionId(treasuryTransactionId)
+                .treasuryHeaderId(treasuryHeaderId)
                 .paymentDate(Instant.now())
-                .amount(transaction.getPaidAmount())
+                .amount(amount)
                 .companyId(cid)
                 .createBy(uid)
+                .state(state)
                 .build();
     }
 
