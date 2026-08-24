@@ -83,6 +83,8 @@ public class TreasuryHeaderService {
         TreasuryHeaderDTO dto = TreasuryHeader.toDTO(header);
         dto.setTreasuryDetails(TreasuryDetails.toDTOList(details));
         dto.setTreasuryTransactionDTOS(treasuryTransactionService.getTransactionByTreasuryHeaderId(id, cid, uid));
+        Map<String, Object> workflowConfig = getWorkflowConfig(id);
+        dto.setWorkflowConfig(workflowConfig);
         return dto;
     }
 
@@ -241,6 +243,15 @@ public class TreasuryHeaderService {
             treasuryDetailsRepo.deleteAll(detailsListDelete);
         }
         return treasuryDetailsRepo.saveAll(detailsListSave);
+    }
+
+    private Map<String, Object> getWorkflowConfig(Long id) {
+        Map<String, Object> workflowConfig = new HashMap<>();
+        workflowConfig.put("refType", Constants.CLASS_NAME.TREASURY_HEADER.v());
+        workflowConfig.put("refApp", Constants.APP_NAME);
+        workflowConfig.put("refEntity", "treasury_header");
+        workflowConfig.put("refId", id);
+        return workflowConfig;
     }
 
 }
