@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.new_feature.api;
 
 import com.xdp.erp.accounting.new_feature.dto.TreasuryHeaderDTO;
+import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryHeaderFilter;
 import com.xdp.erp.accounting.new_feature.service.TreasuryHeaderService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
@@ -83,15 +84,10 @@ public class TreasuryHeaderApi {
     protected ResponseEntity<?> search(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
             , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
-
-            , @RequestParam(value = "search", defaultValue = "#") String search
-            , @RequestParam(value = "transactionTypeIds", defaultValue = "0") String transactionTypeIds
-            , @RequestParam(value = "currencyIds", defaultValue = "0") String currencyIds
-            , @RequestParam(value = "statusWork", defaultValue = "-1") Integer statusWork
+            , @RequestBody TreasuryHeaderFilter filter
             , Pageable pageable) {
         try {
-            Page<Map<String, Object>> results = treasuryHeaderService.search(
-                    cid, uid, processSearchString(search.trim()), transactionTypeIds, currencyIds, statusWork, pageable);
+            Page<Map<String, Object>> results = treasuryHeaderService.search(cid, uid, filter, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);

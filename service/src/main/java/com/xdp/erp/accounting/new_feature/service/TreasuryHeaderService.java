@@ -4,6 +4,7 @@ import com.xdp.erp.accounting.dto.TaskCountResponse;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryDetailsDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryHeaderDTO;
 import com.xdp.erp.accounting.model.GlTransHeader;
+import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryHeaderFilter;
 import com.xdp.erp.accounting.new_feature.model.TreasuryDetails;
 import com.xdp.erp.accounting.new_feature.model.TreasuryHeader;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryDetailsRepo;
@@ -88,20 +89,9 @@ public class TreasuryHeaderService {
         return dto;
     }
 
-    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds,
-                                            String currencyIds, Integer statusWork, Pageable pageable) {
-        // need to modify TODO
-        var transactionTypeIdsToQuery = new ArrayList<Long>();
-        var fromCurrencyIdsToQuery = new ArrayList<Long>();
-        for (String x : transactionTypeIds.split(",")) {
-            transactionTypeIdsToQuery.add(Long.parseLong(x));
-        }
-        for (String x : currencyIds.split(",")) {
-            fromCurrencyIdsToQuery.add(Long.parseLong(x));
-        }
-
-        return treasuryHeaderRepo.search(cid, uid, search, transactionTypeIdsToQuery,
-                fromCurrencyIdsToQuery, statusWork, pageable);
+    public Page<Map<String, Object>> search(Long cid, String uid, TreasuryHeaderFilter filter, Pageable pageable) {
+        filter.normalize();
+        return treasuryHeaderRepo.searchList(filter, cid, uid, pageable);
     }
 
     @Transactional
@@ -172,6 +162,8 @@ public class TreasuryHeaderService {
     private TreasuryHeader createHeader(Long cid, String uid, TreasuryHeaderDTO headerDTO) {
         TreasuryHeader header = TreasuryHeader.of(cid, uid, headerDTO);
         header.setType("TREASURY_HEADER");
+        header.setTransactionStage(Constants.WORKFLOW_STATUS.draft.v());
+        header.setStatus(Constants.ENTITY_ACTIVE);
         return treasuryHeaderRepo.save(header);
     }
 

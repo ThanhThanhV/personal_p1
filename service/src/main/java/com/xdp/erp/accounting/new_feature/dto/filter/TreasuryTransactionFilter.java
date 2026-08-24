@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.new_feature.dto.filter;
 
+import com.xdp.erp.accounting.utils.Constants;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -54,10 +55,20 @@ public class TreasuryTransactionFilter {
 
     private String uid;
 
+    private List<Integer> treasuryTransactionStates;
+
     public void normalize() {
 
         if (keyword == null || keyword.trim().isEmpty()) {
             keyword = "#";
+        }
+
+        if (treasuryTransactionStates == null || treasuryTransactionStates.isEmpty()) {
+            treasuryTransactionStates = List.of(Constants.WORKFLOW_STATUS.draft.v(),
+                    Constants.WORKFLOW_STATUS.waiting.v(),
+                    Constants.WORKFLOW_STATUS.approved.v(),
+                    Constants.WORKFLOW_STATUS.reject.v());
+
         }
     }
 }

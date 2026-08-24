@@ -95,6 +95,8 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
             OR t.periodTo <= :#{#filter.periodTo}
         )
         
+        AND t.treasuryTransactionState IN :#{#filter.treasuryTransactionStates}
+        
         order by t.createDate desc
         
         """)
