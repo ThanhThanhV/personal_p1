@@ -86,7 +86,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
     // Workflow
     private String type;
     private String documentNumber;
-    
+    // Trang thai phe duyet
     private Integer treasuryProfileState;
 
     // --------------Thong tin cac ben lien quan-----------

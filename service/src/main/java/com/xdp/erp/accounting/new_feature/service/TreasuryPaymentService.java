@@ -141,13 +141,13 @@ public class TreasuryPaymentService {
 
     private void validateCreateRequest(TreasuryPaymentDTO createRequest) {
         if (createRequest == null) {
-            throw new BusinessException("TreasuryPayment is required");
+            throw new BusinessException("treasury-payment-is-required");
         }
     }
 
     private void validateUpdateRequest(TreasuryPaymentDTO updateRequest) {
         if (updateRequest == null) {
-            throw new BusinessException("TreasuryPayment is required");
+            throw new BusinessException("treasury-payment-is-required");
         }
     }
 
@@ -159,7 +159,7 @@ public class TreasuryPaymentService {
     private TreasuryPayment getHeader(Long id) {
         return treasuryPaymentRepo.findById(id)
                 .orElseThrow(() ->
-                        new BusinessException("TreasuryPayment not found")
+                        new BusinessException("treasury-payment-not-found")
                 );
     }
 

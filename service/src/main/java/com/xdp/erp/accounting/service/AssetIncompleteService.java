@@ -6,6 +6,8 @@ import com.xdp.erp.accounting.model.AssetIncomplete;
 import com.xdp.erp.accounting.repo.AssetIncompleteRepo;
 import com.xdp.lib.exceptions.BusinessException;
 import org.springframework.stereotype.Service;
+
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -26,7 +28,7 @@ public class AssetIncompleteService {
         Optional<AssetIncomplete> checkExist = repo.findByAssetIdAndCompanyId(request.getAssetId(), cid);
 
         if(checkExist.isPresent()) {
-            throw new BusinessException("Asset Id exist: " + request.getAssetId());
+            throw new BusinessException(errorMessage("asset-id-already-exists", request.getAssetId()));
         }
         AssetIncomplete assetIncomplete = AssetIncomplete.of(cid, uid, request);
         assetIncomplete.setCompanyId(cid);
@@ -38,7 +40,7 @@ public class AssetIncompleteService {
 
     public AssetIncomplete update(Long cid, String uid, AssetIncompleteDTO request) {
         AssetIncomplete assetIncomplete = repo.findByIdAndCompanyId(request.getId(), cid).
-                orElseThrow( ()-> new BusinessException("Not found inventory with id: " + request.getId()));
+                orElseThrow( ()-> new BusinessException(errorMessage("inventory-not-found-by-id", request.getId())));
 
         assetIncomplete.setAssetId(request.getAssetId());
         assetIncomplete.setAssetName(request.getAssetName());
@@ -53,7 +55,7 @@ public class AssetIncompleteService {
 
     public String delete(Long companyId, String uid, Long id){
         AssetIncomplete assetIncomplete = repo.findByIdAndCompanyId(id, companyId)
-                .orElseThrow(() -> new BusinessException("Not found"));
+                .orElseThrow(() -> new BusinessException("record-not-found"));
         assetIncomplete.setStatus(0);
         assetIncomplete.setUpdateBy(uid);
         repo.save(assetIncomplete);

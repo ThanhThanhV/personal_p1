@@ -68,6 +68,7 @@ import java.time.*;
 import java.util.*;
 
 import static com.xdp.erp.accounting.utils.ConstantsAccounting.*;
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 
 
 @Service
@@ -180,7 +181,7 @@ public class AccountBalanceService {
                     .toList();
 
         } else {
-            throw new BusinessException("Invalid report money type: " + reportMoneyType);
+            throw new BusinessException(errorMessage("invalid-report-money-type", reportMoneyType));
         }
 
         if (listAccount.isEmpty()) {
@@ -1211,7 +1212,7 @@ public class AccountBalanceService {
         } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         } else {
-            throw new BusinessException("type note found");
+            throw new BusinessException("type-not-found");
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);

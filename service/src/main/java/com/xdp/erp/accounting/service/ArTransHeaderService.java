@@ -211,11 +211,11 @@ public class ArTransHeaderService {
         */
         PeriodDTO periodDTO = erpMdModuleService.getPeriod(cid, uid, request.getPeriodId());
         if (periodDTO == null) {
-            throw new BusinessException("Period not found with id " + request.getPeriodId());
+            throw new BusinessException(errorMessage("period-not-found-with-id", request.getPeriodId()));
         }
         Long fiscalYearId = periodDTO.getFiscalYearId();
         if (fiscalYearId == null) {
-            throw new BusinessException("Fiscal year not found for period " + request.getPeriodId());
+            throw new BusinessException(errorMessage("fiscal-year-not-found-for-period", request.getPeriodId()));
         }
         obj.setFiscalYearId(fiscalYearId);
         obj = repo.save(obj);
@@ -691,14 +691,14 @@ public class ArTransHeaderService {
     public ArTransHeaderShareDto createByDo(Long cid, String uid, ArTransHeaderShareDto request) {
         ArTransHeader arTransHeader = repo.findByCompanyIdAndReferenceDocumentAndBillId(cid, request.getReferenceDocument(), request.getBillId());
         if (arTransHeader != null) {
-            throw new BusinessException("Đã tồn tài billId: " + request.getBillId() + " tham chiếu mã đối tượng: " + request.getReferenceDocument());
+            throw new BusinessException(errorMessage("bill-id-already-exists", request.getBillId(), request.getReferenceDocument()));
         }
 
         List<Long> accountIds = request.getDetails().stream().map(ArTransDetailShareDto::getAccountId).filter(Objects::nonNull)  // Skip null values
                 .collect(Collectors.toList());
         List<Long> longList = repo.checkCreateAPByAccountId(accountIds);
         if (longList == null || longList.isEmpty()) {
-            throw new BusinessException(errorMessage("Phải có ít nhất 1 tài khoản là đối tượng khác hàng"));
+            throw new BusinessException(errorMessage("a-transaction-must-include-at-least-one-customer-account-object"));
         }
         validateTransactionRequestV2(cid, uid, request);
 
@@ -1090,7 +1090,7 @@ public class ArTransHeaderService {
             String accountCode = null;
             ErpAccountDTO ErpAccountDTO = mapAccount.get(detailsDTO.getAccountId());
             if (Objects.isNull(ErpAccountDTO)) {
-                throw new BusinessException("Không tìm thấy thông tin tài khoản accountId: " + detailsDTO.getAccountId());
+                throw new BusinessException(errorMessage("account-not-found-by-id", detailsDTO.getAccountId()));
             }
             accountCode = ErpAccountDTO.getAccountCode();
             List<GlTransDetailsSegmentDTO> segmentItems = detailsDTO.getSegments();
@@ -1108,7 +1108,7 @@ public class ArTransHeaderService {
 
             String activityCenterCode = mapIdNameSegment.get(activityCenterId);
             if (Objects.isNull(activityCenterCode)) {
-                throw new BusinessException("Không tìm thấy trung tâm hoạt động với id: " + detailsDTO.getActivityCenterId());
+                throw new BusinessException(errorMessage("activity-center-not-found-by-id", detailsDTO.getActivityCenterId()));
             }
 
 
@@ -1194,12 +1194,12 @@ public class ArTransHeaderService {
             String accountCode = null;
             ErpAccountDTO ErpAccountDTO = mapAccount.get(detailsDTO.getAccountId());
             if (Objects.isNull(ErpAccountDTO)) {
-                throw new BusinessException("Không tìm thấy thông tin tài khoản accountId: " + detailsDTO.getAccountId());
+                throw new BusinessException(errorMessage("account-not-found-by-id", detailsDTO.getAccountId()));
             }
             accountCode = ErpAccountDTO.getAccountCode();
             String activityCenterCode = mapIdNameSegment.get(activityCenterId);
             if (Objects.isNull(activityCenterCode)) {
-                throw new BusinessException("Không tìm thấy trung tâm hoạt động với id: " + activityCenterId);
+                throw new BusinessException(errorMessage("activity-center-not-found-by-id", activityCenterId));
             }
 
             BudgetTransactionDTO budgetTransaction = new BudgetTransactionDTO();
@@ -1632,7 +1632,7 @@ public class ArTransHeaderService {
 
         List<TransCoaDTO> transCoaDTOS = erpMdModuleService.getTransCoaById(cid, uid, request.getTransactionTypeId());
         if (ObjectUtils.isEmpty(transCoaDTOS)) {
-            throw new BusinessException("Không tìm thấy loại giao dịch: " + request.getTransactionTypeId());
+            throw new BusinessException(errorMessage("transaction-type-not-found-by-code", request.getTransactionTypeId()));
         }
 
         //getBaseCurrency
@@ -1789,7 +1789,7 @@ public class ArTransHeaderService {
                 var extendPeriod = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, arTransHeader.getPeriodId(), Constants.MODULE_ID.GL.v());
 
                 if (extendPeriod.size() > 1) {
-                    throw new BusinessException("period is invalid");
+                    throw new BusinessException("period-is-invalid");
                 }
 
                 if (!extendPeriod.get(0).getIsOpen()) {
@@ -1903,10 +1903,7 @@ public class ArTransHeaderService {
                                 transHeaderDTO.getReferenceDocument());
 
                 if (existed.isPresent()) {
-                    throw new BusinessException(errorMessage(
-                            String.format("GL already exists for funcId=%s, funcType=%s", transHeaderDTO.getFuncId(), transHeaderDTO.getFuncType()
-                            )
-                    ));
+                    throw new BusinessException(errorMessage("gl-already-exists", transHeaderDTO.getFuncId(), transHeaderDTO.getFuncType()));
                 }
 
                 var glHeaderDTO = glTransHeaderService.createGeneralLedgerV2(cid, uid, transHeaderDTO);
@@ -2116,7 +2113,7 @@ public class ArTransHeaderService {
                         IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, arTransHeader, listTransactionItem, new HashSet<>());
                         BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
                         if (valid == null || valid.getCountError() > 0) {
-                            throw new BusinessException("Lỗi xử lý dữ liệu FM");
+                            throw new BusinessException("fm-data-processing-error");
                         }
                         shareTransactionAPI.create(RequestContext.of(cid, uid), integratedTransactionRequest);
                     }
@@ -5074,7 +5071,7 @@ public class ArTransHeaderService {
         } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         } else {
-            throw new BusinessException("type note found");
+            throw new BusinessException("type-not-found");
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
@@ -5290,7 +5287,7 @@ public class ArTransHeaderService {
         } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         } else {
-            throw new BusinessException("type note found");
+            throw new BusinessException("type-not-found");
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
@@ -5464,7 +5461,7 @@ public class ArTransHeaderService {
         } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         } else {
-            throw new BusinessException("type note found");
+            throw new BusinessException("type-not-found");
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
@@ -5687,7 +5684,7 @@ public class ArTransHeaderService {
         } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         } else {
-            throw new BusinessException("type note found");
+            throw new BusinessException("type-not-found");
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
@@ -5852,7 +5849,7 @@ public class ArTransHeaderService {
         } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         } else {
-            throw new BusinessException("type note found");
+            throw new BusinessException("type-not-found");
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
@@ -5867,7 +5864,7 @@ public class ArTransHeaderService {
 
     public ArTransHeaderDTO changeStatus(Long cid, String uid, Long id, String state) {
         ArTransHeader courseHeader = repo.findByCompanyIdAndId(cid, id)
-                .orElseThrow(() -> new BusinessException("transheader not found"));
+                .orElseThrow(() -> new BusinessException("transaction-header-not-found"));
         courseHeader.setState(state);
         courseHeader.setUpdateBy(uid);
         return ArTransHeader.toDTO(repo.save(courseHeader));
@@ -5891,7 +5888,7 @@ public class ArTransHeaderService {
                 IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, form, listTransactionItem, new HashSet<>());
                 BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
                 if (valid == null || valid.getCountError() > 0) {
-                    throw new BusinessException("Lỗi xử lý dữ liệu FM");
+                    throw new BusinessException("fm-data-processing-error");
                 }
                 shareTransactionAPI.create(RequestContext.of(cid, uid), integratedTransactionRequest);
             }
@@ -5922,7 +5919,7 @@ public class ArTransHeaderService {
                             IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, form, listTransactionItem, new HashSet<>());
                             BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
                             if (valid == null || valid.getCountError() > 0) {
-                                throw new BusinessException("Lỗi xử lý dữ liệu FM");
+                                throw new BusinessException("fm-data-processing-error");
                             }
                             shareTransactionAPI.create(RequestContext.of(cid, uid), integratedTransactionRequest);
                         }
@@ -6006,7 +6003,7 @@ public class ArTransHeaderService {
                 Set<Long> customerAccountIds = listAccountCustomer.stream().map(ErpAccountDTO::getId).collect(Collectors.toSet());
 
                 if (extendPeriod.size() > 1) {
-                    throw new BusinessException("period is invalid");
+                    throw new BusinessException("period-is-invalid");
                 }
 
                 if (!extendPeriod.get(0).getIsOpen()) {
@@ -6193,10 +6190,7 @@ public class ArTransHeaderService {
                                 transHeaderDTO.getReferenceDocument());
 
                 if (existed.isPresent()) {
-                    throw new BusinessException(errorMessage(
-                            String.format("GL already exists for funcId=%s, funcType=%s", transHeaderDTO.getFuncId(), transHeaderDTO.getFuncType()
-                            )
-                    ));
+                    throw new BusinessException(errorMessage("gl-already-exists", transHeaderDTO.getFuncId(), transHeaderDTO.getFuncType()));
                 }
 
                 var glHeaderDTO = glTransHeaderService.createGeneralLedgerV2(cid, uid, transHeaderDTO);
@@ -6708,7 +6702,7 @@ public class ArTransHeaderService {
         if (futureExposure.compareTo(creditLimit) > 0) {
             // Policy 1: Block transaction
             if (customer.getCreditLine() == 1) {
-                throw new BusinessException("Công nợ vượt quá hạn mức tín dụng cho phép");
+                throw new BusinessException("credit-limit-exceeded");
             }
 
             if (customer.getCreditLine() == 2) {
@@ -6848,11 +6842,7 @@ public class ArTransHeaderService {
                 request.getCustomerId(), request.getPeriodId()
         );
         if (existed.isPresent()) {
-            throw new BusinessException(errorMessage(
-                    String.format("Payment already exists for ReferenceDocument=%s, TransactionTypeId=%s",
-                            request.getReferenceDocument(), request.getTransactionTypeId()
-                    )
-            ));
+            throw new BusinessException(errorMessage("payment-already-exists", request.getReferenceDocument(), request.getTransactionTypeId()));
         }
 
         return createGeneralWithoutValid(cid, uid, request);
@@ -6865,7 +6855,7 @@ public class ArTransHeaderService {
 
         if (invalidPermission) {
             throw new BusinessException(
-                    errorMessage("no_permission_to_action_payment" + cid.toString() + uid)
+                    errorMessage("no-permission-to-action-payment")
             );
         }
     }
@@ -7353,9 +7343,7 @@ public class ArTransHeaderService {
 
             ArTransHeader rootDocument = repo
                     .findByCompanyIdAndId(cid, dto.getRootDocumentId())
-                    .orElseThrow(() -> new BusinessException(
-                            "Root document not found with id: " + dto.getRootDocumentId()
-                    ));
+                    .orElseThrow(() -> new BusinessException(errorMessage("root-document-not-found-by-id", dto.getRootDocumentId())));
 
             dto.setRootDocumentNumber(rootDocument.getDocumentNumber());
         }

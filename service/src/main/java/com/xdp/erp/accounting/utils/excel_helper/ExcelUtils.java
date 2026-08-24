@@ -200,7 +200,7 @@ public class ExcelUtils {
             dto = objectMapper.readValue(jsonData, clazz);
         } catch (Exception e) {
             LOGGER.error(e.getMessage());
-            throw new BusinessException("Error converting JSON to DTO");
+            throw new BusinessException("error-convert-json");
         }
 
         return dto;
@@ -354,7 +354,7 @@ public class ExcelUtils {
                 headers.setContentDisposition(ContentDisposition.attachment().filename("example.xlsx").build());
                 break;
             default:
-                throw new BusinessException("Type not found");
+                throw new BusinessException("type-not-found");
         }
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
@@ -617,7 +617,7 @@ public class ExcelUtils {
 //                headers.setContentDispositionFormData("attachment", "example.xlsx");
                 break;
             default:
-                throw new BusinessException("Type not found");
+                throw new BusinessException("type-not-found");
         }
 
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
@@ -701,7 +701,7 @@ public class ExcelUtils {
                 processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
                 yield getFileName + ".xlsx";
             }
-            default -> throw new BusinessException("Type note found");
+            default -> throw new BusinessException("type-not-found");
         };
 
         OutputStreamDTO outputStreamDTO = new OutputStreamDTO();

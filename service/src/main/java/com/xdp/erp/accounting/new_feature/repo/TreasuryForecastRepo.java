@@ -18,6 +18,18 @@ import java.util.Optional;
 
 public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
 
+    @Query("""
+    SELECT fr
+    FROM TreasuryForecast fr
+    WHERE fr.periodFrom < :tomorrow
+    AND NOT EXISTS (
+        SELECT 1
+        FROM TreasuryTransaction t
+        WHERE t.forecastId = fr.id
+    )
+    """)
+    List<TreasuryForecast> findForCreateTransactionBatch(@Param("tomorrow") Instant tomorrow);
+
     Optional<TreasuryForecast> findByStatusAndCompanyIdAndTreasuryProfileIdAndPeriodFromAndPeriodTo(
             Integer status,
             Long companyId,
@@ -31,7 +43,7 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
                                                                                     List<Long> treasuryProfileId,
                                                                                     List<String> states);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    //@Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
     select f
        from TreasuryForecast f
@@ -99,4 +111,12 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
       AND f.period_to < CURRENT_TIMESTAMP
     """, nativeQuery = true)
     int updateOverdueForecasts();
+
+    @Query("""
+    SELECT t
+    FROM TreasuryForecast t
+    WHERE t.state IN ('PENDING', 'OVERDUE')
+      AND t.periodTo < :today
+    """)
+    List<TreasuryForecast> findOverdueForecasts(@Param("today") Instant today);
 }

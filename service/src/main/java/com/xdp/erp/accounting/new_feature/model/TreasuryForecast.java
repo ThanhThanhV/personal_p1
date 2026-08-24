@@ -100,6 +100,9 @@ public class TreasuryForecast extends XDPBasePersistModel<Long> {
     // PENDING / PARTIAL / PAID / OVERDUE / CANCELLED
     private String state;
 
+    // So ngay qua han
+    private Long overdueDays;
+
     // Ghi chú
     private String description;
 
@@ -129,6 +132,7 @@ public class TreasuryForecast extends XDPBasePersistModel<Long> {
                 .actualPaymentDate(entity.getActualPaymentDate())
                 .documentNumbers(entity.getDocumentNumbers())
                 .state(entity.getState())
+                .overdueDays(entity.getOverdueDays())
                 .description(entity.getDescription())
                 .build();
     }

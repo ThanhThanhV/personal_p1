@@ -9,9 +9,12 @@ import com.xdp.erp.accounting.model.TaxReportFormulaLine;
 import com.xdp.erp.accounting.model.TaxReportItem;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.utils.Constants;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.FormulaSymbol;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
+
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 import com.xdp.md.sdk.dto.erp.ExtendPeriodDTO;
 import com.xdp.md.sdk.dto.erp.PeriodDTO;
 import lombok.RequiredArgsConstructor;
@@ -66,7 +69,7 @@ public class FinancialStatementReportService {
         ExtendPeriodDTO firstPeriodCurrentYear = allPeriods.stream()
                 .filter(p -> currentFiscalYearId.equals(p.getFiscalYearId()))
                 .min(Comparator.comparing(ExtendPeriodDTO::getStartDate))
-                .orElseThrow(() -> new BusinessException("Không tìm thấy kỳ đầu của năm tài chính hiện tại"));
+                .orElseThrow(() -> new BusinessException("first-period-of-fiscal-year-not-found"));
 
         Long prevFiscalYearId = allPeriods.stream()
                 .filter(p -> p.getEndDate() != null
@@ -136,7 +139,7 @@ public class FinancialStatementReportService {
         Map<Long, BigDecimal> currentClosingMap = new HashMap<>();
         if (hasCurrent) {
             List<Long> currentPeriodIds = erpMdModuleService
-                    .getBetweenPeriod(cid, uid, fromPeriod.getStartDate(), toPeriod.getEndDate()).stream()
+                    .getBetweenPeriod(cid, uid, fromPeriod.getStartDate(), DateTimeUtils.getEndOfDate(toPeriod.getEndDate())).stream()
                     .sorted(Comparator.comparing(PeriodDTO::getStartDate))
                     .map(PeriodDTO::getId)
                     .collect(Collectors.toList());
@@ -469,7 +472,7 @@ public class FinancialStatementReportService {
         return allPeriods.stream()
                 .filter(p -> p.getId().equals(periodId))
                 .findFirst()
-                .orElseThrow(() -> new BusinessException("Không tìm thấy kỳ kế toán " + fieldName + ": " + periodId));
+                .orElseThrow(() -> new BusinessException(errorMessage("period-not-found-for-field", fieldName, periodId)));
     }
 
     /**

@@ -67,7 +67,7 @@ public class CoProfitPlanService {
             );
 
             if (exists && (request.getId() == null)) {
-                throw new BusinessException("Mã đối tượng đã tồn tại kế hoạch");
+                throw new BusinessException("coProfitPlan-object-existed");
             }
 
             CoProfitPlan coProfitPlan = MapperUtils.map(request, CoProfitPlan.class);
@@ -107,7 +107,7 @@ public class CoProfitPlanService {
         );
 
         if (isDuplicate) {
-            throw new BusinessException("Mã đối tượng đã tồn tại kế hoạch");
+            throw new BusinessException("coProfitPlan-object-existed");
         }
         BeanUtils.copyProperties(request, coProfitPlan, "companyId", "createBy", "createDate", "modifiedDate", "version", "id");
         coProfitPlan.setUpdateBy(uid);

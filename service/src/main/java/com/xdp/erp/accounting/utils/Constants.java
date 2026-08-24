@@ -64,7 +64,9 @@ public class Constants extends com.xdp.lib.utils.Constants {
         AP("AP"), //huỷ
         AR("AR"), //phê duyệt
         TREASURY_PAYMENT("TREASURY_PAYMENT"), //từ chối
-        TREASURY_PROFILE("TREASURY_PROFILE"); //từ chối
+        TREASURY_PROFILE("TREASURY_PROFILE"), //từ chối
+        TREASURY_TRANSACTION("TREASURY_TRANSACTION"),
+        TREASURY_HEADER("TREASURY_HEADER");
         String value;
         CLASS_NAME(String v) { this.value = v; }
         public String v(){return value;}

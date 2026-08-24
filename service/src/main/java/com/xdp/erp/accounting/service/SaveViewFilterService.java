@@ -26,7 +26,7 @@ public class SaveViewFilterService {
     public SaveViewFilter update(Long cid, String uid, SaveViewFilterDTO dto) {
         var saveView = saveViewFilterRepo.findByCompanyIdAndId(cid, dto.getId()).orElse(new SaveViewFilter());
         if(saveView.isNew()){
-            throw new BusinessException("Không tìm thấy bản ghi save view");
+            throw new BusinessException("save-view-not-found");
         }
         MapperUtils.map(dto, saveView);
         saveView.setCompanyId(cid);
@@ -38,7 +38,7 @@ public class SaveViewFilterService {
     public void delete(Long cid, String uid, Long id) {
         var saveView = saveViewFilterRepo.findByCompanyIdAndId(cid, id).orElse(new SaveViewFilter());
         if(saveView.isNew()){
-            throw new BusinessException("Không tìm thấy bản ghi save view");
+            throw new BusinessException("save-view-not-found");
         }
         saveViewFilterRepo.delete(saveView);
     }
@@ -46,7 +46,7 @@ public class SaveViewFilterService {
     public SaveViewFilter getById(Long cid, String uid, Long id) {
         var saveView = saveViewFilterRepo.findByCompanyIdAndId(cid, id).orElse(new SaveViewFilter());
         if(saveView.isNew()){
-            throw new BusinessException("Không tìm thấy bản ghi save view");
+            throw new BusinessException("save-view-not-found");
         }
         return saveView;
     }

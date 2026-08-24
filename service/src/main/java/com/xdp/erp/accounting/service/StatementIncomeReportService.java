@@ -17,6 +17,8 @@ import com.xdp.md.sdk.dto.erp.*;
 
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
+
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -364,8 +366,7 @@ public class StatementIncomeReportService {
             case 4 -> credit.add(debit);   // creIncurred
             case 3 -> debit.add(credit);   // debtIncurred
 
-            default -> throw new BusinessException(
-                    "Invalid criteria type for P&L: " + criteriaType);
+            default -> throw new BusinessException(errorMessage("invalid-criteria-type-for-pl", criteriaType));
         };
     }
 
@@ -595,7 +596,7 @@ private static void flattenStatementIncomeDTO(StatementIncomeDTO dto, List<State
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         }
         else {
-            throw  new BusinessException("type note found");
+            throw  new BusinessException("type-not-found");
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);

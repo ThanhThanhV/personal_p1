@@ -178,11 +178,11 @@ public class ApTransHeaderService {
         }
         PeriodDTO periodDTO = erpMdModuleService.getPeriod(cid, uid, request.getPeriodId());
         if (periodDTO == null) {
-            throw new BusinessException("Period not found with id " + request.getPeriodId());
+            throw new BusinessException(errorMessage("period-not-found-with-id", request.getPeriodId()));
         }
         Long fiscalYearId = periodDTO.getFiscalYearId();
         if (fiscalYearId == null) {
-            throw new BusinessException("Fiscal year not found for period " + request.getPeriodId());
+            throw new BusinessException(errorMessage("fiscal-year-not-found-for-period", request.getPeriodId()));
         }
         obj.setFiscalYearId(fiscalYearId);
         /*
@@ -300,7 +300,7 @@ public class ApTransHeaderService {
             String accountCode = null;
             ErpAccountDTO ErpAccountDTO = mapAccount.get(detailsDTO.getAccountId());
             if (Objects.isNull(ErpAccountDTO)) {
-                throw new BusinessException("Không tìm thấy thông tin tài khoản accountId: " + detailsDTO.getAccountId());
+                throw new BusinessException(errorMessage("account-not-found-by-id", detailsDTO.getAccountId()));
             }
             accountCode = ErpAccountDTO.getAccountCode();
             List<GlTransDetailsSegmentDTO> segmentItems = detailsDTO.getSegments();
@@ -318,7 +318,7 @@ public class ApTransHeaderService {
 
             String activityCenterCode = mapIdNameSegment.get(activityCenterId);
             if (Objects.isNull(activityCenterCode)) {
-                throw new BusinessException("Không tìm thấy trung tâm hoạt động với id: " + detailsDTO.getActivityCenterId());
+                throw new BusinessException(errorMessage("activity-center-not-found-by-id", detailsDTO.getActivityCenterId()));
             }
 
 
@@ -400,12 +400,12 @@ public class ApTransHeaderService {
             String accountCode = null;
             ErpAccountDTO ErpAccountDTO = mapAccount.get(detailsDTO.getAccountId());
             if (Objects.isNull(ErpAccountDTO)) {
-                throw new BusinessException("Không tìm thấy thông tin tài khoản accountId: " + detailsDTO.getAccountId());
+                throw new BusinessException(errorMessage("account-not-found-by-id", detailsDTO.getAccountId()));
             }
             accountCode = ErpAccountDTO.getAccountCode();
             String activityCenterCode = mapIdNameSegment.get(activityCenterId);
             if (Objects.isNull(activityCenterCode)) {
-                throw new BusinessException("Không tìm thấy trung tâm hoạt động với id: " + activityCenterId);
+                throw new BusinessException(errorMessage("activity-center-not-found-by-id", activityCenterId));
             }
 
             BudgetTransactionDTO budgetTransaction = new BudgetTransactionDTO();
@@ -1172,7 +1172,7 @@ public class ApTransHeaderService {
             apTransDetailDTO.setBlockStatus(1);
             apTransDetailDTO.setVendorId(vendor.getId());
             if (listAccount.size() == 0) {
-                throw new BusinessException("Không có tài khoản theo sổ và loại giao dịch");
+                throw new BusinessException("no-account-for-sob-and-transaction-type");
             } else {
                 if (listAccount.get(0).getAccountRefType() == null) { // nợ = 1 , có = 2
                     apTransDetailDTO.setAccountId(listAccount.get(0).getId());
@@ -1271,13 +1271,13 @@ public class ApTransHeaderService {
                 .map(r -> (Map<String,Object>) r.get("data"))
                 .map(d -> (Map<String,Object>) d.get("payable_document"))
                 .map(pd -> pd.get("dataPayment"))
-                .orElseThrow(() -> new BusinessException("Missing dataPayment"));
+                .orElseThrow(() -> new BusinessException("missing-data-payment"));
         request = MapperUtils.map(dataPayment, ProcessCreateApDTO.class);
 
         Long processInstanceId = req.get("processInstanceId") == null ? null : Long.parseLong(req.get("processInstanceId").toString());
 
         if (request.getCodeType() == null) {
-            throw new BusinessException("Loại quy trình không tồn tại");
+            throw new BusinessException("process-type-not-found");
         }
         var autoFieldDTO = erpMdModuleService.getByCodeType(cid, uid, request.getCodeType());
         var currency = erpMdModuleService.getCurrencyByCode(cid, uid, request.getCurrencyCode());
@@ -1286,7 +1286,7 @@ public class ApTransHeaderService {
 
         var period = erpMdModuleService.getPeriodByDate(cid, uid, Instant.now());
         if (autoFieldDTO.getId() == null) {
-            throw new BusinessException("Loại quy trình chưa được cấu hình");
+            throw new BusinessException("process-type-not-configured");
         } else {
 
             for (var item : autoFieldDTO.getItems()) {
@@ -1894,10 +1894,10 @@ public class ApTransHeaderService {
         TechClearingDTO techClearing = techClearings.stream()
                 .filter(item -> item.getFlow().equals(2))
                 .findFirst()
-                .orElseThrow(() -> new BusinessException("Tech clearing not found"));
+                .orElseThrow(() -> new BusinessException("tech-clearing-not-found"));
         TechClearingAccountDTO techClearingAccountDTO = techClearing.getItems().stream()
                 .findFirst()
-                .orElseThrow(() -> new BusinessException("Tech clearing not found"));
+                .orElseThrow(() -> new BusinessException("tech-clearing-not-found"));
         if (techClearingAccountDTO != null) {
             FaTransDetailsDTO faTransDetailsDTO = new FaTransDetailsDTO();
             faTransDetailsDTO.setAccountId(techClearingAccountDTO.getAccountId());
@@ -2346,7 +2346,7 @@ public class ApTransHeaderService {
                         // update asset accounting
 
                     } else {
-                        throw new BusinessException("Không tìm thấy bản ghi bị hủy");
+                        throw new BusinessException("cancelled-record-not-found");
                     }
 
 
@@ -2375,7 +2375,7 @@ public class ApTransHeaderService {
                 var extendPeriod = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, faTransHeader.getPeriodId(), Constants.MODULE_ID.FA.v());
 
                 if (extendPeriod.size() > 1) {
-                    throw new BusinessException("period is invalid");
+                    throw new BusinessException("period-is-invalid");
                 }
 
                 if (!extendPeriod.get(0).getIsOpen()) {
@@ -2639,7 +2639,7 @@ public class ApTransHeaderService {
         }
         log.info("change stage with request id: {}", request.getHeaderId());
         var apTransHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId())
-                .orElseThrow(() -> new BusinessException("cant find ap trans header"));
+                .orElseThrow(() -> new BusinessException("ap-trans-header-not-found"));
         var listAccountVendor = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
 
         var listAccountCustomer = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
@@ -2688,7 +2688,7 @@ public class ApTransHeaderService {
                 var extendPeriod = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, apTransHeader.getPeriodId(), Constants.MODULE_ID.GL.v());
 
                 if (extendPeriod.size() > 1) {
-                    throw new BusinessException("period is invalid");
+                    throw new BusinessException("period-is-invalid");
                 }
 
                 if (!extendPeriod.get(0).getIsOpen()) {
@@ -2800,9 +2800,7 @@ public class ApTransHeaderService {
                                 transHeaderDTO.getReferenceDocument());
 
                 if (existed.isPresent()) {
-                    throw new BusinessException(
-                            String.format("GL already exists for funcId=%s, funcType=%s", transHeaderDTO.getFuncId(), transHeaderDTO.getFuncType()
-                    ));
+                    throw new BusinessException(errorMessage("gl-already-exists", transHeaderDTO.getFuncId(), transHeaderDTO.getFuncType()));
                 }
 
                 var glHeaderDTO = glTransHeaderService.createGeneralLedgerV2(cid, uid, transHeaderDTO);
@@ -3034,7 +3032,7 @@ public class ApTransHeaderService {
                         IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, apTransHeader, listTransactionItem, new HashSet<>());
                         BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
                         if (valid == null || valid.getCountError() > 0) {
-                            throw new BusinessException("Lỗi xử lý dữ liệu FM");
+                            throw new BusinessException("fm-data-processing-error");
                         }
                         shareTransactionAPI.create(RequestContext.of(cid, uid), integratedTransactionRequest);
                     }
@@ -6256,7 +6254,7 @@ public class ApTransHeaderService {
 
     public ApTransHeaderDTO changeStatus(Long cid, String uid, Long id, String state) {
         ApTransHeader courseHeader = repo.findByCompanyIdAndId(cid, id)
-                .orElseThrow(() -> new BusinessException("transheader not found"));
+                .orElseThrow(() -> new BusinessException("transaction-header-not-found"));
         courseHeader.setState(state);
         courseHeader.setUpdateBy(uid);
         return ApTransHeader.toDTO(repo.save(courseHeader));
@@ -6281,7 +6279,7 @@ public class ApTransHeaderService {
                 IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, form, listTransactionItem, new HashSet<>());
                 BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
                 if (valid == null || valid.getCountError() > 0) {
-                    throw new BusinessException("Lỗi xử lý dữ liệu FM");
+                    throw new BusinessException("fm-data-processing-error");
                 }
                 shareTransactionAPI.create(RequestContext.of(cid, uid), integratedTransactionRequest);
             }
@@ -6312,7 +6310,7 @@ public class ApTransHeaderService {
                             IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, form, listTransactionItem, new HashSet<>());
                             BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
                             if (valid == null || valid.getCountError() > 0) {
-                                throw new BusinessException("Lỗi xử lý dữ liệu FM");
+                                throw new BusinessException("fm-data-processing-error");
                             }
                             shareTransactionAPI.create(RequestContext.of(cid, uid), integratedTransactionRequest);
                         }
@@ -6397,7 +6395,7 @@ public class ApTransHeaderService {
                 var extendPeriod = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, apTransHeader.getPeriodId(), Constants.MODULE_ID.GL.v());
 
                 if (extendPeriod.size() > 1) {
-                    throw new BusinessException("period is invalid");
+                    throw new BusinessException("period-is-invalid");
                 }
 
                 if (!extendPeriod.get(0).getIsOpen()) {
@@ -6503,9 +6501,7 @@ public class ApTransHeaderService {
                                 transHeaderDTO.getReferenceDocument());
 
                 if (existed.isPresent()) {
-                    throw new BusinessException(
-                            String.format("GL already exists for funcId=%s, funcType=%s", transHeaderDTO.getFuncId(), transHeaderDTO.getFuncType()
-                    ));
+                    throw new BusinessException(errorMessage("gl-already-exists", transHeaderDTO.getFuncId(), transHeaderDTO.getFuncType()));
                 }
 
                 var glHeaderDTO = glTransHeaderService.createGeneralLedgerV2(cid, uid, transHeaderDTO);

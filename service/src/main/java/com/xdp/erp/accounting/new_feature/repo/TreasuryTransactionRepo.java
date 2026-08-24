@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.new_feature.repo;
 
+import com.xdp.erp.accounting.dto.TaskCountResponse;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryTransactionFilter;
 import com.xdp.erp.accounting.new_feature.model.TreasuryTransaction;
 import com.xdp.lib.repo.BaseRepo;
@@ -10,19 +11,20 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.time.Instant;
+import java.util.*;
 
 @Repository
 public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, Long> {
+
+    Optional<TreasuryTransaction> findByCompanyIdAndId(Long companyId, Long id);
 
     List<TreasuryTransaction> findByForecastId(Long forecastId);
 
     Optional<TreasuryTransaction> findByCompanyIdAndForecastId(Long companyId, Long forecastId);
 
-    List<TreasuryTransaction> findByStatusAndTreasuryProfileIdInAndCompanyIdAndStateInOrderByPeriodFromAsc(
-            Integer status, List<Long> treasuryProfileIds, Long companyId, List<String> states);
+    List<TreasuryTransaction> findByTreasuryTransactionStateAndTreasuryProfileIdInAndCompanyIdAndStateInOrderByPeriodFromAsc(
+            Integer state, List<Long> treasuryProfileIds, Long companyId, List<String> states);
 
     Optional<List<TreasuryTransaction>> findByIdInAndCompanyId(List<Long> ids, Long companyId);
 
@@ -37,15 +39,22 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
                 t.treasuryProfileId as profileId,
                 p.code as profileCode,
                 p.name as profileName,
-                p.treasuryType as type,
+                p.treasuryType as treasuryType,
+                p.contractCode as contractCode,
+                p.effectiveDate as effectiveDate,
+                p.lenderId as lenderId,
+                p.borrowerId as borrowerId,
+                p.lenderBank as lenderBank,
+                p.borrowerBank as borrowerBank,
+                p.lenderBankAccount as lenderBankAccount,
+                p.borrowerBankAccount as borrowerBankAccount,
                 t.forecastId as forecastId,
-                t.description as description,
+                p.description as description,
                 t.productTypeId as productTypeId,
                 t.cashFlowTypeId as cashFlowTypeId,
                 t.currencyId as currencyId,
                 t.exchangeRateTypeId as exchangeRateTypeId,
                 t.exchangeRate as exchangeRate,
-                t.treasuryType as treasuryType,
                 t.customerId as customerId,
                 t.bankAccount as bankAccount,
                 t.bank as bank,
@@ -53,16 +62,15 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
                 t.periodTo as periodTo,
                 t.paymentMethod as paymentMethod,
                 t.profileAmount as profileAmount,
-                t.principalDue as principalDue,
-                t.interestDue as interestDue,
                 t.totalDue as totalDue,
-                t.feeDue as feeDue,
                 t.documentNumber as documentNumber,
                 t.transactionTypeId as transactionTypeId,
                 t.docDate as docDate,
                 t.postingDate as postingDate,
                 t.paidAmount as paidAmount,
-                t.state as state
+                t.type as type,
+                t.state as state,
+                t.treasuryTransactionState as treasuryTransactionState
         FROM TreasuryTransaction t
         JOIN TreasuryProfile p ON t.treasuryProfileId = p.id
         WHERE t.status = 1
@@ -74,6 +82,7 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
             OR lower(t.documentNumber) like lower(concat('%', :#{#filter.keyword}, '%'))
             OR lower(p.code) like lower(concat('%', :#{#filter.keyword}, '%'))
             OR lower(p.name) like lower(concat('%', :#{#filter.keyword}, '%'))
+            OR lower(p.contractCode) like lower(concat('%', :#{#filter.keyword}, '%'))
         )
         
         AND (
@@ -85,6 +94,8 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
             :#{#filter.periodTo == NULL} = true
             OR t.periodTo <= :#{#filter.periodTo}
         )
+        
+        AND t.treasuryTransactionState IN :#{#filter.treasuryTransactionStates}
         
         order by t.createDate desc
         
@@ -104,8 +115,83 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
     SELECT t
     FROM TreasuryTransaction t
     WHERE t.state IN ('PENDING', 'OVERDUE')
-      AND t.periodTo < CURRENT_TIMESTAMP
+      AND t.periodTo < :today
     """)
-    List<TreasuryTransaction> findOverdueTransactions();
+    List<TreasuryTransaction> findOverdueTransactions(@Param("today") Instant today);
+
+    @Query("""
+                SELECT
+                    COUNT(prd.id) AS countAll,
+                    SUM(
+                        CASE WHEN EXISTS (
+                            SELECT 1
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve  wi ON wt.id = wi.taskId
+                            WHERE wt.rootId = prd.id
+                                        AND wi.involveType = 'user'
+                                        AND wi.role = 'responsible'
+                                        AND wi.involveId = :uid
+                                        AND wt.status = 0
+                        ) OR EXISTS (
+                            SELECT 1
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                            INNER JOIN WorkflowGroup wg ON wi.involveId = wg.code AND wg.companyId = :cid
+                            WHERE wt.rootId = prd.id
+                                        AND wi.involveType = 'group'
+                                        AND wi.role = 'responsible'
+                                        AND function('array_position', wg.involveIds, :uid) IS NOT NULL
+                                        AND wt.status = 0
+                        ) THEN 1 ELSE 0 END
+                    ) AS countPending,
+                    SUM(
+                            CASE
+                                WHEN EXISTS (
+                                    SELECT 1
+                                    FROM WorkflowTask wt
+                                    INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                    WHERE wt.rootId = prd.id
+                                        AND wi.involveType = 'user'
+                                        AND wi.role = 'responsible'
+                                        AND wi.involveId = :uid
+                                        AND wt.status IN (1, 3)
+                                ) OR EXISTS (
+                                    SELECT 1
+                                    FROM WorkflowTask wt
+                                    INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                    INNER JOIN WorkflowGroup wg ON wi.involveId = wg.code AND wg.companyId = :cid
+                                    WHERE wt.rootId = prd.id
+                                        AND wi.involveType = 'group'
+                                        AND wi.role = 'responsible'
+                                        AND function('array_position', wg.involveIds, :uid) IS NOT NULL
+                                        AND wt.status IN (1, 3)
+                                )
+                                THEN 1 ELSE 0
+                            END
+                        ) AS countApproved,
+                    SUM(
+                        CASE WHEN prd.createBy = :uid THEN 1 ELSE 0 END
+                    ) AS countRequest
+
+                FROM TreasuryTransaction prd
+                WHERE prd.companyId = :cid and prd.status = 1
+            """)
+    TaskCountResponse countTaskSummary(
+            @Param("cid") Long cid,
+            @Param("uid") String uid
+    );
+
+    List<TreasuryTransaction> findByForecastIdIn(Collection<Long> forecastIds);
+
+    @Query("""
+    SELECT DISTINCT t
+    FROM TreasuryTransaction t
+    JOIN TransactionPaymentHistory h
+        ON t.id = h.treasuryTransactionId
+    WHERE h.treasuryHeaderId IN :treasuryPaymentIds
+    """)
+    List<TreasuryTransaction> findByPaymentIdIn(
+            @Param("treasuryPaymentIds") List<Long> treasuryPaymentIds
+    );
 
 }

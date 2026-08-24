@@ -579,7 +579,7 @@ public class AssetDeprHeaderService {
     public String checkCancel(Long cid, Long id , String uid) {
         AssetDeprHeader canceled = repo.getByCancelFromIdAndTransactionStage(cid, Constants.ENTITY_ACTIVE, id);
         if (canceled != null) {
-            throw new BusinessException(errorMessage("Đã có bản ghi hủy"));
+            throw new BusinessException(errorMessage("cancellation-record-already-exists"));
         } else {
             AssetDeprHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
 
@@ -589,7 +589,7 @@ public class AssetDeprHeaderService {
 
             for(var aa : assetAccounting){
                 if(Objects.equals(aa.getAssetStatus(), Constants.ASSET_STATUS.retired.v())){
-                    throw new BusinessException(errorMessage("Chứng từ bao gồm tài sản đã được ghi giảm/ thanh lý"));
+                    throw new BusinessException(errorMessage("adjustment-document-includes-retired-asset"));
                 }
             }
 
@@ -622,7 +622,7 @@ public class AssetDeprHeaderService {
                                 if (item.getSequence() > 1) {
                                     var header = repo.findByCompanyIdAndId(cid, item.getAssetDeprHeaderId()).orElse(null);
                                     if(Objects.equals(header.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)){
-                                        throw new BusinessException(errorMessage("Tài sản có điều chỉnh khấu hao trong kỳ"));
+                                        throw new BusinessException(errorMessage("asset-has-depreciation-adjustment-in-period"));
                                     }
                                 }
                             }
@@ -644,7 +644,7 @@ public class AssetDeprHeaderService {
                 for (var item : itemDuplicate) {
                     var header = repo.findByCompanyIdAndId(cid, item.getAssetDeprHeaderId()).orElse(null);
                         if(Objects.equals(header.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)){
-                            throw new BusinessException(errorMessage("Tài sản đã được khấu hao ở kỳ sau"));
+                            throw new BusinessException(errorMessage("asset-already-depreciated-in-later-period"));
                         }
                 }
             }
