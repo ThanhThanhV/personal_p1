@@ -1,6 +1,8 @@
 package com.xdp.erp.accounting.new_feature.repo;
 
 import com.xdp.erp.accounting.dto.TaskCountResponse;
+import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryHeaderFilter;
+import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryProfileFilter;
 import com.xdp.erp.accounting.new_feature.model.TreasuryHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
@@ -73,6 +75,75 @@ public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
             @Param("statusWork") Integer statusWork,
             Pageable pageable
     );
+
+    @Query("""
+    select
+        th.id as id,
+        th.documentNumber as documentNumber,
+        th.docDate as docDate,
+        th.postingDate as postingDate,
+        th.periodId as periodId,
+        th.customerId as customerId,
+        th.vendorId as vendorId,
+        th.description as description,
+        th.treasuryType as treasuryType,
+        th.transactionTypeId as transactionTypeId,
+        th.currencyId as currencyId,
+        th.paymentMethod as paymentMethod,
+        th.totalAmount as totalAmount,
+        th.fiscalYearId as fiscalYearId,
+        th.exchangeRateType as exchangeRateType,
+        th.exchangeRate as exchangeRate,
+        th.exchangeRateId as exchangeRateId,
+        th.bankProductTypeId as bankProductTypeId,
+        th.houseBankId as houseBankId,
+        th.accountBankId as accountBankId,
+        th.transactionAmount as transactionAmount,
+        th.transactionStage as transactionStage,
+        th.type as type,
+        th.state as state,
+        th.bill as bill,
+        th.billType as billType,
+        th.apDocType as apDocType,
+        th.appRoot as appRoot,
+        th.treasuryProfileId as treasuryProfileId,
+        th.productTypeId as productTypeId,
+        th.createDate as createDate,
+        th.modifiedDate as modifiedDate,
+        tp.code as treasuryProfileCode,
+        tp.name as treasuryProfileName
+    from TreasuryHeader th
+    join TreasuryProfile tp on tp.id = th.treasuryProfileId
+    where th.status = 1
+    and th.companyId = :#{#cid}
+
+    and (
+        :#{#filter.startDate == null} = true
+        or th.docDate >= :#{#filter.startDate}
+    )
+
+    and (
+        :#{#filter.endDate == null} = true
+        or th.docDate <= :#{#filter.endDate}
+    )
+
+    and (
+        coalesce(:#{#filter.keyword}, '#') = '#'
+        or lower(th.documentNumber) like lower(concat('%', :#{#filter.keyword}, '%'))
+        or lower(th.description) like lower(concat('%', :#{#filter.keyword}, '%'))
+        or lower(th.bill) like lower(concat('%', :#{#filter.keyword}, '%'))
+        or lower(tp.code) like lower(concat('%', :#{#filter.keyword}, '%'))
+        or lower(tp.name) like lower(concat('%', :#{#filter.keyword}, '%'))
+    )
+    
+    AND th.transactionStage IN :#{#filter.transactionStages}
+
+    order by th.createDate desc
+    """)
+    Page<Map<String, Object>> searchList(@Param("filter") TreasuryHeaderFilter filter,
+                                         @Param("cid") Long cid,
+                                         @Param("uid") String uid,
+                                         Pageable pageable);
 
     Optional<TreasuryHeader> findByCompanyIdAndId(Long cid, Long id);
 
