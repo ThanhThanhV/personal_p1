@@ -555,15 +555,32 @@ public class GLAccountBalanceService {
 
         ErpAccountDTO ErpAccountDTO = erpMdModuleService.getAccountById(uid, cid, reportRequest.getAccountId());
 
+        String reportTitle = ConstantsAccounting.getLocalisedText("acc-balance-detail-rp").toUpperCase();
+        LocalDate today = LocalDate.now();
+        String formattedDate = String.format("Ngày %02d tháng %02d năm %d",
+                today.getDayOfMonth(), today.getMonthValue(), today.getYear());
+
         listDataFieldsTemplate.put("companyName", companyName);
         listDataFieldsTemplate.put("companyAddress", companyAddress);
         listDataFieldsTemplate.put("localCurrency", currencyName);
         listDataFieldsTemplate.put("account", ErpAccountDTO != null ? ErpAccountDTO.getAccountName() : "");
-        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("acc-balance-detail-rp").toUpperCase());
+        listDataFieldsTemplate.put("reportName", reportTitle);
         listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
+        // Cac key duoi day danh rieng cho fallback dung Aspose khi FE khong gui kem file template
+        // (ExcelUtils.createReportHeaderAspose / createReportFooter doc dung cac ten key nay)
+        listDataFieldsTemplate.put("address", companyAddress);
+        listDataFieldsTemplate.put("reportTitle", reportTitle);
+        listDataFieldsTemplate.put("fromDate", DateTimeUtils.convertDateToString(reportRequest.getFromDate(), DateTimeUtils.FORMAT_4));
+        listDataFieldsTemplate.put("toDate", DateTimeUtils.convertDateToString(reportRequest.getToDate(), DateTimeUtils.FORMAT_4));
+        listDataFieldsTemplate.put("signDate", formattedDate);
 
-        return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
-    }
+        // Chi tu sinh tieu de + chan ky (Aspose) khi FE khong gui kem file template.
+        // Neu FE co gui file, giu nguyen hanh vi cu (khong tu them chan ky, tranh lap voi
+        // chan ky/tieu de da co san trong template).
+        boolean noTemplate = file == null || file.isEmpty();
+        return noTemplate
+                ? ExcelUtils.processExportDataV2(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType())
+                : ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());    }
 
     private List<ExcelHeader> renderExcelHeaderReportAccountBalance(Map<String, Object> styleWidthRow) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
