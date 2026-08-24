@@ -19,6 +19,9 @@ public class TreasuryHeaderDTO extends XDPBaseDTO {
     private Long id;
     // Loại sản phẩm tài chính
     private Long productTypeId;
+    // So ke toan
+    private Long sobId;
+    private Integer postingType;
     // Ho so vay
     private Long treasuryProfileId;
     // so chung tu
@@ -62,6 +65,8 @@ public class TreasuryHeaderDTO extends XDPBaseDTO {
     private BigDecimal transactionAmount;  // so tien giao dich
 
     private Integer transactionStage;
+
+    private Long taxId;
     
     private String type;
     private String state;

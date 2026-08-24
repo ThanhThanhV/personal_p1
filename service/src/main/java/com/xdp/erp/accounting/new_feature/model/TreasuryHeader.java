@@ -5,7 +5,6 @@ import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryHeaderDTO;
 import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
 
-import com.xdp.erp.accounting.utils.Constants;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -31,6 +30,9 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
     private Long id;
     // Loại sản phẩm tài chính
     private Long productTypeId;
+    // So ke toan
+    private Long sobId;
+    private Integer postingType;
     // Ma ho so vay
     private Long treasuryProfileId;
     // so chung tu
@@ -77,6 +79,8 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
     private BigDecimal transactionAmount;  // so tien giao dich
 
     private Integer transactionStage;
+
+    private Long taxId;
     
     private String type;
     private String state;
@@ -108,6 +112,11 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
                 .totalAmount(request.getTotalAmount())
                 .transactionAmount(request.getTransactionAmount())
                 .description(request.getDescription())
+                .docDate(request.getDocDate())
+                .postingDate(request.getPostingDate())
+                .treasuryType(request.getTreasuryType())
+                .paymentMethod(request.getPaymentMethod())
+                .billType(request.getBillType())
                 
                 .state(request.getState())
                 .type(request.getType())
@@ -117,6 +126,9 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
                 .apDocType(request.getApDocType())
                 .exchangeRateId(request.getExchangeRateId())
                 .treasuryProfileId(request.getTreasuryProfileId())
+                .sobId(request.getSobId())
+                .taxId(request.getTaxId())
+                .postingType(request.getPostingType())
                 .build();
     }
 
@@ -152,32 +164,62 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
                 .build();
     }
 
-    public static TreasuryHeaderDTO toDTO (TreasuryHeader entity) {
+    public static TreasuryHeaderDTO toDTO(TreasuryHeader entity) {
+        if (entity == null) {
+            return null;
+        }
+
         return TreasuryHeaderDTO.builder()
                 .id(entity.getId())
-                .transactionTypeId(entity.getTransactionTypeId())
+
+                // Thông tin chứng từ
                 .documentNumber(entity.getDocumentNumber())
+                .docDate(entity.getDocDate())
+                .postingDate(entity.getPostingDate())
                 .fiscalYearId(entity.getFiscalYearId())
                 .periodId(entity.getPeriodId())
+
+                // Đối tượng
+                .customerId(entity.getCustomerId())
+                .vendorId(entity.getVendorId())
+                .treasuryProfileId(entity.getTreasuryProfileId())
+
+                // Giao dịch
+                .transactionTypeId(entity.getTransactionTypeId())
+                .treasuryType(entity.getTreasuryType())
+                .transactionStage(entity.getTransactionStage())
+                .type(entity.getType())
+                .state(entity.getState())
+
+                // Tiền tệ / tỷ giá
+                .currencyId(entity.getCurrencyId())
                 .exchangeRateType(entity.getExchangeRateType())
                 .exchangeRate(entity.getExchangeRate())
-                .currencyId(entity.getCurrencyId())
+                .exchangeRateId(entity.getExchangeRateId())
+
+                // Ngân hàng / sản phẩm tài chính
+                .productTypeId(entity.getProductTypeId())
                 .bankProductTypeId(entity.getBankProductTypeId())
                 .houseBankId(entity.getHouseBankId())
                 .accountBankId(entity.getAccountBankId())
-                .customerId(entity.getCustomerId())
-                .vendorId(entity.getVendorId())
+
+                // Thanh toán
+                .paymentMethod(entity.getPaymentMethod())
+
+                // Số tiền
                 .totalAmount(entity.getTotalAmount())
                 .transactionAmount(entity.getTransactionAmount())
+
+                // Thông tin khác
                 .description(entity.getDescription())
-                .state(entity.getState())
-                .type(entity.getType())
+                .sobId(entity.getSobId())
                 .bill(entity.getBill())
-                .appRoot(entity.getAppRoot())
+                .billType(entity.getBillType())
                 .apDocType(entity.getApDocType())
-                .exchangeRateId(entity.getExchangeRateId())
-                .treasuryProfileId(entity.getTreasuryProfileId())
-                .transactionStage(entity.getTransactionStage())
+                .appRoot(entity.getAppRoot())
+                .taxId(entity.getTaxId())
+                .postingType(entity.getPostingType())
+
                 .build();
     }
 
