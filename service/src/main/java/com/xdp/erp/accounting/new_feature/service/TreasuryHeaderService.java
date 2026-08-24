@@ -123,7 +123,7 @@ public class TreasuryHeaderService {
     private void startProcess(Long cid, String uid, TreasuryHeader treasuryHeader, String locale) {
         String entityName = Pattern.compile("(?=\\p{Upper})").splitAsStream(TreasuryHeader.class.getSimpleName()).map(String::toLowerCase).collect(Collectors.joining("_"));
         Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(treasuryHeader).getMap());
-        workflowService.startRequest(RequestContext.of(cid, uid), treasuryHeader.getId(), "treasury_header", treasuryHeader.getType(), treasuryHeader.getDocumentNumber(), variables);
+        workflowService.startRequest(RequestContext.of(cid, uid), treasuryHeader.getId(), "treasury_header", treasuryHeader.getType(), Constants.CLASS_NAME.TREASURY_HEADER.v(), variables);
     }
 
     @Transactional
