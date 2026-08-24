@@ -73,7 +73,7 @@ public class TreasuryHeaderApi {
         }
     }
 
-    @GetMapping("/search")
+    @PostMapping("/search")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Search all Transaction with type"
             , description = "Search all Transaction "
