@@ -229,7 +229,7 @@ public class TreasuryTransactionService {
                 .collect(Collectors.joining("_"));
         // ? requestCode TODO
         Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(transaction).getMap());
-        workflowService.startRequest(RequestContext.of(cid, uid), transaction.getId(), entityName, transaction.getType(), Constants.CLASS_NAME.TREASURY_TRANSACTION.v(), variables);
+        workflowService.startRequest(RequestContext.of(cid, uid), transaction.getId(), entityName, transaction.getRootType(), Constants.CLASS_NAME.TREASURY_TRANSACTION.v(), variables);
 
     }
 

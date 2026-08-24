@@ -165,6 +165,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .state(entity.getState())
                 .treasuryTransactionState(entity.getTreasuryTransactionState())
                 .type((entity.getType()))
+                .rootType(entity.getRootType())
                 .status(entity.getStatus())
                 .createBy(entity.getCreateBy())
                 .createDate(entity.getCreateDate())
