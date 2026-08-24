@@ -9,6 +9,7 @@ import lombok.experimental.SuperBuilder;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 @Data
 @SuperBuilder
@@ -73,4 +74,6 @@ public class TreasuryHeaderDTO extends XDPBaseDTO {
     private List<TreasuryDetailsDTO> treasuryDetails;
 
     private List<TreasuryTransactionDTO> treasuryTransactionDTOS;
+
+    Map<String, Object> workflowConfig;
 }

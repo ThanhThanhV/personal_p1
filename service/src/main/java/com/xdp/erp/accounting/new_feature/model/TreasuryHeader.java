@@ -177,6 +177,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
                 .apDocType(entity.getApDocType())
                 .exchangeRateId(entity.getExchangeRateId())
                 .treasuryProfileId(entity.getTreasuryProfileId())
+                .transactionStage(entity.getTransactionStage())
                 .build();
     }
 
