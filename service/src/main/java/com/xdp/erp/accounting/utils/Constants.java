@@ -97,6 +97,7 @@ public class Constants extends com.xdp.lib.utils.Constants {
         , POR(-7L)
         , SO(8L)
         , DOR(-8L)
+        , TREASURY(14L)
         ;
         Long value;
         MODULE_ID(Long v){
@@ -145,6 +146,7 @@ public class Constants extends com.xdp.lib.utils.Constants {
         , tool_allocation(24)         // // phân bổ ccdc
         , asset_depreciation(25)         // // khấu hao
         , GL_TRANFER(25)         //
+        , TREASURY_PAYMENT(26) // ho so vay
         ;
         Integer value;
         FUNC_TYPE(Integer v){

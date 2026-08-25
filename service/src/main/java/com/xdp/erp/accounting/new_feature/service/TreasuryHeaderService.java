@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.new_feature.service;
 
+
 import com.xdp.erp.accounting.dto.TaskCountResponse;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryDetailsDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryHeaderDTO;
@@ -9,7 +10,13 @@ import com.xdp.erp.accounting.new_feature.model.TreasuryDetails;
 import com.xdp.erp.accounting.new_feature.model.TreasuryHeader;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryDetailsRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryHeaderRepo;
+import com.xdp.erp.accounting.service.GlTransHeaderService;
+import com.xdp.erp.accounting.service.SupportService;
+import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
+import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
+import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.utils.Constants;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -24,6 +31,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -37,6 +45,8 @@ public class TreasuryHeaderService {
     private final TreasuryDetailsRepo treasuryDetailsRepo;
     private final WorkflowService workflowService;
     private final TreasuryTransactionService treasuryTransactionService;
+    private final GlTransHeaderService glTransHeaderService;
+    private final SupportService supportService;
 
     @Transactional
     public TreasuryHeaderDTO create(Long cid, String uid, TreasuryHeaderDTO request) {
@@ -127,6 +137,9 @@ public class TreasuryHeaderService {
         TreasuryHeader form = treasuryHeaderRepo.findByCompanyIdAndId(cid, rootId).orElseThrow(() -> new EntityNotFoundException(TreasuryHeader.class, rootId));
         form.setTransactionStage(state);
         treasuryTransactionService.updatePaidAmountByHeaderId(cid, uid, form.getId(), form.getTreasuryProfileId());
+        List<TreasuryDetails> details = getDetails(form.getId());
+        GlTransHeaderDTO syncGl = createTreasuryGeneralLedger(cid, uid, form, details);
+        log.info("---> TH.finishRequest() ---> syncGl");
     }
 
 //    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
@@ -164,6 +177,8 @@ public class TreasuryHeaderService {
         header.setType("TREASURY_HEADER");
         header.setTransactionStage(Constants.WORKFLOW_STATUS.draft.v());
         header.setStatus(Constants.ENTITY_ACTIVE);
+        String documentNumber = generateCode(cid, uid, header.getPostingDate());
+        header.setDocumentNumber(documentNumber);
         return treasuryHeaderRepo.save(header);
     }
 
@@ -244,6 +259,119 @@ public class TreasuryHeaderService {
         workflowConfig.put("refEntity", "treasury_header");
         workflowConfig.put("refId", id);
         return workflowConfig;
+    }
+
+    private CreateGlTransHeader buildCreateGlRequest(
+            TreasuryHeader header,
+            List<TreasuryDetails> details
+    ) {
+        CreateGlTransHeader request = new CreateGlTransHeader();
+
+        request.setDocumentNumber(header.getDocumentNumber());
+        request.setDocDate(header.getDocDate());
+        request.setPostingDate(header.getPostingDate());
+        request.setPeriodId(header.getPeriodId());
+        request.setSobId(header.getSobId());
+        request.setPostingType(header.getPostingType());
+        request.setTransactionStage(header.getTransactionStage());
+        request.setFiscalYearId(header.getFiscalYearId());
+        request.setPeriodId(header.getPeriodId());
+
+        //request.setCustomerId(header.getCustomerId());
+        //request.setVendorId(header.getVendorId());
+
+        request.setDescription(header.getDescription());
+
+        //request.setTreasuryType(header.getTreasuryType());
+        request.setTransactionTypeId(header.getTransactionTypeId());
+
+        request.setCurrencyId(header.getCurrencyId());
+        request.setPaymentMethod(header.getPaymentMethod());
+
+        request.setFiscalYearId(header.getFiscalYearId());
+
+        request.setExchangeRateType(header.getExchangeRateType());
+        request.setExchangeRate(header.getExchangeRate());
+        request.setExchangeRateId(header.getExchangeRateId());
+
+        //request.setBankProductTypeId(header.getBankProductTypeId());
+        //request.setHouseBankId(header.getHouseBankId());
+        //request.setAccountBankId(header.getAccountBankId());
+
+        request.setFuncId(header.getId());
+
+        request.setTaxId(header.getTaxId());
+
+        request.setType(header.getType());
+        request.setState(header.getState());
+
+        request.setFuncType(Constants.FUNC_TYPE.TREASURY_PAYMENT.v());
+        request.setModuleId(Constants.MODULE_ID.TREASURY.v());
+
+        request.setCancelStatus(Constants.CANCEL_STATUS_NORMAL);
+
+        List<GlTransDetailsDTO> items = details.stream()
+                .sorted(Comparator.comparing(
+                                TreasuryDetails::getIndexItem,
+                                Comparator.nullsLast(Integer::compareTo)
+                        )
+                )
+                .map(this::buildGlDetail)
+                .toList();
+
+        request.setItems(items);
+
+        return request;
+    }
+
+    private GlTransDetailsDTO buildGlDetail(TreasuryDetails detail) {
+
+        GlTransDetailsDTO item = new GlTransDetailsDTO();
+
+        item.setAccountId(detail.getAccountId());
+        item.setRecordType(detail.getRecordType());
+        item.setTransactionAmount(detail.getTransactionAmount());
+        item.setLocalAmount(detail.getLocalAmount());
+        item.setDescription(detail.getDescription());
+        item.setReferenceItemId(detail.getReferenceItemId() != null ? detail.getReferenceItemId() : detail.getId());
+        item.setTaxId(detail.getTaxId());
+        item.setIsTax(detail.getIsTax());
+
+        return item;
+    }
+
+    public GlTransHeaderDTO createTreasuryGeneralLedger(
+            Long cid,
+            String uid,
+            TreasuryHeader treasuryHeader,
+            List<TreasuryDetails> treasuryDetails
+    ) {
+        if (treasuryHeader == null) {
+            throw new BusinessException("Treasury Header not found");
+        }
+
+        if (treasuryDetails == null || treasuryDetails.isEmpty()) {
+            throw new BusinessException("Treasury Details not found");
+        }
+
+        CreateGlTransHeader request = buildCreateGlRequest(
+                treasuryHeader,
+                treasuryDetails
+        );
+
+        return glTransHeaderService.createGeneralLedgerV2(
+                cid,
+                uid,
+                request
+        );
+    }
+
+    public String generateCode(Long cid, String uid, Instant date) {
+        return supportService.generateCode(
+                cid, uid,
+                ConstantsAccounting.EntityType.gl_trans_header,
+                null, date
+        );
     }
 
 }
