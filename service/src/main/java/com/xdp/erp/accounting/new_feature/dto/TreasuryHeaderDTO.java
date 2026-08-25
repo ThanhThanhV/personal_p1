@@ -9,6 +9,7 @@ import lombok.experimental.SuperBuilder;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 @Data
 @SuperBuilder
@@ -18,6 +19,11 @@ public class TreasuryHeaderDTO extends XDPBaseDTO {
     private Long id;
     // Loại sản phẩm tài chính
     private Long productTypeId;
+    // So ke toan
+    private Long sobId;
+    private Integer postingType;
+    // Ho so vay
+    private Long treasuryProfileId;
     // so chung tu
     private String documentNumber;
     // Ngày chung tu
@@ -59,6 +65,8 @@ public class TreasuryHeaderDTO extends XDPBaseDTO {
     private BigDecimal transactionAmount;  // so tien giao dich
 
     private Integer transactionStage;
+
+    private Long taxId;
     
     private String type;
     private String state;
@@ -69,4 +77,8 @@ public class TreasuryHeaderDTO extends XDPBaseDTO {
     private String locale;
 
     private List<TreasuryDetailsDTO> treasuryDetails;
+
+    private List<TreasuryTransactionDTO> treasuryTransactionDTOS;
+
+    Map<String, Object> workflowConfig;
 }

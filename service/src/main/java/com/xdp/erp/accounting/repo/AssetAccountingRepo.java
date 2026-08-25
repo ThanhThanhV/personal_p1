@@ -16,6 +16,17 @@ import java.util.Optional;
 public interface AssetAccountingRepo extends BaseRepo<AssetAccounting, Long> {
     Optional<AssetAccounting> findByCompanyIdAndAssetId(Long cid, Long assetId);
 
+    Optional<AssetAccounting> findByCompanyIdAndId(Long cid, Long id);
+
+    @Query("SELECT a FROM AssetAccounting a WHERE a.companyId = :cid AND a.status = :status " +
+            "AND (a.assetStatus IN :assetStatus OR 0 IN :assetStatus) " +
+            "AND (a.assetId IN :assetIds OR 0 IN :assetIds)")
+    Page<AssetAccounting> search(@Param("cid") Long cid,
+                                  @Param("status") Integer status,
+                                  @Param("assetStatus") List<Integer> assetStatus,
+                                  @Param("assetIds") List<Long> assetIds,
+                                  Pageable pageable);
+
     List<AssetAccounting> findByCompanyIdAndAssetIdInAndStatus(Long cid, List<Long> assetIds, Integer status);
 
     List<AssetAccounting> findByCompanyIdAndAssetStatusInAndStatus(Long cid, List<Integer> assetStatus, Integer status);
@@ -79,4 +90,10 @@ public interface AssetAccountingRepo extends BaseRepo<AssetAccounting, Long> {
     );
 
     List<AssetAccounting> findAllByCompanyIdAndAssetStatusIn(Long cid, List<Integer> status);
+
+    @Query("SELECT DISTINCT a.companyId FROM AssetAccounting a " +
+            "WHERE a.status = :status AND a.initialValue IS NULL")
+    List<Long> findDistinctCompanyIdsWithNullInitialValue(@Param("status") Integer status);
+
+    List<AssetAccounting> findByCompanyIdAndInitialValueIsNullAndStatus(Long cid, Integer status);
 }

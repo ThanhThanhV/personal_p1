@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeFromDate;
@@ -397,6 +398,27 @@ public class ReportApi {
     ) {
         try {
             return ResponseUtils.handlerSuccess(reportAssetDeprService.getReportFaTransByAssetIdAndCreateDate(cid, uid, req));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/asset-card/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View asset card report (theo huong module assetAccounting)"
+            , description = "Bao cao the tai san: thong tin dau the lay tu AssetAccounting (nguon chuan sau khi xay module assetAccounting), " +
+            "lich su bien dong nguyen gia va khau hao theo nam. Report doc lap, khong dung chung logic voi report-fa-trans cu."
+            , tags = {"Report detail account"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getAssetCardReport(@Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+                                                @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
+                                                @Parameter(description = "Path Variable") @PathVariable(value = "id") Long assetId,
+                                                @RequestParam(value = "funcTypes", required = false) List<Integer> funcTypes
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(reportAssetDeprService.getAssetCardReport(cid, uid, assetId, funcTypes));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

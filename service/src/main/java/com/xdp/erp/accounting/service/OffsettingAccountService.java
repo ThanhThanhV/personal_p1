@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.service;
 
+import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.dto.DocumentOffsettingDTO;
 import com.xdp.erp.accounting.dto.OffsettingAccountItemDTO;
@@ -29,6 +30,7 @@ import java.util.stream.Collectors;
 
 import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 
+@Slf4j
 @Service
 public class OffsettingAccountService {
     private final GlTransHeaderRepo transHeaderRepo;
@@ -130,7 +132,7 @@ public class OffsettingAccountService {
     @Transactional
     public DocumentOffsettingDTO offsettingDocument(Long cid, String uid, OffsettingDocumentRequest offsettingRequest) {
         GlTransHeader glTransHeader = transHeaderRepo.findByCompanyIdAndId(cid, offsettingRequest.getTransHeaderId())
-                .orElseThrow(() -> new BusinessException("Transaction header not found"));
+                .orElseThrow(() -> new BusinessException("transaction-header-not-found"));
 
         if (offsettingHeaderRepo.existByTransHeaderIdAndOffsetStatus(offsettingRequest.getTransHeaderId(), 1)) {
             throw new BusinessException(errorMessage("offsetting_already_existed"));
@@ -152,11 +154,11 @@ public class OffsettingAccountService {
 
         offsettingAccountItems.forEach(o -> {
             if (!creditAccounts.contains(o.getCreditAcct()) || !debitAccounts.contains(o.getDebitAcct())) {
-                throw new BusinessException("Invalid offsetting account");
+                throw new BusinessException("invalid-offsetting-account");
             }
         });
         if (glTransHeader.getPostingType() == null) {
-            throw new BusinessException("Invalid posting type");
+            throw new BusinessException("invalid-posting-type");
         }
         validateTotalAmount(transDetailsDTOList, offsettingAccountItems, glTransHeader.getPostingType());
 
@@ -203,29 +205,33 @@ public class OffsettingAccountService {
         BigDecimal totalDebit = transDetailsDTOList.stream()
                 .filter(glTransDetails -> glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT))
                 .map(GlTransDetails::getLocalAmount)
+                .map(BigDecimal::abs)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-//        totalDebit = negateValue(totalDebit, postingType);
 
 
         BigDecimal totalDebitRequest = BigDecimal.ZERO;
         for (OffsettingAccountItemRequest itemRequest : offsettingAccountItems) {
             totalDebitRequest = totalDebitRequest.add(itemRequest.getLocalAmount());
         }
-        if (totalDebitRequest.compareTo(totalDebit) != 0) {
+        int localAmountScale = Math.max(totalDebit.scale(), totalDebitRequest.scale());
+        if (totalDebitRequest.setScale(localAmountScale, java.math.RoundingMode.HALF_UP)
+                .compareTo(totalDebit.setScale(localAmountScale, java.math.RoundingMode.HALF_UP)) != 0) {
             throw new BusinessException(errorMessage("invalid_offsetting_total_local_amount"));
         }
 
         BigDecimal totalTransAmount = transDetailsDTOList.stream()
                 .filter(glTransDetails -> glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT))
                 .map(GlTransDetails::getTransactionAmount)
+                .map(BigDecimal::abs)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-//        totalTransAmount = negateValue(totalTransAmount, postingType);
 
         BigDecimal totalTransAmountRequest = BigDecimal.ZERO;
         for (OffsettingAccountItemRequest itemRequest : offsettingAccountItems) {
             totalTransAmountRequest = totalTransAmountRequest.add(itemRequest.getTransactionAmount());
         }
-        if (totalTransAmount.compareTo(totalTransAmountRequest) != 0) {
+        int transAmountScale = Math.max(totalTransAmount.scale(), totalTransAmountRequest.scale());
+        if (totalTransAmount.setScale(transAmountScale, java.math.RoundingMode.HALF_UP)
+                .compareTo(totalTransAmountRequest.setScale(transAmountScale, java.math.RoundingMode.HALF_UP)) != 0) {
             throw new BusinessException(errorMessage("invalid_offsetting_total_transaction_amount"));
         }
     }
@@ -280,7 +286,7 @@ public class OffsettingAccountService {
     public void updateOffsetStatus(Long cid, String uid, Long transHeaderId) {
         OffsettingAccountHeader offsettingAccountHeader = offsettingHeaderRepo.findByCompanyIdAndTransHeaderId(cid, transHeaderId);
         if (offsettingAccountHeader == null) {
-            throw new BusinessException("Offsetting not found");
+            throw new BusinessException("offsetting_not_found");
         }
         // Chỉ rollback khi đang chuyển từ 1 → 0 (guard double-rollback)
         boolean wasOffset = Integer.valueOf(1).equals(offsettingAccountHeader.getOffsetStatus());
@@ -293,7 +299,8 @@ public class OffsettingAccountService {
         }
     }
 
-    @Transactional(noRollbackFor = BusinessException.class)
+//    @Transactional(noRollbackFor = BusinessException.class)
+    @Transactional
     public List<ResultAutoOffsetDTO> checkAndCreateOffsettingDocument(Long cid, String uid, List<Long> tranId) {
         List<ResultAutoOffsetDTO> resultAutoOffsetDTOS = new ArrayList<>();
 
@@ -325,30 +332,49 @@ public class OffsettingAccountService {
                 resultAutoOffsetDTO.setCreatedBy(uid);
                 resultAutoOffsetDTO.setPeriodId(glTransHeader.getPeriodId());
                 resultAutoOffsetDTO.setFiscalYearId(glTransHeader.getFiscalYearId());
+                List<OffsettingAccountItem> allItems = new ArrayList<>();
                 for (Long referenceItemId : referenceItemIds) {
                     List<GlTransDetails> details = groupByReferenceItemId.get(referenceItemId);
-                    if (!(details.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || details.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1)) {
-                        throw new BusinessException("offset_for_multiple_debit_and_credit_is_not_implemented_yet");
-                    }
                     List<GlTransDetails> debitDetails = details.stream().filter(d -> Objects.equals(d.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_DEBIT)).toList();
                     List<GlTransDetails> creditDetails = details.stream().filter(d -> Objects.equals(d.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_CREDIT)).toList();
-                    String message = validGlTransDetail(debitDetails, creditDetails);
-                    if (!ObjectUtils.isEmpty(message)) {
-                        throw new BusinessException(errorMessage(message));
-                    }
-                    if (ObjectUtils.isEmpty(message)) {
-                        if (debitDetails.size() == 1 && creditDetails.size() > 1) {
-                            //1 debit, n credit
-                            offsetAuto(cid, uid, savedOffsetHeader.getId(), glTransHeader, creditDetails, debitDetails.getFirst());
-                        } else if (creditDetails.size() == 1 && debitDetails.size() > 1) {
-                            //n debit, 1 credit
-                            offsetAuto(cid, uid, savedOffsetHeader.getId(), glTransHeader, debitDetails, creditDetails.getFirst());
-                        } else if (debitDetails.size() == 1 && creditDetails.size() == 1) {
-                            //1 debit, 1 credit
-                            offsetAuto(cid, uid, savedOffsetHeader.getId(), glTransHeader, debitDetails, creditDetails.getFirst());
+
+                    if (debitDetails.size() == 1 && creditDetails.size() == 1) {
+                        String message = validGlTransDetail(debitDetails, creditDetails);
+                        if (!ObjectUtils.isEmpty(message)) throw new BusinessException(errorMessage(message));
+                        allItems.addAll(buildOffsetItems(cid, uid, savedOffsetHeader.getId(), glTransHeader, debitDetails, creditDetails.getFirst()));
+                    } else if (debitDetails.size() == 1 && creditDetails.size() > 1) {
+                        String message = validGlTransDetail(debitDetails, creditDetails);
+                        if (!ObjectUtils.isEmpty(message)) throw new BusinessException(errorMessage(message));
+                        allItems.addAll(buildOffsetItems(cid, uid, savedOffsetHeader.getId(), glTransHeader, creditDetails, debitDetails.getFirst()));
+                    } else if (creditDetails.size() == 1 && debitDetails.size() > 1) {
+                        String message = validGlTransDetail(debitDetails, creditDetails);
+                        if (!ObjectUtils.isEmpty(message)) throw new BusinessException(errorMessage(message));
+                        allItems.addAll(buildOffsetItems(cid, uid, savedOffsetHeader.getId(), glTransHeader, debitDetails, creditDetails.getFirst()));
+                    } else if (debitDetails.size() == creditDetails.size()) {
+                        // N-N: match chéo theo abs(localAmount)
+                        List<GlTransDetails> unmatchedCredits = new ArrayList<>(creditDetails);
+                        for (GlTransDetails debit : debitDetails) {
+                            BigDecimal debitAmt = debit.getLocalAmount() != null ? debit.getLocalAmount().abs() : BigDecimal.ZERO;
+                            GlTransDetails matched = unmatchedCredits.stream()
+                                    .filter(c -> debitAmt.compareTo(c.getLocalAmount() != null ? c.getLocalAmount().abs() : BigDecimal.ZERO) == 0)
+                                    .findFirst().orElse(null);
+                            if (matched == null) {
+                                log.warn("[OFFSET_AUTO] N-N no matching credit for debit: referenceItemId={}, glTransHeaderId={}, debitId={}, amount={}",
+                                        referenceItemId, glTransHeader.getId(), debit.getId(), debitAmt);
+                                throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
+                            }
+                            unmatchedCredits.remove(matched);
+                            allItems.addAll(buildOffsetItems(cid, uid, savedOffsetHeader.getId(), glTransHeader, List.of(debit), matched));
                         }
+                    } else {
+                        log.warn("[OFFSET_AUTO] N-debit + M-credit not supported: referenceItemId={}, glTransHeaderId={}, debitCount={}, creditCount={}",
+                                referenceItemId, glTransHeader.getId(), debitDetails.size(), creditDetails.size());
+                        throw new BusinessException("offset_for_multiple_debit_and_credit_is_not_implemented_yet");
                     }
                 }
+                // 1 lần save + 1 lần history cho toàn bộ header
+                offsettingItemRepo.saveAll(allItems);
+                triggerHistorySync(cid, uid, glTransHeader);
                 resultAutoOffsetDTOS.add(resultAutoOffsetDTO);
             } catch (BusinessException e) {
                 savedOffsetHeader.setOffsetStatus(0);
@@ -372,8 +398,8 @@ public class OffsettingAccountService {
                     throw new BusinessException("reference_item_id_not_found");
             });
 
-            List<GlTransDetails> debitDetails = glTransDetails.stream().filter(d -> Objects.equals(d.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList());
-            List<GlTransDetails> creditDetails = glTransDetails.stream().filter(d -> Objects.equals(d.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList());
+            List<GlTransDetails> debitDetails = glTransDetails.stream().filter(d -> Objects.equals(d.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList());
+            List<GlTransDetails> creditDetails = glTransDetails.stream().filter(d -> Objects.equals(d.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList());
             String message = validGlTransDetail(debitDetails, creditDetails);
 
             ResultAutoOffsetDTO resultAutoOffsetDTO = new ResultAutoOffsetDTO();
@@ -395,16 +421,16 @@ public class OffsettingAccountService {
                 offsettingAccountHeader.setUpdateBy(uid);
                 OffsettingAccountHeader savedOffsetHeader = offsettingHeaderRepo.save(offsettingAccountHeader);
 
+                List<OffsettingAccountItem> allItems = new ArrayList<>();
                 if (debitDetails.size() == 1 && creditDetails.size() > 1) {
-                    //1 debit, n credit
-                    offsetAuto(cid, uid, savedOffsetHeader.getId(), glTransHeader, creditDetails, debitDetails.get(0));
+                    allItems.addAll(buildOffsetItems(cid, uid, savedOffsetHeader.getId(), glTransHeader, creditDetails, debitDetails.get(0)));
                 } else if (creditDetails.size() == 1 && debitDetails.size() > 1) {
-                    //n debit, 1 credit
-                    offsetAuto(cid, uid, savedOffsetHeader.getId(), glTransHeader, debitDetails, creditDetails.get(0));
+                    allItems.addAll(buildOffsetItems(cid, uid, savedOffsetHeader.getId(), glTransHeader, debitDetails, creditDetails.get(0)));
                 } else if (debitDetails.size() == 1 && creditDetails.size() == 1) {
-                    //1 debit, 1 credit
-                    offsetAuto(cid, uid, savedOffsetHeader.getId(), glTransHeader, debitDetails, creditDetails.get(0));
+                    allItems.addAll(buildOffsetItems(cid, uid, savedOffsetHeader.getId(), glTransHeader, debitDetails, creditDetails.get(0)));
                 }
+                offsettingItemRepo.saveAll(allItems);
+                triggerHistorySync(cid, uid, glTransHeader);
                 resultAutoOffsetDTO.setNote(message);
                 resultAutoOffsetDTO.setOffsetStatus(1);
 
@@ -433,24 +459,16 @@ public class OffsettingAccountService {
         return message;
     }
 
-    private void offsetAuto(Long cid, String uid, Long offsetHeaderId, GlTransHeader glTransHeader,
-                            List<GlTransDetails> offset, GlTransDetails isOffset) {
+    private List<OffsettingAccountItem> buildOffsetItems(Long cid, String uid, Long offsetHeaderId, GlTransHeader glTransHeader,
+                                                         List<GlTransDetails> offset, GlTransDetails isOffset) {
         List<OffsettingAccountItem> offsets = new ArrayList<>();
         for (GlTransDetails detail : offset) {
             OffsettingAccountItem off = new OffsettingAccountItem();
             off.setCompanyId(cid);
             off.setCreateBy(uid);
             off.setUpdateBy(uid);
-            off.setLocalAmount(
-                    Optional.ofNullable(detail.getLocalAmount())
-                            .map(BigDecimal::abs)
-                            .orElse(BigDecimal.ZERO)
-            );
-            off.setTransactionAmount(
-                    Optional.ofNullable(detail.getTransactionAmount())
-                            .map(BigDecimal::abs)
-                            .orElse(BigDecimal.ZERO)
-            );
+            off.setLocalAmount(Optional.ofNullable(detail.getLocalAmount()).map(BigDecimal::abs).orElse(BigDecimal.ZERO));
+            off.setTransactionAmount(Optional.ofNullable(detail.getTransactionAmount()).map(BigDecimal::abs).orElse(BigDecimal.ZERO));
             off.setOffsetHeaderId(offsetHeaderId);
             off.setPostingType(glTransHeader.getPostingType());
             if (Objects.equals(isOffset.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
@@ -464,16 +482,13 @@ public class OffsettingAccountService {
                 off.setReferenceCreditId(isOffset.getId());
                 off.setReferenceDebitId(detail.getId());
             }
-            // Map các trường mới (luồng history) - không thay đổi logic cũ ở trên
             off.setFiscalYearId(glTransHeader.getFiscalYearId());
             off.setPeriodId(glTransHeader.getPeriodId());
             off.setPostingDate(glTransHeader.getPostingDate());
             resolvePartnerInfo(cid, glTransHeader, off);
             offsets.add(off);
         }
-        offsettingItemRepo.saveAll(offsets);
-        // Realtime sync → OffsettingAccountHistory
-        triggerHistorySync(cid, uid, glTransHeader);
+        return offsets;
     }
 
     /**

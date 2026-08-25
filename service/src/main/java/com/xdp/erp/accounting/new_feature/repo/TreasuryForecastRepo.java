@@ -7,6 +7,7 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -17,6 +18,18 @@ import java.util.Optional;
 
 public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
 
+    @Query("""
+    SELECT fr
+    FROM TreasuryForecast fr
+    WHERE fr.periodFrom < :tomorrow
+    AND NOT EXISTS (
+        SELECT 1
+        FROM TreasuryTransaction t
+        WHERE t.forecastId = fr.id
+    )
+    """)
+    List<TreasuryForecast> findForCreateTransactionBatch(@Param("tomorrow") Instant tomorrow);
+
     Optional<TreasuryForecast> findByStatusAndCompanyIdAndTreasuryProfileIdAndPeriodFromAndPeriodTo(
             Integer status,
             Long companyId,
@@ -25,12 +38,12 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
             Instant periodTo
     );
 
-    List<TreasuryForecast> findByStatusAndCompanyIdAndTreasuryProfileIdInAndStateIn(Integer status,
+    List<TreasuryForecast> findByStatusAndCompanyIdAndTreasuryProfileIdInAndStateInOrderByPeriodFromAsc(Integer status,
                                                                                     Long companyId,
                                                                                     List<Long> treasuryProfileId,
                                                                                     List<String> states);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    //@Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
     select f
        from TreasuryForecast f
@@ -84,4 +97,26 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
        )
     """)
     Page<Map<String, Object>> search(@Param("filter") TreasuryForecastFilter filter, Pageable pageable);
+
+    @Modifying
+    @Query(value = """
+    UPDATE erp_accounting_service_v2.treasury_forecast f
+    SET
+        state = 'OVERDUE',
+        fee_due = t.fee_due,
+        total_due = t.total_due
+    FROM erp_accounting_service_v2.treasury_transaction t
+    WHERE f.id = t.forecast_id
+      AND f.state = 'PENDING'
+      AND f.period_to < CURRENT_TIMESTAMP
+    """, nativeQuery = true)
+    int updateOverdueForecasts();
+
+    @Query("""
+    SELECT t
+    FROM TreasuryForecast t
+    WHERE t.state IN ('PENDING', 'OVERDUE')
+      AND t.periodTo < :today
+    """)
+    List<TreasuryForecast> findOverdueForecasts(@Param("today") Instant today);
 }

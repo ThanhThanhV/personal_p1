@@ -200,7 +200,7 @@ public class ExcelUtils {
             dto = objectMapper.readValue(jsonData, clazz);
         } catch (Exception e) {
             LOGGER.error(e.getMessage());
-            throw new BusinessException("Error converting JSON to DTO");
+            throw new BusinessException("error-convert-json");
         }
 
         return dto;
@@ -248,6 +248,13 @@ public class ExcelUtils {
         italicCenterStyle.setHorizontalAlignment(TextAlignmentType.CENTER);
         italicCenterStyle.setVerticalAlignment(TextAlignmentType.CENTER);
 
+        com.aspose.cells.Style boldCenterStyle = workbook.createStyle();
+        boldCenterStyle.getFont().setName("Times New Roman");
+        boldCenterStyle.getFont().setSize(12);
+        boldCenterStyle.getFont().setBold(true);
+        boldCenterStyle.setHorizontalAlignment(TextAlignmentType.CENTER);
+        boldCenterStyle.setVerticalAlignment(TextAlignmentType.CENTER);
+
         int row = 0;
 
         // ======= CỘT TRÁI =======
@@ -267,6 +274,16 @@ public class ExcelUtils {
         cells.get(titleRow, 0).setStyle(titleStyle);
         sheet.getCells().setRowHeight(titleRow, 25);
         row++;
+
+        // ======= DÒNG TÀI KHOẢN (Mã - Tên tài khoản) =======
+        String accountCodeAndName = headerData.getOrDefault("account", "").toString();
+        if (!accountCodeAndName.isEmpty()) {
+            cells.get(row, 0).setValue("Tài khoản: " + accountCodeAndName);
+            cells.merge(row, 0, 1, 9);
+            cells.get(row, 0).setStyle(boldCenterStyle);
+            sheet.getCells().setRowHeight(row, 18);
+            row++;
+        }
 
         // ======= DÒNG KỲ BÁO CÁO =======
         String fromDate = headerData.getOrDefault("fromDate", "").toString();
@@ -354,7 +371,7 @@ public class ExcelUtils {
                 headers.setContentDisposition(ContentDisposition.attachment().filename("example.xlsx").build());
                 break;
             default:
-                throw new BusinessException("Type not found");
+                throw new BusinessException("type-not-found");
         }
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
@@ -617,7 +634,7 @@ public class ExcelUtils {
 //                headers.setContentDispositionFormData("attachment", "example.xlsx");
                 break;
             default:
-                throw new BusinessException("Type not found");
+                throw new BusinessException("type-not-found");
         }
 
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
@@ -701,7 +718,7 @@ public class ExcelUtils {
                 processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
                 yield getFileName + ".xlsx";
             }
-            default -> throw new BusinessException("Type note found");
+            default -> throw new BusinessException("type-not-found");
         };
 
         OutputStreamDTO outputStreamDTO = new OutputStreamDTO();

@@ -6,6 +6,7 @@ import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
+import com.xdp.erp.accounting.utils.GlSignedAmountResolver;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
@@ -141,6 +142,11 @@ public class ReportDetailAccountService {
         List<GlTransHeader> glTransHeaders = glTransHeaderRepo.findByIdInAndCancelStatusInAndStatus(glTransHeaderIds, new ArrayList<Integer>(Arrays.asList(Constants.CANCEL_STATUS_NORMAL, Constants.CANCEL_STATUS_ADJUSTED)), Constants.STATUS_ACTIVE);
         glTransDetails = glTransDetails.stream().filter(o -> glTransHeaders.stream().filter(x -> x.getId().equals(o.getGlTransHeaderId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
         Map<Long, GlTransDetails> glTransDetailsMap = glTransDetails.stream().collect(Collectors.toMap(GlTransDetails::getId, Function.identity()));
+        // Dùng chung GlSignedAmountResolver (mirror GLGeneralLedger/TrialBalanceService) để tra DẤU THẬT
+        // của GlTransDetails nguồn cho từng dòng — OffsettingAccountItem.localAmount luôn dương nên
+        // postingType đơn thuần không phản ánh được case "hạch toán âm" (dấu ngược quy ước).
+        Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType =
+                GlSignedAmountResolver.buildRefItemIdRecordTypeMap(glTransDetails);
 
 
         List<DetailAccountDTO> detailAccountResponse = new ArrayList<>();
@@ -219,8 +225,12 @@ public class ReportDetailAccountService {
                     detailAccountDTO.setDescription(glTransDetailsMap.get(detailAccountDTO.getReferenceCreditId()).getDescription());
                 }
 
+                // Quy ước report này: Có âm bình thường, Nợ dương bình thường (xem GlSignedAmountResolver).
+                // "hạch toán âm" (dấu ngược quy ước tra được từ GlTransDetails nguồn) thì đảo lại.
                 localAmount = localAmount.negate();
-                localAmount = negateValue(localAmount, detailAccountDTO.getPostingType());
+                if (isReversedPosting(mapRefItemIdAndRecordType, glTransDetailsMap, detailAccountDTO)) {
+                    localAmount = localAmount.negate();
+                }
 
                 detailAccountDTO.setCreditAmount(localAmount);
                 detailAccountDTO.setDebitAmount(BigDecimal.ZERO);
@@ -261,7 +271,9 @@ public class ReportDetailAccountService {
                     detailAccountDebit.setDescription(glTransDetailsMap.get(detailAccountDebit.getReferenceDebitId()).getDescription());
                 }
 
-                localAmountDebit = negateValue(localAmountDebit, detailAccountDebit.getPostingType());
+                if (isReversedPosting(mapRefItemIdAndRecordType, glTransDetailsMap, detailAccountDebit)) {
+                    localAmountDebit = localAmountDebit.negate();
+                }
 
                 detailAccountDebit.setDebitAmount(localAmountDebit);
                 detailAccountDebit.setCreditAmount(BigDecimal.ZERO);
@@ -323,11 +335,26 @@ public class ReportDetailAccountService {
         return value != null ? value : BigDecimal.ZERO;
     }
 
-    private BigDecimal negateValue(BigDecimal value, int postingType) {
-        if (postingType == Constants.TRANSACTION_POSTING_TYPE.negative.v()) {
-            return value.negate();
-        }
-        return value;
+    /**
+     * Trả về true nếu dòng này bị "hạch toán âm" (dấu ngược quy ước Nợ/Có bình thường) — ưu tiên tra
+     * DẤU THẬT qua GlTransDetails nguồn (referenceDebitId/referenceCreditId của detailAccountDTO, xem
+     * GlSignedAmountResolver), fallback về postingType (hành vi cũ) nếu không tra được.
+     */
+    private boolean isReversedPosting(
+            Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
+            Map<Long, GlTransDetails> mapGlDetailsById,
+            DetailAccountDTO detailAccountDTO
+    ) {
+        boolean fallbackReversed = detailAccountDTO.getPostingType() != null
+                && detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v());
+        return GlSignedAmountResolver.resolvePair(
+                mapRefItemIdAndRecordType,
+                mapGlDetailsById,
+                detailAccountDTO.getReferenceDebitId(),
+                detailAccountDTO.getReferenceCreditId(),
+                detailAccountDTO.getLocalAmount(),
+                fallbackReversed
+        ).reversed();
     }
 
     public Instant convertStringToInstant(String date) {

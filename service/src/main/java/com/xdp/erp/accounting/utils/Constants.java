@@ -64,7 +64,9 @@ public class Constants extends com.xdp.lib.utils.Constants {
         AP("AP"), //huỷ
         AR("AR"), //phê duyệt
         TREASURY_PAYMENT("TREASURY_PAYMENT"), //từ chối
-        TREASURY_PROFILE("TREASURY_PROFILE"); //từ chối
+        TREASURY_PROFILE("TREASURY_PROFILE"), //từ chối
+        TREASURY_TRANSACTION("TREASURY_TRANSACTION"),
+        TREASURY_HEADER("TREASURY_HEADER");
         String value;
         CLASS_NAME(String v) { this.value = v; }
         public String v(){return value;}
@@ -95,6 +97,7 @@ public class Constants extends com.xdp.lib.utils.Constants {
         , POR(-7L)
         , SO(8L)
         , DOR(-8L)
+        , TREASURY(14L)
         ;
         Long value;
         MODULE_ID(Long v){
@@ -143,6 +146,7 @@ public class Constants extends com.xdp.lib.utils.Constants {
         , tool_allocation(24)         // // phân bổ ccdc
         , asset_depreciation(25)         // // khấu hao
         , GL_TRANFER(25)         //
+        , TREASURY_PAYMENT(26) // ho so vay
         ;
         Integer value;
         FUNC_TYPE(Integer v){

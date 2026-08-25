@@ -5,6 +5,7 @@ import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryTransactionFilter;
 import com.xdp.erp.accounting.new_feature.dto.request.TreasuryTransactionRequest;
 import com.xdp.erp.accounting.new_feature.service.TreasuryTransactionService;
 import com.xdp.lib.annotation.ActionMapping;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/treasury-transaction")
@@ -129,6 +131,64 @@ public class TreasuryTransactionApi{
             return ResponseUtils.handlerSuccess(result);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/get-by-payment")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> getByPayment(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @RequestBody TreasuryTransactionRequest request
+    ) {
+        try {
+            List<TreasuryTransactionDTO> result = treasuryTransactionService.getByPaymentIds(cid, uid, request);
+            return ResponseUtils.handlerSuccess(result);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PutMapping("/send-request/{id}/{state}")
+    @ActionMapping(action = Permission.UPDATE)
+    public ResponseEntity<?> sendRequest(@RequestHeader(name = "cid") Long cid,
+                                         @RequestHeader(name = "uid") String uid,
+                                         @RequestHeader(value = "Accept-Language",defaultValue = "") String locale,
+                                         @PathVariable("id") Long id,
+                                         @PathVariable("state") Integer state,
+                                         @RequestParam(value = "include",defaultValue = "") Set<String> include,
+                                         @RequestBody TreasuryTransactionDTO req) {
+        try {
+            req.setLocale(locale);
+            return ResponseUtils.handlerSuccess(treasuryTransactionService.sendRequest(cid, id, uid, state, req, include));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/finish-request")
+    @ActionMapping(action = Permission.UPDATE)
+    protected ResponseEntity<?> finishRequest(@RequestHeader(name = "cid") Long cid
+            , @RequestHeader(name = "uid") String uid
+            , @RequestParam(value = "state") int state
+            , @RequestBody Map<String, Object> data) {
+        try {
+            treasuryTransactionService.finishRequest(cid,uid,data,state);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/count-task")
+    protected ResponseEntity<?> countTask(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(treasuryTransactionService.countTask(RequestContext.of(cid, uid)));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 }

@@ -5,6 +5,8 @@ import com.xdp.erp.accounting.model.AssetSyncHcm;
 import com.xdp.erp.accounting.repo.AssetSyncHcmRepo;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AllArgsConstructor;
+
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -34,7 +36,7 @@ public class AssetSyncHcmService {
 
     public AssetSyncHcm findOne(Long id, Long cid, String uid){
         return assetSyncHcmRepo.findById(id).orElseThrow(
-                ()-> new BusinessException("Not found :"+id)
+                ()-> new BusinessException(errorMessage("record-not-found-by-id", id))
         );
     }
 

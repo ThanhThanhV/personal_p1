@@ -52,23 +52,28 @@ public class TreasuryCalculator {
         return result;
     }
 
-    public BigDecimal calculateOverdueInterest(TreasuryTransaction transaction,
+    public BigDecimal calculateOverdueInterest(
+                                               BigDecimal principalDue,
+                                               BigDecimal interestDue,
+                                               BigDecimal penaltyDue,
+                                               BigDecimal paidAmount,
+                                               Instant periodTo,
                                                Instant calculationDate,
                                                List<TreasuryInterest> interests,
                                                Integer baseDays) {
 
-        if (transaction == null || calculationDate == null || transaction.getPeriodTo() == null) {
+        if (calculationDate == null || periodTo == null) {
             return BigDecimal.ZERO;
         }
 
-        if (!calculationDate.isAfter(transaction.getPeriodTo())) {
+        if (!calculationDate.isAfter(periodTo)) {
             return BigDecimal.ZERO;
         }
 
-        BigDecimal overdueBase = nvl(transaction.getPrincipalDue())
-                        .add(nvl(transaction.getInterestDue()))
-                        .add(nvl(transaction.getFeeDue()))
-                        .subtract(nvl(transaction.getPaidAmount()));
+        BigDecimal overdueBase = nvl(principalDue)
+                        .add(nvl(interestDue))
+                        .add(nvl(penaltyDue))
+                        .subtract(nvl(paidAmount));
 
         if (overdueBase.compareTo(BigDecimal.ZERO) <= 0) {
             return BigDecimal.ZERO;
@@ -78,14 +83,14 @@ public class TreasuryCalculator {
 
         SortedSet<Instant> breakPoints = new TreeSet<>();
 
-        breakPoints.add(transaction.getPeriodTo());
+        breakPoints.add(periodTo);
         breakPoints.add(calculationDate);
 
         for (TreasuryInterest interest : interests) {
 
             Instant effectiveDate = interest.getEffectiveDate();
 
-            if (effectiveDate.isAfter(transaction.getPeriodTo()) && effectiveDate.isBefore(calculationDate)) {
+            if (effectiveDate.isAfter(periodTo) && effectiveDate.isBefore(calculationDate)) {
                 breakPoints.add(effectiveDate);
             }
         }
@@ -193,7 +198,7 @@ public class TreasuryCalculator {
 
             default:
                 throw new BusinessException(
-                        "Unsupported interest calculation method");
+                        "unsupported-interest-calculation-method");
         }
 
         return builder.build();
@@ -459,7 +464,7 @@ public class TreasuryCalculator {
             return objectMapper.writeValueAsString(details);
 
         } catch (Exception ex) {
-            throw new BusinessException("Cannot build interest calculation detail");
+            throw new BusinessException("cannot-build-interest-calculation-detail");
         }
     }
 }

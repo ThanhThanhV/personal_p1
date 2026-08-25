@@ -288,6 +288,7 @@ public class APAccountVendorHistoryService {
             throw new BusinessException("common.export.not_found.data");
         }
 
+        Map<Long, ErpAccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
         Map<Long, VendorDTO> vendorDTOByMap = CommonDataUtils.getVendorDTOByMap(cid, uid);
 
         Map<String, Object> styleAlignLeft = new HashMap<>();
@@ -313,6 +314,13 @@ public class APAccountVendorHistoryService {
         int rowIndex = 1;
         for (APTrialBalanceReportDTO dto : detailDTOs) {
             VendorDTO vendorDTO = vendorDTOByMap.getOrDefault(dto.getVendorId(), null);
+            ErpAccountDTO accountDTO = accountDTOByMap.getOrDefault(dto.getAccountId(), null);
+
+            String accountCodeName = ObjectUtils.isNotEmpty(accountDTO)
+                    ? (StringUtils.isNotBlank(accountDTO.getAccountName())
+                            ? accountDTO.getAccountCode() + " - " + accountDTO.getAccountName()
+                            : accountDTO.getAccountCode())
+                    : StringUtils.EMPTY;
 
             Map<String, Object> rowData = new LinkedHashMap<>();
             rowData.put("stt", rowIndex++);
@@ -320,6 +328,8 @@ public class APAccountVendorHistoryService {
             rowData.put("vendorId", dto.getVendorId());
             rowData.put("vendorCode", ObjectUtils.isNotEmpty(vendorDTO) ? vendorDTO.getVendorCode() : StringUtils.EMPTY);
             rowData.put("vendorName", ObjectUtils.isNotEmpty(vendorDTO) ? vendorDTO.getVendorName() : StringUtils.EMPTY);
+            rowData.put("accountId", dto.getAccountId());
+            rowData.put("accountCode", accountCodeName);
             rowData.put("openDebitAmount", dto.getOpenDebitAmount());
             rowData.put("openCreditAmount", ObjectUtils.isNotEmpty(dto.getOpenCreditAmount()) ? dto.getOpenCreditAmount().abs() : BigDecimal.ZERO);
             rowData.put("debitAmount", dto.getDebitAmount());
@@ -351,7 +361,7 @@ public class APAccountVendorHistoryService {
         ExcelUtils.putAmountToRowData(sumRow, "closeCreditAmount", totalCloseCreditAmount);
 
         Map<String, Object> style = Map.of(
-                "mergeColumn", 3,
+                "mergeColumn", 4,
                 Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY,
                 Constants.FONT_STYLE_KEY, List.of("")
         );
@@ -364,6 +374,7 @@ public class APAccountVendorHistoryService {
         Map<String, Object> styleWidthRow = new LinkedHashMap<>();
         styleWidthRow.put("stt", 8D);
         styleWidthRow.put("vendorName", 40D);
+        styleWidthRow.put("accountCode", 35D);
         styleWidthRow.put("openDebitAmount", 22D);
         styleWidthRow.put("openCreditAmount", 22D);
         styleWidthRow.put("debitAmount", 22D);
@@ -435,6 +446,13 @@ public class APAccountVendorHistoryService {
         }
         renderHeaderExcel.put("vendorName", new ExcelHeaderDTO("Tên nhà cung cấp", styleVendorName));
 
+        // Style cho cột Tài khoản (có width nếu có)
+        if (styleWidthRow.containsKey("accountCode")) {
+            Map<String, Object> styleAccountCode = new HashMap<>(styleAlignLeft);
+            styleAccountCode.put("widthRow", Map.of("accountCode", styleWidthRow.get("accountCode")));
+            renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("Tài khoản", styleAccountCode));
+        }
+
 
         renderHeaderExcel.put("openingBalance", new ExcelHeaderDTO("Số dư đầu kỳ",
                 List.of(
@@ -471,7 +489,7 @@ public class APAccountVendorHistoryService {
             reportRequest = objectMapper.readValue(jsonData, APReportRequest.class);
         } catch (Exception e) {
             LOGGER.error(e.getMessage());
-            throw new BusinessException("Error Convert Json");
+            throw new BusinessException("error-convert-json");
         }
 
         if (ObjectUtils.isEmpty(reportRequest.getExportType()) || reportRequest.getExportType().equals(StringUtils.EMPTY)) {

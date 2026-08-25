@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.config.FmServiceProperties;
 import com.xdp.erp.accounting.dto.CurrencyDetailDTO;
 import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.dto.ManagementAccountingDTO;
+import com.xdp.erp.accounting.dto.trialBalance.ApSignedAmountDTO;
 import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAp;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
@@ -177,11 +178,11 @@ public class ApTransHeaderService {
         }
         PeriodDTO periodDTO = erpMdModuleService.getPeriod(cid, uid, request.getPeriodId());
         if (periodDTO == null) {
-            throw new BusinessException("Period not found with id " + request.getPeriodId());
+            throw new BusinessException(errorMessage("period-not-found-with-id", request.getPeriodId()));
         }
         Long fiscalYearId = periodDTO.getFiscalYearId();
         if (fiscalYearId == null) {
-            throw new BusinessException("Fiscal year not found for period " + request.getPeriodId());
+            throw new BusinessException(errorMessage("fiscal-year-not-found-for-period", request.getPeriodId()));
         }
         obj.setFiscalYearId(fiscalYearId);
         /*
@@ -299,7 +300,7 @@ public class ApTransHeaderService {
             String accountCode = null;
             ErpAccountDTO ErpAccountDTO = mapAccount.get(detailsDTO.getAccountId());
             if (Objects.isNull(ErpAccountDTO)) {
-                throw new BusinessException("Không tìm thấy thông tin tài khoản accountId: " + detailsDTO.getAccountId());
+                throw new BusinessException(errorMessage("account-not-found-by-id", detailsDTO.getAccountId()));
             }
             accountCode = ErpAccountDTO.getAccountCode();
             List<GlTransDetailsSegmentDTO> segmentItems = detailsDTO.getSegments();
@@ -317,7 +318,7 @@ public class ApTransHeaderService {
 
             String activityCenterCode = mapIdNameSegment.get(activityCenterId);
             if (Objects.isNull(activityCenterCode)) {
-                throw new BusinessException("Không tìm thấy trung tâm hoạt động với id: " + detailsDTO.getActivityCenterId());
+                throw new BusinessException(errorMessage("activity-center-not-found-by-id", detailsDTO.getActivityCenterId()));
             }
 
 
@@ -399,12 +400,12 @@ public class ApTransHeaderService {
             String accountCode = null;
             ErpAccountDTO ErpAccountDTO = mapAccount.get(detailsDTO.getAccountId());
             if (Objects.isNull(ErpAccountDTO)) {
-                throw new BusinessException("Không tìm thấy thông tin tài khoản accountId: " + detailsDTO.getAccountId());
+                throw new BusinessException(errorMessage("account-not-found-by-id", detailsDTO.getAccountId()));
             }
             accountCode = ErpAccountDTO.getAccountCode();
             String activityCenterCode = mapIdNameSegment.get(activityCenterId);
             if (Objects.isNull(activityCenterCode)) {
-                throw new BusinessException("Không tìm thấy trung tâm hoạt động với id: " + activityCenterId);
+                throw new BusinessException(errorMessage("activity-center-not-found-by-id", activityCenterId));
             }
 
             BudgetTransactionDTO budgetTransaction = new BudgetTransactionDTO();
@@ -1042,6 +1043,35 @@ public class ApTransHeaderService {
     public ApTransHeaderDTO markDelete(Long cid, String uid, Long id) {
         ApTransHeader obj =
                 repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
+
+        // Chứng từ bị xóa có thể đã từng khóa (BLOCK_STATUS_CLOSE) dòng AR/AP mà nó tham chiếu tới
+        // (referenceItemId) khi được duyệt trước đó. Xóa mà không mở lại sẽ làm dòng đó kẹt CLOSE
+        // vĩnh viễn dù chứng từ khóa nó không còn tồn tại - nhất quán với logic reopen ở nhánh reject
+        // của changeStage().
+        var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(cid, obj.getId(), Constants.ENTITY_ACTIVE);
+        for (var apDetails : listApDetails) {
+            if (isRealReference(apDetails.getReferenceItemId(), apDetails.getId())) {
+                var arTransDetailsRef = arTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
+                if (arTransDetailsRef.isPresent()) {
+                    arTransDetailsRef.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
+                    arTransDetailsRef.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                    arTransDetailsRef.get().setUpdateBy(uid);
+                    arTransDetailsRepo.save(arTransDetailsRef.get());
+                }
+
+                var apTransDetailsRef = apTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
+                if (apTransDetailsRef.isPresent()) {
+                    apTransDetailsRef.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
+                    apTransDetailsRef.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                    apTransDetailsRef.get().setUpdateBy(uid);
+                    apTransDetailsRepo.save(apTransDetailsRef.get());
+                }
+            }
+            apDetails.setStatus(Constants.ENTITY_INACTIVE);
+            apDetails.setUpdateBy(uid);
+            apTransDetailsRepo.save(apDetails);
+        }
+
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -1142,7 +1172,7 @@ public class ApTransHeaderService {
             apTransDetailDTO.setBlockStatus(1);
             apTransDetailDTO.setVendorId(vendor.getId());
             if (listAccount.size() == 0) {
-                throw new BusinessException("Không có tài khoản theo sổ và loại giao dịch");
+                throw new BusinessException("no-account-for-sob-and-transaction-type");
             } else {
                 if (listAccount.get(0).getAccountRefType() == null) { // nợ = 1 , có = 2
                     apTransDetailDTO.setAccountId(listAccount.get(0).getId());
@@ -1241,13 +1271,13 @@ public class ApTransHeaderService {
                 .map(r -> (Map<String,Object>) r.get("data"))
                 .map(d -> (Map<String,Object>) d.get("payable_document"))
                 .map(pd -> pd.get("dataPayment"))
-                .orElseThrow(() -> new BusinessException("Missing dataPayment"));
+                .orElseThrow(() -> new BusinessException("missing-data-payment"));
         request = MapperUtils.map(dataPayment, ProcessCreateApDTO.class);
 
         Long processInstanceId = req.get("processInstanceId") == null ? null : Long.parseLong(req.get("processInstanceId").toString());
 
         if (request.getCodeType() == null) {
-            throw new BusinessException("Loại quy trình không tồn tại");
+            throw new BusinessException("process-type-not-found");
         }
         var autoFieldDTO = erpMdModuleService.getByCodeType(cid, uid, request.getCodeType());
         var currency = erpMdModuleService.getCurrencyByCode(cid, uid, request.getCurrencyCode());
@@ -1256,7 +1286,7 @@ public class ApTransHeaderService {
 
         var period = erpMdModuleService.getPeriodByDate(cid, uid, Instant.now());
         if (autoFieldDTO.getId() == null) {
-            throw new BusinessException("Loại quy trình chưa được cấu hình");
+            throw new BusinessException("process-type-not-configured");
         } else {
 
             for (var item : autoFieldDTO.getItems()) {
@@ -1419,6 +1449,13 @@ public class ApTransHeaderService {
                     && !request.getApDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())
                     && !request.getApDocType().equals(Constants.AP_DOC_TYPE.downPayment.v())
             ) item.setInvoiceId(invoice.getId());
+            // clearingStatus/blockStatus có thể không được FE truyền — mặc định 1 (open) khi thiếu.
+            if (Objects.isNull(item.getClearingStatus())) {
+                item.setClearingStatus(Constants.CONTRA_STATUS_OPEN);
+            }
+            if (Objects.isNull(item.getBlockStatus())) {
+                item.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+            }
             ApTransDetails transDetail = ApTransDetails.of(cid, uid, item);
 
             /**
@@ -1464,8 +1501,8 @@ public class ApTransHeaderService {
             }
 
             if (item.getReferenceItemId() != null) {
-                var arTransDetails = arTransDetailsRepo.findByCompanyIdAndIdAndReferenceItemIdNot(cid, item.getReferenceItemId(), item.getReferenceItemId());
-                var apTransDetails = apTransDetailsRepo.findByCompanyIdAndIdAndReferenceItemIdNot(cid, item.getReferenceItemId(), item.getReferenceItemId());
+                var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
+                var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
 
                 if (arTransDetails.isPresent()) {
                     arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_CLOSE);
@@ -1857,10 +1894,10 @@ public class ApTransHeaderService {
         TechClearingDTO techClearing = techClearings.stream()
                 .filter(item -> item.getFlow().equals(2))
                 .findFirst()
-                .orElseThrow(() -> new BusinessException("Tech clearing not found"));
+                .orElseThrow(() -> new BusinessException("tech-clearing-not-found"));
         TechClearingAccountDTO techClearingAccountDTO = techClearing.getItems().stream()
                 .findFirst()
-                .orElseThrow(() -> new BusinessException("Tech clearing not found"));
+                .orElseThrow(() -> new BusinessException("tech-clearing-not-found"));
         if (techClearingAccountDTO != null) {
             FaTransDetailsDTO faTransDetailsDTO = new FaTransDetailsDTO();
             faTransDetailsDTO.setAccountId(techClearingAccountDTO.getAccountId());
@@ -2309,7 +2346,7 @@ public class ApTransHeaderService {
                         // update asset accounting
 
                     } else {
-                        throw new BusinessException("Không tìm thấy bản ghi bị hủy");
+                        throw new BusinessException("cancelled-record-not-found");
                     }
 
 
@@ -2338,7 +2375,7 @@ public class ApTransHeaderService {
                 var extendPeriod = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, faTransHeader.getPeriodId(), Constants.MODULE_ID.FA.v());
 
                 if (extendPeriod.size() > 1) {
-                    throw new BusinessException("period is invalid");
+                    throw new BusinessException("period-is-invalid");
                 }
 
                 if (!extendPeriod.get(0).getIsOpen()) {
@@ -2387,8 +2424,9 @@ public class ApTransHeaderService {
                     if (!Objects.equals(faTransHeader.getCancelStatus(), CANCEL)) {
                         assetAccounting.setCurrentValue(assetAccounting.isNew() ? detailIsAuto == null ? BigDecimal.ZERO : detailIsAuto.getLocalAmount() : assetAccounting.getCurrentValue().add((detailIsAuto.getLocalAmount().abs().multiply(positive))));
                         assetAccounting.setAssetStatus(Constants.ASSET_STATUS.in_use.v());
+                        BigDecimal existingInitialValue = assetAccounting.getInitialValue() == null ? BigDecimal.ZERO : assetAccounting.getInitialValue();
+                        assetAccounting.setInitialValue(assetAccounting.isNew() ? detailIsAuto == null ? BigDecimal.ZERO : detailIsAuto.getLocalAmount() : existingInitialValue.add((detailIsAuto.getLocalAmount().abs().multiply(positive))));
                     }
-//                    assetAccounting.setInitialValue(assetAccounting.isNew() ? detailIsAuto == null ? BigDecimal.ZERO : detailIsAuto.getLocalAmount() : assetAccounting.getInitialValue().add((detailIsAuto.getLocalAmount().abs().multiply(positive))));
                 }
 
                 if (Objects.equals(faTransHeader.getFuncType(), Constants.FUNC_TYPE.asset_retirement.v())) {
@@ -2584,6 +2622,16 @@ public class ApTransHeaderService {
         return faTransHeader.toDTO();
     }
 
+    /**
+     * True if refId is a real cross-reference to a different row, not the "no reference" self-id
+     * placeholder that some create paths (e.g. line ~1518, ~7288) default referenceItemId to when the
+     * caller doesn't pass one. Treating a self-reference as a real reference would make a detail row
+     * close/reopen itself as soon as its own header is approved/canceled/rejected.
+     */
+    private static boolean isRealReference(Long refId, Long ownId) {
+        return refId != null && !refId.equals(ownId);
+    }
+
     public ApTransHeaderDTO changeStage(Long cid, String uid, ApproveRequest request) throws ParseException {
 
         if (!uid.equals("system")) {
@@ -2591,7 +2639,7 @@ public class ApTransHeaderService {
         }
         log.info("change stage with request id: {}", request.getHeaderId());
         var apTransHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId())
-                .orElseThrow(() -> new BusinessException("cant find ap trans header"));
+                .orElseThrow(() -> new BusinessException("ap-trans-header-not-found"));
         var listAccountVendor = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
 
         var listAccountCustomer = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
@@ -2640,7 +2688,7 @@ public class ApTransHeaderService {
                 var extendPeriod = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, apTransHeader.getPeriodId(), Constants.MODULE_ID.GL.v());
 
                 if (extendPeriod.size() > 1) {
-                    throw new BusinessException("period is invalid");
+                    throw new BusinessException("period-is-invalid");
                 }
 
                 if (!extendPeriod.get(0).getIsOpen()) {
@@ -2752,9 +2800,7 @@ public class ApTransHeaderService {
                                 transHeaderDTO.getReferenceDocument());
 
                 if (existed.isPresent()) {
-                    throw new BusinessException(
-                            String.format("GL already exists for funcId=%s, funcType=%s", transHeaderDTO.getFuncId(), transHeaderDTO.getFuncType()
-                    ));
+                    throw new BusinessException(errorMessage("gl-already-exists", transHeaderDTO.getFuncId(), transHeaderDTO.getFuncType()));
                 }
 
                 var glHeaderDTO = glTransHeaderService.createGeneralLedgerV2(cid, uid, transHeaderDTO);
@@ -2812,9 +2858,9 @@ public class ApTransHeaderService {
                         accountCustomerHistoryService.create(cid, uid, dtoCustomer);
                     }
 
-                    if (apDetails.getReferenceItemId() != null && Objects.equals(apTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)) {
-                        var arTransDetails = arTransDetailsRepo.findByCompanyIdAndIdAndReferenceItemIdNot(cid, apDetails.getReferenceItemId(), apDetails.getReferenceItemId());
-                        var apTransDetails = apTransDetailsRepo.findByCompanyIdAndIdAndReferenceItemIdNot(cid, apDetails.getReferenceItemId(), apDetails.getReferenceItemId());
+                    if (isRealReference(apDetails.getReferenceItemId(), apDetails.getId()) && Objects.equals(apTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)) {
+                        var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
+                        var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
 
                         if (arTransDetails.isPresent()) {
                             arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
@@ -2834,7 +2880,9 @@ public class ApTransHeaderService {
                      * process clearing status when cancel transaction
                      **/
                     if (Objects.equals(apTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
-                        var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
+                        var apTransDetails = isRealReference(apDetails.getReferenceItemId(), apDetails.getId())
+                                ? apTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId())
+                                : Optional.<ApTransDetails>empty();
                         var apTransHeaderCancels = repo.findByCompanyIdAndDocumentNumberAndPeriodId(cid, apTransHeader.getRootDocumentNumber(), apTransHeader.getPeriodId());
                         for (var apTransHeaderCancel : apTransHeaderCancels) {
                             apTransHeaderCancel.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
@@ -2865,7 +2913,7 @@ public class ApTransHeaderService {
                                 }
                             }
 
-                            if (apTransDetails.get().getReferenceItemId() != null) {
+                            if (isRealReference(apTransDetails.get().getReferenceItemId(), apTransDetails.get().getId())) {
                                 var apTransDetailsRoot = apTransDetailsRepo.findByCompanyIdAndId(cid, apTransDetails.get().getReferenceItemId());
                                 if (apTransDetailsRoot.isPresent()) {
                                     apTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
@@ -2889,14 +2937,14 @@ public class ApTransHeaderService {
                                     arTransHeaderCancelsOther.setUpdateBy(uid);
                                     arTransDetailsRepo.save(arTransHeaderCancelsOther);
 
-                                    var arTransDetailsRoot = arTransDetailsRepo.findByCompanyIdAndId(cid, arTransHeaderCancelsOther.getReferenceItemId());
+                                    var arTransDetailsRoot = isRealReference(arTransHeaderCancelsOther.getReferenceItemId(), arTransHeaderCancelsOther.getId())
+                                            ? arTransDetailsRepo.findByCompanyIdAndId(cid, arTransHeaderCancelsOther.getReferenceItemId())
+                                            : Optional.<ArTransDetails>empty();
                                     if (arTransDetailsRoot.isPresent()) {
-                                        if (arTransDetailsRoot.isPresent()) {
-                                            arTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
-                                            arTransDetailsRoot.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
-                                            arTransDetailsRoot.get().setUpdateBy(uid);
-                                            arTransDetailsRepo.save(arTransDetailsRoot.get());
-                                        }
+                                        arTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
+                                        arTransDetailsRoot.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                                        arTransDetailsRoot.get().setUpdateBy(uid);
+                                        arTransDetailsRepo.save(arTransDetailsRoot.get());
                                     }
                                 }
                             }
@@ -2932,7 +2980,7 @@ public class ApTransHeaderService {
             } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
                 var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, apTransHeader.getId(), Constants.ENTITY_ACTIVE);
                 for (var apDetails : listApDetails) {
-                    if (apDetails.getReferenceItemId() != null && (apTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_NORMAL || apTransHeader.getCancelStatus() == null)) {
+                    if (isRealReference(apDetails.getReferenceItemId(), apDetails.getId()) && (apTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_NORMAL || apTransHeader.getCancelStatus() == null)) {
                         var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
                         var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
 
@@ -2953,7 +3001,7 @@ public class ApTransHeaderService {
                     /**
                      * process clearing status when cancel transaction
                      **/
-                    if (apTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_OPEN) {
+                    if (apTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_OPEN && isRealReference(apDetails.getReferenceItemId(), apDetails.getId())) {
                         var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
                         if (arTransDetails.isPresent()) {
                             arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
@@ -2984,7 +3032,7 @@ public class ApTransHeaderService {
                         IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, apTransHeader, listTransactionItem, new HashSet<>());
                         BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
                         if (valid == null || valid.getCountError() > 0) {
-                            throw new BusinessException("Lỗi xử lý dữ liệu FM");
+                            throw new BusinessException("fm-data-processing-error");
                         }
                         shareTransactionAPI.create(RequestContext.of(cid, uid), integratedTransactionRequest);
                     }
@@ -3014,22 +3062,14 @@ public class ApTransHeaderService {
     }
 
 
-    public List<ApDocDTO> listByVendorIdAndType(Long cid, String uid, String vendorIds, String accountIds, Long currencyId, Instant toDate) throws ParseException {
-
-        var result = new ArrayList<ApDocDTO>();
+    public List<ApDocDTO> listByVendorIdAndType(Long cid, String uid, List<Long> vendorIds, List<Long> accountIds, Long currencyId, Instant fromDate, Instant toDate, String keyword, BigDecimal maxAmount) throws ParseException {
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
 
-//        if (toDate != null) {
-//            toDate = toDate.plus(1, ChronoUnit.DAYS);
-//        }
-
         var listAccountIds = new ArrayList<Long>();
 
-        if (accountIds != null && !accountIds.isEmpty()) {
-            for (var accountId : accountIds.split(",")) {
-                listAccountIds.add(Long.parseLong(accountId));
-            }
+        if (!CollectionUtils.isEmpty(accountIds)) {
+            listAccountIds.addAll(accountIds);
         } else {
             for (var account : listAccount) {
                 listAccountIds.add(account.getId());
@@ -3043,74 +3083,88 @@ public class ApTransHeaderService {
         types.add(Constants.AP_DOC_TYPE.postWithClearing.v());
         types.add(Constants.AP_DOC_TYPE.vendorInvoicePo.v());
 
-        var vendorIdQuery = new ArrayList<Long>();
+        var vendorIdQuery = new ArrayList<>(vendorIds);
 
-        for (var vendorId : vendorIds.split(",")) {
-            vendorIdQuery.add(Long.parseLong(vendorId));
+        // Escape ký tự wildcard của LIKE (%, _) để giữ đúng ngữ nghĩa "contains" như bản lọc in-memory cũ.
+        String keywordParam = null;
+        if (StringUtils.isNotBlank(keyword)) {
+            keywordParam = keyword.trim()
+                    .replace("\\", "\\\\")
+                    .replace("%", "\\%")
+                    .replace("_", "\\_");
         }
 
-        var listApTrans = repo.listByVendorId(cid, vendorIdQuery, types, currencyId, toDate); //byType
+        // Query header+details+invoice, lọc keyword/maxAmount được đẩy xuống DB trong 1 native
+        // query duy nhất (xem ApTransHeaderRepo#listByVendorIdAndType) thay vì load hết dữ liệu
+        // rồi filter bằng Java.
+        var rows = repo.listByVendorIdAndType(
+                cid, vendorIdQuery, types, listAccountIds, currencyId, fromDate, toDate,
+                Constants.ENTITY_ACTIVE, Constants.BLOCK_STATUS_OPEN, Constants.CONTRA_STATUS_OPEN,
+                keywordParam, maxAmount
+        );
 
-        var vendors = erpMdModuleService.findByVendorIds(cid, uid, new HashSet<>(vendorIdQuery));
+        var vendorIdsInPage = rows.stream()
+                .map(row -> SqlUtil.toLong(row.get("vendor_id")))
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
 
-        var listApTransIds = new ArrayList<Long>();
+        var vendors = vendorIdsInPage.isEmpty()
+                ? new ArrayList<VendorDTO>()
+                : erpMdModuleService.findByVendorIds(cid, uid, vendorIdsInPage);
 
-        for (ApTransHeader apTransHeader : listApTrans) {
-            listApTransIds.add(apTransHeader.getId());
-        }
+        var result = rows.stream().map(row -> {
 
-        var listInvoice = invoiceRepo.findByCompanyIdAndTransHeaderIdInAndStatus(cid, listApTransIds, Constants.ENTITY_ACTIVE);
+            var apDoc = new ApDocDTO();
 
-        if (!listApTrans.isEmpty()) {
+            apDoc.setApHeaderId(SqlUtil.toLong(row.get("ap_header_id")));
+            apDoc.setTransactionTypeId(SqlUtil.toLong(row.get("transaction_type_id")));
+            apDoc.setReferenceDocument((String) row.get("reference_document"));
+            apDoc.setDocDate(SqlUtil.toInstant(row.get("doc_date")));
+            apDoc.setBaseLineDate(SqlUtil.toInstant(row.get("base_line_date")));
+            apDoc.setDocumentTypeId(SqlUtil.toLong(row.get("document_type_id")));
+            apDoc.setInvoiceId(SqlUtil.toLong(row.get("invoice_id")));
+            apDoc.setInvoiceNumber((String) row.get("invoice_number"));
+            apDoc.setTransStage(SqlUtil.toInteger(row.get("trans_stage")));
+            apDoc.setDocumentNumber((String) row.get("document_number"));
+            apDoc.setPostingDate(SqlUtil.toInstant(row.get("posting_date")));
+            apDoc.setDueDate(SqlUtil.toInstant(row.get("due_date")));
+            apDoc.setExchangeRateId(SqlUtil.toLong(row.get("exchange_rate_id")));
+            apDoc.setExchangeRate(SqlUtil.toBigDecimal(row.get("exchange_rate")));
+            apDoc.setTermId(SqlUtil.toLong(row.get("term_id")));
+            apDoc.setSobId(SqlUtil.toLong(row.get("sob_id")));
+            apDoc.setBaseAmount(SqlUtil.toBigDecimal(row.get("base_amount")));
+            apDoc.setLocalAmount(SqlUtil.toBigDecimal(row.get("local_amount")));
+            apDoc.setDescription((String) row.get("description"));
+            apDoc.setApDocType(SqlUtil.toInteger(row.get("ap_doc_type")));
+            apDoc.setClearingStatus(SqlUtil.toInteger(row.get("clearing_status")));
+            apDoc.setIsClearing((Boolean) row.get("is_clearing"));
+            apDoc.setFromCurrencyId(SqlUtil.toLong(row.get("from_currency_id")));
+            apDoc.setItemId(SqlUtil.toLong(row.get("item_id")));
+            apDoc.setPrintFormatNumber((String) row.get("print_format_number"));
+            apDoc.setPrintFormatId(SqlUtil.toLong(row.get("print_format_id")));
 
-            for (ApTransHeader apTrans : listApTrans) {
-
-                var vendorDTO = vendors.stream().filter(x -> x.getId().equals(apTrans.getVendorId())).findAny().orElse(new VendorDTO());
-
-                var listDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAndBlockStatusAndClearingStatusAndVendorId
-                        (cid
-                                , apTrans.getId()
-                                , listAccountIds
-                                , Constants.ENTITY_ACTIVE
-                                , Constants.BLOCK_STATUS_OPEN
-                                , Constants.CONTRA_STATUS_OPEN
-                                , apTrans.getVendorId()
-                        );
-
-                var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(apTrans.getId())).findFirst().orElse(new Invoice());
-
-                for (var details : listDetails) {
-
-                    var apDoc = ApDocDTO.ofFromTransHeader(apTrans);
-
-                    apDoc.setVendorId(apTrans.getVendorId());
-
-                    if (vendorDTO.getVendorName() != null) {
-                        apDoc.setVendorName(vendorDTO.getVendorName());
-                        apDoc.setVendorCode(vendorDTO.getVendorCode());
-                    }
-
-                    var detailAccountCode = listAccount.stream().filter(x -> x.getId().equals(details.getAccountId())).findAny().orElse(null);
-
-                    apDoc.setAccountId(details.getAccountId());
-                    apDoc.setAccountCode(detailAccountCode.getAccountCode());
-                    apDoc.setAccountName(detailAccountCode.getAccountName());
-                    apDoc.setItemId(details.getId());
-                    apDoc.setClearingStatus(details.getClearingStatus());
-                    apDoc.setBaseAmount(details.getBaseAmount());
-                    apDoc.setLocalAmount(details.getLocalAmount());
-                    apDoc.setDescription(details.getDescription());
-                    apDoc.setInvoiceId(details.getInvoiceId());
-                    apDoc.setInvoiceNumber(invoice.getInvoiceNumber());
-                    apDoc.setDueDate(details.getDueDate());
-
-                    result.add(apDoc);
-                }
+            var vendorId = SqlUtil.toLong(row.get("vendor_id"));
+            apDoc.setVendorId(vendorId);
+            var vendorDTO = vendors.stream().filter(x -> x.getId().equals(vendorId)).findAny().orElse(null);
+            if (vendorDTO != null && vendorDTO.getVendorName() != null) {
+                apDoc.setVendorName(vendorDTO.getVendorName());
+                apDoc.setVendorCode(vendorDTO.getVendorCode());
             }
-        }
+
+            var accountId = SqlUtil.toLong(row.get("account_id"));
+            apDoc.setAccountId(accountId);
+            var accountDTO = listAccount.stream().filter(x -> x.getId().equals(accountId)).findAny().orElse(null);
+            if (accountDTO != null) {
+                apDoc.setAccountCode(accountDTO.getAccountCode());
+                apDoc.setAccountName(accountDTO.getAccountName());
+            }
+
+            return apDoc;
+        }).collect(Collectors.toList());
 
         return result;
     }
+
 
     public Page<ApVendorDTO> searchApVendor(Long cid, String uid, String vendorIdStr, String search, Pageable pageable) {
         List<Long> vendorIds = new ArrayList<>();
@@ -3995,7 +4049,7 @@ public class ApTransHeaderService {
             if (vendorIds != null && !vendorIds.isBlank()) {
                 listVendorIds.addAll(
                         Arrays.stream(vendorIds.split(","))
-                                .map(String::trim)
+
                                 .filter(s -> !s.isEmpty())
                                 .map(Long::parseLong)
                                 .toList()
@@ -4109,6 +4163,19 @@ public class ApTransHeaderService {
 
         Map<Long, GlTransDetails> glTransDetailsMap = glTransDetailsList.stream().collect(Collectors.toMap(GlTransDetails::getId, Function.identity()));
 
+        // Map số tiền CÓ DẤU của dòng AP nguồn (documentNumber|accountId|recordType -> localAmount),
+        // dùng để biết chứng từ có bị "hạch toán âm" hay không — mirror accountsPayablePaymentsReportVer3,
+        // xem resolveApOrGlSignedAmount()/signedApAmount().
+        Map<String, BigDecimal> apSignedAmountMap = apTransDetailsRepo.getSignedAmountsByReport(cid, listAccountIds, docDates)
+                .stream()
+                .collect(Collectors.toMap(ApSignedAmountDTO::key, ApSignedAmountDTO::getLocalAmount, (a, b) -> a));
+
+        // referenceCreditId/referenceDebitId của OffsettingAccountItem có thể là referenceItemId (bút
+        // toán GL thuần, không có dòng ApTransDetails khớp) thay vì trực tiếp id của GlTransDetails —
+        // cần map này để resolveApOrGlSignedAmount() tra được cả 2 trường hợp, xem GlSignedAmountResolver.
+        Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType =
+                GlSignedAmountResolver.buildRefItemIdRecordTypeMap(glTransDetailsList);
+
         Map<Long, List<OffSettingItemReportAp>> listReportGroupAccountId = listReport.stream().collect(Collectors.groupingBy(OffSettingItemReportAp::getAccountId));
 
         Map<String, AccountVendorHistory> lineFromAccountVendorMap = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndVendorIdInAndStatus(
@@ -4139,11 +4206,17 @@ public class ApTransHeaderService {
             for (var accountLine : listAccountIdsTemp) {
                 var key = ConstantsAccounting.genKeyAccount(accountLine, vendorLine);
                 AccountVendorHistory history = null;
+                // Cộng dồn NET (debit + credit) rồi mới phân loại dấu — mirror
+                // accountsPayablePaymentsReportVer3 (xem sumOpenDebitAmount/sumOpenCreditAmount).
+                // Trước đây openDebitBalance/openCreditBalance được cộng RIÊNG BIỆT vào openDebit/
+                // openCredit; nếu 1 trong 2 field mang dấu âm (chứng từ "hạch toán âm" đã đóng vào
+                // lịch sử kỳ trước) thì openCredit/openDebit bị âm theo, khiến endBalance tính sai
+                // (double-count) ở phía dưới.
+                BigDecimal sumAmount = BigDecimal.ZERO;
                 if (lineFromAccountVendorMap.containsKey(key)) {
                     history = lineFromAccountVendorMap.get(key);
                     if (!history.isNew()) {
-                        openDebit = openDebit.add(history.getOpenDebitBalance());
-                        openCredit = openCredit.add(history.getOpenCreditBalance());
+                        sumAmount = history.getOpenDebitBalance().add(history.getOpenCreditBalance());
                     }
                 } else if (lineFromAccountVendorOthersMap.containsKey(key)) {
                     var histories = lineFromAccountVendorOthersMap.get(key);
@@ -4154,14 +4227,14 @@ public class ApTransHeaderService {
                         ));
                         history = histories.getLast();
                         if (!history.isNew()) {
-                            BigDecimal end = history.getEndBalance();
-                            if (end.compareTo(BigDecimal.ZERO) >= 0) {
-                                openDebit = openDebit.add(end);
-                            } else {
-                                openCredit = openCredit.add(end.abs());
-                            }
+                            sumAmount = history.getEndBalance();
                         }
                     }
+                }
+                if (sumAmount.signum() < 0) {
+                    openCredit = openCredit.add(sumAmount.abs());
+                } else if (sumAmount.signum() > 0) {
+                    openDebit = openDebit.add(sumAmount);
                 }
             }
             ApTrialBalanceDetailReportDTO openLine = new ApTrialBalanceDetailReportDTO();
@@ -4198,21 +4271,41 @@ public class ApTransHeaderService {
                     Long debitAcct = ap.getDebitAcct();
                     Long creditAcct = ap.getCreditAcct();
 
+                    // Cộng dồn magnitude CÓ DẤU thật (không phải luôn cộng abs() như trước) — chứng từ
+                    // "hạch toán âm" phải TRỪ khỏi sumCreditAmount/sumDebitAmount, nếu không endBalance
+                    // (openDebit - openCredit + sumDebitAmount - sumCreditAmount) sẽ lệch khỏi số dư
+                    // thực tế trên sổ chi tiết. Xem signedApAmount().
                     if (!debitAcct.equals(creditAcct)) {
                         if (creditAcct.equals(accountLine)) {
-                            sumCreditAmount = sumCreditAmount.add(ap.getLocalAmount());
+                            sumCreditAmount = sumCreditAmount.add(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
+                                    ap.getReferenceCreditId(), ap.getLocalAmount()));
                         } else if (debitAcct.equals(accountLine)) {
-                            sumDebitAmount = sumDebitAmount.add(ap.getLocalAmount());
+                            sumDebitAmount = sumDebitAmount.add(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
+                                    ap.getReferenceDebitId(), ap.getLocalAmount()));
                         }
                     } else {
                         if (vendorCredit != null && ap.getCreditAcct().equals(accountLine) && vendorCredit.equals(ap.getVendorId())) {
-                            sumCreditAmount = sumCreditAmount.add(ap.getLocalAmount());
-                            sumDebitAmount = sumDebitAmount.add(ap.getLocalAmount());
+                            sumCreditAmount = sumCreditAmount.add(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
+                                    ap.getReferenceCreditId(), ap.getLocalAmount()));
+                            sumDebitAmount = sumDebitAmount.add(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
+                                    ap.getReferenceDebitId(), ap.getLocalAmount()));
                         }
                     }
                 }
             }
 
+            // Số dư cuối kỳ đi lũy kế theo TỪNG dòng chứng từ hiển thị bên dưới (bắt đầu từ số dư đầu
+            // kỳ đã chuẩn hoá ở trên), thay vì dùng công thức openDebit - openCredit + sumDebitAmount -
+            // sumCreditAmount — mirror accountsPayablePaymentsReportVer3 (sumDebitTopLine/
+            // sumCreditTopLine). Công thức cộng dồn riêng chỉ đúng khi mọi chứng từ đều đúng bên Nợ/Có
+            // gốc; với chứng từ "hạch toán âm" (dấu bị đảo), sumDebitAmount/sumCreditAmount đã mang dấu
+            // thật nên trừ/cộng lại lần nữa vào openDebit/openCredit sẽ cộng dội — xem thảo luận thực tế
+            // tại PKT-202607-00040 (đối chiếu với accounts-payable-payments-ver2 luôn khớp).
+            BigDecimal runningBalance = openDebit.subtract(openCredit);
             for (var accountLine : listAccountIdsTemp) {
                 List<OffSettingItemReportAp> offSettingItemReportAps =
                         listReportGroupAccountId.get(accountLine);
@@ -4241,24 +4334,38 @@ public class ApTransHeaderService {
                     } else {
                         line.setDescription(glDesc.getDescription());
                     }
-                    BigDecimal amount = ap.getLocalAmount();
+                    // Hiển thị dấu THẬT của chứng từ (âm nếu "hạch toán âm") thay vì luôn hiện dương
+                    // như trước — mirror convention của báo cáo sổ chi tiết tài khoản
+                    // (ReportDetailAccountService): Nợ/Có bình thường đều dương, hạch toán âm thì cả 2
+                    // vế cùng âm.
                     if (!debitAcct.equals(creditAcct)) {
                         if (creditAcct.equals(accountLine)) {
                             line.setOffsetAccountId(debitAcct);
-                            line.setCreditAmount(localAmount);
+                            line.setCreditAmount(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
+                                    ap.getReferenceCreditId(), localAmount));
                         } else if (debitAcct.equals(accountLine)) {
                             line.setOffsetAccountId(creditAcct);
-                            line.setDebitAmount(localAmount);
+                            line.setDebitAmount(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
+                                    ap.getReferenceDebitId(), localAmount));
                         }
                     } else {
                         if (vendorCredit != null && ap.getCreditAcct().equals(accountLine) && vendorCredit.equals(ap.getVendorId())) {
-                            line.setOffsetAccountId(ap.getDebitAcct());
-                            line.setCreditAmount(ap.getLocalAmount());
                             line.setOffsetAccountId(ap.getCreditAcct());
-                            line.setDebitAmount(ap.getLocalAmount());
+                            line.setCreditAmount(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
+                                    ap.getReferenceCreditId(), ap.getLocalAmount()));
+                            line.setDebitAmount(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
+                                    ap.getReferenceDebitId(), ap.getLocalAmount()));
                         }
                     }
                     result.add(line);
+                    // debitAmount/creditAmount mặc định ZERO nên chỉ vế thực sự được set (Nợ hoặc Có)
+                    // mới đóng góp vào số dư lũy kế — cùng công thức với balance ở
+                    // accountsPayablePaymentsReportVer3.
+                    runningBalance = runningBalance.add(line.getDebitAmount()).subtract(line.getCreditAmount());
                 }
             }
             ApTrialBalanceDetailReportDTO ariseLine = new ApTrialBalanceDetailReportDTO();
@@ -4267,7 +4374,7 @@ public class ApTransHeaderService {
             ariseLine.setDebitAmount(sumDebitAmount);
             ariseLine.setCreditAmount(sumCreditAmount);
             result.add(ariseLine);
-            BigDecimal endBalance = openDebit.subtract(openCredit).add(sumDebitAmount).subtract(sumCreditAmount);
+            BigDecimal endBalance = runningBalance;
             ApTrialBalanceDetailReportDTO endLine = new ApTrialBalanceDetailReportDTO();
             endLine.setVendorId(vendorLine);
             endLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
@@ -5044,6 +5151,18 @@ public class ApTransHeaderService {
 
         Map<Long, GlTransDetails> glTransDetailsMap = glTransDetailsList.stream().collect(Collectors.toMap(GlTransDetails::getId, Function.identity()));
 
+        // Map số tiền CÓ DẤU của dòng AP nguồn (documentNumber|accountId|recordType -> localAmount),
+        // ưu tiên dùng để hiển thị thay cho abs() từ offsetting — xem ApSignedAmountDTO / resolveSignedAmount().
+        Map<String, BigDecimal> apSignedAmountMap = apTransDetailsRepo.getSignedAmountsByReport(cid, listAccountIds, docDates)
+                .stream()
+                .collect(Collectors.toMap(ApSignedAmountDTO::key, ApSignedAmountDTO::getLocalAmount, (a, b) -> a));
+
+        // referenceCreditId/referenceDebitId của OffsettingAccountItem có thể là referenceItemId (bút
+        // toán GL thuần, không có dòng ApTransDetails khớp) thay vì trực tiếp id của GlTransDetails —
+        // cần map này để resolveApOrGlSignedAmount() tra được cả 2 trường hợp, xem GlSignedAmountResolver.
+        Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType =
+                GlSignedAmountResolver.buildRefItemIdRecordTypeMap(glTransDetailsList);
+
         Map<Long, List<OffSettingItemReportAp>> listReportGroupAccountId = listReport.stream().collect(Collectors.groupingBy(OffSettingItemReportAp::getAccountId));
 
         Map<String, AccountVendorHistory> lineFromAccountVendorMap = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndVendorIdInAndStatus(
@@ -5169,25 +5288,76 @@ public class ApTransHeaderService {
                         if (!debitAcct.equals(creditAcct)) {
                             if (creditAcct.equals(accountLine)) {
                                 resultLine.setOffsetAccountId(debitAcct);
-                                sumCreditAmount = sumCreditAmount.add(localAmount);
                                 resultLine.setLocalCreditAmount(localAmount);
+                                resultLine.setLocalCreditAmountSigned(resolveApOrGlSignedAmount(
+                                        apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap, offSettingItemReportAp.getDocumentNumber(),
+                                        accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT, offSettingItemReportAp.getReferenceCreditId()));
                             } else if (debitAcct.equals(accountLine)) {
                                 resultLine.setOffsetAccountId(creditAcct);
-                                sumDebitAmount = sumDebitAmount.add(localAmount);
                                 resultLine.setLocalDebitAmount(localAmount);
+                                resultLine.setLocalDebitAmountSigned(resolveApOrGlSignedAmount(
+                                        apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap, offSettingItemReportAp.getDocumentNumber(),
+                                        accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT, offSettingItemReportAp.getReferenceDebitId()));
                             }
                         } else {
                             if (vendorCredit != null && offSettingItemReportAp.getCreditAcct().equals(accountLine) && vendorCredit.equals(offSettingItemReportAp.getVendorId())) {
                                 resultLine.setOffsetAccountId(offSettingItemReportAp.getDebitAcct());
 
-                                sumCreditAmount = sumCreditAmount.add(offSettingItemReportAp.getLocalAmount());
                                 resultLine.setLocalCreditAmount(offSettingItemReportAp.getLocalAmount());
+                                resultLine.setLocalCreditAmountSigned(resolveApOrGlSignedAmount(
+                                        apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap, offSettingItemReportAp.getDocumentNumber(),
+                                        accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT, offSettingItemReportAp.getReferenceCreditId()));
                             } else if (vendorDebit != null && offSettingItemReportAp.getDebitAcct().equals(accountLine) && vendorDebit.equals(offSettingItemReportAp.getVendorId())) {
                                 resultLine.setOffsetAccountId(offSettingItemReportAp.getCreditAcct());
 
-                                sumDebitAmount = sumDebitAmount.add(offSettingItemReportAp.getLocalAmount());
                                 resultLine.setLocalDebitAmount(offSettingItemReportAp.getLocalAmount());
+                                resultLine.setLocalDebitAmountSigned(resolveApOrGlSignedAmount(
+                                        apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap, offSettingItemReportAp.getDocumentNumber(),
+                                        accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT, offSettingItemReportAp.getReferenceDebitId()));
                             }
+                        }
+
+                        // localCreditAmount ở trên dùng giá trị DƯƠNG (từ offsetting, abs()) để tính
+                        // balance lũy kế phía trên — chỉ đảo dấu ở đây, SAU khi đã dùng xong cho balance.
+                        // Dấu hiển thị cho FE lấy NGƯỢC với dấu của localCreditAmountSigned (số tiền có
+                        // dấu thực tế của dòng, đọc thẳng từ ApTransDetails/GlTransDetails nguồn) để phản
+                        // ánh đúng bản chất từng chứng từ — kể cả case "hạch toán âm" bị lệch quy ước dấu —
+                        // thay vì luôn ép về âm như trước. Nếu không resolve được localCreditAmountSigned
+                        // (null, xem resolveApOrGlSignedAmount), fallback về hành vi cũ (luôn âm).
+                        if (resultLine.getLocalCreditAmount() != null) {
+                            BigDecimal creditAbs = resultLine.getLocalCreditAmount().abs();
+                            BigDecimal creditSigned = resultLine.getLocalCreditAmountSigned();
+                            resultLine.setLocalCreditAmount(
+                                    creditSigned != null && creditSigned.signum() < 0 ? creditAbs : creditAbs.negate()
+                            );
+                        }
+
+                        // Mirror của khối localCreditAmount ở trên — localDebitAmount CŨNG dùng giá trị
+                        // DƯƠNG (từ offsetting, abs()) mặc định, nhưng trước đây KHÔNG BAO GIỜ được đảo
+                        // dấu cho case "hạch toán âm" ở vế Nợ (dù localDebitAmountSigned đã tính sẵn) —
+                        // khiến balance lũy kế cộng nhầm chiều cho mọi dòng Nợ bị hạch toán âm (lẽ ra phải
+                        // trừ ra, lại cộng vào, sai lệch gấp đôi magnitude mỗi dòng). Quy ước dấu RAW cho vế
+                        // Nợ ngược với vế Có (mirror GlSignedAmountResolver.resolvePair): bình thường raw
+                        // >=0, hạch toán âm thì raw <0 — nên điều kiện đảo dấu ở đây NGƯỢC với khối Có.
+                        if (resultLine.getLocalDebitAmount() != null) {
+                            BigDecimal debitAbs = resultLine.getLocalDebitAmount().abs();
+                            BigDecimal debitSigned = resultLine.getLocalDebitAmountSigned();
+                            resultLine.setLocalDebitAmount(
+                                    debitSigned != null && debitSigned.signum() < 0 ? debitAbs.negate() : debitAbs
+                            );
+                        }
+
+                        // sumCreditAmount/sumDebitAmount ("Tổng phát sinh") PHẢI cộng dồn từ giá trị ĐÃ
+                        // đảo dấu ở trên (không phải abs() gốc) — nếu không, dòng "Phát sinh trong kỳ" sẽ
+                        // không khớp công thức đầu kỳ + Nợ - Có = cuối kỳ mỗi khi có chứng từ "hạch toán
+                        // âm" (Số dư cuối kỳ đã tính đúng qua sumDebitTopLine/sumCreditTopLine bên dưới,
+                        // nhưng dòng phát sinh vẫn cộng abs() gốc thì 2 dòng sẽ lệch nhau, dù cả 2 đều
+                        // hiển thị trên cùng 1 báo cáo).
+                        if (resultLine.getLocalCreditAmount() != null) {
+                            sumCreditAmount = sumCreditAmount.add(resultLine.getLocalCreditAmount());
+                        }
+                        if (resultLine.getLocalDebitAmount() != null) {
+                            sumDebitAmount = sumDebitAmount.add(resultLine.getLocalDebitAmount());
                         }
 
                         BigDecimal balance = sumCreditTopLineCopy
@@ -5221,11 +5391,16 @@ public class ApTransHeaderService {
                 resultLine.setAccountId(accountLine);
                 result.add(resultLine);
 
-                //Set So du cuoi thang
-                BigDecimal closingBalance = sumOpenDebitAmount
-                        .subtract(sumOpenCreditAmount)
-                        .add(sumDebitAmount)
-                        .subtract(sumCreditAmount);
+                //Set So du cuoi thang — lấy từ số dư LŨY KẾ đã chạy qua từng dòng chứng từ
+                // (sumDebitTopLine/sumCreditTopLine, cập nhật ngay sau mỗi dòng ở vòng lặp phía trên),
+                // KHÔNG tính lại bằng công thức riêng từ sumOpenDebitAmount/sumOpenCreditAmount/
+                // sumDebitAmount/sumCreditAmount. Công thức tính lại chỉ đúng khi mọi offsetting item
+                // đều rơi đúng bên debit/credit theo cấu trúc gốc; một khi có chứng từ bị lệch (hạch
+                // toán âm / vào sai bên — loại đang audit ở SignConventionAuditService), công thức tính
+                // lại có thể lệch khỏi số dư thực tế đã hiển thị ở dòng chứng từ cuối cùng ngay phía
+                // trên. Dùng lại sumDebitTopLine/sumCreditTopLine đảm bảo "Số dư cuối kỳ" LUÔN khớp với
+                // số dư của dòng chứng từ cuối cùng — không thể lệch nhau vì cùng một nguồn.
+                BigDecimal closingBalance = sumDebitTopLine.subtract(sumCreditTopLine);
 
                 resultLine = new ApAccountsPayablePaymentsReportDTO();
                 resultLine.setDescription(
@@ -5303,6 +5478,56 @@ public class ApTransHeaderService {
         return response;
     }
 
+    /**
+     * Trả về số tiền CÓ DẤU thực sự của 1 dòng report (dùng cho localDebitAmountSigned/
+     * localCreditAmountSigned trên accountsPayablePaymentsReportVer3), ưu tiên lấy từ
+     * ApTransDetails nguồn (documentNumber+accountId+recordType); nếu bút toán không xuất phát
+     * từ AP (GL thuần, không có dòng AP tương ứng) thì fallback tra GlTransDetails — thử referenceItemId
+     * (mapRefItemIdAndRecordType) trước, cuối cùng mới tra trực tiếp theo id (glDetailIdFallback có thể
+     * là 1 trong 2 loại tùy nguồn tạo offsetting item, xem GlSignedAmountResolver). Thiếu bước
+     * referenceItemId sẽ bỏ sót các bút toán GL thuần (không có ApTransDetails khớp) — dấu vẫn hiện sai
+     * dù đã có apSignedAmountMap.
+     */
+    private BigDecimal resolveApOrGlSignedAmount(Map<String, BigDecimal> apSignedAmountMap,
+                                                  Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
+                                                  Map<Long, GlTransDetails> glTransDetailsMap,
+                                                  String documentNumber, Long accountId, Integer recordType,
+                                                  Long glDetailIdFallback) {
+        String key = documentNumber + "|" + accountId + "|" + recordType;
+        BigDecimal fromAp = apSignedAmountMap.get(key);
+        if (fromAp != null) {
+            return fromAp;
+        }
+        return GlSignedAmountResolver.resolveSignedAmount(mapRefItemIdAndRecordType, glTransDetailsMap, glDetailIdFallback, recordType, null);
+    }
+
+    /**
+     * Trả về magnitude (dương) hoặc -magnitude (âm, nếu chứng từ bị "hạch toán âm" — dấu ngược quy
+     * ước Nợ/Có bình thường) — dùng cho cả cộng dồn sumDebitAmount/sumCreditAmount lẫn hiển thị
+     * từng dòng trên trialBalanceReport (AP). Ưu tiên tra dấu THẬT qua resolveApOrGlSignedAmount();
+     * không tra được (null) thì fallback giữ nguyên abs() như hành vi cũ (an toàn hơn giả định sai dấu).
+     * <p>
+     * QUY ƯỚC DẤU RAW không đối xứng theo recordType (mirror GlSignedAmountResolver.resolvePair —
+     * verify thực tế qua accounts-payable-payments-ver2/localCreditAmountSigned cho PKT-202607-00040:
+     * dòng Có bình thường raw &lt;=0, hạch toán âm thì raw &gt;0; dòng Nợ thì NGƯỢC LẠI — bình thường
+     * raw &gt;=0, hạch toán âm thì raw &lt;0). Dùng chung 1 ngưỡng "raw &lt; 0 ⟹ hạch toán âm" cho cả
+     * 2 vế (như bản trước) là SAI cho vế Có.
+     */
+    private BigDecimal signedApAmount(Map<String, BigDecimal> apSignedAmountMap,
+                                       Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
+                                       Map<Long, GlTransDetails> glTransDetailsMap,
+                                       String documentNumber, Long accountId, Integer recordType, Long referenceIdFallback,
+                                       BigDecimal magnitudeFallback) {
+        BigDecimal signed = resolveApOrGlSignedAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap, documentNumber, accountId, recordType, referenceIdFallback);
+        BigDecimal magnitude = magnitudeFallback == null ? BigDecimal.ZERO : magnitudeFallback.abs();
+        if (signed == null) {
+            return magnitude;
+        }
+        boolean reversed = Constants.TRANSACTION_RECORD_TYPE_CREDIT.equals(recordType)
+                ? signed.signum() > 0
+                : signed.signum() < 0;
+        return reversed ? magnitude.negate() : magnitude;
+    }
 
     public List<ApAccountsPayablePaymentsReportDTO> accountsPayablePaymentsReportVer2(Long cid, String uid, String vendorIds, Long vendorIdSlected, String accountIds, Instant fromDate, Instant toDate) {
 
@@ -5622,6 +5847,15 @@ public class ApTransHeaderService {
 //            if (item.getReferenceItemId() == null) {
 //                item.setReferenceItemId(result.getId());
 //            }
+
+            // clearingStatus/blockStatus có thể không được set trước khi tới đây — mặc định 1 (open) khi thiếu.
+            if (Objects.isNull(item.getClearingStatus())) {
+                item.setClearingStatus(Constants.CONTRA_STATUS_OPEN);
+            }
+            if (Objects.isNull(item.getBlockStatus())) {
+                item.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+            }
+
             ApTransDetails transDetail = ApTransDetails.of(cid, uid, item);
 
             if (request.getPostingType() == null || request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
@@ -5657,8 +5891,8 @@ public class ApTransHeaderService {
 
             }
             if (item.getReferenceItemId() != null) {
-                var arTransDetails = arTransDetailsRepo.findByCompanyIdAndIdAndReferenceItemIdNot(cid, item.getReferenceItemId(), item.getReferenceItemId());
-                var apTransDetails = apTransDetailsRepo.findByCompanyIdAndIdAndReferenceItemIdNot(cid, item.getReferenceItemId(), item.getReferenceItemId());
+                var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
+                var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
 
                 if (arTransDetails.isPresent()) {
                     arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_CLOSE);
@@ -6020,7 +6254,7 @@ public class ApTransHeaderService {
 
     public ApTransHeaderDTO changeStatus(Long cid, String uid, Long id, String state) {
         ApTransHeader courseHeader = repo.findByCompanyIdAndId(cid, id)
-                .orElseThrow(() -> new BusinessException("transheader not found"));
+                .orElseThrow(() -> new BusinessException("transaction-header-not-found"));
         courseHeader.setState(state);
         courseHeader.setUpdateBy(uid);
         return ApTransHeader.toDTO(repo.save(courseHeader));
@@ -6045,7 +6279,7 @@ public class ApTransHeaderService {
                 IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, form, listTransactionItem, new HashSet<>());
                 BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
                 if (valid == null || valid.getCountError() > 0) {
-                    throw new BusinessException("Lỗi xử lý dữ liệu FM");
+                    throw new BusinessException("fm-data-processing-error");
                 }
                 shareTransactionAPI.create(RequestContext.of(cid, uid), integratedTransactionRequest);
             }
@@ -6076,7 +6310,7 @@ public class ApTransHeaderService {
                             IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, form, listTransactionItem, new HashSet<>());
                             BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
                             if (valid == null || valid.getCountError() > 0) {
-                                throw new BusinessException("Lỗi xử lý dữ liệu FM");
+                                throw new BusinessException("fm-data-processing-error");
                             }
                             shareTransactionAPI.create(RequestContext.of(cid, uid), integratedTransactionRequest);
                         }
@@ -6093,11 +6327,6 @@ public class ApTransHeaderService {
     private void startProcess(Long cid, String uid, ApTransHeader apTransHeader, String locale) {
         String entityName = Pattern.compile("(?=\\p{Upper})").splitAsStream(
                 ApTransHeader.class.getSimpleName()).map(String::toLowerCase).collect(Collectors.joining("_"));
-        WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(
-                cid, entityName, apTransHeader.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
-        String workFlowCode = workflowConfig.getWorkflowCode();
-        String requestCode = apTransHeader.getDocumentNumber();
-        String customerName = apTransHeader.getDocumentNumber();
         Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(apTransHeader).getMap());
         workflowService.startRequest(RequestContext.of(cid, uid), apTransHeader.getId(), "ap_trans_header", apTransHeader.getType(), Constants.CLASS_NAME.AP.v(), variables);
     }
@@ -6166,7 +6395,7 @@ public class ApTransHeaderService {
                 var extendPeriod = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, apTransHeader.getPeriodId(), Constants.MODULE_ID.GL.v());
 
                 if (extendPeriod.size() > 1) {
-                    throw new BusinessException("period is invalid");
+                    throw new BusinessException("period-is-invalid");
                 }
 
                 if (!extendPeriod.get(0).getIsOpen()) {
@@ -6272,9 +6501,7 @@ public class ApTransHeaderService {
                                 transHeaderDTO.getReferenceDocument());
 
                 if (existed.isPresent()) {
-                    throw new BusinessException(
-                            String.format("GL already exists for funcId=%s, funcType=%s", transHeaderDTO.getFuncId(), transHeaderDTO.getFuncType()
-                    ));
+                    throw new BusinessException(errorMessage("gl-already-exists", transHeaderDTO.getFuncId(), transHeaderDTO.getFuncType()));
                 }
 
                 var glHeaderDTO = glTransHeaderService.createGeneralLedgerV2(cid, uid, transHeaderDTO);
@@ -6350,9 +6577,9 @@ public class ApTransHeaderService {
                         accountCustomerHistoryService.create(cid, uid, dtoCustomer);
                     }
 
-                    if (apDetails.getReferenceItemId() != null && Objects.equals(apTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)) {
-                        var arTransDetails = arTransDetailsRepo.findByCompanyIdAndIdAndReferenceItemIdNot(cid, apDetails.getReferenceItemId(), apDetails.getReferenceItemId());
-                        var apTransDetails = apTransDetailsRepo.findByCompanyIdAndIdAndReferenceItemIdNot(cid, apDetails.getReferenceItemId(), apDetails.getReferenceItemId());
+                    if (isRealReference(apDetails.getReferenceItemId(), apDetails.getId()) && Objects.equals(apTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)) {
+                        var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
+                        var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
 
                         if (arTransDetails.isPresent()) {
                             arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
@@ -6372,7 +6599,9 @@ public class ApTransHeaderService {
                      * process clearing status when cancel transaction
                      **/
                     if (Objects.equals(apTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
-                        var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
+                        var apTransDetails = isRealReference(apDetails.getReferenceItemId(), apDetails.getId())
+                                ? apTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId())
+                                : Optional.<ApTransDetails>empty();
                         if (apTransDetails.isPresent()) {
                             apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
                             apTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
@@ -6403,7 +6632,7 @@ public class ApTransHeaderService {
                                 }
                             }
 
-                            if (apTransDetails.get().getReferenceItemId() != null) {
+                            if (isRealReference(apTransDetails.get().getReferenceItemId(), apTransDetails.get().getId())) {
                                 var apTransDetailsRoot = apTransDetailsRepo.findByCompanyIdAndId(cid, apTransDetails.get().getReferenceItemId());
                                 if (apTransDetailsRoot.isPresent()) {
                                     apTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
@@ -6427,14 +6656,14 @@ public class ApTransHeaderService {
                                     arTransHeaderCancelsOther.setUpdateBy(uid);
                                     arTransDetailsRepo.save(arTransHeaderCancelsOther);
 
-                                    var arTransDetailsRoot = arTransDetailsRepo.findByCompanyIdAndId(cid, arTransHeaderCancelsOther.getReferenceItemId());
+                                    var arTransDetailsRoot = isRealReference(arTransHeaderCancelsOther.getReferenceItemId(), arTransHeaderCancelsOther.getId())
+                                            ? arTransDetailsRepo.findByCompanyIdAndId(cid, arTransHeaderCancelsOther.getReferenceItemId())
+                                            : Optional.<ArTransDetails>empty();
                                     if (arTransDetailsRoot.isPresent()) {
-                                        if (arTransDetailsRoot.isPresent()) {
-                                            arTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
-                                            arTransDetailsRoot.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
-                                            arTransDetailsRoot.get().setUpdateBy(uid);
-                                            arTransDetailsRepo.save(arTransDetailsRoot.get());
-                                        }
+                                        arTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
+                                        arTransDetailsRoot.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                                        arTransDetailsRoot.get().setUpdateBy(uid);
+                                        arTransDetailsRepo.save(arTransDetailsRoot.get());
                                     }
                                 }
                             }
@@ -6476,7 +6705,7 @@ public class ApTransHeaderService {
         } else if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
             var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, apTransHeader.getId(), Constants.ENTITY_ACTIVE);
             for (var apDetails : listApDetails) {
-                if (apDetails.getReferenceItemId() != null && (apTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_NORMAL || apTransHeader.getCancelStatus() == null)) {
+                if (isRealReference(apDetails.getReferenceItemId(), apDetails.getId()) && (apTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_NORMAL || apTransHeader.getCancelStatus() == null)) {
                     var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
                     var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
 
@@ -6497,7 +6726,7 @@ public class ApTransHeaderService {
                 /**
                  * process clearing status when cancel transaction
                  **/
-                if (apTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_OPEN) {
+                if (apTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_OPEN && isRealReference(apDetails.getReferenceItemId(), apDetails.getId())) {
                     var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
                     if (arTransDetails.isPresent()) {
                         arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);

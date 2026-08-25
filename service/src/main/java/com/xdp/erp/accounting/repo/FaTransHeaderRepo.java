@@ -132,7 +132,7 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             "                    OR (:statusWork IN (1, 2)" +
             "                        AND (EXISTS (SELECT 1 FROM WorkflowTask wt" +
             "                            JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId" +
-            "                            WHERE  wt.rootId = ath.id " +
+            "                            WHERE  wt.rootId = ath.id AND ath.status = 1 " +
             "                            AND wi.involveType = 'user'" +
             "                            AND wi.role = 'responsible'" +
             "                                AND wi.involveId = :uid" +
@@ -238,6 +238,7 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
                     )
                 ) like lower(concat('%', cast(:search as text), '%'))
               )
+           and ath.status = 1     
                AND (:statusWork = -1
                     OR (:statusWork = 0 AND ath.create_by = :uid)
                        OR (+

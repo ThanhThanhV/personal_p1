@@ -21,7 +21,6 @@ import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelRowDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelStyleDTO;
 import com.xdp.erp.accounting.utils.export_helper.FileServiceHelp;
 import com.xdp.md.sdk.dto.UnitDTO;import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.md.sdk.dto.erp.DocumentTypeDTO;
 import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -287,9 +286,6 @@ public class GLAccountBalanceService {
         // Lay du lieu Tai khoan Map theo ID
         Map<Long, ErpAccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
 
-        // Lay du lieu Loai tai lieu Map theo ID
-        Map<Long, DocumentTypeDTO> documentTypeDTOByMap = CommonDataUtils.getDocumentTypeDTOByMap(cid, uid);
-
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
@@ -449,15 +445,11 @@ public class GLAccountBalanceService {
                 .stream()
                 .map(dto -> {
                     ErpAccountDTO accountDTO = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), null);
-                    DocumentTypeDTO documentTypeDTO = documentTypeDTOByMap.getOrDefault(dto.getDocTypeId(), null);
 
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("stt", rowIndex.getAndIncrement());
                     rowData.put("docDate", ExcelUtils.getDateString(dto.getDocDate()));
                     rowData.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
-                    rowData.put("docTypeName", ObjectUtils.isNotEmpty(documentTypeDTO)
-                            ? documentTypeDTO.getTypeName()
-                            : StringUtils.EMPTY);
                     rowData.put("documentNumber", dto.getDocumentNumber());
                     rowData.put("description", dto.getDescription());
                     rowData.put("offsetAccountCode", ObjectUtils.isNotEmpty(accountDTO)
@@ -532,6 +524,7 @@ public class GLAccountBalanceService {
 
         Map<String, Object> styleWidthRow = new LinkedHashMap<>();
         styleWidthRow.put("description", 40D);
+        styleWidthRow.put("documentNumber", Constants.DEFAULT_COLUMN_WIDTH * 2);
         styleWidthRow.put("debitAmount", lengthDebitAmount.get());
         styleWidthRow.put("creditAmount", lengthCreditAmount.get());
         styleWidthRow.put("outstandingBalance", lengthOutstandingBalance.get());
@@ -555,15 +548,41 @@ public class GLAccountBalanceService {
 
         ErpAccountDTO ErpAccountDTO = erpMdModuleService.getAccountById(uid, cid, reportRequest.getAccountId());
 
+        String reportTitle = ConstantsAccounting.getLocalisedText("acc-balance-detail-rp").toUpperCase();
+        LocalDate today = LocalDate.now();
+        String formattedDate = String.format("Ngày %02d tháng %02d năm %d",
+                today.getDayOfMonth(), today.getMonthValue(), today.getYear());
+
+        String accountCodeAndName = "";
+        if (ErpAccountDTO != null) {
+            String accountCode = StringUtils.trimToEmpty(ErpAccountDTO.getAccountCode());
+            String accountName = StringUtils.trimToEmpty(ErpAccountDTO.getAccountName());
+            accountCodeAndName = StringUtils.isNotEmpty(accountCode)
+                    ? accountCode + " - " + accountName
+                    : accountName;
+        }
+
         listDataFieldsTemplate.put("companyName", companyName);
         listDataFieldsTemplate.put("companyAddress", companyAddress);
         listDataFieldsTemplate.put("localCurrency", currencyName);
-        listDataFieldsTemplate.put("account", ErpAccountDTO != null ? ErpAccountDTO.getAccountName() : "");
-        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("acc-balance-detail-rp").toUpperCase());
+        listDataFieldsTemplate.put("account", accountCodeAndName);
+        listDataFieldsTemplate.put("reportName", reportTitle);
         listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
+        // Cac key duoi day danh rieng cho fallback dung Aspose khi FE khong gui kem file template
+        // (ExcelUtils.createReportHeaderAspose / createReportFooter doc dung cac ten key nay)
+        listDataFieldsTemplate.put("address", companyAddress);
+        listDataFieldsTemplate.put("reportTitle", reportTitle);
+        listDataFieldsTemplate.put("fromDate", DateTimeUtils.convertDateToString(reportRequest.getFromDate(), DateTimeUtils.FORMAT_4));
+        listDataFieldsTemplate.put("toDate", DateTimeUtils.convertDateToString(reportRequest.getToDate(), DateTimeUtils.FORMAT_4));
+        listDataFieldsTemplate.put("signDate", formattedDate);
 
-        return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
-    }
+        // Chi tu sinh tieu de + chan ky (Aspose) khi FE khong gui kem file template.
+        // Neu FE co gui file, giu nguyen hanh vi cu (khong tu them chan ky, tranh lap voi
+        // chan ky/tieu de da co san trong template).
+        boolean noTemplate = file == null || file.isEmpty();
+        return noTemplate
+                ? ExcelUtils.processExportDataV2(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType())
+                : ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());    }
 
     private List<ExcelHeader> renderExcelHeaderReportAccountBalance(Map<String, Object> styleWidthRow) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
@@ -633,8 +652,7 @@ public class GLAccountBalanceService {
         renderHeaderExcel.put("stt", new ExcelHeaderDTO("STT", styleAlignLeft));
         renderHeaderExcel.put("docDate", new ExcelHeaderDTO("Ngày ghi sổ", styleAlignLeft));
         renderHeaderExcel.put("postingDate", new ExcelHeaderDTO("Ngày chứng từ", styleAlignLeft));
-        renderHeaderExcel.put("docTypeName", new ExcelHeaderDTO("Loại chứng từ", styleAlignLeft));
-        renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số chứng từ", styleAlignLeft));
+        renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số chứng từ", styleWidthAlignLeft));
         renderHeaderExcel.put("description", new ExcelHeaderDTO("Diễn giải", styleWidthAlignLeft));
         renderHeaderExcel.put("offsetAccountCode", new ExcelHeaderDTO("Tài khoản đối ứng", styleAlignLeft));
         renderHeaderExcel.put("debitAmount", new ExcelHeaderDTO("Phát sinh nợ", styleWidthAlignRight));

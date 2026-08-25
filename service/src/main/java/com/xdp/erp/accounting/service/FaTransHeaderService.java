@@ -1445,7 +1445,7 @@ public class FaTransHeaderService {
                         // update asset accounting
 
                     } else {
-                        throw new BusinessException("Không tìm thấy bản ghi bị hủy");
+                        throw new BusinessException("cancelled-record-not-found");
                     }
 
 
@@ -1474,7 +1474,7 @@ public class FaTransHeaderService {
                 var extendPeriod = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, faTransHeader.getPeriodId(), Constants.MODULE_ID.FA.v());
 
                 if (extendPeriod.size() > 1) {
-                    throw new BusinessException("period is invalid");
+                    throw new BusinessException("period-is-invalid");
                 }
 
                 if (!extendPeriod.get(0).getIsOpen()) {
@@ -1522,8 +1522,9 @@ public class FaTransHeaderService {
                 if (Objects.equals(faTransHeader.getFuncType(), Constants.FUNC_TYPE.asset_acquisition.v()) || Objects.equals(faTransHeader.getFuncType(), Constants.FUNC_TYPE.asset_revaluation.v())) {
                     if (!Objects.equals(faTransHeader.getCancelStatus(), CANCEL)) {
                         assetAccounting.setCurrentValue(assetAccounting.isNew() ? detailIsAuto == null ? BigDecimal.ZERO : detailIsAuto.getLocalAmount() : assetAccounting.getCurrentValue().add((detailIsAuto.getLocalAmount().abs().multiply(positive))));
+                        BigDecimal existingInitialValue = assetAccounting.getInitialValue() == null ? BigDecimal.ZERO : assetAccounting.getInitialValue();
+                        assetAccounting.setInitialValue(assetAccounting.isNew() ? detailIsAuto == null ? BigDecimal.ZERO : detailIsAuto.getLocalAmount() : existingInitialValue.add((detailIsAuto.getLocalAmount().abs().multiply(positive))));
                     }
-//                    assetAccounting.setInitialValue(assetAccounting.isNew() ? detailIsAuto == null ? BigDecimal.ZERO : detailIsAuto.getLocalAmount() : assetAccounting.getInitialValue().add((detailIsAuto.getLocalAmount().abs().multiply(positive))));
                 }
 
                 if (Objects.equals(faTransHeader.getFuncType(), Constants.FUNC_TYPE.asset_retirement.v())) {
@@ -1947,13 +1948,13 @@ public class FaTransHeaderService {
         Long prriodId = MapUtils.getLong(payload, "prriodId", null);
         String allocation = MapUtils.getString(payload, "allocation", null);
         if (assetId == null) {
-            throw new BusinessException("assetId cannot be empty");
+            throw new BusinessException("asset-id-cannot-be-empty");
         }
         if (prriodId == null) {
-            throw new BusinessException("prriodId cannot be empty");
+            throw new BusinessException("period-id-cannot-be-empty-fa");
         }
         if (allocation == null || allocation.isEmpty()) {
-            throw new BusinessException("allocation cannot be empty");
+            throw new BusinessException("allocation-cannot-be-empty");
         }
         Map<String, Integer> periodNumberMap = erpMdModuleService.findPeriodNumberByIdAndCompanyIdAndStatus(uid, cid, prriodId);
                 assetDeprHistoryRepo.findPeriodNumberByIdAndCompanyIdAndStatus(prriodId, cid, Constants.ENTITY_ACTIVE);
@@ -2464,7 +2465,7 @@ public class FaTransHeaderService {
     public String checkCancel(Long cid, Long id) {
         FaTransHeader canceled = repo.getByCancelFromIdAndTransactionStage(cid, Constants.ENTITY_ACTIVE, id, Constants.TRANSACTION_HEADER_STATUS.reject.v());
         if (canceled != null) {
-            throw new BusinessException(errorMessage("Đã có bản ghi hủy"));
+            throw new BusinessException(errorMessage("cancellation-record-already-exists"));
         } else {
             FaTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
 
@@ -2474,14 +2475,14 @@ public class FaTransHeaderService {
             if (!list.isEmpty()) {
                 for (var fa : list) {
                     if (Objects.equals(fa.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || Objects.equals(fa.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
-                        throw new BusinessException(errorMessage("Đã có bản ghi của assetId đang chờ duyệt hoặc nháp"));
+                        throw new BusinessException(errorMessage("asset-has-pending-or-draft-record"));
                     }
                     if (Objects.equals(obj.getFuncType(), Constants.FUNC_TYPE.asset_acquisition.v())) { // check tài sản đã ghi giảm/thanh lý
                         if (Objects.equals(fa.getFuncType(), Constants.FUNC_TYPE.asset_revaluation.v())
                                 && Objects.equals(fa.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())
                                 && fa.getCancelStatus() == 0) {
 
-                            throw new BusinessException(errorMessage("Đã có chứng từ điều chỉnh tài sản"));
+                            throw new BusinessException(errorMessage("asset-has-adjustment-document"));
                         }
                     }
 
@@ -2503,7 +2504,7 @@ public class FaTransHeaderService {
             if (!Objects.equals(obj.getFuncType(), Constants.FUNC_TYPE.asset_retirement.v()) && !Objects.equals(obj.getFuncType(), Constants.FUNC_TYPE.asset_disposal.v())) {
                 var assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetId(cid, obj.getAssetId()).orElseThrow(() -> new BusinessException("Item-not-found"));
                 if (assetAccounting.getAssetStatus().equals(Constants.ASSET_STATUS.retired.v())) {
-                    throw new BusinessException(errorMessage("Tài sản đã ghi giảm/thanh lý"));
+                    throw new BusinessException(errorMessage("asset-already-retired"));
                 }
             }
 
@@ -2834,7 +2835,7 @@ public class FaTransHeaderService {
 
         PeriodDTO periodDTO = erpMdModuleService.getPeriod(cid, uid, request.getPeriodId());
         if (periodDTO == null) {
-            throw new BusinessException("Không tìm thấy kỳ hạch toán!");
+            throw new BusinessException("Not-found-period");
         }
 
 //        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
@@ -2930,7 +2931,7 @@ public class FaTransHeaderService {
     @Transactional
     public List<FaTransHeaderDTO> updateByDocumentNumbers(Long cid, String uid, List<FaTransHeaderDTO> request) {
         if (request == null || request.isEmpty()) {
-            throw new BusinessException("Không có dữ liệu cập nhật");
+            throw new BusinessException("no-data-to-update");
         }
 
         List<String> documentNumbers = request.stream()
@@ -3057,7 +3058,7 @@ public class FaTransHeaderService {
 
     public FaTransHeaderDTO changeStatus(Long cid, String uid, Long id, String state) {
         FaTransHeader faTransHeader = repo.findById(id)
-                .orElseThrow(() -> new BusinessException("faTransHeader not found"));
+                .orElseThrow(() -> new BusinessException("transaction-header-not-found"));
         faTransHeader.setState(state);
         faTransHeader.setUpdateBy(uid);
         return FaTransHeader.toDTO(repo.save(faTransHeader));
@@ -3080,10 +3081,6 @@ public class FaTransHeaderService {
 
     private void startProcess(Long cid, String uid, FaTransHeader faTransHeader, String locale) {
         String entityName = Pattern.compile("(?=\\p{Upper})").splitAsStream(FaTransHeader.class.getSimpleName()).map(String::toLowerCase).collect(Collectors.joining("_"));
-        WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(cid, entityName, faTransHeader.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
-        String workFlowCode = workflowConfig.getWorkflowCode();
-        String requestCode = faTransHeader.getDocumentNumber();
-        String customerName = faTransHeader.getType();
         Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(faTransHeader).getMap());
         workflowService.startRequest(RequestContext.of(cid, uid), faTransHeader.getId(), "fa_trans_header", faTransHeader.getType(), faTransHeader.getDocumentNumber(), variables);
     }
@@ -3126,7 +3123,7 @@ public class FaTransHeaderService {
                     // update asset accounting
 
                 } else {
-                    throw new BusinessException("Không tìm thấy bản ghi bị hủy");
+                    throw new BusinessException("cancelled-record-not-found");
                 }
 
 
@@ -3155,7 +3152,7 @@ public class FaTransHeaderService {
             var extendPeriod = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, form.getPeriodId(), Constants.MODULE_ID.FA.v());
 
             if (extendPeriod.size() > 1) {
-                throw new BusinessException("period is invalid");
+                throw new BusinessException("period-is-invalid");
             }
 
             if (!extendPeriod.get(0).getIsOpen()) {
@@ -3329,9 +3326,14 @@ public class FaTransHeaderService {
                                 assetAccounting1.setLiquidatedDate(null);
                                 assetAccounting1.setAssetStatus(Constants.ASSET_STATUS.in_use.v());
                                 assetAccountingRepo.save(assetAccounting1);
-                            } else { // ghi tăng
+                            } else { // ghi tăng - đảo ngược đúng công thức phiếu gốc đã dùng khi duyệt (abs + positive), không cộng thẳng dấu tự nhiên (debit/credit) của item phiếu hủy
+                                BigDecimal positiveFrom = BigDecimal.valueOf(1);
+                                if (Objects.equals(faTransHeaderFrom.getFuncType(), Constants.FUNC_TYPE.asset_revaluation.v()) && faTransHeaderFrom.getPositive() == Constants.POSITIVE.negative.v()) {
+                                    positiveFrom = BigDecimal.valueOf(-1);
+                                }
                                 var currentValue = assetAccounting1.getCurrentValue();
-                                var total = currentValue.add(sum);
+                                var reverseDelta = sum.abs().multiply(positiveFrom).negate();
+                                var total = currentValue.add(reverseDelta);
                                 assetAccounting1.setCurrentValue(total);
                                 assetAccounting1 = assetAccountingRepo.save(assetAccounting1);
 

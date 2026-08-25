@@ -1,5 +1,7 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.handler.ReSyncHandlerAp;
+import com.xdp.erp.accounting.handler.ReSyncHandlerMd;
 import com.xdp.erp.accounting.service.CreateMultiApTransHeaderWfDTO;
 import com.xdp.erp.accounting.share.dto.*;
 import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
@@ -8,6 +10,7 @@ import com.xdp.erp.accounting.service.GlTransHeaderService;
 import com.xdp.erp.accounting.service.export.GLTransHeaderService;
 import com.xdp.erp.accounting.utils.MapUtils;
 
+import com.xdp.kafka.dto.EventRequest;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
@@ -40,6 +43,8 @@ import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeToDateExclusiv
 public class GlTransHeaderApi {
     private final GlTransHeaderService service;
     private final GLTransHeaderService glService;
+    private final ReSyncHandlerMd reSyncHandlerMd;
+    private final ReSyncHandlerAp reSyncHandlerAp;
 
     @GetMapping("/search")
     @ActionMapping(action = Permission.VIEW)
@@ -126,6 +131,26 @@ public class GlTransHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @PostMapping("test-sync-inv")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create Transaction"
+            , description = "Create Transaction"
+            , tags = {"GlTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity syncINV(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @RequestBody EventRequest<Map<String, Object>> request) {
+        try {
+            return ResponseUtils.handlerSuccess(reSyncHandlerAp.process(request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 
 
     @PostMapping("create-or-update-by-trans-header")

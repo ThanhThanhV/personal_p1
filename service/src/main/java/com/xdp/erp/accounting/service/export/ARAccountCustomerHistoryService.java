@@ -282,19 +282,33 @@ public class ARAccountCustomerHistoryService {
         }
         renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", styleStt));
 
-        // Style cho cột Mã nhà cung cấp (có width nếu có)
+        // Style cho cột Mã khách hàng (có width nếu có)
         Map<String, Object> styleVendorCode = new HashMap<>(styleAlignLeft);
         if (styleWidthRow.containsKey("customerCode")) {
             styleVendorCode.put("widthRow", Map.of("customerCode", styleWidthRow.get("customerCode")));
         }
         renderHeaderExcel.put("customerCode", new ExcelHeaderDTO("Mã khách hàng", styleVendorCode));
 
-        // Style cho cột Tên nhà cung cấp (có width nếu có)
+        // Style cho cột Tên khách hàng (có width nếu có)
         Map<String, Object> styleVendorName = new HashMap<>(styleAlignLeft);
         if (styleWidthRow.containsKey("customerName")) {
             styleVendorName.put("widthRow", Map.of("customerName", styleWidthRow.get("customerName")));
         }
         renderHeaderExcel.put("customerName", new ExcelHeaderDTO("Tên khách hàng", styleVendorName));
+
+        // Style cho cột Mã tài khoản
+        if (styleWidthRow.containsKey("accountCode")) {
+            Map<String, Object> styleAccountCode = new HashMap<>(styleAlignLeft);
+            styleAccountCode.put("widthRow", Map.of("accountCode", styleWidthRow.get("accountCode")));
+            renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("Tài khoản", styleAccountCode));
+        }
+
+        // Style cho cột Tên tài khoản
+        if (styleWidthRow.containsKey("accountName")) {
+            Map<String, Object> styleAccountName = new HashMap<>(styleAlignLeft);
+            styleAccountName.put("widthRow", Map.of("accountName", styleWidthRow.get("accountName")));
+            renderHeaderExcel.put("accountName", new ExcelHeaderDTO("Tên tài khoản", styleAccountName));
+        }
 
         Map<String, Object> styleWidthAlignRight = Map.of(
                 Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY,
@@ -338,7 +352,7 @@ public class ARAccountCustomerHistoryService {
             reportRequest = objectMapper.readValue(jsonData, ARReportRequest.class);
         } catch (Exception e) {
             LOGGER.error(e.getMessage());
-            throw new BusinessException("Error Convert Json");
+            throw new BusinessException("error-convert-json");
         }
 
         if (ObjectUtils.isEmpty(reportRequest.getExportType()) || reportRequest.getExportType().equals(StringUtils.EMPTY)) {
@@ -378,6 +392,7 @@ public class ARAccountCustomerHistoryService {
             throw new BusinessException("common.export.not_found.data");
         }
 
+        Map<Long, ErpAccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
         Map<Long, CustomerDTO> customerDTOByMap = CommonDataUtils.getCustomerDTOByMap(cid, uid);
 
         Map<String, Object> styleAlignLeft = new HashMap<>();
@@ -403,6 +418,13 @@ public class ARAccountCustomerHistoryService {
         int rowIndex = 1;
         for (ARTrialBalanceReportDTO dto : detailDTOs) {
             CustomerDTO customerDTO = customerDTOByMap.getOrDefault(dto.getCustomerId(), null);
+            ErpAccountDTO accountDTO = accountDTOByMap.getOrDefault(dto.getAccountId(), null);
+
+            String accountCodeName = ObjectUtils.isNotEmpty(accountDTO)
+                    ? (StringUtils.isNotBlank(accountDTO.getAccountName())
+                            ? accountDTO.getAccountCode() + " - " + accountDTO.getAccountName()
+                            : accountDTO.getAccountCode())
+                    : StringUtils.EMPTY;
 
             Map<String, Object> rowData = new LinkedHashMap<>();
             rowData.put("stt", rowIndex++);
@@ -410,6 +432,8 @@ public class ARAccountCustomerHistoryService {
             rowData.put("customerId", dto.getCustomerId());
             rowData.put("customerCode", ObjectUtils.isNotEmpty(customerDTO) ? customerDTO.getAccountCode() : StringUtils.EMPTY);
             rowData.put("customerName", ObjectUtils.isNotEmpty(customerDTO) ? customerDTO.getAccountName() : StringUtils.EMPTY);
+            rowData.put("accountId", dto.getAccountId());
+            rowData.put("accountCode", accountCodeName);
             rowData.put("openDebitAmount", dto.getOpenDebitAmount());
             rowData.put("openCreditAmount", ObjectUtils.isNotEmpty(dto.getOpenCreditAmount()) ? dto.getOpenCreditAmount().abs() : BigDecimal.ZERO);
             rowData.put("debitAmount", dto.getDebitAmount());
@@ -441,7 +465,7 @@ public class ARAccountCustomerHistoryService {
         ExcelUtils.putAmountToRowData(sumRow, "closeCreditAmount", totalCloseCreditAmount);
 
         Map<String, Object> style = Map.of(
-                "mergeColumn", 3,
+                "mergeColumn", 4,
                 Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY,
                 Constants.FONT_STYLE_KEY, List.of("")
         );
@@ -454,6 +478,7 @@ public class ARAccountCustomerHistoryService {
         Map<String, Object> styleWidthRow = new LinkedHashMap<>();
         styleWidthRow.put("stt", 5D);
         styleWidthRow.put("customerName", 40D);
+        styleWidthRow.put("accountCode", 35D);
         styleWidthRow.put("openDebitAmount", 22D);
         styleWidthRow.put("openCreditAmount", 22D);
         styleWidthRow.put("debitAmount", 22D);

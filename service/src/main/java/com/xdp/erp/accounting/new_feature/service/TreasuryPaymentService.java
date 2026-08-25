@@ -67,7 +67,7 @@ public class TreasuryPaymentService {
     }
 
     public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds,
-                                            String currencyIds, Integer statusWork, Pageable pageable) {
+                                            String currencyIds, Integer statusWork, Integer typeCreate, Pageable pageable) {
         var transactionTypeIdsToQuery = new ArrayList<Long>();
         var fromCurrencyIdsToQuery = new ArrayList<Long>();
         for (String x : transactionTypeIds.split(",")) {
@@ -78,7 +78,7 @@ public class TreasuryPaymentService {
         }
 
         return treasuryPaymentRepo.search(cid, uid, search, transactionTypeIdsToQuery,
-                fromCurrencyIdsToQuery, statusWork, pageable);
+                fromCurrencyIdsToQuery, statusWork, typeCreate, pageable);
     }
 
     public Page<Map<String, Object>> searchPage(Long cid, String uid, String search, String transactionTypeIds,
@@ -113,9 +113,6 @@ public class TreasuryPaymentService {
 
     private void startProcess(Long cid, String uid, TreasuryPayment treasuryPayment, String locale) {
         String entityName = Pattern.compile("(?=\\p{Upper})").splitAsStream(TreasuryPayment.class.getSimpleName()).map(String::toLowerCase).collect(Collectors.joining("_"));
-        WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(cid, entityName, treasuryPayment.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
-        String workFlowCode = workflowConfig.getWorkflowCode();
-        String requestCode = treasuryPayment.getDocumentNumber();
         Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(treasuryPayment).getMap());
         workflowService.startRequest(RequestContext.of(cid, uid), treasuryPayment.getId(), "treasury_payment", treasuryPayment.getType(), Constants.CLASS_NAME.TREASURY_PAYMENT.v(), variables);
     }
@@ -144,13 +141,13 @@ public class TreasuryPaymentService {
 
     private void validateCreateRequest(TreasuryPaymentDTO createRequest) {
         if (createRequest == null) {
-            throw new BusinessException("TreasuryPayment is required");
+            throw new BusinessException("treasury-payment-is-required");
         }
     }
 
     private void validateUpdateRequest(TreasuryPaymentDTO updateRequest) {
         if (updateRequest == null) {
-            throw new BusinessException("TreasuryPayment is required");
+            throw new BusinessException("treasury-payment-is-required");
         }
     }
 
@@ -162,7 +159,7 @@ public class TreasuryPaymentService {
     private TreasuryPayment getHeader(Long id) {
         return treasuryPaymentRepo.findById(id)
                 .orElseThrow(() ->
-                        new BusinessException("TreasuryPayment not found")
+                        new BusinessException("treasury-payment-not-found")
                 );
     }
 

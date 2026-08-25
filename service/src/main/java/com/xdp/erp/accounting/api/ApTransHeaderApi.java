@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
+import com.xdp.erp.accounting.request.ApListByTypeRequest;
 import com.xdp.erp.accounting.request.ApTransHeaderFilterReq;
 import com.xdp.erp.accounting.request.CreateApTransHeader;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
@@ -416,7 +417,7 @@ public class ApTransHeaderApi {
         }
     }
 
-    @GetMapping("/list-by-type")
+    @PostMapping("/list-by-type")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "List by vendor Id"
             , description = "List by vendor Id "
@@ -427,14 +428,11 @@ public class ApTransHeaderApi {
     protected ResponseEntity listByCustomerId(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
             , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
-            , @Parameter(description = "Vendor Id") @RequestParam String vendorIds
-            , @RequestParam(value = "accountIds", required = false) String accountIds
-            , @RequestParam(value = "currencyId", defaultValue = "0") Long currencyId
-            , @RequestParam(value = "toDate", required = false) String toDate
+            , @RequestBody ApListByTypeRequest request
     ) {
         try {
-            Instant toDateInstant = DateTimeUtils.convertStringToInstant(toDate);
-            return ResponseUtils.handlerSuccess(service.listByVendorIdAndType(cid, uid, vendorIds, accountIds, currencyId, toDateInstant));
+            return ResponseUtils.handlerSuccess(service.listByVendorIdAndType(cid, uid, request.getVendorIds(), request.getAccountIds(), request.getCurrencyId(),
+                    request.getFromDate(), request.getToDate(), request.getKeyword(), request.getMaxAmount()));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

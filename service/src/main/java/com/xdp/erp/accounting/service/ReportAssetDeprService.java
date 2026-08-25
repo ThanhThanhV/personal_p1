@@ -5,8 +5,12 @@ import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.dto.FaTransDetailsDTO;
 import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
 import com.xdp.erp.accounting.dto.Report.ReportAssetDTO;
+import com.xdp.erp.accounting.dto.Report.ReportAssetCardDTO;
+import com.xdp.erp.accounting.dto.Report.ReportAssetCardTransactionDTO;
+import com.xdp.erp.accounting.dto.Report.ReportAssetCardYearlyDeprDTO;
 import com.xdp.erp.accounting.dto.Report.ReportFaTransDTO;
 import com.xdp.erp.accounting.dto.Report.ReportFiscalYearAssetDepr;
+import com.xdp.erp.accounting.model.AssetAccounting;
 import com.xdp.erp.accounting.model.AssetDeprDetail;
 import com.xdp.erp.accounting.model.AssetDeprHeader;
 import com.xdp.erp.accounting.model.FaTransDetails;
@@ -514,5 +518,145 @@ public class ReportAssetDeprService {
         }
         result.setFiscalYearAssetDepr(listReportFiscalYearAssetDepr);
         return result;
+    }
+
+    /**
+     * Báo cáo Thẻ tài sản (asset card) - xây dựng theo hướng module assetAccounting mới:
+     * - Thông tin đầu thẻ (nguyên giá, giá trị hiện tại, hao mòn lũy kế, tình trạng, thanh lý...)
+     *   lấy từ bảng AssetAccounting cục bộ - nguồn dữ liệu chuẩn sau khi xây assetAccounting,
+     *   thay vì chỉ dựa vào asset bên MD service. Riêng accumulatedDepr = baseline lưu trên
+     *   AssetAccounting (số hao mòn gốc, không tự cộng dồn khi chạy khấu hao từng kỳ) cộng thêm
+     *   tổng deprAmount của các AssetDeprDetail đã phát sinh - nhất quán với cách tính đang dùng
+     *   ở AssetAccountingService.getAsset().
+     * - Lịch sử biến động nguyên giá: số phát sinh riêng từng chứng từ (changeAmount) và
+     *   giá trị lũy kế sau từng chứng từ (accumulatedValue) - tách riêng, không gộp chung như report cũ.
+     * - Khấu hao theo năm: số phát sinh riêng trong năm (deprAmountInYear) và lũy kế đến hết năm
+     *   (accumulatedDeprToYearEnd) - tách riêng rõ ràng.
+     *
+     * Không sửa/đụng vào getReportFaTransByAssetIdAndFuncTypes cũ - đây là report độc lập, mới.
+     */
+    public ReportAssetCardDTO getAssetCardReport(Long cid, String uid, Long assetId, List<Integer> funcTypes) {
+        AssetDTO assetDTO = mdService.getAssetById(cid, uid, assetId);
+        if (assetDTO == null || assetDTO.getId() == null) {
+            throw new BusinessException(errorMessage("asset_id_is_null"));
+        }
+
+        String unitName = null;
+        if (assetDTO.getUnitId() != null) {
+            var units = erpMdModuleService.listUnitByIds(cid, uid, List.of(assetDTO.getUnitId()));
+            if (units != null && !units.isEmpty()) {
+                unitName = units.get(0).getName();
+            }
+        }
+
+        ReportAssetCardDTO.ReportAssetCardDTOBuilder builder = ReportAssetCardDTO.builder()
+                .assetId(assetId)
+                .assetCode(assetDTO.getAssetCode())
+                .assetName(assetDTO.getAssetName())
+                .groupName(assetDTO.getAssetGroupName())
+                .organizationName(assetDTO.getOrganizationName())
+                .unitName(unitName)
+                .usefulLife(assetDTO.getUsefulLife());
+
+        // Thông tin đầu thẻ lấy từ AssetAccounting - nguồn chuẩn sau khi xây module assetAccounting
+        AssetAccounting assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetId(cid, assetId).orElse(null);
+        if (assetAccounting != null) {
+            BigDecimal currentValue = ObjectUtils.isNotEmpty(assetAccounting.getCurrentValue()) ? assetAccounting.getCurrentValue() : BigDecimal.ZERO;
+            // accumulatedDepr trên AssetAccounting chỉ là số hao mòn lũy kế gốc (baseline khi ghi tăng/backfill),
+            // KHÔNG tự cộng dồn khi chạy khấu hao từng kỳ (AssetDeprHeaderService không update field này).
+            // Để nhất quán với AssetAccountingService.getAsset(), cộng thêm tổng deprAmount của các
+            // AssetDeprDetail đã phát sinh cho tài sản này thì mới ra số lũy kế đúng tới hiện tại.
+            BigDecimal baseAccumulatedDepr = ObjectUtils.isNotEmpty(assetAccounting.getAccumulatedDepr()) ? assetAccounting.getAccumulatedDepr() : BigDecimal.ZERO;
+            BigDecimal deprDetailSum = assetDeprDetailRepo.getAllById(cid, assetId).stream()
+                    .map(AssetDeprDetail::getDeprAmount)
+                    .filter(ObjectUtils::isNotEmpty)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal accumulatedDepr = baseAccumulatedDepr.add(deprDetailSum);
+            builder.assetStatus(assetAccounting.getAssetStatus())
+                    .startDeprDate(assetAccounting.getStartDeprDate())
+                    .expiredUl(assetAccounting.getExpiredUl())
+                    .initialValue(assetAccounting.getInitialValue())
+                    .currentValue(assetAccounting.getCurrentValue())
+                    .accumulatedDepr(accumulatedDepr)
+                    .remainAmount(currentValue.subtract(accumulatedDepr))
+                    .liquidatedDate(assetAccounting.getLiquidatedDate())
+                    .liquidateValue(assetAccounting.getLiquidateValue())
+                    .liquidateReason(assetAccounting.getLiquidateReason());
+        }
+
+        // Lịch sử biến động nguyên giá (ghi tăng, ghi giảm, điều chỉnh, thanh lý, chuyển nhóm...)
+        List<Integer> funcTypesToQuery = (funcTypes == null || funcTypes.isEmpty())
+                ? List.of(
+                    Constants.FUNC_TYPE.asset_acquisition.v(),
+                    Constants.FUNC_TYPE.asset_retirement.v(),
+                    Constants.FUNC_TYPE.asset_revaluation.v(),
+                    Constants.FUNC_TYPE.asset_disposal.v(),
+                    Constants.FUNC_TYPE.asset_group_transfer.v())
+                : funcTypes;
+
+        List<FaTransHeader> faHeaders = faTransHeaderRepo.findByCompanyIdAndAssetIdAndInFuncTypesAndStatus(cid, assetId, funcTypesToQuery, Constants.ENTITY_ACTIVE);
+        List<Long> faHeaderIds = faHeaders.stream().map(FaTransHeader::getId).collect(Collectors.toList());
+
+        List<AssetGroupDTO> assetGroupDTOs = Optional.ofNullable(mdService.getAllAssetGroup(cid, uid)).orElse(Collections.emptyList());
+        List<Long> valueAccountIds = assetGroupDTOs.stream()
+                .map(AssetGroupDTO::getValueAccount)
+                .filter(Objects::nonNull)
+                .toList();
+
+        Map<Long, BigDecimal> mapChangeAmount = faHeaderIds.isEmpty() || valueAccountIds.isEmpty()
+                ? Collections.emptyMap()
+                : faTransDetailsRepo.getDetailsForReportFaTrans(cid, faHeaderIds, valueAccountIds).stream()
+                    .collect(Collectors.toMap(FaTransDetailsDTO::getFaTransHeaderId, FaTransDetailsDTO::getLocalAmount));
+
+        List<ReportAssetCardTransactionDTO> transactions = new ArrayList<>();
+        BigDecimal accumulatedValue = BigDecimal.ZERO;
+        for (FaTransHeader header : faHeaders) {
+            BigDecimal change = mapChangeAmount.getOrDefault(header.getId(), BigDecimal.ZERO);
+            boolean isDecrease = Objects.equals(header.getFuncType(), Constants.FUNC_TYPE.asset_retirement.v())
+                    || Objects.equals(header.getFuncType(), Constants.FUNC_TYPE.asset_disposal.v());
+            BigDecimal signedChange = isDecrease ? change.abs().negate() : change.abs();
+            accumulatedValue = accumulatedValue.add(signedChange);
+
+            transactions.add(ReportAssetCardTransactionDTO.builder()
+                    .faTransHeaderId(header.getId())
+                    .documentNumber(header.getDocumentNumber())
+                    .description(header.getDescription())
+                    .docDate(header.getDocDate())
+                    .postingDate(header.getPostingDate())
+                    .funcType(header.getFuncType())
+                    .funcTypeName(mapFuncTypeName(header.getFuncType()))
+                    .changeAmount(signedChange)
+                    .accumulatedValue(accumulatedValue)
+                    .build());
+        }
+        builder.transactions(transactions);
+
+        // Khấu hao theo năm: tách rõ số phát sinh trong năm và số lũy kế đến hết năm
+        List<Map<String, Object>> yearlyDeprRaw = assetDeprDetailRepo.getSumDeprForYearByAssetId(cid, assetId);
+        List<ReportAssetCardYearlyDeprDTO> yearlyDepr = new ArrayList<>();
+        BigDecimal accumulatedDeprToDate = BigDecimal.ZERO;
+        for (Map<String, Object> row : yearlyDeprRaw) {
+            BigDecimal deprInYear = row.get("total") == null ? BigDecimal.ZERO : (BigDecimal) row.get("total");
+            accumulatedDeprToDate = accumulatedDeprToDate.add(deprInYear);
+            yearlyDepr.add(ReportAssetCardYearlyDeprDTO.builder()
+                    .year(row.get("year") == null ? null : row.get("year").toString())
+                    .deprAmountInYear(deprInYear)
+                    .accumulatedDeprToYearEnd(accumulatedDeprToDate)
+                    .build());
+        }
+        builder.yearlyDepr(yearlyDepr);
+
+        return builder.build();
+    }
+
+    private String mapFuncTypeName(Integer funcType) {
+        if (funcType == null) return "";
+        if (funcType.equals(Constants.FUNC_TYPE.asset_acquisition.v())) return "Ghi tăng tài sản";
+        if (funcType.equals(Constants.FUNC_TYPE.asset_retirement.v())) return "Ghi giảm tài sản";
+        if (funcType.equals(Constants.FUNC_TYPE.asset_revaluation.v())) return "Điều chỉnh/đánh giá lại tài sản";
+        if (funcType.equals(Constants.FUNC_TYPE.asset_disposal.v())) return "Thanh lý tài sản";
+        if (funcType.equals(Constants.FUNC_TYPE.asset_group_transfer.v())) return "Chuyển nhóm tài sản";
+        if (funcType.equals(Constants.FUNC_TYPE.asset_depreciation.v())) return "Khấu hao";
+        return "";
     }
 }

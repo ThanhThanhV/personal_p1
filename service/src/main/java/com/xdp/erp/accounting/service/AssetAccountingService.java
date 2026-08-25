@@ -23,9 +23,12 @@ import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 
 
+import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import com.xdp.md.sdk.dto.erp.*;
 import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -123,6 +126,53 @@ public class AssetAccountingService {
             return dto;
         }
         return null;
+    }
+
+    public Page<AssetAccountingDTO> getPage(Long cid, String uid, List<Integer> assetStatus, List<Long> assetIds, Pageable pageable) {
+        List<Integer> assetStatusToQuery = (assetStatus == null || assetStatus.isEmpty()) ? List.of(0) : assetStatus;
+        List<Long> assetIdsToQuery = (assetIds == null || assetIds.isEmpty()) ? List.of(0L) : assetIds;
+        Page<AssetAccounting> page = repo.search(cid, Constants.ENTITY_ACTIVE, assetStatusToQuery, assetIdsToQuery, pageable);
+        return page.map(a -> a.toDTO());
+    }
+
+    public AssetAccountingDTO getById(Long cid, String uid, Long id) {
+        AssetAccounting obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        return obj.toDTO();
+    }
+
+    public AssetAccountingDTO create(Long cid, String uid, AssetAccountingDTO request) {
+        if (request.getAssetId() == null) {
+            throw new BusinessException("asset-id-is-required");
+        }
+        repo.findByCompanyIdAndAssetId(cid, request.getAssetId()).ifPresent(o -> {
+            throw new BusinessException("asset-accounting-already-existed");
+        });
+        AssetAccounting obj = AssetAccounting.of(cid, uid, request);
+        obj.setId(null);
+        obj.setCompanyId(cid);
+        obj.setCreateBy(uid);
+        obj.setUpdateBy(uid);
+        obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
+        obj = repo.save(obj);
+        return obj.toDTO();
+    }
+
+    public AssetAccountingDTO update(Long cid, String uid, Long id, AssetAccountingDTO request) {
+        AssetAccounting obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        MapperUtils.copyWithoutAudit(request, obj);
+        obj.setUpdateBy(uid);
+        obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
+        obj.setCompanyId(cid);
+        obj = repo.save(obj);
+        return obj.toDTO();
+    }
+
+    public AssetAccountingDTO markDelete(Long cid, String uid, Long id) {
+        AssetAccounting obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        obj.setStatus(Constants.ENTITY_INACTIVE);
+        obj.setUpdateBy(uid);
+        obj = repo.save(obj);
+        return obj.toDTO();
     }
 
     public List<AssetDeprDetailDTO> getAssetByStatus(Long cid, String uid, String assetStatus, Integer assetType, Long sobId, Boolean depSituation, Instant toStartDeprDate, Long periodId) {

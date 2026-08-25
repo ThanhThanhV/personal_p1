@@ -349,7 +349,8 @@ public class ImportTransactionAPService {
                         apTransHeaderDTO.setHouseBankId(parseLong(value));
                         break;
                     case 18:
-                        apTransHeaderDTO.setInternalTransaction(parseInteger(value) == 1);
+                        // parseInteger trả về null khi cell rỗng — so sánh bằng Objects.equals để tránh NPE do unboxing.
+                        apTransHeaderDTO.setInternalTransaction(Objects.equals(parseInteger(value), 1));
                         break;
                     case 19:
                         apTransHeaderDTO.setInternalUnit(parseLong(value));
@@ -358,13 +359,14 @@ public class ImportTransactionAPService {
                         apTransHeaderDTO.setInvoiceId(parseLong(value));
                         break;
                     case 21:
-                        apTransHeaderDTO.setIsClearing(parseInteger(value) == 1);
+                        apTransHeaderDTO.setIsClearing(Objects.equals(parseInteger(value), 1));
                         break;
                     case 22:
-                        apTransHeaderDTO.setIsPaymentBlock(parseInteger(value) == 1);
+                        apTransHeaderDTO.setIsPaymentBlock(Objects.equals(parseInteger(value), 1));
                         break;
                     case 23:
                         apTransHeaderDTO.setModuleId(parseLong(value));
+                        break;
                     case 24:
                         apTransHeaderDTO.setPaymentAmount(parseBigDecimal(value));
                         break;
@@ -396,7 +398,8 @@ public class ImportTransactionAPService {
                         apTransHeaderDTO.setSobId(parseLong(value));
                         break;
                     case 34:
-                        apTransHeaderDTO.setTaxCal(parseInteger(value) == 1);
+                        apTransHeaderDTO.setTaxCal(Objects.equals(parseInteger(value), 1));
+                        break;
                     case 35:
                         apTransHeaderDTO.setTermId(parseLong(value));
                         break;
@@ -499,13 +502,13 @@ public class ImportTransactionAPService {
                         apTransDetailsDTO.setReferenceItemId(parseLong(value));
                         break;
                     case 13:
-                        apTransDetailsDTO.setIsMoney(parseInteger(value) == 1);
+                        apTransDetailsDTO.setIsMoney(Objects.equals(parseInteger(value), 1));
                         break;
                     case 14:
                         apTransDetailsDTO.setBlockStatus(parseInteger(value));
                         break;
                     case 15:
-                        apTransDetailsDTO.setIsExchangeRateDiff(parseInteger(value) == 1);
+                        apTransDetailsDTO.setIsExchangeRateDiff(Objects.equals(parseInteger(value), 1));
                         break;
                     case 16:
                         apTransDetailsDTO.setTransferAmount(parseBigDecimal(value));
@@ -568,7 +571,7 @@ public class ImportTransactionAPService {
 
     public List<Object> importData(Long cid, String uid, MultipartFile file, Map<Object, Object> objectMap, int sheetIndex) throws IOException {
         if (file.isEmpty()) {
-            throw new BusinessException("File cannot be empty");
+            throw new BusinessException("file-can-not-be-empty");
         }
 
         Map.Entry<Object, Object> firstEntry = objectMap.entrySet().iterator().next();
@@ -583,13 +586,13 @@ public class ImportTransactionAPService {
             Sheet datatypeSheet = workbook.getSheetAt(sheetIndex);
 
             if (datatypeSheet == null) {
-                throw new BusinessException("Sheet not found");
+                throw new BusinessException("sheet-not-found");
             }
 
             int totalRows = datatypeSheet.getPhysicalNumberOfRows();
 
             if (totalRows <= 1) {
-                throw new BusinessException("Sheet has no data or only  row");
+                throw new BusinessException("sheet-has-no-data");
             }
 
             DataFormatter formatter = new DataFormatter();
@@ -617,7 +620,7 @@ public class ImportTransactionAPService {
             workbook.close();
         } catch (Exception e) {
             e.printStackTrace();
-            throw new BusinessException("Error occurred while importing data: " + e.getMessage());
+            throw new BusinessException(errorMessage("error-importing-data", e.getMessage()));
         }
         return dtoList;
     }

@@ -68,6 +68,7 @@ import java.time.*;
 import java.util.*;
 
 import static com.xdp.erp.accounting.utils.ConstantsAccounting.*;
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 
 
 @Service
@@ -139,22 +140,18 @@ public class AccountBalanceService {
 
         }
 
-        /* 0. LOAD ACCOUNT LEVEL (CHỈ ĐỂ BIẾT ACCOUNT CHA)*/
-        List<AccountLevelDTO> listAccountLevel = new ArrayList<>();
-        if (level != null) {
-            listAccountLevel = erpMdModuleService.listAccountLevel(cid, uid);
-        }
-
-        Set<Long> parentAccountIds = listAccountLevel.stream()
-                .map(AccountLevelDTO::getParentId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-
         List<CashBookDTO> result = new ArrayList<>();
 
         /* LẤY DANH SÁCH TÀI KHOẢN TIỀN */
         List<ErpAccountDTO> listAccount =
                 erpMdModuleService.listAccountBySobId(cid, uid, sobId);
+
+        /* 0. XÁC ĐỊNH ACCOUNT CHA — LẤY TRỰC TIẾP TỪ listAccount, KHÔNG GỌI QUA account-level */
+        Set<Long> parentAccountIds = listAccount.stream()
+                .filter(Objects::nonNull)
+                .map(ErpAccountDTO::getParentId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
 
         Map<Long, String> accountCodeMapLocal = listAccount.stream()
                 .collect(Collectors.toMap(
@@ -184,7 +181,7 @@ public class AccountBalanceService {
                     .toList();
 
         } else {
-            throw new BusinessException("Invalid report money type: " + reportMoneyType);
+            throw new BusinessException(errorMessage("invalid-report-money-type", reportMoneyType));
         }
 
         if (listAccount.isEmpty()) {
@@ -703,34 +700,17 @@ public class AccountBalanceService {
 
         // lay danh sach tai khoan theo sob
         var listAccount = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
+        listAccount = listAccount.stream()
+                .filter(acc -> acc.getNonReport() == null || acc.getNonReport() == 0)
+                .toList();
         var listAccountIds = new ArrayList<Long>();
         for (var account : listAccount) {
             listAccountIds.add(account.getId());
         }
-        List<AccountLevelDTO> listAccountLevel = new ArrayList<>();
         // id -> accountCode: dung de xac dinh tinh chat tai khoan khi hien thi so du
         Map<Long, String> idToCodeMap = listAccount.stream()
                 .filter(a -> a.getId() != null && a.getAccountCode() != null)
                 .collect(Collectors.toMap(ErpAccountDTO::getId, ErpAccountDTO::getAccountCode, (a, b) -> a));
-//        List<AccountLevelDTO> listAccountLevel = new ArrayList<>();
-        Set<Long> parentIds = new HashSet<>();
-        if (level != null) {
-//            var _listAccountLevel = erpMdModuleService.listAccountLevelByAccountIds(cid, uid, listAccountIds);
-//            listAccountLevel = _listAccountLevel;
-            var _listAccountLevel = erpMdModuleService.listAccountLevelByAccountIds(cid, uid, listAccountIds);
-            listAccountLevel = _listAccountLevel;
-            parentIds = listAccountLevel.stream()
-                    .map(AccountLevelDTO::getParentId)
-                    .filter(Objects::nonNull)
-                    .collect(Collectors.toSet());
-
-            var _parentIds = parentIds;
-            List<AccountLevelDTO> leafNodes = listAccountLevel.stream()
-                    .filter(a -> !_parentIds.contains(a.getAccountId()))
-                    .collect(Collectors.toList());
-//            listAccount = listAccount.stream().filter(o -> leafNodes.stream().filter(x -> x.getAccountId().equals(o.getId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
-        }
-
         // lay danh sach ky ke toan nam trong khoang [fromDate, toDate], sap theo thu tu thoi gian
         List<Long> periodIds = erpMdModuleService.getBetweenPeriod(cid, uid, fromDate, toDate).stream()
                 .sorted(Comparator.comparing(PeriodDTO::getStartDate))
@@ -916,14 +896,17 @@ public class AccountBalanceService {
 
             // listAccount may be contains account null level?
             Map<Long, AccountBalanceDTO> amountMap = new HashMap<>();
-            int maxLevel = listAccountLevel.stream()
-                    .mapToInt(AccountLevelDTO::getLevel)
+            int maxLevel = listAccount.stream()
+                    .filter(Objects::nonNull)
+                    .map(ErpAccountDTO::getLevel)
+                    .filter(Objects::nonNull)
+                    .mapToInt(Integer::intValue)
                     .max()
                     .orElse(0);
-            for (AccountLevelDTO acc : listAccountLevel) {
+            for (ErpAccountDTO acc : listAccount) {
 
                 var vals = result.stream()
-                        .filter(o -> o.getAccountId().equals(acc.getAccountId()))
+                        .filter(o -> o.getAccountId().equals(acc.getId()))
                         .findFirst()
                         .orElse(null);
 
@@ -947,7 +930,7 @@ public class AccountBalanceService {
                 }
 
                 AccountBalanceDTO accountBalanceDTO = new AccountBalanceDTO();
-                accountBalanceDTO.setAccountId(acc.getAccountId());
+                accountBalanceDTO.setAccountId(acc.getId());
                 accountBalanceDTO.setParentId(acc.getParentId());
                 accountBalanceDTO.setLevel(acc.getLevel());
                 accountBalanceDTO.setAccountCode(acc.getAccountCode());
@@ -959,20 +942,20 @@ public class AccountBalanceService {
                 accountBalanceDTO.setObType(obType);
                 accountBalanceDTO.setCbType(cbType);
 
-                amountMap.put(acc.getAccountId(), accountBalanceDTO);
+                amountMap.put(acc.getId(), accountBalanceDTO);
             }
 
             for (int i = maxLevel; i > 1; i--) {
 
                 int checkLevel = i;
 
-                var accLevels = listAccountLevel.stream()
-                        .filter(o -> o.getLevel() == checkLevel)
-                        .collect(Collectors.toList());
+                var accLevels = listAccount.stream()
+                        .filter(o -> o != null && o.getLevel() != null && o.getLevel() == checkLevel)
+                        .toList();
 
-                for (AccountLevelDTO acc : accLevels) {
+                for (ErpAccountDTO acc : accLevels) {
 
-                    AccountBalanceDTO child = amountMap.get(acc.getAccountId());
+                    AccountBalanceDTO child = amountMap.get(acc.getId());
                     AccountBalanceDTO parent = amountMap.get(acc.getParentId());
 
                     if (parent == null || child == null) {
@@ -1229,7 +1212,7 @@ public class AccountBalanceService {
         } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         } else {
-            throw new BusinessException("type note found");
+            throw new BusinessException("type-not-found");
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);

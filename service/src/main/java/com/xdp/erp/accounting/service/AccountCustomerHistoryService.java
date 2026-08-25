@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.dto.AccountCustomerHistoryDTO;
 import com.xdp.erp.accounting.dto.ArUpdateAccountHistoryDTO;
 import com.xdp.erp.accounting.dto.HistoryReconcileChangeDTO;
 import com.xdp.erp.accounting.dto.HistoryReconcileResultDTO;
+import com.xdp.erp.accounting.dto.trialBalance.ApSignedAmountDTO;
 import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAr;
 import com.xdp.erp.accounting.model.AccountCustomerHistory;
 import com.xdp.erp.accounting.model.ArTransDetails;
@@ -19,6 +20,7 @@ import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
+import com.xdp.erp.accounting.utils.GlSignedAmountResolver;
 
 
 
@@ -229,7 +231,7 @@ public class AccountCustomerHistoryService {
 
     public AccountCustomerHistoryDTO markDelete(Long cid, String uid, Long id) {
         AccountCustomerHistory obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
-        obj.setStatus(Constants.ENTITY_ACTIVE);
+        obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
 
@@ -1020,6 +1022,17 @@ public class AccountCustomerHistoryService {
 
         Map<Long, GlTransDetails> glTransDetailsMap = glTransDetailsList.stream().collect(Collectors.toMap(GlTransDetails::getId, Function.identity()));
 
+        // Map số tiền CÓ DẤU của dòng AR nguồn — dùng để cộng dồn creditAmount/debitAmount (phát sinh
+        // trong kỳ) đúng dấu thay vì luôn cộng magnitude dương của getLocalAmount() như trước, khiến
+        // chứng từ "hạch toán âm" (đáng lẽ phải TRỪ khỏi số dư) lại bị cộng dội vào closeCreditAmount/
+        // closeDebitAmount — mirror AccountVendorHistoryService.listTrialBalanceV2/signedArAmount().
+        Map<String, BigDecimal> arSignedAmountMap = arTransDetailsRepo.getSignedAmountsByReport(cid, listAccountIds, docDates)
+                .stream()
+                .collect(Collectors.toMap(ApSignedAmountDTO::key, ApSignedAmountDTO::getLocalAmount, (a, b) -> a));
+
+        Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType =
+                GlSignedAmountResolver.buildRefItemIdRecordTypeMap(glTransDetailsList);
+
         Map<Long, List<OffSettingItemReportAr>> listReportGroupAccountId = listReport.stream().collect(Collectors.groupingBy(OffSettingItemReportAr::getAccountId));
 
 
@@ -1126,17 +1139,29 @@ public class AccountCustomerHistoryService {
                                 Long creditAcct = offSettingItemReportAr.getCreditAcct();
                                 BigDecimal localAmount = offSettingItemReportAr.getLocalAmount();
 
+                                // Cộng dồn magnitude CÓ DẤU thật (không phải luôn cộng abs() như trước) —
+                                // chứng từ "hạch toán âm" phải TRỪ khỏi creditAmount/debitAmount, nếu không
+                                // closeCreditAmount/closeDebitAmount sẽ lệch khỏi số dư thực tế. Xem
+                                // signedArAmount().
                                 if (!debitAcct.equals(creditAcct)) {
                                     if (creditAcct.equals(accountLine)) {
-                                        creditAmount = creditAmount.add(localAmount);
+                                        creditAmount = creditAmount.add(signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                                offSettingItemReportAr.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
+                                                offSettingItemReportAr.getReferenceCreditId(), localAmount));
                                     } else if (debitAcct.equals(accountLine)) {
-                                        debitAmount = debitAmount.add(localAmount);
+                                        debitAmount = debitAmount.add(signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                                offSettingItemReportAr.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
+                                                offSettingItemReportAr.getReferenceDebitId(), localAmount));
                                     }
                                 } else {
                                     if (customerCredit != null && offSettingItemReportAr.getCreditAcct().equals(accountLine) && customerCredit.equals(offSettingItemReportAr.getCustomerId())) {
-                                        creditAmount = creditAmount.add(offSettingItemReportAr.getLocalAmount());
+                                        creditAmount = creditAmount.add(signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                                offSettingItemReportAr.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
+                                                offSettingItemReportAr.getReferenceCreditId(), offSettingItemReportAr.getLocalAmount()));
                                     } else if (customerDebit != null && offSettingItemReportAr.getDebitAcct().equals(accountLine) && customerDebit.equals(offSettingItemReportAr.getCustomerId())) {
-                                        debitAmount = debitAmount.add(offSettingItemReportAr.getLocalAmount());
+                                        debitAmount = debitAmount.add(signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                                offSettingItemReportAr.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
+                                                offSettingItemReportAr.getReferenceDebitId(), offSettingItemReportAr.getLocalAmount()));
                                     }
                                 }
 
@@ -1249,6 +1274,45 @@ public class AccountCustomerHistoryService {
         }
 
         return result;
+    }
+
+    /**
+     * Trả về số tiền CÓ DẤU thực sự của 1 dòng report, ưu tiên lấy từ ArTransDetails nguồn
+     * (documentNumber+accountId+recordType); nếu bút toán không xuất phát từ AR (GL thuần) thì
+     * fallback tra GlTransDetails — mirror ArTransHeaderService.resolveArOrGlSignedAmount().
+     */
+    private BigDecimal resolveArOrGlSignedAmount(Map<String, BigDecimal> arSignedAmountMap,
+                                                  Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
+                                                  Map<Long, GlTransDetails> glTransDetailsMap,
+                                                  String documentNumber, Long accountId, Integer recordType,
+                                                  Long glDetailIdFallback) {
+        String key = documentNumber + "|" + accountId + "|" + recordType;
+        BigDecimal fromAr = arSignedAmountMap.get(key);
+        if (fromAr != null) {
+            return fromAr;
+        }
+        return GlSignedAmountResolver.resolveSignedAmount(mapRefItemIdAndRecordType, glTransDetailsMap, glDetailIdFallback, recordType, null);
+    }
+
+    /**
+     * Trả về magnitude (dương) hoặc -magnitude (âm, nếu chứng từ bị "hạch toán âm" — dấu ngược quy
+     * ước Nợ/Có bình thường) — mirror ArTransHeaderService.signedArAmount(). Không tra được dấu thật
+     * (null) thì fallback giữ nguyên abs() như hành vi cũ (an toàn hơn giả định sai dấu).
+     */
+    private BigDecimal signedArAmount(Map<String, BigDecimal> arSignedAmountMap,
+                                       Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
+                                       Map<Long, GlTransDetails> glTransDetailsMap,
+                                       String documentNumber, Long accountId, Integer recordType, Long referenceIdFallback,
+                                       BigDecimal magnitudeFallback) {
+        BigDecimal signed = resolveArOrGlSignedAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap, documentNumber, accountId, recordType, referenceIdFallback);
+        BigDecimal magnitude = magnitudeFallback == null ? BigDecimal.ZERO : magnitudeFallback.abs();
+        if (signed == null) {
+            return magnitude;
+        }
+        boolean reversed = Constants.TRANSACTION_RECORD_TYPE_CREDIT.equals(recordType)
+                ? signed.signum() > 0
+                : signed.signum() < 0;
+        return reversed ? magnitude.negate() : magnitude;
     }
 
     private Boolean isReportTrialBalance(OffSettingItemReportAr item, Long accountLine, Long customerDebit, Long customerCredit) {
@@ -1497,7 +1561,7 @@ public class AccountCustomerHistoryService {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         }
         else {
-            throw  new BusinessException("type note found");
+            throw  new BusinessException("type-not-found");
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);

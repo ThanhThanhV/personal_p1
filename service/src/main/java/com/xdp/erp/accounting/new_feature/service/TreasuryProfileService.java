@@ -4,15 +4,12 @@ import com.xdp.erp.accounting.XDPBasePersistModel;
 import com.xdp.erp.accounting.dto.TaskCountResponse;
 import com.xdp.erp.accounting.new_feature.constant.SequenceCode;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryInterestDTO;
-import com.xdp.erp.accounting.model.WorkflowConfig;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryProfileDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryProfileFilter;
 import com.xdp.erp.accounting.new_feature.model.TreasuryInterest;
 import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryInterestRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
-import com.xdp.erp.accounting.repo.WorkflowConfigRepo;
-import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
@@ -40,12 +37,10 @@ public class TreasuryProfileService {
 
     private final TreasuryProfileRepo treasuryProfileRepo;
     private final WorkflowService workflowService;
-    private final WorkflowConfigRepo workflowConfigRepo;
     private final TreasuryInterestRepo treasuryInterestRepo;
 
     private final TreasuryForecastService treasuryForecastService;
     private final SequenceService sequenceService;
-    private final ErpMdModuleService erpMdModuleService;
 
 
     @Transactional
@@ -141,38 +136,38 @@ public class TreasuryProfileService {
     private void validateUpdateRequest(TreasuryProfileDTO headerDTO) {
 
         if (headerDTO == null) {
-            throw new BusinessException("TreasuryProfileHeader is required");
+            throw new BusinessException("treasury-profile-header-is-required");
         }
 
         if (headerDTO.getId() == null) {
-            throw new BusinessException("TreasuryProfileHeader id is required");
+            throw new BusinessException("treasury-profile-header-id-is-required");
         }
 
         if (headerDTO.getTreasuryInterests() == null || headerDTO.getTreasuryInterests().isEmpty()) {
-            throw new BusinessException("TreasuryInterests is required");
+            throw new BusinessException("treasury-interests-is-required");
         }
 
     }
 
     private void validateCreateRequest(TreasuryProfileDTO headerDTO) {
         if (headerDTO == null) {
-            throw new BusinessException("TreasuryProfileHeader is required");
+            throw new BusinessException("treasury-profile-header-is-required");
         }
         if (headerDTO.getTreasuryInterests() == null || headerDTO.getTreasuryInterests().isEmpty()) {
-            throw new BusinessException("TreasuryInterests is required");
+            throw new BusinessException("treasury-interests-is-required");
         }
     }
 
     private TreasuryProfile getHeader(Long id) {
         return treasuryProfileRepo.findById(id)
                 .orElseThrow(() ->
-                        new BusinessException("TreasuryProfileHeader not found")
+                        new BusinessException("treasury-profile-header-not-found")
                 );
     }
 
     private void updateHeader(Long cid, String uid, TreasuryProfile header, TreasuryProfileDTO headerDTO) {
-        if (Objects.equals(header.getTreasuryProfileState(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
-            throw new BusinessException("Invalid treasury profile state");
+        if (Objects.equals(header.getTreasuryProfileState(), Constants.WORKFLOW_STATUS.approved.v())) {
+            throw new BusinessException("invalid-treasury-profile-state");
         }
         header.updateFromDTO(cid, uid, headerDTO);
         treasuryProfileRepo.save(header);
@@ -206,17 +201,17 @@ public class TreasuryProfileService {
         List<TreasuryInterestDTO> treasuryInterests = headerDTO.getTreasuryInterests();
         List<TreasuryInterest> detailsListSave = new ArrayList<>();
         for (TreasuryInterestDTO interestDTO : treasuryInterests) {
+            TreasuryInterest interest;
             if (interestDTO.getId() != null && oldDetailsMap.containsKey(interestDTO.getId())) {
                 // Update bản ghi cũ
-                TreasuryInterest interest = oldDetailsMap.get(interestDTO.getId());
+                interest = oldDetailsMap.get(interestDTO.getId());
                 interest.updateFromDTO(cid, uid, interestDTO);
-                detailsListSave.add(interest);
             }else {
                 // Thêm mới
-                TreasuryInterest interest = TreasuryInterest.of(cid, uid, interestDTO);
+                interest = TreasuryInterest.of(cid, uid, interestDTO);
                 interest.setTreasuryProfileId(headerDTO.getId());
-                detailsListSave.add(interest);
             }
+            detailsListSave.add(interest);
         }
 
         return treasuryInterestRepo.saveAll(detailsListSave);
@@ -241,12 +236,7 @@ public class TreasuryProfileService {
                 .splitAsStream(TreasuryProfile.class.getSimpleName())
                 .map(String::toLowerCase)
                 .collect(Collectors.joining("_"));
-        WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(
-                        cid, entityName, treasuryProfile.getType(), Constants.STATUS_ACTIVE)
-                .orElseThrow(() -> new BusinessException("not-found-config-workflow"));
-        String workFlowCode = workflowConfig.getWorkflowCode();
         // ? requestCode TODO
-        String requestCode = treasuryProfile.getDocumentNumber();
         Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(treasuryProfile).getMap());
         workflowService.startRequest(RequestContext.of(cid, uid), treasuryProfile.getId(), entityName, treasuryProfile.getType(), Constants.CLASS_NAME.TREASURY_PROFILE.v(), variables);
 

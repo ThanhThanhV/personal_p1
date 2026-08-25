@@ -580,12 +580,7 @@ public class ARTransHeaderService {
                     : dto.getDescription()
             );
             rowData.put("offsetAccountId", dto.getOffsetAccountId());
-            rowData.put("offsetAccountCode", ObjectUtils.isNotEmpty(offsetAccountDTO)
-                    ? offsetAccountDTO.getAccountCode()
-                    : StringUtils.EMPTY);
-            rowData.put("offsetAccountName", ObjectUtils.isNotEmpty(offsetAccountDTO)
-                    ? offsetAccountDTO.getAccountName()
-                    : StringUtils.EMPTY);
+            rowData.put("offsetAccountCode", formatAccountCodeName(offsetAccountDTO));
             rowData.put("discountDueDate", ExcelUtils.getDateString(dto.getDiscountDueDate()));
 
             BigDecimal currentAccountDebitBalance = ObjectUtils.isNotEmpty(dto.getAccountDebitBalance())
@@ -1527,7 +1522,7 @@ public class ARTransHeaderService {
                 excelSheet.setHeaders(listHeader);
                 ExcelUtils.setupExcelSheet(
                         excelSheet, listHeader, listResult,
-                        styleAlignLeft, "documentNumber"
+                        styleAlignLeft, "stt"
                 );
                 break;
             case TYPE_REPORT_5:
@@ -1555,7 +1550,7 @@ public class ARTransHeaderService {
                 );
                 break;
             default:
-                throw new BusinessException("Not Found Report");
+                throw new BusinessException("report-not-found");
         }
         List<ExcelSheet> excelSheets = List.of(excelSheet);
         // Goi ham xu ly export
@@ -1631,7 +1626,7 @@ public class ARTransHeaderService {
                 headers.setContentDispositionFormData("attachment", "example.xlsx");
                 break;
             default:
-                throw new BusinessException("Type note found");
+                throw new BusinessException("type-not-found");
         }
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
@@ -1861,7 +1856,7 @@ public class ARTransHeaderService {
                 );
                 break;
             default:
-                throw new BusinessException("Not Found Report");
+                throw new BusinessException("report-not-found");
         }
 
         List<ExcelSheet> excelSheets = List.of(excelSheet);
@@ -1883,7 +1878,7 @@ public class ARTransHeaderService {
                 headers.setContentDispositionFormData("attachment", "example.xlsx");
                 break;
             default:
-                throw new BusinessException("Type note found");
+                throw new BusinessException("type-not-found");
         }
 
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
@@ -1959,7 +1954,7 @@ public class ARTransHeaderService {
                 new ExcelHeaderDTO(
                         "Chứng từ",
                         List.of(
-                                new ExcelHeaderChildDTO("documentNumber", "Số chứng từ", styleAlignLeft),
+                                new ExcelHeaderChildDTO("documentNumber", "Số Hiệu", styleAlignLeft),
                                 new ExcelHeaderChildDTO("documentDate", "Ngày tháng", styleAlignLeft)
                         ),
                         styleAlignLeft
@@ -2076,6 +2071,9 @@ public class ARTransHeaderService {
 
         renderHeaderExcel.put("inDueDate",
                 new ExcelHeaderDTO("Ngày đến hạn", styleAlignLeft));
+
+        renderHeaderExcel.put("dueAmount",
+                new ExcelHeaderDTO("Nợ đến hạn", styleAlignRightNumber));
 
         renderHeaderExcel.put("debitOverdue", new ExcelHeaderDTO("Nợ quá hạn",
                 List.of(
@@ -2237,7 +2235,7 @@ public class ARTransHeaderService {
             reportRequest = objectMapper.readValue(jsonData, ARReportRequest.class);
         } catch (Exception e) {
             LOGGER.error(e.getMessage());
-            throw new BusinessException("Error Convert Json");
+            throw new BusinessException("error-convert-json");
         }
 
         if (ObjectUtils.isEmpty(reportRequest.getExportType()) || reportRequest.getExportType().equals(StringUtils.EMPTY)) {
@@ -2251,11 +2249,13 @@ public class ARTransHeaderService {
         ArTransHeaderFilterReq request;
         try {
             ObjectMapper objectMapper = new ObjectMapper();
-            jsonData = jsonData.replace("\n", StringUtils.EMPTY).replace(" ", StringUtils.EMPTY);
+            jsonData = jsonData.replace("\n", StringUtils.EMPTY);
+            // Normalize timezone offset from +HHMM to +HH:MM so Instant can be parsed
+            jsonData = jsonData.replaceAll("([+-])(\\d{2})(\\d{2})\"", "$1$2:$3\"");
             request = objectMapper.readValue(jsonData, ArTransHeaderFilterReq.class);
         } catch (Exception e) {
             LOGGER.error(e.getMessage());
-            throw new BusinessException("Error Convert Json");
+            throw new BusinessException("error-convert-json");
         }
 
         if (ObjectUtils.isEmpty(request.getExportType()) || request.getExportType().equals(StringUtils.EMPTY)) {
@@ -2296,17 +2296,8 @@ public class ARTransHeaderService {
                 )
         );
         renderHeaderExcel.put("explain", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
-        renderHeaderExcel.put("offsetAccount",
-                new ExcelHeaderDTO(
-                        "Tài khoản đối ứng",
-                        List.of(
-                                new ExcelHeaderChildDTO("offsetAccountCode", "mã tk", styleAlignLeft),
-                                new ExcelHeaderChildDTO("offsetAccountName", "tên tk", styleAlignLeft)
-                        ),
-                        styleAlignLeft
-                )
-        );
-        renderHeaderExcel.put("discountDueDate", new ExcelHeaderDTO("Hạn thanh toán chiết khấu", styleAlignLeft));
+        renderHeaderExcel.put("offsetAccountCode", new ExcelHeaderDTO("Tài khoản đối ứng", styleAlignLeft));
+        renderHeaderExcel.put("discountDueDate", new ExcelHeaderDTO("Thời hạn được chiết khấu", styleAlignLeft));
         renderHeaderExcel.put(
                 "arising",
                 new ExcelHeaderDTO(
@@ -2353,15 +2344,15 @@ public class ARTransHeaderService {
         renderHeaderExcel.put("stt", new ExcelHeaderDTO("STT", styleStt));
         renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số chứng từ", styleAlignLeft));
         renderHeaderExcel.put("invoiceFormat", new ExcelHeaderDTO("Mẫu số hóa đơn", styleAlignLeft));
-        renderHeaderExcel.put("invoiceSign", new ExcelHeaderDTO("Ký hiệu hóa đơn", styleAlignLeft));
         renderHeaderExcel.put("taxName", new ExcelHeaderDTO("Loại thuế", styleAlignLeft));
+        renderHeaderExcel.put("invoiceSign", new ExcelHeaderDTO("Ký hiệu hóa đơn", styleAlignLeft));
         renderHeaderExcel.put(
                 "invoiceDoc",
                 new ExcelHeaderDTO(
-                        "Số hóa đơn chứng từ bán ra",
+                        "Hóa đơn chứng từ bán ra",
                         List.of(
                                 new ExcelHeaderChildDTO("invoiceNumber", "Số hóa đơn", styleAlignLeft),
-                                new ExcelHeaderChildDTO("invoiceDate", "Ngày hóa đơn", styleAlignLeft)
+                                new ExcelHeaderChildDTO("invoiceDate", "Ngày, tháng, năm phát hành", styleAlignLeft)
                         ),
                         styleAlignLeft
                 )
@@ -2369,7 +2360,7 @@ public class ARTransHeaderService {
         renderHeaderExcel.put("salesPersonName", new ExcelHeaderDTO("Tên người mua", styleAlignLeft));
         renderHeaderExcel.put("address", new ExcelHeaderDTO("Địa chỉ người mua", styleAlignLeft));
         renderHeaderExcel.put("salesPersonTaxCode", new ExcelHeaderDTO("Mã số thuế người mua", styleAlignLeft));
-        renderHeaderExcel.put("revenueNonTax", new ExcelHeaderDTO("Giá trị HHDV bán ra chưa có thuế", styleAlignRightNumber));
+        renderHeaderExcel.put("revenueNonTax", new ExcelHeaderDTO("Doanh số bán chưa có thuế GTGT", styleAlignRightNumber));
         renderHeaderExcel.put("gtgtHaveDeducted", new ExcelHeaderDTO("Thuế GTGT", styleAlignRightNumber));
         renderHeaderExcel.put("taxRate", new ExcelHeaderDTO("Thuế suất", styleAlignLeft));
         renderHeaderExcel.put("totalAmount", new ExcelHeaderDTO("Tổng tiền", styleAlignRightNumber));

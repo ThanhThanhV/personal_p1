@@ -69,6 +69,8 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
     private BigDecimal totalDue;
     // Thu phạt
     private BigDecimal feeDue;
+    // So ngay qua han
+    private Long overdueDays;
     // So chung tu
     private String documentNumber;
     // Loai giao dich
@@ -83,6 +85,12 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
     private BigDecimal paidAmount;
     // Trạng thai PENDING/PARTIAL/PAID/OVERDUE/CANCELLED
     private String state;
+    // Trang thai phe duyet
+    private Integer treasuryTransactionState;
+    // PRINCIPAL/INTEREST/FEE/PENALTY
+    private String type;
+    // Phuc vu phe duyet
+    private String rootType;
 
     private Long treasuryPaymentId;
 
@@ -106,17 +114,19 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .periodTo(dto.getPeriodTo())
                 .paymentMethod(dto.getPaymentMethod())
                 .profileAmount(dto.getProfileAmount())
-                .principalDue(dto.getPrincipalDue())
-                .interestDue(dto.getInterestDue())
                 .totalDue(dto.getTotalDue())
-                .feeDue(dto.getFeeDue())
+                .overdueDays(dto.getOverdueDays())
                 .documentNumber(dto.getDocumentNumber())
                 .transactionTypeId(dto.getTransactionTypeId())
                 .docDate(dto.getDocDate())
                 .postingDate(dto.getPostingDate())
                 .paidAmount(dto.getPaidAmount())
                 .state(dto.getState())
+                .type(dto.getType())
+                .status(dto.getStatus())
+                .treasuryTransactionState(dto.getTreasuryTransactionState())
                 .treasuryPaymentId(dto.getTreasuryPaymentId())
+                .rootType(dto.getRootType())
                 .companyId(cid)
                 .createBy(uid)
                 .updateBy(uid)
@@ -144,17 +154,19 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .periodTo(entity.getPeriodTo())
                 .paymentMethod(entity.getPaymentMethod())
                 .profileAmount(entity.getProfileAmount())
-                .principalDue(entity.getPrincipalDue())
-                .interestDue(entity.getInterestDue())
                 .totalDue(entity.getTotalDue())
-                .feeDue(entity.getFeeDue())
                 .documentNumber(entity.getDocumentNumber())
                 .transactionTypeId(entity.getTransactionTypeId())
                 .docDate(entity.getDocDate())
                 .postingDate(entity.getPostingDate())
                 .paidAmount(entity.getPaidAmount())
+                .overdueDays(entity.getOverdueDays())
                 .treasuryPaymentId(entity.getTreasuryPaymentId())
                 .state(entity.getState())
+                .treasuryTransactionState(entity.getTreasuryTransactionState())
+                .type((entity.getType()))
+                .rootType(entity.getRootType())
+                .status(entity.getStatus())
                 .createBy(entity.getCreateBy())
                 .createDate(entity.getCreateDate())
                 .build();
@@ -173,8 +185,6 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
             this.periodFrom = dto.getPeriodFrom();
             this.periodTo = dto.getPeriodTo();
             this.profileAmount = dto.getProfileAmount();
-            this.principalDue = dto.getPrincipalDue();
-            this.interestDue = dto.getInterestDue();
             this.productTypeId = dto.getProductTypeId();
             this.cashFlowTypeId = dto.getCashFlowTypeId();
             this.treasuryType = dto.getTreasuryType();
@@ -193,12 +203,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
         this.exchangeRateTypeId = dto.getExchangeRateTypeId();
         this.exchangeRate = dto.getExchangeRate();
         this.description = dto.getDescription();
-        this.paidAmount = dto.getPaidAmount(); // ? should update
-        this.treasuryPaymentId = dto.getTreasuryPaymentId(); // ? should update
-        this.state = dto.getState(); // ? should update
-        this.feeDue = dto.getFeeDue();
         this.totalDue = dto.getTotalDue();
-        this.setCompanyId(cid);
         this.setUpdateBy(uid);
     }
 

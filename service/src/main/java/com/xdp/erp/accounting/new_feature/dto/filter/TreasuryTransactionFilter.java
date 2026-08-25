@@ -1,10 +1,10 @@
 package com.xdp.erp.accounting.new_feature.dto.filter;
 
+import com.xdp.erp.accounting.utils.Constants;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.apache.commons.collections.CollectionUtils;
 
 import java.time.Instant;
 import java.util.List;
@@ -15,7 +15,7 @@ import java.util.List;
 @AllArgsConstructor
 public class TreasuryTransactionFilter {
 
-    private String search;
+    private String keyword;
 
     private Long forecastId;
 
@@ -55,15 +55,20 @@ public class TreasuryTransactionFilter {
 
     private String uid;
 
+    private List<Integer> treasuryTransactionStates;
+
     public void normalize() {
-        if (CollectionUtils.isEmpty(states)) {
-            states = null;
+
+        if (keyword == null || keyword.trim().isEmpty()) {
+            keyword = "#";
         }
-        if (CollectionUtils.isEmpty(treasuryTypes)) {
-            states = null;
-        }
-        if (CollectionUtils.isEmpty(currencyIds)) {
-            states = null;
+
+        if (treasuryTransactionStates == null || treasuryTransactionStates.isEmpty()) {
+            treasuryTransactionStates = List.of(Constants.WORKFLOW_STATUS.draft.v(),
+                    Constants.WORKFLOW_STATUS.waiting.v(),
+                    Constants.WORKFLOW_STATUS.approved.v(),
+                    Constants.WORKFLOW_STATUS.reject.v());
+
         }
     }
 }
