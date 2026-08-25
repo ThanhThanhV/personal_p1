@@ -55,4 +55,7 @@ public class PrePaymentDTO {
 
     private Boolean isAllocated;
 
+    private Long coaId;
+
+    private Long sobId;
 }
