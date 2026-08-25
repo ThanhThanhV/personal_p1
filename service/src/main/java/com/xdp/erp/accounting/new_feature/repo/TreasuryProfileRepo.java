@@ -34,7 +34,7 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
                     lp.paymentMethod as paymentMethod,
                     lp.disbursementMethod as disbursementMethod,
                     lp.currencyId as currencyId,
-                    lp.exchangeRateTypeId as exchangeRateTypeId,
+                    lp.exchangeRateType as exchangeRateType,
                     lp.exchangeRate as exchangeRate,
                     lp.amount as amount,
                     lp.treasuryProfileState as state,

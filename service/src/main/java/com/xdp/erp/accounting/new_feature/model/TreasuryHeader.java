@@ -64,7 +64,6 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
     // tong so tien
     private BigDecimal totalAmount;
 
-    // nam tai chinh
     private Long fiscalYearId;  // nam tai chinh
     // loai ty gia
     private String exchangeRateType;

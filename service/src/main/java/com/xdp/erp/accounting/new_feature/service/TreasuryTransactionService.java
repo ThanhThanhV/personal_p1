@@ -1,7 +1,8 @@
 package com.xdp.erp.accounting.new_feature.service;
 
-import com.xdp.erp.accounting.XDPBasePersistModel;
 import com.xdp.erp.accounting.dto.TaskCountResponse;
+import com.xdp.erp.accounting.model.CoElement;
+import com.xdp.erp.accounting.model.CoElementDetail;
 import com.xdp.erp.accounting.new_feature.constant.SequenceCode;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDetailDTO;
@@ -9,13 +10,24 @@ import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryTransactionFilter;
 import com.xdp.erp.accounting.new_feature.dto.request.TreasuryTransactionRequest;
 import com.xdp.erp.accounting.new_feature.model.*;
 import com.xdp.erp.accounting.new_feature.repo.*;
+import com.xdp.erp.accounting.repo.CoElementDetailRepo;
+import com.xdp.erp.accounting.repo.CoElementRepo;
+import com.xdp.erp.accounting.service.ErpMdModuleService;
+import com.xdp.erp.accounting.service.GlTransHeaderService;
+import com.xdp.erp.accounting.service.SupportService;
+import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
+import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
+import com.xdp.erp.accounting.share.dto.GlTransDetailsSegmentDTO;
+import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.utils.Constants;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 
 import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 import com.xdp.lib.utils.CompareUtil;
+import com.xdp.md.sdk.dto.erp.PeriodDTO;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import io.vertx.core.json.JsonObject;
 import jakarta.transaction.Transactional;
@@ -43,14 +55,19 @@ public class TreasuryTransactionService {
     private final TreasuryForecastRepo forecastRepo;
     private final SequenceService sequenceService;
     private final TreasuryProfileRepo treasuryProfileRepo;
+    private final CoElementRepo coElementRepo;
+    private final CoElementDetailRepo coElementDetailRepo;
     private final WorkflowService workflowService;
+    private final GlTransHeaderService glTransHeaderService;
+    private final SupportService supportService;
+    private final ErpMdModuleService erpMdModuleService;
     private final TreasuryTransactionDetailRepo treasuryTransactionDetailRepo;
     private final TransactionPaymentHistoryRepo transactionPaymentHistoryRepo;
 
     @Transactional
     public TreasuryTransactionDTO create(Long cid, String uid, TreasuryTransactionDTO dto) {
         validateCreateRequest(dto);
-        normalizedCreate(dto);
+        normalizedCreate(cid, uid, dto);
         TreasuryTransaction transaction = TreasuryTransaction.of(cid, uid, dto);
         updatePeriod(transaction, dto);
         transaction.setCode(sequenceService.nextTreasuryProfileCode(cid, SequenceCode.TREASURY_TRANSACTION));
@@ -66,128 +83,27 @@ public class TreasuryTransactionService {
     public TreasuryTransactionDTO update(Long cid, String uid, TreasuryTransactionDTO dto) {
         validateUpdateRequest(dto);
         TreasuryTransaction header = getById(dto.getId());
-        List<TreasuryTransactionDetail> details = getDetailsById(dto.getId());
         updateHeader(cid, uid, header, dto);
-        updateDetails(cid, uid, details, dto.getTreasuryTransactionDetailDTOS());
-        return TreasuryTransaction.toDTO(header);
+        treasuryTransactionDetailRepo.deleteByTreasuryTransactionId(header.getId());
+        List<TreasuryTransactionDetail> details = createDetails(cid, uid, dto.getTreasuryTransactionDetailDTOS(), header.getId());
+        List<TreasuryTransactionDetail> detailsSaved = treasuryTransactionDetailRepo.saveAll(details);
+        TreasuryTransactionDTO result = TreasuryTransaction.toDTO(header);
+        result.setTreasuryTransactionDetailDTOS(TreasuryTransactionDetail.toListDTO(detailsSaved));
+        return result;
     }
 
     @Transactional
-    public List<TreasuryTransactionDTO> updateList(Long cid, String uid, List<TreasuryTransactionDTO> dtos,
-                                                   Long treasuryProfileId) {
-
-        List<TransactionPaymentHistory> histories = new ArrayList<>();
-
-        TreasuryProfile profile = profileRepo.findByIdAndStatus(treasuryProfileId, Constants.ENTITY_ACTIVE)
-                .orElseThrow(() -> new BusinessException("treasury-profile-not-found"));
-
-        List<Long> transactionIds = dtos.stream().map(TreasuryTransactionDTO::getId).toList();
-
-        List<TreasuryTransaction> transactions = transactionRepo.findByIdInAndCompanyId(transactionIds, cid)
-                .orElse(Collections.emptyList());
-
-        Map<Long, TreasuryTransaction> transactionMap = transactions.stream()
-                .collect(Collectors.toMap(TreasuryTransaction::getId, Function.identity()));
-
-        Set<Long> forecastIds = transactions.stream()
-                .map(TreasuryTransaction::getForecastId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-
-        // Validate period
-        validatePaymentOrder(treasuryProfileId, forecastIds);
-
-        Map<Long, TreasuryForecast> forecastMap = forecastRepo
-                .findByIdIn(forecastIds)
-                .stream()
-                .collect(Collectors.toMap(TreasuryForecast::getId, Function.identity()));
-
-        for (TreasuryTransactionDTO dto : dtos) {
-            TreasuryTransaction transaction = Optional.ofNullable(transactionMap.get(dto.getId()))
-                    .orElseThrow(() -> new BusinessException(errorMessage("transaction-not-found-by-id", dto.getId())));
-
-            if (transaction.getState().equals("PAID")){
-                continue;
-            }
-
-            BigDecimal currentPaidAmount = Optional.ofNullable(transaction.getPaidAmount()).orElse(BigDecimal.ZERO);
-            BigDecimal paymentAmount = Optional.ofNullable(dto.getPaidAmount()).orElse(BigDecimal.ZERO);
-            BigDecimal totalDue = Optional.ofNullable(transaction.getTotalDue()).orElse(BigDecimal.ZERO);
-            // update transaction
-            // transaction.updateFromDTO(cid, uid, dto);
-            BigDecimal paidAmount = currentPaidAmount.add(paymentAmount);
-            transaction.setPaidAmount(paidAmount);
-
-            boolean isPaid = paidAmount.compareTo(totalDue) >= 0;
-
-            if (isPaid) {
-                transaction.setState("PAID");
-            }
-
-            //TransactionPaymentHistory history = TransactionPaymentHistory.of(cid, uid, dto);
-            //histories.add(history);
-
-            // update profile
-            updateTreasuryProfile(uid, transaction, profile);
-        }
-
-        transactionRepo.saveAll(transactions);
-        //transactionPaymentHistoryRepo.saveAll(histories);
-
-        if (!forecastIds.isEmpty()){
-            List<TreasuryTransaction> forecastTransactions = transactionRepo.findByForecastIdIn(forecastIds);
-
-            Map<Long, List<TreasuryTransaction>> transactionsByForecast = forecastTransactions.stream()
-                    .filter(t -> t.getForecastId() != null)
-                    .collect(Collectors.groupingBy(TreasuryTransaction::getForecastId));
-
-            for (Long forecastId : forecastIds) {
-                TreasuryForecast forecast = Optional.ofNullable(forecastMap.get(forecastId))
-                        .orElseThrow(() -> new BusinessException(errorMessage("forecast-not-found-by-id", forecastId)));
-
-                List<TreasuryTransaction> txs = transactionsByForecast.getOrDefault(forecastId, Collections.emptyList());
-
-                // Tổng tiền đã trả của toàn bộ transaction thuộc forecast
-                BigDecimal paidAmount = txs.stream()
-                        .map(TreasuryTransaction::getPaidAmount)
-                        .filter(Objects::nonNull)
-                        .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-                forecast.setPaidAmount(paidAmount);
-
-                // Số còn phải trả
-                BigDecimal totalDue = Optional.ofNullable(forecast.getTotalDue()).orElse(BigDecimal.ZERO);
-
-                forecast.setRemainingAmount(totalDue.subtract(paidAmount).max(BigDecimal.ZERO));
-
-                // Forecast PAID khi toàn bộ transaction đã PAID
-                boolean isPaid = !txs.isEmpty() && txs.stream().allMatch(t -> "PAID".equals(t.getState()));
-
-                if (isPaid) {
-                    forecast.setState("PAID");
-                }
-            }
-        }
-
-        forecastRepo.saveAll(forecastMap.values());
-        treasuryProfileRepo.save(profile);
-
-        return TreasuryTransaction.toListDTO(transactions);
-    }
-
-    @Transactional
-    public TreasuryTransactionDTO delete(Long cid, String uid, Long id) {
+    public void delete(Long cid, String uid, Long id) {
         log.info("delete treasury tran cid={}, uid={}", cid, uid);
         TreasuryTransaction header = getById(id);
-        softDelete(uid, header);
-        TreasuryTransaction savedHeader = transactionRepo.save(header);
-        return TreasuryTransaction.toDTO(savedHeader);
+        //softDelete(uid, header);
+        transactionRepo.delete(header);
     }
 
     @Transactional
     public TreasuryTransaction sendRequest(Long cid, Long id, String uid, Integer state,
                                            TreasuryTransactionDTO req, Set<String> include) {
-        // ? include TODO
+        log.info("send request treasury tran include {}", include);
         TreasuryTransaction form = transactionRepo.findByCompanyIdAndId(cid, id).
                 orElseThrow(() -> new EntityNotFoundException(TreasuryProfile.class, id));
         if (Objects.equals(state, Constants.WORKFLOW_STATUS.reject.v())) {
@@ -205,7 +121,7 @@ public class TreasuryTransactionService {
 
     @Transactional
     public void finishRequest(Long cid, String uid, Map<String, Object> payload, Integer state) {
-        // ? uid TODO
+        log.info("finish request treasury tran by uid {}", uid);
         Long rootId = MapUtils.getLong(payload, "rootId", 0L);
         Long processInstanceId = MapUtils.getLong(payload, "processInstanceId", 0L);
         if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
@@ -215,7 +131,8 @@ public class TreasuryTransactionService {
                 .findByCompanyIdAndId(cid, rootId)
                 .orElseThrow(() -> new EntityNotFoundException(TreasuryTransaction.class, rootId));
         form.setTreasuryTransactionState(state);
-
+        List<TreasuryTransactionDetail> details = getDetailsById(form.getId());
+        GlTransHeaderDTO syncGl = createTreasuryGeneralLedger(cid, uid, form, details);
     }
 
     public TaskCountResponse countTask(RequestContext context) {
@@ -223,6 +140,7 @@ public class TreasuryTransactionService {
     }
 
     private void startProcess(Long cid, String uid, TreasuryTransaction transaction, String locale) {
+        log.info("start treasury tran locale={}", locale);
         String entityName = Pattern.compile("(?=\\p{Upper})")
                 .splitAsStream(TreasuryTransaction.class.getSimpleName())
                 .map(String::toLowerCase)
@@ -247,6 +165,7 @@ public class TreasuryTransactionService {
 
     public List<TreasuryTransactionDTO> getByProfileIds(Long cid, String uid, TreasuryTransactionRequest request) {
 
+        log.info("Get profile info by uid {}", uid);
         // Normalized states
         if (request.getStates() == null || request.getStates().isEmpty()) {
             request.setStates(List.of("PENDING", "PARTIAL", "OVERDUE"));
@@ -269,6 +188,7 @@ public class TreasuryTransactionService {
 
     public List<TreasuryTransactionDTO> getByPaymentIds(Long cid, String uid, TreasuryTransactionRequest request) {
 
+        log.info("Get profile info by uid {}, cid {}", uid, cid);
         List<TreasuryTransaction> transactions = transactionRepo.findByPaymentIdIn(request.getPaymentIds());
 
         if (transactions.isEmpty()) {
@@ -311,6 +231,7 @@ public class TreasuryTransactionService {
     }
 
     public TreasuryTransactionDTO getDetail(Long cid, String uid, Long id) {
+        log.info("Get transaction detail for cid {}, uid {}", cid, uid);
         TreasuryTransaction transaction = getById(id);
         TreasuryTransactionDTO result = TreasuryTransaction.toDTO(transaction);
         List<TreasuryTransactionDetail> details = treasuryTransactionDetailRepo.findByTreasuryTransactionId(id);
@@ -320,9 +241,9 @@ public class TreasuryTransactionService {
         return result;
     }
 
-    public Page<Map<String, Object>> search(TreasuryTransactionFilter filter, Pageable pageable){
+    public Page<Map<String, Object>> search(Long cid, String uid, TreasuryTransactionFilter filter, Pageable pageable){
         filter.normalize();
-        return transactionRepo.search(filter, pageable);
+        return transactionRepo.search(filter, cid, uid, pageable);
     }
 
     private void validateUpdateRequest(TreasuryTransactionDTO dto) {
@@ -358,13 +279,15 @@ public class TreasuryTransactionService {
 
     }
 
-    private void normalizedCreate(TreasuryTransactionDTO dto) {
+    private void normalizedCreate(Long cid, String uid, TreasuryTransactionDTO dto) {
         dto.setState("PENDING");
         dto.setForecastId(null);
         dto.setTreasuryPaymentId(null);
         dto.setTreasuryTransactionState(Constants.WORKFLOW_STATUS.draft.v());
         dto.setStatus(Constants.ENTITY_ACTIVE);
         dto.setRootType("TREASURY_TRANSACTION");
+        dto.setDocumentNumber(generateCode(cid, uid, dto.getPostingDate()));
+        dto.setFiscalYearId(getFiscalYearId(cid, uid, dto.getPeriodId()));
     }
 
     private void updateHeader(Long cid, String uid, TreasuryTransaction header, TreasuryTransactionDTO dto) {
@@ -372,6 +295,7 @@ public class TreasuryTransactionService {
             throw new BusinessException("invalid-state-expected-pending");
         }
         header.updateFromDTO(cid, uid, dto);
+        header.setFiscalYearId(getFiscalYearId(cid, uid, dto.getPeriodId()));
         updatePeriod(header, dto);
         transactionRepo.save(header);
     }
@@ -422,12 +346,6 @@ public class TreasuryTransactionService {
             throw new BusinessException("treasury-transaction-detail-not-found");
         }
         return details;
-    }
-
-    private void softDelete(String uid, XDPBasePersistModel<?> entity) {
-        entity.setStatus(Constants.ENTITY_INACTIVE);
-        entity.setUpdateBy(uid);
-        entity.setModifiedDate(Instant.now());
     }
 
     private void updateTreasuryProfile(String uid, TreasuryTransaction transaction, TreasuryProfile profile){
@@ -567,6 +485,7 @@ public class TreasuryTransactionService {
                             .orElseThrow(() -> new BusinessException("Transaction not found with id: " + dto.getId()));
 
             if ("PAID".equals(transaction.getState())) {
+                log.info("Transaction already paid for profile: {}", profile.getId());
                 continue;
             }
             // Update paid amount
@@ -577,7 +496,7 @@ public class TreasuryTransactionService {
                     uid,
                     dto.getId(),
                     treasuryHeaderId,
-                    dto.getPaidAmount(),
+                    dto.getPayAmount(),
                     "DRAFT"));
             // Update amount profile
             //updateTreasuryProfile(uid, transaction, profile);
@@ -667,8 +586,6 @@ public class TreasuryTransactionService {
 
         validatePaymentOrder(treasuryProfileId, forecastIds);
 
-        //Map<Long, TreasuryForecast> forecastMap = getForecastMap(forecastIds);
-
         List<TransactionPaymentHistory> histories = createHistories(
                 cid,
                 uid,
@@ -677,15 +594,8 @@ public class TreasuryTransactionService {
                 profile,
                 treasuryHeaderId);
 
-        //transactionRepo.saveAll(transactions);
         transactionPaymentHistoryRepo.saveAll(histories);
 
-        //updateForecasts(forecastIds, forecastMap);
-
-        //forecastRepo.saveAll(forecastMap.values());
-        //treasuryProfileRepo.save(profile);
-
-        //return TreasuryTransaction.toListDTO(transactions);
     }
 
     public void updateTreasuryHistories(
@@ -747,5 +657,159 @@ public class TreasuryTransactionService {
         forecastRepo.saveAll(forecastMap.values());
 
     }
+
+    private String generateCode(Long cid, String uid, Instant date) {
+        return supportService.generateCode(
+                cid, uid,
+                ConstantsAccounting.EntityType.gl_trans_header,
+                null, date
+        );
+    }
+
+    private Long getFiscalYearId(Long cid, String uid, Long periodId) {
+        PeriodDTO periodDTO = erpMdModuleService.getPeriod(cid, uid, periodId);
+        if (periodDTO == null) {
+            throw new BusinessException(errorMessage("period-not-found-with-id", periodId));
+        }
+        return periodDTO.getFiscalYearId();
+    }
+
+    private GlTransHeaderDTO createTreasuryGeneralLedger(
+            Long cid,
+            String uid,
+            TreasuryTransaction transactionHeader,
+            List<TreasuryTransactionDetail> treasuryTransactionDetails
+    ) {
+        if (transactionHeader == null) {
+            throw new BusinessException("Treasury transaction Header not found");
+        }
+
+        if (treasuryTransactionDetails == null || treasuryTransactionDetails.isEmpty()) {
+            throw new BusinessException("Treasury transaction Details not found");
+        }
+
+        CreateGlTransHeader request = buildCreateGlRequest(cid, transactionHeader, treasuryTransactionDetails);
+
+        return glTransHeaderService.createGeneralLedgerV2(cid, uid, request);
+    }
+
+    private CreateGlTransHeader buildCreateGlRequest(
+            Long cid,
+            TreasuryTransaction header,
+            List<TreasuryTransactionDetail> details
+    ) {
+        CreateGlTransHeader request = new CreateGlTransHeader();
+
+        request.setDocumentNumber(header.getDocumentNumber());
+        request.setDocDate(header.getDocDate());
+        request.setPostingDate(header.getPostingDate());
+        request.setPeriodId(header.getPeriodId());
+        request.setSobId(header.getSobId());
+        request.setPostingType(header.getPostingType());
+        request.setTransactionStage(header.getTreasuryTransactionState());
+
+        //request.setCustomerId(header.getCustomerId());
+        //request.setVendorId(header.getVendorId());
+
+        request.setDescription(header.getDescription());
+
+        //request.setTreasuryType(header.getTreasuryType());
+        request.setTransactionTypeId(header.getTransactionTypeId());
+
+        request.setCurrencyId(header.getCurrencyId());
+        request.setPaymentMethod(header.getPaymentMethod());
+
+        request.setFiscalYearId(header.getFiscalYearId());
+
+        request.setExchangeRateType(header.getExchangeRateType());
+        request.setExchangeRate(header.getExchangeRate());
+        request.setExchangeRateId(header.getExchangeRateId());
+
+        //request.setBankProductTypeId(header.getBankProductTypeId());
+        //request.setHouseBankId(header.getHouseBankId());
+        //request.setAccountBankId(header.getAccountBankId());
+
+        request.setFuncId(header.getId());
+
+        request.setTaxId(header.getTaxId());
+
+        request.setType(header.getType());
+        request.setState(header.getState());
+
+        request.setFuncType(Constants.FUNC_TYPE.TREASURY_TRANSACTION.v());
+        request.setModuleId(Constants.MODULE_ID.TREASURY.v());
+
+        request.setCancelStatus(Constants.CANCEL_STATUS_NORMAL);
+
+        // Load CoElement for build segments
+        List<Long> detailIds = details.stream()
+                .map(TreasuryTransactionDetail::getId)
+                .filter(Objects::nonNull)
+                .toList();
+
+        List<CoElement> listCoElements = detailIds.isEmpty()
+                ? Collections.emptyList()
+                : coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, detailIds);
+
+        Map<Long, CoElement> coElementMap = listCoElements.stream()
+                .collect(Collectors.toMap(
+                        CoElement::getTransactionItemId,
+                        Function.identity()
+                ));
+
+        List<GlTransDetailsDTO> items = details.stream()
+                .sorted(Comparator.comparing(TreasuryTransactionDetail::getIndexItem, Comparator.nullsLast(Integer::compareTo)))
+                .map(detail -> buildGlDetail(cid, detail, coElementMap))
+                .toList();
+
+        request.setItems(items);
+
+        return request;
+    }
+    private GlTransDetailsDTO buildGlDetail(
+            Long cid,
+            TreasuryTransactionDetail detail,
+            Map<Long, CoElement> coElementMap
+    ) {
+        GlTransDetailsDTO item = new GlTransDetailsDTO();
+
+        item.setAccountId(detail.getAccountId());
+        item.setRecordType(detail.getRecordType());
+        item.setTransactionAmount(detail.getTransactionAmount());
+        item.setLocalAmount(detail.getLocalAmount());
+        item.setDescription(detail.getDescription());
+        item.setReferenceItemId(detail.getReferenceItemId() != null ? detail.getReferenceItemId() : detail.getId());
+        item.setTaxId(detail.getTaxId());
+        item.setIsTax(detail.getIsTax());
+
+        // Build segments
+        item.setSegments(buildSegments(cid, detail.getId(), coElementMap));
+
+        return item;
+    }
+
+    private List<GlTransDetailsSegmentDTO> buildSegments(
+            Long cid,
+            Long transactionItemId,
+            Map<Long, CoElement> coElementMap
+    ) {
+        CoElement coElement = coElementMap.get(transactionItemId);
+
+        if (coElement == null || coElement.isNew()) {
+            return Collections.emptyList();
+        }
+
+        List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdAndTypeAndStatus(
+                cid,
+                coElement.getId(),
+                ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v(),
+                Constants.STATUS_ACTIVE
+        ).orElse(Collections.emptyList());
+
+        return coElementDetails.stream()
+                .map(CoElementDetail::toDTOTrans)
+                .toList();
+    }
+
 
 }

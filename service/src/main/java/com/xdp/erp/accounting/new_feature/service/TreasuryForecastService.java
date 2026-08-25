@@ -19,7 +19,6 @@ import com.xdp.md.sdk.dto.erp.AccountRefDTO;
 import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 import com.xdp.md.sdk.dto.erp.TransCoaDTO;
 import com.xdp.md.sdk.dto.erp.TransactionTypeDTO;
-import com.xdp.scm_inv.sdk.utils.DateUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.CollectionUtils;
@@ -226,8 +225,6 @@ public class TreasuryForecastService {
 
         forecasts = treasuryForecastRepo.saveAll(forecasts);
         updateProfile(profile, totalInterest);
-        genCurrentValidForecast(cid, uid, forecasts);
-        //createTransactionAfterGenerate(cid, uid, forecasts, profile);
 
         return TreasuryRepaymentScheduleGenerateResponse
                 .builder()
@@ -239,29 +236,6 @@ public class TreasuryForecastService {
                 .regenerated(false)
                 .build();
     }
-
-    private void genCurrentValidForecast(
-            Long cid,
-            String uid,
-            List<TreasuryForecast> forecasts) {
-
-        LocalDate today = LocalDate.now(DateUtils.DEFAULT_ZONE_ID);
-
-        List<Long> forecastIds = forecasts.stream()
-                .filter(f -> f.getPeriodFrom() != null)
-                .filter(f -> !f.getPeriodFrom()
-                        .atZone(DateUtils.DEFAULT_ZONE_ID)
-                        .toLocalDate()
-                        .isAfter(today))
-                .map(TreasuryForecast::getId)
-                .toList();
-
-        if (!forecastIds.isEmpty()) {
-            createTreasuryTransactions(cid, uid, forecastIds);
-        }
-    }
-
-
 
     @Transactional
     public TreasuryRepaymentScheduleGenerateResponse reGenerate(Long cid, String uid, Long treasuryProfileId) {
@@ -738,8 +712,8 @@ public class TreasuryForecastService {
         // No
         TreasuryTransactionDetail credit = new TreasuryTransactionDetail();
         credit.setTreasuryTransactionId(header.getId());
-        credit.setIsTax(false);
-        credit.setTaxId(null);
+        credit.setIsTax(header.getTaxId() != null);
+        credit.setTaxId(header.getTaxId());
         credit.setRecordType(1);
         credit.setLocalAmount(header.getTotalDue());
         credit.setTransactionAmount(header.getTotalDue());
@@ -749,8 +723,8 @@ public class TreasuryForecastService {
         // Co
         TreasuryTransactionDetail debit = new TreasuryTransactionDetail();
         debit.setTreasuryTransactionId(header.getId());
-        debit.setIsTax(false);
-        debit.setTaxId(null);
+        debit.setIsTax(header.getTaxId() != null);
+        debit.setTaxId(header.getTaxId());
         debit.setRecordType(2);
         debit.setLocalAmount(header.getTotalDue());
         debit.setTransactionAmount(header.getTotalDue());
@@ -773,19 +747,20 @@ public class TreasuryForecastService {
                 .productTypeId(profile.getProductTypeId())
                 .cashFlowTypeId(profile.getCashFlowTypeId())
                 .currencyId(profile.getCurrencyId())
-                .exchangeRateTypeId(profile.getExchangeRateTypeId())
+                .exchangeRateType(profile.getExchangeRateType())
                 .exchangeRate(profile.getExchangeRate())
                 .treasuryType(profile.getTreasuryType())
                 .periodFrom(forecast.getPeriodFrom())
                 .periodTo(forecast.getPeriodTo())
                 .paymentMethod(profile.getPaymentMethod())
                 .profileAmount(profile.getAmount())
+                .sobId(profile.getSobId())
+                .postingType(profile.getPostingType())
                 //.principalDue(forecast.getPrincipalDue())
                 //.interestDue(forecast.getInterestDue())
                 //.totalDue(forecast.getTotalDue())
                 //.feeDue(forecast.getFeeDue())
                 .treasuryTransactionState(Constants.WORKFLOW_STATUS.draft.v())
-                //.transactionTypeId(5L) // TODO new transactionType
                 .paidAmount(BigDecimal.ZERO) // TODO
                 .type(type)
                 .rootType("TREASURY_TRANSACTION")

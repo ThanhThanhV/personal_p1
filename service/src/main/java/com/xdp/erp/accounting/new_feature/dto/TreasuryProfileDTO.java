@@ -53,7 +53,9 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     @NotNull(message = "Disbursement date is required")
     private Instant disbursementDate;
     // Loại tỷ giá
-    private Long exchangeRateTypeId;
+    private String exchangeRateType;
+
+    private Long exchangeRateId;
     // Ngày đáo hạn
     @NotNull(message = "Maturity date is required")
     private Instant maturityDate;
@@ -67,6 +69,12 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     @NotNull(message = "Amount is required")
     @DecimalMin(value = "0.0", inclusive = false)
     private BigDecimal amount;
+    // So ke toan
+    private Long sobId;
+    private Integer postingType;
+
+    private Long taxId;
+
 
     // --------------Thong tin thanh toan-----------
     // Chu ky tra goc
