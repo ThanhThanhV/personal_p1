@@ -210,3 +210,15 @@ nspace:
       key: ${API_KEY}
       URL: ${ROUTE_CONTEXT}/workflow
     #      url: http://localhost:8093
+    task-center:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      url: ${ROUTE_CONTEXT}/taskcenter
+    scm-so:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      url: ${ROUTE_CONTEXT}/scm-so
+    scm-po:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      url: ${ROUTE_CONTEXT}/scm-po
