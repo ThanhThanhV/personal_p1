@@ -45,6 +45,8 @@ public class TreasuryTransactionDTO extends BaseDTO {
 
     private Long exchangeRateId;
 
+    private Long exchangeRateTypeId;
+
     private Long taxId;
 
     @NotNull(message = "Treasury type is required")

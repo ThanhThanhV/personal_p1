@@ -53,6 +53,8 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
     // Loại tỷ giá
     private String exchangeRateType;
 
+    private Long exchangeRateTypeId;
+
     private Long exchangeRateId;
     // Ngày đáo hạn
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
@@ -158,6 +160,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .exchangeRateType(dto.getExchangeRateType())
                 .exchangeRate(dto.getExchangeRate())
                 .exchangeRateId(dto.getExchangeRateId())
+                .exchangeRateTypeId(dto.getExchangeRateTypeId())
                 .sobId(dto.getSobId())
                 .postingType(dto.getPostingType())
                 .taxId(dto.getTaxId())
@@ -223,6 +226,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .exchangeRateType(dto.getExchangeRateType())
                 .exchangeRate(dto.getExchangeRate())
                 .exchangeRateId(dto.getExchangeRateId())
+                .exchangeRateTypeId(dto.getExchangeRateTypeId())
                 .sobId(dto.getSobId())
                 .postingType(dto.getPostingType())
                 .maturityDate(dto.getMaturityDate())
@@ -288,6 +292,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .exchangeRateType(entity.getExchangeRateType())
                 .exchangeRate(entity.getExchangeRate())
                 .exchangeRateId(entity.getExchangeRateId())
+                .exchangeRateTypeId(entity.getExchangeRateTypeId())
                 .sobId(entity.getSobId())
                 .postingType(entity.getPostingType())
                 .maturityDate(entity.getMaturityDate())
@@ -358,6 +363,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
         this.setExchangeRateType(dto.getExchangeRateType());
         this.setExchangeRate(dto.getExchangeRate());
         this.setExchangeRateId(dto.getExchangeRateId());
+        this.setExchangeRateTypeId(dto.getExchangeRateTypeId());
         this.setSobId(dto.getSobId());
         this.setPostingType(dto.getPostingType());
         this.setMaturityDate(dto.getMaturityDate());

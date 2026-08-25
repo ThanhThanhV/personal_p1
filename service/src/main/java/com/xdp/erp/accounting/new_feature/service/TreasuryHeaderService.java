@@ -306,8 +306,6 @@ public class TreasuryHeaderService {
         request.setCurrencyId(header.getCurrencyId());
         request.setPaymentMethod(header.getPaymentMethod());
 
-        request.setFiscalYearId(header.getFiscalYearId());
-
         request.setExchangeRateType(header.getExchangeRateType());
         request.setExchangeRate(header.getExchangeRate());
         request.setExchangeRateId(header.getExchangeRateId());

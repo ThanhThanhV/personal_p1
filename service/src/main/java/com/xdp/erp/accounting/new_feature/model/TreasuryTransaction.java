@@ -48,6 +48,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
     // loai ty gia
     private String exchangeRateType;
     private Long exchangeRateId;
+    private Long exchangeRateTypeId;
     // Tỷ giá
     private BigDecimal exchangeRate;
     // Loại thu/chi   (thu:0/chi:1)
@@ -117,6 +118,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .exchangeRateType(dto.getExchangeRateType())
                 .exchangeRate(dto.getExchangeRate())
                 .exchangeRateId(dto.getExchangeRateId())
+                .exchangeRateTypeId(dto.getExchangeRateTypeId())
                 .treasuryType(dto.getTreasuryType())
                 .customerId(dto.getCustomerId())
                 .vendorId(dto.getVendorId())
@@ -163,6 +165,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .exchangeRateType(entity.getExchangeRateType())
                 .exchangeRate(entity.getExchangeRate())
                 .exchangeRateId(entity.getExchangeRateId())
+                .exchangeRateTypeId(entity.getExchangeRateTypeId())
                 .treasuryType(entity.getTreasuryType())
                 .customerId(entity.getCustomerId())
                 .vendorId(entity.getVendorId())
@@ -226,6 +229,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
         this.exchangeRateType = dto.getExchangeRateType();
         this.exchangeRateId = dto.getExchangeRateId();
         this.exchangeRate = dto.getExchangeRate();
+        this.exchangeRateTypeId = dto.getExchangeRateTypeId();
         this.description = dto.getDescription();
         this.totalDue = dto.getTotalDue();
         this.sobId = dto.getSobId();
