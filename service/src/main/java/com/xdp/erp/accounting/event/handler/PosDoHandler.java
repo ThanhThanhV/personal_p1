@@ -96,8 +96,9 @@ public class PosDoHandler extends AbstractHandler<Map<String, Object>> {
                 getStatusProducer().sendSuccess(cid, dto.getBillId());
                 success++;
             } catch (Exception e) {
-                log.error("---> PosDoHandler(accounting).handleCreate() ---> billId={} failed, skip: {}", dto.getBillId(), e.getMessage());
-                getStatusProducer().sendError(cid, dto.getBillId(), e.getMessage());
+                String errorMsg = "Luồng payment: " + e.getMessage();
+                log.error("---> PosDoHandler(accounting).handleCreate() ---> billCode={} failed, skip: {}", dto.getBillId(), errorMsg);
+                getStatusProducer().sendError(cid, dto.getBillId(), errorMsg);
                 failed++;
             }
         }
@@ -110,16 +111,26 @@ public class PosDoHandler extends AbstractHandler<Map<String, Object>> {
         DoHeaderDTO dto = getFirstPayload(message);
         if (dto == null) return;
 
-        getPosAccountingService().processCancel(message.getCompanyId(), message.getUserId(), dto);
-        getStatusProducer().sendCancelled(message.getCompanyId(), dto.getBillId());
+        Long cid = message.getCompanyId();
+        try {
+            getPosAccountingService().processCancel(cid, message.getUserId(), dto);
+            getStatusProducer().sendCancelled(cid, dto.getBillId());
+        } catch (Exception e) {
+            String errorMsg = "Luồng hủy payment: " + e.getMessage();
+            log.error("---> PosDoHandler(accounting).handleCancel() ---> billCode={} failed: {}", dto.getBillId(), errorMsg);
+            getStatusProducer().sendError(cid, dto.getBillId(), errorMsg);
+        }
     }
 
     private void handleSyncInvoice(PosEventMessage message) {
         DoHeaderDTO dto = getFirstPayload(message);
         if (dto == null) return;
 
-        getPosAccountingService().processSyncInvoice(message.getCompanyId(), message.getUserId(), dto);
-        // sync-invoice không update status
+        try {
+            getPosAccountingService().processSyncInvoice(message.getCompanyId(), message.getUserId(), dto);
+        } catch (Exception e) {
+            log.error("---> PosDoHandler(accounting).handleSyncInvoice() ---> billCode={} failed: Luồng sync invoice: {}", dto.getBillId(), e.getMessage());
+        }
     }
 
     private DoHeaderDTO getFirstPayload(PosEventMessage message) {
