@@ -2392,6 +2392,26 @@ public class ErpMdModuleService {
         }
     }
 
+    public List<CashflowTypeDTO> getAllCashflowTypes(Long cid, String uid) {
+        String url = ErpMDServiceURL + "/erp/cashflow-types/get-all";
+        try {
+            HttpMethod method = HttpMethod.GET;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+            var request = new HttpEntity<>(headers);
+            var response = restTemplate.exchange(url, method, request,
+                    new ParameterizedTypeReference<BaseResponse<List<CashflowTypeDTO>>>() {
+                    });
+            if (ObjectUtils.isEmpty(response.getBody()) || ObjectUtils.isEmpty(response.getBody().getData())) {
+                return new ArrayList<>();
+            }
+            return response.getBody().getData();
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            return new ArrayList<>();
+        }
+    }
+
     public List<TermDTO> getTermDTOs(Long cid, String uid) {
             String url = ErpMDServiceURL + "/erp/term/list";
         try {
