@@ -67,6 +67,8 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
     private Long fiscalYearId;  // nam tai chinh
     // loai ty gia
     private String exchangeRateType;
+
+    private Long exchangeRateTypeId;
     // ty gia
     private BigDecimal exchangeRate;
     private Long exchangeRateId;
@@ -102,6 +104,8 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
                 .periodId(request.getPeriodId())
                 .exchangeRateType(request.getExchangeRateType())
                 .exchangeRate(request.getExchangeRate())
+                .exchangeRateId(request.getExchangeRateId())
+                .exchangeRateTypeId(request.getExchangeRateTypeId())
                 .currencyId(request.getCurrencyId())
                 .bankProductTypeId(request.getBankProductTypeId())
                 .houseBankId(request.getHouseBankId())
@@ -123,7 +127,6 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
                 .bill(request.getBill())
                 .appRoot(request.getAppRoot())
                 .apDocType(request.getApDocType())
-                .exchangeRateId(request.getExchangeRateId())
                 .treasuryProfileId(request.getTreasuryProfileId())
                 .sobId(request.getSobId())
                 .taxId(request.getTaxId())
@@ -143,6 +146,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
                 .periodId(dto.getPeriodId())
                 .exchangeRateType(dto.getExchangeRateType())
                 .exchangeRate(dto.getExchangeRate())
+                .exchangeRateTypeId(dto.getExchangeRateTypeId())
                 .currencyId(dto.getCurrencyId())
                 .bankProductTypeId(dto.getBankProductTypeId())
                 .houseBankId(dto.getHouseBankId())
@@ -195,6 +199,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
                 .exchangeRateType(entity.getExchangeRateType())
                 .exchangeRate(entity.getExchangeRate())
                 .exchangeRateId(entity.getExchangeRateId())
+                .exchangeRateTypeId(entity.getExchangeRateTypeId())
 
                 // Ngân hàng / sản phẩm tài chính
                 .productTypeId(entity.getProductTypeId())
@@ -232,6 +237,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
         this.setFiscalYearId(dto.getFiscalYearId());
         this.setPeriodId(dto.getPeriodId());
         this.setExchangeRateType(dto.getExchangeRateType());
+        this.setExchangeRateTypeId(dto.getExchangeRateTypeId());
         this.setExchangeRate(dto.getExchangeRate());
         this.setCurrencyId(dto.getCurrencyId());
         this.setBankProductTypeId(dto.getBankProductTypeId());

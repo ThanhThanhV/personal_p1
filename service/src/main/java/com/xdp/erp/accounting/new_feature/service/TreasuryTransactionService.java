@@ -658,7 +658,7 @@ public class TreasuryTransactionService {
 
     }
 
-    private String generateCode(Long cid, String uid, Instant date) {
+    public String generateCode(Long cid, String uid, Instant date) {
         return supportService.generateCode(
                 cid, uid,
                 ConstantsAccounting.EntityType.gl_trans_header,

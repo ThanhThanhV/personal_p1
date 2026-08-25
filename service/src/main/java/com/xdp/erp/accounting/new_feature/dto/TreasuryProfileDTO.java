@@ -55,6 +55,8 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     // Loại tỷ giá
     private String exchangeRateType;
 
+    private Long exchangeRateTypeId;
+
     private Long exchangeRateId;
     // Ngày đáo hạn
     @NotNull(message = "Maturity date is required")
@@ -74,7 +76,6 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     private Integer postingType;
 
     private Long taxId;
-
 
     // --------------Thong tin thanh toan-----------
     // Chu ky tra goc
