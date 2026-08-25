@@ -71,8 +71,8 @@ spring:
   datasource:
     driver-class-name: org.postgresql.Driver
     url: ${DB_URL}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    username: xdp
+    password: 78UWK2xOZRT5ePk5FlgmtR0HfYaWQjjwkwzO
   flyway:
     schemas:
       - erp_accounting_service_v2
