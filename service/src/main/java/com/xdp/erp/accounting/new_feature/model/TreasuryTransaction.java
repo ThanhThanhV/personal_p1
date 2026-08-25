@@ -28,7 +28,15 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
     private Long id;
     private String code;
     private Long forecastId;
+    // So ke toan
+    private Long sobId;
+    private Integer postingType;
+    // Ho so vay
     private Long treasuryProfileId;
+    // Ky hach toan
+    private Long periodId;
+    // Nam tai chinh
+    private Long fiscalYearId;
     // Loại dòng tiền
     private Long cashFlowTypeId;
     // Diễn giải
@@ -37,8 +45,9 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
     private Long productTypeId;
     // Loại tiền
     private Long currencyId;
-    // Loại tỷ giá
-    private Long exchangeRateTypeId;
+    // loai ty gia
+    private String exchangeRateType;
+    private Long exchangeRateId;
     // Tỷ giá
     private BigDecimal exchangeRate;
     // Loại thu/chi   (thu:0/chi:1)
@@ -92,6 +101,8 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
     // Phuc vu phe duyet
     private String rootType;
 
+    private Long taxId;
+
     private Long treasuryPaymentId;
 
     public static TreasuryTransaction of(Long cid, String uid, TreasuryTransactionDTO dto) {
@@ -103,8 +114,9 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .productTypeId(dto.getProductTypeId())
                 .cashFlowTypeId(dto.getCashFlowTypeId())
                 .currencyId(dto.getCurrencyId())
-                .exchangeRateTypeId(dto.getExchangeRateTypeId())
+                .exchangeRateType(dto.getExchangeRateType())
                 .exchangeRate(dto.getExchangeRate())
+                .exchangeRateId(dto.getExchangeRateId())
                 .treasuryType(dto.getTreasuryType())
                 .customerId(dto.getCustomerId())
                 .vendorId(dto.getVendorId())
@@ -127,6 +139,11 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .treasuryTransactionState(dto.getTreasuryTransactionState())
                 .treasuryPaymentId(dto.getTreasuryPaymentId())
                 .rootType(dto.getRootType())
+                .sobId(dto.getSobId())
+                .postingType(dto.getPostingType())
+                .periodId(dto.getPeriodId())
+                .fiscalYearId(dto.getFiscalYearId())
+                .taxId(dto.getTaxId())
                 .companyId(cid)
                 .createBy(uid)
                 .updateBy(uid)
@@ -143,8 +160,9 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .productTypeId(entity.getProductTypeId())
                 .cashFlowTypeId(entity.getCashFlowTypeId())
                 .currencyId(entity.getCurrencyId())
-                .exchangeRateTypeId(entity.getExchangeRateTypeId())
+                .exchangeRateType(entity.getExchangeRateType())
                 .exchangeRate(entity.getExchangeRate())
+                .exchangeRateId(entity.getExchangeRateId())
                 .treasuryType(entity.getTreasuryType())
                 .customerId(entity.getCustomerId())
                 .vendorId(entity.getVendorId())
@@ -166,6 +184,11 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .treasuryTransactionState(entity.getTreasuryTransactionState())
                 .type((entity.getType()))
                 .rootType(entity.getRootType())
+                .sobId(entity.getSobId())
+                .postingType(entity.getPostingType())
+                .periodId(entity.getPeriodId())
+                .fiscalYearId(entity.getFiscalYearId())
+                .taxId(entity.getTaxId())
                 .status(entity.getStatus())
                 .createBy(entity.getCreateBy())
                 .createDate(entity.getCreateDate())
@@ -200,10 +223,16 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
         this.bankAccount = dto.getBankAccount();
         this.bank = dto.getBank();
         this.paymentMethod = dto.getPaymentMethod();
-        this.exchangeRateTypeId = dto.getExchangeRateTypeId();
+        this.exchangeRateType = dto.getExchangeRateType();
+        this.exchangeRateId = dto.getExchangeRateId();
         this.exchangeRate = dto.getExchangeRate();
         this.description = dto.getDescription();
         this.totalDue = dto.getTotalDue();
+        this.sobId = dto.getSobId();
+        this.postingType = dto.getPostingType();
+        this.periodId = dto.getPeriodId();
+        this.fiscalYearId = dto.getFiscalYearId();
+        this.taxId = dto.getTaxId();
         this.setUpdateBy(uid);
     }
 

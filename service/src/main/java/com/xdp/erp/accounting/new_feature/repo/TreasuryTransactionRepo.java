@@ -53,7 +53,7 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
                 t.productTypeId as productTypeId,
                 t.cashFlowTypeId as cashFlowTypeId,
                 t.currencyId as currencyId,
-                t.exchangeRateTypeId as exchangeRateTypeId,
+                t.exchangeRateType as exchangeRateType,
                 t.exchangeRate as exchangeRate,
                 t.customerId as customerId,
                 t.bankAccount as bankAccount,
@@ -100,7 +100,10 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
         order by t.createDate desc
         
         """)
-    Page<Map<String, Object>> search(@Param("filter") TreasuryTransactionFilter filter, Pageable pageable);
+    Page<Map<String, Object>> search(@Param("filter") TreasuryTransactionFilter filter,
+                                     @Param("cid") Long cid,
+                                     @Param("uid") String uid,
+                                     Pageable pageable);
 
     @Modifying
     @Query("""

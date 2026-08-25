@@ -38,15 +38,27 @@ public class TreasuryTransactionDTO extends BaseDTO {
     private Long currencyId;
     // Loại tỷ giá
     @NotNull(message = "Exchange Rate Type is required")
-    private Long exchangeRateTypeId;
+    private String exchangeRateType;
     // Tỷ giá
     @NotNull(message = "Exchange Rate is required")
     private BigDecimal exchangeRate;
+
+    private Long exchangeRateId;
+
+    private Long taxId;
 
     @NotNull(message = "Treasury type is required")
     @Min(value = 1, message = "Invalid treasury type")
     @Max(value = 2, message = "Invalid treasury type")
     private Integer treasuryType; // 1=thu, 2=chi
+
+    // Kỳ hạch toán
+    private Long periodId;
+    // nam tai chinh
+    private Long fiscalYearId;
+    // So ke toan
+    private Long sobId;
+    private Integer postingType;
 
     private Long customerId;
     private Long vendorId;
@@ -90,6 +102,8 @@ public class TreasuryTransactionDTO extends BaseDTO {
     // So tien da thanh toan
     private BigDecimal paidAmount;
     // So tien thanh toan
+    private BigDecimal payAmount;
+    // Tong so tien phai tra
     private BigDecimal totalAmount;
     // Trạng thái
     private String state;

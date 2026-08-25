@@ -1,7 +1,6 @@
 package com.xdp.erp.accounting.new_feature.model;
 
 import com.xdp.erp.accounting.XDPBasePersistModel;
-import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDetailDTO;
 import com.xdp.lib.annotation.IdSnowflake;
 import jakarta.persistence.Entity;
@@ -15,6 +14,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 
 @Entity
@@ -29,39 +29,45 @@ public class TreasuryTransactionDetail extends XDPBasePersistModel<Long> {
     @IdSnowflake
     @GeneratedValue(generator = "id")
     private Long id;
-
     private Long treasuryTransactionId;
-
-    private Boolean isTax;
-
-    private Long taxId;
-
-    private Integer recordType;
-
-    private BigDecimal localAmount;
-
-    private BigDecimal transactionAmount;
-
     private Long accountId;
-
     private String description;
+    private Integer recordType;
+    private BigDecimal transactionAmount;
+    private BigDecimal localAmount;
+    private BigDecimal baseAmount;
+    private Long referenceItemId; // id tham chiếu đến bảng khác (nếu có)
+    private Boolean isAuto;
+    private Integer indexItem;
+    private String exchangeRateType;  // loai ty gia
+    private BigDecimal exchangeRate;  // ty gia
+    private Boolean isTax;
+    private Long taxId;
 
     public static TreasuryTransactionDetail of(Long cid,
                                                String uid,
-                                               TreasuryTransactionDetailDTO dto,
+                                               TreasuryTransactionDetailDTO request,
                                                Long treasuryTransactionId) {
         return TreasuryTransactionDetail.builder()
-                .treasuryTransactionId(treasuryTransactionId)
-                .isTax(dto.getIsTax())
-                .taxId(dto.getTaxId())
-                .recordType(dto.getRecordType())
-                .localAmount(dto.getLocalAmount())
-                .transactionAmount(dto.getTransactionAmount())
-                .accountId(dto.getAccountId())
-                .description(dto.getDescription())
                 .companyId(cid)
                 .createBy(uid)
                 .updateBy(uid)
+                .createDate(Instant.now())
+                .modifiedDate(Instant.now())
+                .treasuryTransactionId(treasuryTransactionId)
+                .accountId(request.getAccountId())
+                .description(request.getDescription())
+                .recordType(request.getRecordType())
+                .transactionAmount(request.getTransactionAmount())
+                .localAmount(request.getLocalAmount())
+                .isTax(request.getIsTax())
+                .taxId(request.getTaxId())
+                .baseAmount(request.getBaseAmount())
+                .isAuto(request.getIsAuto())
+                .indexItem(request.getIndexItem())
+                .referenceItemId(request.getReferenceItemId())
+                .exchangeRateType(request.getExchangeRateType())
+                .exchangeRate(request.getExchangeRate())
                 .build();
     }
 
@@ -69,15 +75,19 @@ public class TreasuryTransactionDetail extends XDPBasePersistModel<Long> {
         return TreasuryTransactionDetailDTO.builder()
                 .id(entity.getId())
                 .treasuryTransactionId(entity.getTreasuryTransactionId())
-                .isTax(entity.getIsTax())
-                .taxId(entity.getTaxId())
-                .recordType(entity.getRecordType())
-                .localAmount(entity.getLocalAmount())
-                .transactionAmount(entity.getTransactionAmount())
                 .accountId(entity.getAccountId())
                 .description(entity.getDescription())
-                .createBy(entity.getCreateBy())
-                .createDate(entity.getCreateDate())
+                .recordType(entity.getRecordType())
+                .transactionAmount(entity.getTransactionAmount())
+                .localAmount(entity.getLocalAmount())
+                .baseAmount(entity.getBaseAmount())
+                .isAuto(entity.getIsAuto())
+                .indexItem(entity.getIndexItem())
+                .referenceItemId(entity.getReferenceItemId())
+                .exchangeRateType(entity.getExchangeRateType())
+                .exchangeRate(entity.getExchangeRate())
+                .isTax(entity.getIsTax())
+                .taxId(entity.getTaxId())
                 .build();
     }
 
@@ -88,15 +98,20 @@ public class TreasuryTransactionDetail extends XDPBasePersistModel<Long> {
     }
 
     public void updateFromDTO(Long cid, String uid, TreasuryTransactionDetailDTO dto) {
-        // Create from manual
-        this.setIsTax(dto.getIsTax());
-        this.setTaxId(dto.getTaxId());
-        this.setLocalAmount(dto.getLocalAmount());
-        this.setTransactionAmount(dto.getTransactionAmount());
         this.setAccountId(dto.getAccountId());
         this.setDescription(dto.getDescription());
-        this.setCompanyId(cid);
+        this.setRecordType(dto.getRecordType());
+        this.setTransactionAmount(dto.getTransactionAmount());
+        this.setBaseAmount(dto.getBaseAmount());
+        this.setLocalAmount(dto.getLocalAmount());
+        this.setIsAuto(dto.getIsAuto());
+        this.setIndexItem(dto.getIndexItem());
+        this.setExchangeRateType(dto.getExchangeRateType());
+        this.setExchangeRate(dto.getExchangeRate());
         this.setUpdateBy(uid);
+        this.setModifiedDate(Instant.now());
+        this.setIsTax(dto.getIsTax());
+        this.setTaxId(dto.getTaxId());
     }
 
 }

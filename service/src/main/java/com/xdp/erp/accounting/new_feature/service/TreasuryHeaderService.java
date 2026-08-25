@@ -2,6 +2,8 @@ package com.xdp.erp.accounting.new_feature.service;
 
 
 import com.xdp.erp.accounting.dto.TaskCountResponse;
+import com.xdp.erp.accounting.model.CoElement;
+import com.xdp.erp.accounting.model.CoElementDetail;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryDetailsDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryHeaderDTO;
 import com.xdp.erp.accounting.model.GlTransHeader;
@@ -10,10 +12,14 @@ import com.xdp.erp.accounting.new_feature.model.TreasuryDetails;
 import com.xdp.erp.accounting.new_feature.model.TreasuryHeader;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryDetailsRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryHeaderRepo;
+import com.xdp.erp.accounting.repo.CoElementDetailRepo;
+import com.xdp.erp.accounting.repo.CoElementRepo;
+import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
 import com.xdp.erp.accounting.service.SupportService;
 import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
 import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
+import com.xdp.erp.accounting.share.dto.GlTransDetailsSegmentDTO;
 import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
@@ -21,6 +27,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
+import com.xdp.md.sdk.dto.erp.PeriodDTO;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import io.vertx.core.json.JsonObject;
 import jakarta.transaction.Transactional;
@@ -33,8 +40,11 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.*;
-import java.util.regex.Pattern;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+
+
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 
 @Service
 @RequiredArgsConstructor
@@ -43,10 +53,13 @@ public class TreasuryHeaderService {
 
     private final TreasuryHeaderRepo treasuryHeaderRepo;
     private final TreasuryDetailsRepo treasuryDetailsRepo;
+    private final CoElementRepo coElementRepo;
+    private final CoElementDetailRepo coElementDetailRepo;
     private final WorkflowService workflowService;
     private final TreasuryTransactionService treasuryTransactionService;
     private final GlTransHeaderService glTransHeaderService;
     private final SupportService supportService;
+    private final ErpMdModuleService erpMdModuleService;
 
     @Transactional
     public TreasuryHeaderDTO create(Long cid, String uid, TreasuryHeaderDTO request) {
@@ -99,6 +112,14 @@ public class TreasuryHeaderService {
         return dto;
     }
 
+    private String generateCode(Long cid, String uid, Instant date) {
+        return supportService.generateCode(
+                cid, uid,
+                ConstantsAccounting.EntityType.gl_trans_header,
+                null, date
+        );
+    }
+
     public Page<Map<String, Object>> search(Long cid, String uid, TreasuryHeaderFilter filter, Pageable pageable) {
         filter.normalize();
         return treasuryHeaderRepo.searchList(filter, cid, uid, pageable);
@@ -106,7 +127,7 @@ public class TreasuryHeaderService {
 
     @Transactional
     public TreasuryHeader sendRequest(Long cid, Long id, String uid, Integer state, TreasuryHeaderDTO req, Set<String> include) {
-        // include ? TODO
+        log.info("Send request include {}", include);
         TreasuryHeader form = treasuryHeaderRepo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
             workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "treasury_header", form.getType());
@@ -121,7 +142,7 @@ public class TreasuryHeaderService {
     }
 
     private void startProcess(Long cid, String uid, TreasuryHeader treasuryHeader, String locale) {
-        String entityName = Pattern.compile("(?=\\p{Upper})").splitAsStream(TreasuryHeader.class.getSimpleName()).map(String::toLowerCase).collect(Collectors.joining("_"));
+        log.info("Start process with locacle {}", locale);
         Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(treasuryHeader).getMap());
         workflowService.startRequest(RequestContext.of(cid, uid), treasuryHeader.getId(), "treasury_header", treasuryHeader.getType(), Constants.CLASS_NAME.TREASURY_HEADER.v(), variables);
     }
@@ -142,11 +163,6 @@ public class TreasuryHeaderService {
         log.info("---> TH.finishRequest() ---> syncGl");
     }
 
-//    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
-//        return treasuryHeaderRepo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
-//                .map(TreasuryHeader::getId)
-//                .orElse(null);
-//    }
 
     public TaskCountResponse countTask(RequestContext context) {
         return treasuryHeaderRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
@@ -177,8 +193,9 @@ public class TreasuryHeaderService {
         header.setType("TREASURY_HEADER");
         header.setTransactionStage(Constants.WORKFLOW_STATUS.draft.v());
         header.setStatus(Constants.ENTITY_ACTIVE);
-        String documentNumber = generateCode(cid, uid, header.getPostingDate());
-        header.setDocumentNumber(documentNumber);
+        header.setDocumentNumber(generateCode(cid, uid, header.getPostingDate()));
+        header.setFiscalYearId(getFiscalYearId(cid, uid, header.getPeriodId()));
+
         return treasuryHeaderRepo.save(header);
     }
 
@@ -211,6 +228,7 @@ public class TreasuryHeaderService {
 
     private TreasuryHeader updateHeader(Long cid, String uid, TreasuryHeader header, TreasuryHeaderDTO headerDTO) {
         header.updateFromDTO(cid, uid, headerDTO);
+        header.setFiscalYearId(getFiscalYearId(cid, uid, header.getPeriodId()));
         return treasuryHeaderRepo.save(header);
     }
 
@@ -262,6 +280,7 @@ public class TreasuryHeaderService {
     }
 
     private CreateGlTransHeader buildCreateGlRequest(
+            Long cid,
             TreasuryHeader header,
             List<TreasuryDetails> details
     ) {
@@ -275,7 +294,6 @@ public class TreasuryHeaderService {
         request.setPostingType(header.getPostingType());
         request.setTransactionStage(header.getTransactionStage());
         request.setFiscalYearId(header.getFiscalYearId());
-        request.setPeriodId(header.getPeriodId());
 
         //request.setCustomerId(header.getCustomerId());
         //request.setVendorId(header.getVendorId());
@@ -310,13 +328,25 @@ public class TreasuryHeaderService {
 
         request.setCancelStatus(Constants.CANCEL_STATUS_NORMAL);
 
+        // Load CoElement for build segments
+        List<Long> detailIds = details.stream()
+                .map(TreasuryDetails::getId)
+                .filter(Objects::nonNull)
+                .toList();
+
+        List<CoElement> listCoElements = detailIds.isEmpty()
+                ? Collections.emptyList()
+                : coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, detailIds);
+
+        Map<Long, CoElement> coElementMap = listCoElements.stream()
+                .collect(Collectors.toMap(
+                        CoElement::getTransactionItemId,
+                        Function.identity()
+                ));
+
         List<GlTransDetailsDTO> items = details.stream()
-                .sorted(Comparator.comparing(
-                                TreasuryDetails::getIndexItem,
-                                Comparator.nullsLast(Integer::compareTo)
-                        )
-                )
-                .map(this::buildGlDetail)
+                .sorted(Comparator.comparing(TreasuryDetails::getIndexItem, Comparator.nullsLast(Integer::compareTo)))
+                .map(detail -> buildGlDetail(cid, detail, coElementMap))
                 .toList();
 
         request.setItems(items);
@@ -324,8 +354,11 @@ public class TreasuryHeaderService {
         return request;
     }
 
-    private GlTransDetailsDTO buildGlDetail(TreasuryDetails detail) {
-
+    private GlTransDetailsDTO buildGlDetail(
+            Long cid,
+            TreasuryDetails detail,
+            Map<Long, CoElement> coElementMap
+    ) {
         GlTransDetailsDTO item = new GlTransDetailsDTO();
 
         item.setAccountId(detail.getAccountId());
@@ -337,7 +370,33 @@ public class TreasuryHeaderService {
         item.setTaxId(detail.getTaxId());
         item.setIsTax(detail.getIsTax());
 
+        // Build segments
+        item.setSegments(buildSegments(cid, detail.getId(), coElementMap));
+
         return item;
+    }
+
+    private List<GlTransDetailsSegmentDTO> buildSegments(
+            Long cid,
+            Long transactionItemId,
+            Map<Long, CoElement> coElementMap
+    ) {
+        CoElement coElement = coElementMap.get(transactionItemId);
+
+        if (coElement == null || coElement.isNew()) {
+            return Collections.emptyList();
+        }
+
+        List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdAndTypeAndStatus(
+                                cid,
+                                coElement.getId(),
+                                ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v(),
+                                Constants.STATUS_ACTIVE
+                        ).orElse(Collections.emptyList());
+
+        return coElementDetails.stream()
+                .map(CoElementDetail::toDTOTrans)
+                .toList();
     }
 
     public GlTransHeaderDTO createTreasuryGeneralLedger(
@@ -354,24 +413,17 @@ public class TreasuryHeaderService {
             throw new BusinessException("Treasury Details not found");
         }
 
-        CreateGlTransHeader request = buildCreateGlRequest(
-                treasuryHeader,
-                treasuryDetails
-        );
+        CreateGlTransHeader request = buildCreateGlRequest(cid, treasuryHeader, treasuryDetails);
 
-        return glTransHeaderService.createGeneralLedgerV2(
-                cid,
-                uid,
-                request
-        );
+        return glTransHeaderService.createGeneralLedgerV2(cid, uid, request);
     }
 
-    public String generateCode(Long cid, String uid, Instant date) {
-        return supportService.generateCode(
-                cid, uid,
-                ConstantsAccounting.EntityType.gl_trans_header,
-                null, date
-        );
+    private Long getFiscalYearId(Long cid, String uid, Long periodId) {
+        PeriodDTO periodDTO = erpMdModuleService.getPeriod(cid, uid, periodId);
+        if (periodDTO == null) {
+            throw new BusinessException(errorMessage("period-not-found-with-id", periodId));
+        }
+        return periodDTO.getFiscalYearId();
     }
 
 }

@@ -38,14 +38,11 @@ public class TreasuryDetails extends XDPBasePersistModel<Long> {
     private Integer indexItem;
     private String exchangeRateType;  // loai ty gia
     private BigDecimal exchangeRate;  // ty gia
-    // Có phải dòng thuế hay không
-    private Boolean isTax;
-    // id loại thuế
-    private Long taxId;
+    private Boolean isTax; // Có phải dòng thuế hay không
+    private Long taxId; // id loại thuế
 
     public static TreasuryDetails of (Long cid, String uid, TreasuryDetailsDTO request) {
         return TreasuryDetails.builder()
-                .id(request.getId())
                 .companyId(cid)
                 .createBy(uid)
                 .updateBy(uid)
