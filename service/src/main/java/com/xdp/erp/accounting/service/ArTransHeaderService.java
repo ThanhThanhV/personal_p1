@@ -1624,11 +1624,6 @@ public class ArTransHeaderService {
                 }
             }
         }
-        //validate account
-        TransCoaDTO transCoaDTO = erpMdModuleService.getTransCoaBySobIdAndTransactionTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
-        if (transCoaDTO == null) {
-            throw new BusinessException("TransCoa-not-found-with-sobId-and-transTypeId");
-        }
 
         List<TransCoaDTO> transCoaDTOS = erpMdModuleService.getTransCoaById(cid, uid, request.getTransactionTypeId());
         if (ObjectUtils.isEmpty(transCoaDTOS)) {
@@ -4732,7 +4727,13 @@ public class ArTransHeaderService {
             resultLine = new ArAccountsReceivablePaymentsReportDTO();
             resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v());
             resultLine.setLocalDebitAmount(sumDebitAmount);
-            resultLine.setLocalCreditAmount(sumCreditAmount.negate());
+            // Không negate() ở đây — sumCreditAmount đã được cộng dồn từ localCreditAmount của từng
+            // dòng chứng từ phía trên (đã set đúng dấu hiển thị theo hạch toán âm/bình thường), nên
+            // dòng tổng chỉ cần dùng thẳng, đối xứng với sumDebitAmount ở vế Nợ. Mirror
+            // accountsPayablePaymentsReportVer3 (AP) — bên đó không negate(); negate() cũ ở đây làm
+            // đảo dấu "Phát sinh Có" so với tổng thực tế (và so với AccountCustomerHistoryService#
+            // listTrialBalanceV2 tính trên cùng dữ liệu).
+            resultLine.setLocalCreditAmount(sumCreditAmount);
             resultLine.setAccountId(accountLine);
             result.add(resultLine);
 
