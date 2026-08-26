@@ -1,12 +1,14 @@
-package com.xdp.erp.accounting.dto.pos;
+package com.xdp.erp.accounting.share.dto.pos;
 
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 import java.util.List;
 
+@Builder
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -30,3 +32,4 @@ public class ArInvoiceSyncMessage {
     private String uid;
     private List<ArInvoiceSyncDetail> details;
 }
+
