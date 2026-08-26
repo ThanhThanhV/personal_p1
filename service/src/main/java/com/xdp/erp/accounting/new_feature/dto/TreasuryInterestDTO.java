@@ -24,49 +24,17 @@ public class TreasuryInterestDTO extends XDPBaseDTO {
     private Long treasuryProfileId;
 
     // Ngày hiệu lực
-    @NotNull(message = "Ngày hiệu lực không được để trống")
     private Instant effectiveDate;
 
     private Long interestType;
 
     // Lãi suất
-    @NotNull(message = "Lãi suất không được để trống")
-    @DecimalMin(
-            value = "0.0",
-            inclusive = false,
-            message = "Lãi suất phải lớn hơn 0"
-    )
-    @DecimalMax(
-            value = "100.0",
-            message = "Lãi suất không được vượt quá 100"
-    )
-    @Digits(
-            integer = 3,
-            fraction = 4,
-            message = "Định dạng lãi suất không hợp lệ"
-    )
     private BigDecimal interestRate;
 
-    @NotNull(message = "Lãi suất không được để trống")
-    @DecimalMin(
-            value = "0.0",
-            inclusive = false,
-            message = "Lãi suất phải lớn hơn 0"
-    )
-    @DecimalMax(
-            value = "100.0",
-            message = "Lãi suất không được vượt quá 100"
-    )
-    @Digits(
-            integer = 3,
-            fraction = 4,
-            message = "Định dạng lãi suất không hợp lệ"
-    )
     private BigDecimal overdueInterestRate;
 
     // Phương pháp tính lãi
     // SIMPLE / REDUCING / COMPOUND
-    @NotNull(message = "Phương pháp tính lãi không được để trống")
     private Long interestCalculationMethod;
 
     private String description;
