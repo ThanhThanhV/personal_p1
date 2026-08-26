@@ -7,9 +7,11 @@ import com.xdp.erp.accounting.model.CoElementDetail;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryDetailsDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryHeaderDTO;
 import com.xdp.erp.accounting.model.GlTransHeader;
+import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDetailDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryHeaderFilter;
 import com.xdp.erp.accounting.new_feature.model.TreasuryDetails;
 import com.xdp.erp.accounting.new_feature.model.TreasuryHeader;
+import com.xdp.erp.accounting.new_feature.model.TreasuryTransactionDetail;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryDetailsRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryHeaderRepo;
 import com.xdp.erp.accounting.repo.CoElementDetailRepo;
@@ -17,10 +19,7 @@ import com.xdp.erp.accounting.repo.CoElementRepo;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
 import com.xdp.erp.accounting.service.SupportService;
-import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
-import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
-import com.xdp.erp.accounting.share.dto.GlTransDetailsSegmentDTO;
-import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
+import com.xdp.erp.accounting.share.dto.*;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.lib.dto.RequestContext;
@@ -68,6 +67,8 @@ public class TreasuryHeaderService {
         TreasuryHeader header = createHeader(cid, uid, request);
         // create details
         List<TreasuryDetails> details = createDetails(cid, uid, header, request);
+        // save segments
+        processSegments(cid, uid, request.getTreasuryDetails(), details);
         TreasuryHeaderDTO result = TreasuryHeader.toDTO(header);
         result.setTreasuryDetails(TreasuryDetails.toDTOList(details));
         // Create histories
@@ -87,8 +88,15 @@ public class TreasuryHeaderService {
         TreasuryHeader oldHeader = getHeader(headerDTO.getId());
         // Update header
         TreasuryHeader newHeader = updateHeader(cid, uid, oldHeader, headerDTO);
+        for (TreasuryDetailsDTO item : headerDTO.getTreasuryDetails()) {
+            if (item.getId() != null) {
+                coElementDetailRepo.deleteByTransactionItemId(item.getId());
+                coElementRepo.deleteByTransactionItemId(item.getId());
+            }
+        }
         // Update details
         List<TreasuryDetails> newDetails = processDetails(cid, uid, newHeader, headerDTO);
+        processSegments(cid, uid, headerDTO.getTreasuryDetails(), newDetails);
         TreasuryHeaderDTO result = TreasuryHeader.toDTO(newHeader);
         // Update histories
         treasuryTransactionService.updateTreasuryHistories(cid,
@@ -105,7 +113,9 @@ public class TreasuryHeaderService {
         TreasuryHeader header = getHeader(id);
         List<TreasuryDetails> details = getDetails(id);
         TreasuryHeaderDTO dto = TreasuryHeader.toDTO(header);
-        dto.setTreasuryDetails(TreasuryDetails.toDTOList(details));
+        List<TreasuryDetailsDTO> detailsDTOS = TreasuryDetails.toDTOList(details);
+        detailsDTOS = setSegments(detailsDTOS, cid);
+        dto.setTreasuryDetails(detailsDTOS);
         dto.setTreasuryTransactionDTOS(treasuryTransactionService.getTransactionByTreasuryHeaderId(id, cid, uid));
         Map<String, Object> workflowConfig = getWorkflowConfig(id);
         dto.setWorkflowConfig(workflowConfig);
@@ -422,6 +432,101 @@ public class TreasuryHeaderService {
             throw new BusinessException(errorMessage("period-not-found-with-id", periodId));
         }
         return periodDTO.getFiscalYearId();
+    }
+
+    private void processSegments(
+            Long cid,
+            String uid,
+            List<TreasuryDetailsDTO> detailDTOs,
+            List<TreasuryDetails> detailsSaved
+    ) {
+        for (int i = 0; i < detailDTOs.size(); i++) {
+
+            TreasuryDetailsDTO item = detailDTOs.get(i);
+            TreasuryDetails detail = detailsSaved.get(i);
+
+            if (detail.getId() == null || item.getLocalAmount() == null || !hasSegment(item)) {
+                continue;
+            }
+
+            CoElementDTO coElementDTO = CoElement.toDTOFromTreasuryTransactionDetailsDTO(cid, uid, item);
+
+            CoElement coElement = CoElement.of(cid, uid, coElementDTO);
+
+            coElement.setCompanyId(cid);
+            coElement.setCreateBy(uid);
+            coElement.setUpdateBy(uid);
+            coElement.setStatus(Constants.ENTITY_ACTIVE);
+            coElement.setTransactionItemId(detail.getId());
+
+            coElement = coElementRepo.save(coElement);
+
+            for (GlTransDetailsSegmentDTO segment : item.getSegments()) {
+                glTransHeaderService.createCoElementDetail(
+                        cid,
+                        uid,
+                        segment,
+                        coElement
+                );
+            }
+        }
+    }
+
+    private boolean hasSegment(TreasuryDetailsDTO item) {
+        return item.getSegments() != null && !item.getSegments().isEmpty();
+    }
+
+    private List<TreasuryDetailsDTO> setSegments(
+            List<TreasuryDetailsDTO> items,
+            Long cid
+    ) {
+        if (items == null || items.isEmpty()) {
+            return items;
+        }
+
+        List<TreasuryDetailsDTO> result = new ArrayList<>();
+
+        List<Long> itemIds = items.stream()
+                .map(TreasuryDetailsDTO::getId)
+                .filter(Objects::nonNull)
+                .toList();
+
+        if (itemIds.isEmpty()) {
+            return items;
+        }
+
+        var listCoElements = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, itemIds);
+
+        for (var item : items) {
+            var coElement = listCoElements.stream()
+                    .filter(x -> Objects.equals(
+                            x.getTransactionItemId(),
+                            item.getId()
+                    ))
+                    .findFirst()
+                    .orElse(null);
+
+            if (coElement == null || coElement.isNew()) {
+                result.add(item);
+                continue;
+            }
+
+            List<CoElementDetail> coElementDetails = coElementDetailRepo
+                    .findByCompanyIdAndCoElementIdAndTypeAndStatus(
+                            cid,
+                            coElement.getId(),
+                            ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v(),
+                            Constants.STATUS_ACTIVE
+                    ).orElse(new ArrayList<>());
+
+            List<GlTransDetailsSegmentDTO> coElementDetailDTOS = coElementDetails.stream()
+                    .map(CoElementDetail::toDTOTrans)
+                    .toList();
+
+            result.add(TreasuryDetailsDTO.setSegment(item, coElement, coElementDetailDTOS));
+        }
+
+        return result;
     }
 
 }

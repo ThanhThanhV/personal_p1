@@ -1,7 +1,6 @@
 package com.xdp.erp.accounting.new_feature.service;
 
-import com.xdp.erp.accounting.dto.ApTransDetailDTO;
-import com.xdp.erp.accounting.dto.ArTransDetailsDTO;
+
 import com.xdp.erp.accounting.dto.TaskCountResponse;
 import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.model.CoElementDetail;
@@ -192,7 +191,7 @@ public class TreasuryTransactionService {
             return Collections.emptyList();
         }
 
-        return convertToDTO(transactions);
+        return convertToDTO(transactions, cid);
     }
 
     public List<TreasuryTransactionDTO> getByPaymentIds(Long cid, String uid, TreasuryTransactionRequest request) {
@@ -204,10 +203,10 @@ public class TreasuryTransactionService {
             return Collections.emptyList();
         }
 
-        return convertToDTO(transactions);
+        return convertToDTO(transactions, cid);
     }
 
-    List<TreasuryTransactionDTO> convertToDTO(List<TreasuryTransaction> transactions) {
+    List<TreasuryTransactionDTO> convertToDTO(List<TreasuryTransaction> transactions, Long cid) {
 
         List<TreasuryTransactionDTO> result = TreasuryTransaction.toListDTO(transactions);
 
@@ -232,7 +231,9 @@ public class TreasuryTransactionService {
                     Collections.emptyList()
             );
 
-            dto.setTreasuryTransactionDetailDTOS(TreasuryTransactionDetail.toListDTO(transactionDetails));
+            List<TreasuryTransactionDetailDTO> detailsDTO = TreasuryTransactionDetail.toListDTO(transactionDetails);
+            detailsDTO = setSegments(detailsDTO, cid);
+            dto.setTreasuryTransactionDetailDTOS(detailsDTO);
             dto.setWorkflowConfig(getWorkflowConfig(dto.getId()));
         }
 
@@ -683,7 +684,7 @@ public class TreasuryTransactionService {
         for (TransactionPaymentHistory history : histories) {
             TreasuryTransactionDTO transactionDTO = getDetail(cid, uid, history.getTreasuryTransactionId());
             // Set amount from history
-            transactionDTO.setTotalAmount(history.getAmount());
+            transactionDTO.setPayAmount(history.getAmount());
             result.add(transactionDTO);
         }
 
@@ -886,18 +887,11 @@ public class TreasuryTransactionService {
             TreasuryTransactionDetailDTO item = detailDTOs.get(i);
             TreasuryTransactionDetail detail = detailsSaved.get(i);
 
-            if (detail.getId() == null
-                    || item.getLocalAmount() == null
-                    || !hasSegment(item)) {
+            if (detail.getId() == null || item.getLocalAmount() == null || !hasSegment(item)) {
                 continue;
             }
 
-            CoElementDTO coElementDTO =
-                    CoElement.toDTOFromTreasuryTransactionDetailsDTO(
-                            cid,
-                            uid,
-                            item
-                    );
+            CoElementDTO coElementDTO = CoElement.toDTOFromTreasuryTransactionDetailsDTO(cid, uid, item);
 
             CoElement coElement = CoElement.of(cid, uid, coElementDTO);
 

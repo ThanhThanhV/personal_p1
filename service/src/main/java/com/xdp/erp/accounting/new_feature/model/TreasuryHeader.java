@@ -230,7 +230,6 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
     public void updateFromDTO (Long cid, String uid, TreasuryHeaderDTO dto) {
         this.setUpdateBy(uid);
         this.setModifiedDate(Instant.now());
-        this.setStatus(dto.getStatus());
 
         this.setTransactionTypeId(dto.getTransactionTypeId());
         this.setDocumentNumber(dto.getDocumentNumber());

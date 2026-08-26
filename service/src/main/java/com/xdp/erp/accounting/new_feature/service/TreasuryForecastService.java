@@ -17,6 +17,8 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.dto.erp.AccountRefDTO;
 
 import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
+
+import com.xdp.md.sdk.dto.erp.PeriodDTO;
 import com.xdp.md.sdk.dto.erp.TransCoaDTO;
 import com.xdp.md.sdk.dto.erp.TransactionTypeDTO;
 import lombok.RequiredArgsConstructor;
@@ -783,7 +785,7 @@ public class TreasuryForecastService {
                 .postingDate(Instant.now())
 
                 .treasuryTransactionState(Constants.WORKFLOW_STATUS.draft.v())
-                .paidAmount(BigDecimal.ZERO) // TODO
+                .paidAmount(BigDecimal.ZERO)
                 .type(type)
                 .rootType("TREASURY_TRANSACTION")
                 .createBy(uid)
@@ -801,8 +803,13 @@ public class TreasuryForecastService {
                 .orElseThrow(() -> new BusinessException(errorMessage("transaction-type-default-not-found", DEFAULT_TRANSACTION_TYPE)));
         transaction.setTransactionTypeId(loanType.getId());
 
+        PeriodDTO period = erpMdModuleService.getPeriodByDate(cid, uid, transaction.getPostingDate());
+        if(period == null){ throw new BusinessException("period-default-not-found");}
+        transaction.setPeriodId(period.getId());
+        transaction.setFiscalYearId(period.getFiscalYearId());
         transaction.setCode(sequenceService.nextTreasuryProfileCode(profile.getCompanyId(), SequenceCode.TREASURY_TRANSACTION));
         transaction.setDocumentNumber(treasuryTransactionService.generateCode(cid, uid, transaction.getPostingDate()));
+        transaction.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
         if ("PRINCIPAL".equals(type)) {
             transaction.setTotalDue(forecast.getPrincipalDue());
         }else if ("INTEREST".equals(type)) {
