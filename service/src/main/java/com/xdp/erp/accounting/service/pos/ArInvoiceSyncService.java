@@ -1,8 +1,6 @@
 package com.xdp.erp.accounting.service.pos;
 
 import com.xdp.erp.accounting.dto.CurrencyDetailDTO;
-import com.xdp.erp.accounting.dto.pos.ArInvoiceSyncDetail;
-import com.xdp.erp.accounting.dto.pos.ArInvoiceSyncMessage;
 import com.xdp.erp.accounting.model.ArTransHeader;
 import com.xdp.erp.accounting.repo.ArTransHeaderRepo;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
@@ -11,6 +9,8 @@ import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.share.dto.ArTransDetailShareDto;
 import com.xdp.erp.accounting.share.dto.ArTransHeaderShareDto;
 import com.xdp.erp.accounting.share.dto.GlTransDetailsSegmentDTO;
+import com.xdp.erp.accounting.share.dto.pos.ArInvoiceSyncDetail;
+import com.xdp.erp.accounting.share.dto.pos.ArInvoiceSyncMessage;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
