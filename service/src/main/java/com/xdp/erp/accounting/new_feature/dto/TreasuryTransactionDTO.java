@@ -29,18 +29,14 @@ public class TreasuryTransactionDTO extends BaseDTO {
     // Diễn giải
     private String description;
     // Mã loại sản phẩm tài chính
-    @NotNull(message = "Product type is required")
     private Long productTypeId;
     // Loại dòng tiền
     private Long cashFlowTypeId;
     // Loại tiền
-    @NotNull(message = "currency is required")
     private Long currencyId;
     // Loại tỷ giá
-    @NotNull(message = "Exchange Rate Type is required")
     private String exchangeRateType;
     // Tỷ giá
-    @NotNull(message = "Exchange Rate is required")
     private BigDecimal exchangeRate;
 
     private Long exchangeRateId;
@@ -49,9 +45,6 @@ public class TreasuryTransactionDTO extends BaseDTO {
 
     private Long taxId;
 
-    @NotNull(message = "Treasury type is required")
-    @Min(value = 1, message = "Invalid treasury type")
-    @Max(value = 2, message = "Invalid treasury type")
     private Integer treasuryType; // 1=thu, 2=chi
 
     // Kỳ hạch toán
@@ -65,27 +58,20 @@ public class TreasuryTransactionDTO extends BaseDTO {
     private Long customerId;
     private Long vendorId;
     // Tài khoản ngân hàng
-    @NotNull(message = "Bank Account is required")
     private String bankAccount;
     // Ngân hàng
-    @NotNull(message = "Bank is required")
     private String bank;
     // Ngày bắt đầu kỳ tính lãi
     private Instant periodFrom;
     // Ngày kết thúc kỳ tính lãi
     private Instant periodTo;
     // Phương thức giải ngân
-    @NotNull(message = "Payment Method is required")
     private Long paymentMethod;
     // Số tiền quy đổi
-    @NotNull(message = "Profile amount is required")
-    @DecimalMin(value = "0.0", inclusive = false, message = "Profile amount must be > 0")
     private BigDecimal profileAmount;
     // Gốc phải thu kỳ này
-    @DecimalMin(value = "0.0", message = "Principal due cannot be negative")
     private BigDecimal principalDue;
     // Lãi phải thu kỳ này
-    @DecimalMin(value = "0.0", message = "Interest due cannot be negative")
     private BigDecimal interestDue;
     // Thu phạt
     private BigDecimal feeDue;

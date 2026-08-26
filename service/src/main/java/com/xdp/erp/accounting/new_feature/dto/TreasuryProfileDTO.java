@@ -26,31 +26,24 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     // Mã hồ sơ vay/tiền gửi
     private String code;
     // Tên hồ sơ vay/tiền gửi
-    @NotBlank(message = "Name is required")
     private String name;
     // Loại dòng tiền
     private Long cashFlowTypeId;
     // Mã hợp đồng vay/tiền gửi
     private String contractCode;
     // Mã loại sản phẩm tài chính
-    @NotNull(message = "Product type is required")
     private Long productTypeId;
     // Ngày hiệu lực
-    @NotNull(message = "Effective date is required")
     private Instant effectiveDate;
     // Phương thức giải ngân
     private Long disbursementMethod;
     // Thời hạn vay
-    @NotNull(message = "Term is required")
-    @Min(value = 1, message = "Term must be > 0")
     private Integer term;
     // Đơn vị thời gian
-    @NotBlank(message = "Term unit is required")
     private String termUnit;
     // Loại tiền
     private Long currencyId;
     // Ngày giải ngân
-    @NotNull(message = "Disbursement date is required")
     private Instant disbursementDate;
     // Loại tỷ giá
     private String exchangeRateType;
@@ -59,17 +52,12 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
 
     private Long exchangeRateId;
     // Ngày đáo hạn
-    @NotNull(message = "Maturity date is required")
     private Instant maturityDate;
     // Tỷ giá
-    @NotNull(message = "Exchange Rate is required")
-    @DecimalMin(value = "0.0", inclusive = false)
     private BigDecimal exchangeRate;
     // Mô tả
     private String description;
     // Giá trị khoản vay
-    @NotNull(message = "Amount is required")
-    @DecimalMin(value = "0.0", inclusive = false)
     private BigDecimal amount;
     // So ke toan
     private Long sobId;
@@ -79,22 +67,17 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
 
     // --------------Thong tin thanh toan-----------
     // Chu ky tra goc
-    @NotNull(message = "Principal repayment cycle is required")
     private Long principalRepaymentCycle;
     // Ngay thanh toan goc dau tien
-    @NotNull(message = "First principal payment date is required")
     private Instant firstPrincipalPaymentDate;
     // Chu ky tra lai
-    @NotNull(message = "Interest repayment cycle is required")
     private Long interestRepaymentCycle;
     // Ngay thanh toan lai dau tien
-    @NotNull(message = "First interest payment date is required")
     private Instant firstInterestPaymentDate;
     // Phương thức thanh toán
     private Long paymentMethod;
 
     // 360/365
-    @NotNull(message = "Base days is required")
     private Integer baseDays;
     // Loại vay/cho vay (vay:0 / cho vay:1)
     private Integer treasuryType;
@@ -109,14 +92,12 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
 
     // --------------Thong tin cac ben lien quan-----------
     // Bên cho vay
-    @NotNull(message = "Lender is required")
     private Long lenderId;
     // Tài khoản ngân hàng Bên cho vay
     private String lenderBankAccount;
     // Ngân hàng Bên cho vay
     private String lenderBank;
     // Bên đi vay
-    @NotNull(message = "Borrower is required")
     private Long borrowerId;
     // Tài khoản ngân hàng Bên đi vay
     private String borrowerBankAccount;
@@ -125,10 +106,8 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
 
     // --------------Tong tien-----------
     // Giá trị khoản vay (bản tệ)
-    @DecimalMin(value = "0.0")
     private BigDecimal loanAmountLcy;
     // Giá trị khoản vay (nguyên tệ)
-    @DecimalMin(value = "0.0")
     private BigDecimal loanAmountFcy;
     // Tổng tiền gốc đã trả (bản tệ)
     private BigDecimal totalPrincipalPaidLcy;
@@ -156,8 +135,6 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     // Tổng tiền lãi phạt đã trả (nguyên tệ)
     private BigDecimal totalPenaltyInterestPaidFcy;
 
-    @NotEmpty(message = "Danh sách cấu hình lãi suất không được để trống")
-    @Valid
     private List<TreasuryInterestDTO> treasuryInterests;
     private Map<String, Object> workflowConfig;
 
