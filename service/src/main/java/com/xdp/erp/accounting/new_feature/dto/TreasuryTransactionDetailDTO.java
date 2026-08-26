@@ -75,6 +75,7 @@ public class TreasuryTransactionDetailDTO extends BaseDTO {
                 .accountId(transDetails.getAccountId())
                 .recordType(transDetails.getRecordType())
                 .localAmount(transDetails.getLocalAmount())
+                .transactionAmount(transDetails.getTransactionAmount())
                 .baseAmount(transDetails.getBaseAmount())
                 .taxId(transDetails.getTaxId())
                 .isTax(transDetails.getIsTax())
