@@ -1,5 +1,7 @@
 package com.xdp.erp.accounting.new_feature.service;
 
+import com.xdp.erp.accounting.dto.ApTransDetailDTO;
+import com.xdp.erp.accounting.dto.ArTransDetailsDTO;
 import com.xdp.erp.accounting.dto.TaskCountResponse;
 import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.model.CoElementDetail;
@@ -15,10 +17,7 @@ import com.xdp.erp.accounting.repo.CoElementRepo;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
 import com.xdp.erp.accounting.service.SupportService;
-import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
-import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
-import com.xdp.erp.accounting.share.dto.GlTransDetailsSegmentDTO;
-import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
+import com.xdp.erp.accounting.share.dto.*;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.lib.dto.RequestContext;
@@ -74,6 +73,7 @@ public class TreasuryTransactionService {
         TreasuryTransaction saved = transactionRepo.save(transaction);
         List<TreasuryTransactionDetail> details = createDetails(cid, uid, dto.getTreasuryTransactionDetailDTOS(), saved.getId());
         List<TreasuryTransactionDetail> detailsSaved = treasuryTransactionDetailRepo.saveAll(details);
+        processSegments(cid, uid, dto.getTreasuryTransactionDetailDTOS(), detailsSaved);
         TreasuryTransactionDTO result = TreasuryTransaction.toDTO(saved);
         result.setTreasuryTransactionDetailDTOS(TreasuryTransactionDetail.toListDTO(detailsSaved));
         return result;
@@ -84,9 +84,18 @@ public class TreasuryTransactionService {
         validateUpdateRequest(dto);
         TreasuryTransaction header = getById(dto.getId());
         updateHeader(cid, uid, header, dto);
+        List<TreasuryTransactionDetailDTO> detailDTOs = dto.getTreasuryTransactionDetailDTOS();
+        // Xóa dữ liệu segment cũ trước khi xóa detail
+        for (TreasuryTransactionDetailDTO item : detailDTOs) {
+            if (item.getId() != null) {
+                coElementDetailRepo.deleteByTransactionItemId(item.getId());
+                coElementRepo.deleteByTransactionItemId(item.getId());
+            }
+        }
         treasuryTransactionDetailRepo.deleteByTreasuryTransactionId(header.getId());
         List<TreasuryTransactionDetail> details = createDetails(cid, uid, dto.getTreasuryTransactionDetailDTOS(), header.getId());
         List<TreasuryTransactionDetail> detailsSaved = treasuryTransactionDetailRepo.saveAll(details);
+        processSegments(cid, uid, detailDTOs, detailsSaved);
         TreasuryTransactionDTO result = TreasuryTransaction.toDTO(header);
         result.setTreasuryTransactionDetailDTOS(TreasuryTransactionDetail.toListDTO(detailsSaved));
         return result;
@@ -235,9 +244,64 @@ public class TreasuryTransactionService {
         TreasuryTransaction transaction = getById(id);
         TreasuryTransactionDTO result = TreasuryTransaction.toDTO(transaction);
         List<TreasuryTransactionDetail> details = treasuryTransactionDetailRepo.findByTreasuryTransactionId(id);
-        result.setTreasuryTransactionDetailDTOS(TreasuryTransactionDetail.toListDTO(details));
+        List<TreasuryTransactionDetailDTO> detailDTO = TreasuryTransactionDetail.toListDTO(details);
+        detailDTO = setSegments(detailDTO, cid);
+        result.setTreasuryTransactionDetailDTOS(detailDTO);
         Map<String, Object> workflowConfig = getWorkflowConfig(id);
         result.setWorkflowConfig(workflowConfig);
+        return result;
+    }
+
+    private List<TreasuryTransactionDetailDTO> setSegments(
+            List<TreasuryTransactionDetailDTO> items,
+            Long cid
+    ) {
+        if (items == null || items.isEmpty()) {
+            return items;
+        }
+
+        List<TreasuryTransactionDetailDTO> result = new ArrayList<>();
+
+        List<Long> itemIds = items.stream()
+                .map(TreasuryTransactionDetailDTO::getId)
+                .filter(Objects::nonNull)
+                .toList();
+
+        if (itemIds.isEmpty()) {
+            return items;
+        }
+
+        var listCoElements = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, itemIds);
+
+        for (var item : items) {
+            var coElement = listCoElements.stream()
+                    .filter(x -> Objects.equals(
+                            x.getTransactionItemId(),
+                            item.getId()
+                    ))
+                    .findFirst()
+                    .orElse(null);
+
+            if (coElement == null || coElement.isNew()) {
+                result.add(item);
+                continue;
+            }
+
+            List<CoElementDetail> coElementDetails = coElementDetailRepo
+                            .findByCompanyIdAndCoElementIdAndTypeAndStatus(
+                                    cid,
+                                    coElement.getId(),
+                                    ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v(),
+                                    Constants.STATUS_ACTIVE
+                            ).orElse(new ArrayList<>());
+
+            List<GlTransDetailsSegmentDTO> coElementDetailDTOS = coElementDetails.stream()
+                            .map(CoElementDetail::toDTOTrans)
+                            .toList();
+
+            result.add(TreasuryTransactionDetailDTO.setSegment(item, coElement, coElementDetailDTOS));
+        }
+
         return result;
     }
 
@@ -809,6 +873,56 @@ public class TreasuryTransactionService {
         return coElementDetails.stream()
                 .map(CoElementDetail::toDTOTrans)
                 .toList();
+    }
+
+    private void processSegments(
+            Long cid,
+            String uid,
+            List<TreasuryTransactionDetailDTO> detailDTOs,
+            List<TreasuryTransactionDetail> detailsSaved
+    ) {
+        for (int i = 0; i < detailDTOs.size(); i++) {
+
+            TreasuryTransactionDetailDTO item = detailDTOs.get(i);
+            TreasuryTransactionDetail detail = detailsSaved.get(i);
+
+            if (detail.getId() == null
+                    || item.getLocalAmount() == null
+                    || !hasSegment(item)) {
+                continue;
+            }
+
+            CoElementDTO coElementDTO =
+                    CoElement.toDTOFromTreasuryTransactionDetailsDTO(
+                            cid,
+                            uid,
+                            item
+                    );
+
+            CoElement coElement = CoElement.of(cid, uid, coElementDTO);
+
+            coElement.setCompanyId(cid);
+            coElement.setCreateBy(uid);
+            coElement.setUpdateBy(uid);
+            coElement.setStatus(Constants.ENTITY_ACTIVE);
+            coElement.setTransactionItemId(detail.getId());
+
+            coElement = coElementRepo.save(coElement);
+
+            for (GlTransDetailsSegmentDTO segment : item.getSegments()) {
+                glTransHeaderService.createCoElementDetail(
+                        cid,
+                        uid,
+                        segment,
+                        coElement
+                );
+            }
+        }
+    }
+
+
+    private boolean hasSegment(TreasuryTransactionDetailDTO item) {
+        return item.getSegments() != null && !item.getSegments().isEmpty();
     }
 
 
