@@ -201,7 +201,7 @@ public class TreasuryForecastService {
                             .periodFrom(rowPeriodFrom)
                             .periodTo(rowPeriodTo)
                             .effectiveDate(rowPeriodFrom)
-                            .paymentDate(paymentDate)
+                            .paymentDate(rowPeriodFrom)
                             .interestCalculationDetail(interestCalculationDetail)
                             .openingPrincipalBalance(remainingPrincipal)
                             .interestDays(interestDays)
@@ -391,7 +391,7 @@ public class TreasuryForecastService {
                             .periodFrom(rowPeriodFrom)
                             .periodTo(rowPeriodTo)
                             .effectiveDate(rowPeriodFrom)
-                            .paymentDate(paymentDate)
+                            .paymentDate(rowPeriodFrom)
                             .openingPrincipalBalance(remainingPrincipal)
                             .interestCalculationDetail(interestCalculationDetail)
                             .interestDays(interestDays)
@@ -551,56 +551,42 @@ public class TreasuryForecastService {
     private List<Instant> generatePrincipalDates(TreasuryProfile profile) {
 
         List<Instant> dates = new ArrayList<>();
+
         Instant current = normalizeDate(profile.getFirstPrincipalPaymentDate());
 
-        int totalInstallments = calculateInstallments(
-                        profile.getTerm(),
-                        profile.getTermUnit(),
-                        profile.getPrincipalRepaymentCycle());
+        Instant maturityDate = normalizeDate(calculateMaturityDate(
+                profile.getDisbursementDate(),
+                profile.getTerm(),
+                profile.getTermUnit()
+        ));
 
-        for (int i = 0; i < totalInstallments; i++) {
+        while (!current.isAfter(maturityDate)) {
             dates.add(current);
+
             current = normalizeDate(addCycle(current, profile.getPrincipalRepaymentCycle()));
         }
 
-        Instant calculatedMaturityDate = normalizeDate(calculateMaturityDate(
-                                profile.getDisbursementDate(),
-                                profile.getTerm(),
-                                profile.getTermUnit()));
-
-        Instant lastPaymentDate = dates.getLast();
-
-        if (lastPaymentDate.isBefore(calculatedMaturityDate)) {
-            dates.add(calculatedMaturityDate);
-        }
         return dates;
     }
 
     private List<Instant> generateInterestDates(TreasuryProfile profile) {
 
         List<Instant> dates = new ArrayList<>();
+
         Instant current = normalizeDate(profile.getFirstInterestPaymentDate());
 
-        int totalInstallments = calculateInstallments(
-                        profile.getTerm(),
-                        profile.getTermUnit(),
-                        profile.getInterestRepaymentCycle());
+        Instant maturityDate = normalizeDate(calculateMaturityDate(
+                profile.getDisbursementDate(),
+                profile.getTerm(),
+                profile.getTermUnit()
+        ));
 
-        for (int i = 0; i < totalInstallments; i++) {
+        while (!current.isAfter(maturityDate)) {
             dates.add(current);
+
             current = normalizeDate(addCycle(current, profile.getInterestRepaymentCycle()));
         }
 
-        Instant calculatedMaturityDate = normalizeDate(calculateMaturityDate(
-                                profile.getDisbursementDate(),
-                                profile.getTerm(),
-                                profile.getTermUnit()));
-
-        Instant lastPaymentDate = dates.getLast();
-
-        if (lastPaymentDate.isBefore(calculatedMaturityDate)) {
-            dates.add(calculatedMaturityDate);
-        }
         return dates;
     }
 
