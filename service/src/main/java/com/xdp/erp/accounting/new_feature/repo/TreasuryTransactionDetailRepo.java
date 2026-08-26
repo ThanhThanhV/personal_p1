@@ -12,4 +12,6 @@ public interface TreasuryTransactionDetailRepo extends BaseRepo<TreasuryTransact
     List<TreasuryTransactionDetail> findByTreasuryTransactionId(Long id);
 
     List<TreasuryTransactionDetail> findByTreasuryTransactionIdIn(List<Long> ids);
+
+    void deleteByTreasuryTransactionId(Long id);
 }

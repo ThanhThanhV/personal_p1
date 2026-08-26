@@ -28,5 +28,7 @@ public interface CoElementRepo extends BaseRepo<CoElement, Long> {
 
 
     List<CoElement> findCoElementByTransactionItemIdIn(List<Long> transactionItemIds);
+
+    void deleteByTransactionItemId(Long transactionItemId);
 }
 

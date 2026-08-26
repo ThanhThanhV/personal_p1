@@ -37,9 +37,7 @@ public class TreasuryTransactionApi{
             @RequestBody TreasuryTransactionFilter filter,
             Pageable pageable) {
         try {
-            filter.setCid(cid);
-            filter.setUid(uid);
-            Page<Map<String, Object>> results = treasuryTransactionService.search(filter, pageable);
+            Page<Map<String, Object>> results = treasuryTransactionService.search(cid, uid, filter, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -82,7 +80,8 @@ public class TreasuryTransactionApi{
             , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id) {
         try {
-            return ResponseUtils.handlerSuccess(treasuryTransactionService.delete(cid, uid, id));
+            treasuryTransactionService.delete(cid, uid, id);
+            return ResponseUtils.handlerSuccess();
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -97,22 +96,6 @@ public class TreasuryTransactionApi{
     ) {
         try {
             TreasuryTransactionDTO result = treasuryTransactionService.update(cid, uid, headerDTO);
-            return ResponseUtils.handlerSuccess(result);
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
-        }
-    }
-
-    @PutMapping("/update-list/{id}")
-    @ActionMapping(action = Permission.UPDATE)
-    public ResponseEntity<?> updateList(
-            @PathVariable Long id,
-            @RequestHeader(name = "cid") Long cid,
-            @RequestHeader(name = "uid") String uid,
-            @RequestBody List<TreasuryTransactionDTO> headerDTOs
-    ) {
-        try {
-            List<TreasuryTransactionDTO> result = treasuryTransactionService.updateList(cid, uid, headerDTOs, id);
             return ResponseUtils.handlerSuccess(result);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);

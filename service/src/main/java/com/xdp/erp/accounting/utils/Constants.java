@@ -146,7 +146,8 @@ public class Constants extends com.xdp.lib.utils.Constants {
         , tool_allocation(24)         // // phân bổ ccdc
         , asset_depreciation(25)         // // khấu hao
         , GL_TRANFER(25)         //
-        , TREASURY_PAYMENT(26) // ho so vay
+        , TREASURY_PAYMENT(26) // thanh toan ho so vay
+        , TREASURY_TRANSACTION(27) // thanh toan ho so vay
         ;
         Integer value;
         FUNC_TYPE(Integer v){
