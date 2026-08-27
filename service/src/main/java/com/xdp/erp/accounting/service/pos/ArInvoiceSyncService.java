@@ -134,7 +134,7 @@ public class ArInvoiceSyncService {
         }
 
         if (details.isEmpty()) {
-            throw new BusinessException(errorMessage("no-valid-gl-line-to-create-ar", message.getInvoiceId()));
+            throw new BusinessException(errorMessage("no-valid-gl-line-to-create-ar", message.getDocNo()));
         }
 
         ArTransHeaderShareDto dto = new ArTransHeaderShareDto();
@@ -144,8 +144,8 @@ public class ArInvoiceSyncService {
         dto.setDueDate(message.getDueDate());
         dto.setDescription("scm-invoice :" + message.getDocNo() + " " + message.getDescription());
         dto.setReferenceDocument(message.getDocNo());
-        dto.setBillId(message.getPartnerInvoiceId());
-        dto.setDeliveryOrderIds(message.getPartnerInvoiceId());
+        dto.setBillId(message.getPartnerInvoiceId()); // billId
+        dto.setDeliveryOrderIds(message.getInvoiceId() != null ? message.getInvoiceId().toString() : null); // invocieId
         dto.setTransactionTypeId(transCoaDTO.getTransactionTypeId());
         dto.setSobId(transCoaDTO.getSetOfBooksId());
         dto.setFromCurrencyId(currencyDTO.getId());
