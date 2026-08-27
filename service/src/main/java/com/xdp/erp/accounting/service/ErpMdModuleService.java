@@ -921,15 +921,17 @@ public class ErpMdModuleService {
         Set<Long> leafAccountIds = leafAccounts.stream()
                 .map(ErpAccountDTO::getId)
                 .collect(Collectors.toSet());
-
-        List<String> nonLeafAccountIds = accountIds.stream()
+        Set<Long> nonLeafAccountIds = accountIds.stream()
                 .filter(id -> !leafAccountIds.contains(id))
-                .distinct()
-                .map(String::valueOf)
-                .collect(Collectors.toList());
+                .collect(Collectors.toSet());
 
         if (!nonLeafAccountIds.isEmpty()) {
-            throw new BusinessException(errorMessage("account_is_not_leaf_account", String.join(", ", nonLeafAccountIds)));
+            List<ErpAccountDTO> nonLeafAccounts = listAccountByIds(cid, uid, nonLeafAccountIds);
+            List<String> nonLeafAccountCodes = nonLeafAccounts.stream()
+                    .map(ErpAccountDTO::getAccountCode)
+                    .distinct()
+                    .collect(Collectors.toList());
+            throw new BusinessException(errorMessage("account_is_not_leaf_account", String.join(", ", nonLeafAccountCodes)));
         }
     }
 
