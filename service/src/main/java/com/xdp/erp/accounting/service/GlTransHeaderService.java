@@ -2144,6 +2144,7 @@ public class GlTransHeaderService {
                 throw new BusinessException(errorMessage("account_id_is_null"));
             }
         }
+        erpMdModuleService.validateLeafAccounts(cid, uid, listAccountIds);
         List<ErpAccountDTO> accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds);
 
         var exchangeRateIds = new HashSet<Long>();
@@ -2257,6 +2258,13 @@ public class GlTransHeaderService {
             }
         }
 
+        if (request.getDetails() != null && !request.getDetails().isEmpty()) {
+            Set<Long> listAccountIds = request.getDetails().stream()
+                    .map(GLTransDetailShareDto::getAccountId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+            erpMdModuleService.validateLeafAccounts(cid, uid, listAccountIds);
+        }
     }
 
 

@@ -697,6 +697,10 @@ public class ApTransHeaderService {
 
     public ApTransHeaderDTO update(Long cid, String uid, Long id, CreateApTransHeaderDTO request) {
         validateTaxApTransDetailsFromPo(cid, uid, request);
+        erpMdModuleService.validateLeafAccounts(cid, uid, request.getItems().stream()
+                .map(ApTransDetailDTO::getAccountId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet()));
         ApTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
         var listItem = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderId(cid, obj.getId());
         /**
@@ -1697,6 +1701,7 @@ public class ApTransHeaderService {
                 item.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
             }
         }
+        erpMdModuleService.validateLeafAccounts(cid, uid, listAccountIds);
         List<ErpAccountDTO> accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds);
 
         for (var accountId : accountIds) {
