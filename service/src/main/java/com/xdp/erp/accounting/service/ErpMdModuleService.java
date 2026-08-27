@@ -8,6 +8,7 @@ import com.xdp.erp.accounting.dto.*;
 
 
 import com.xdp.erp.accounting.dto.ManagementAccountingDTO;
+import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.Constants;
 import com.xdp.md.sdk.dto.erp.*;
 import com.xdp.lib.dto.BaseResponse;
@@ -28,6 +29,8 @@ import java.text.SimpleDateFormat;
 import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
+
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 
 @Service
 @Transactional
@@ -880,6 +883,54 @@ public class ErpMdModuleService {
         var body = response.getBody();
         result = body != null ? body.getData() : new ArrayList<>();
         return result;
+    }
+
+    /**
+     * Danh sach tai khoan cap la (dang hoat dong, khong la cha cua tai khoan nao khac) cua company.
+     * Dung de valid dinh khoan (tao moi/cap nhat) o AP, AR, GL: khong duoc dinh khoan tren tai khoan cha.
+     */
+    public List<ErpAccountDTO> listLeafAccount(Long cid, String uid) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        HttpEntity<?> requestHttp = new HttpEntity<>(headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/account/leaf-account/list");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<ErpAccountDTO>>>() {
+        };
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        return body != null ? body.getData() : new ArrayList<>();
+    }
+
+    /**
+     * Valid dinh khoan (AP, AR, GL): moi accountId trong detail phai la tai khoan cap la.
+     * Nem BusinessException neu co accountId nao la tai khoan cha (khong phai cap la).
+     */
+    public void validateLeafAccounts(Long cid, String uid, Set<Long> accountIds) {
+        if (accountIds == null || accountIds.isEmpty()) {
+            return;
+        }
+
+        List<ErpAccountDTO> leafAccounts = listLeafAccount(cid, uid);
+        Set<Long> leafAccountIds = leafAccounts.stream()
+                .map(ErpAccountDTO::getId)
+                .collect(Collectors.toSet());
+
+        List<String> nonLeafAccountIds = accountIds.stream()
+                .filter(id -> !leafAccountIds.contains(id))
+                .distinct()
+                .map(String::valueOf)
+                .collect(Collectors.toList());
+
+        if (!nonLeafAccountIds.isEmpty()) {
+            throw new BusinessException(errorMessage("account_is_not_leaf_account", String.join(", ", nonLeafAccountIds)));
+        }
     }
 
 

@@ -281,6 +281,10 @@ public class ArTransHeaderService {
 
     public ArTransHeaderDTO update(Long cid, String uid, Long id, CreateArTransHeaderDTO request) {
 //        valid(cid, request);
+        erpMdModuleService.validateLeafAccounts(cid, uid, request.getItems().stream()
+                .map(ArTransDetailsDTO::getAccountId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet()));
         ArTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
         var listItem = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdOrderByDescriptionAscRecordTypeAsc(cid, obj.getId());
 
@@ -1537,6 +1541,7 @@ public class ArTransHeaderService {
                 item.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
             }
         }
+        erpMdModuleService.validateLeafAccounts(cid, uid, listAccountIds);
         List<ErpAccountDTO> accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds);
 
         for (var accountId : accountIds) {
@@ -1658,6 +1663,7 @@ public class ArTransHeaderService {
                 item.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
             }
         }
+        erpMdModuleService.validateLeafAccounts(cid, uid, listAccountIds);
         List<ErpAccountDTO> accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds);
 
         for (var accountId : accountIds) {
