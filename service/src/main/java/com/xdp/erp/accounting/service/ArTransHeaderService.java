@@ -1629,11 +1629,6 @@ public class ArTransHeaderService {
                 }
             }
         }
-        //validate account
-        TransCoaDTO transCoaDTO = erpMdModuleService.getTransCoaBySobIdAndTransactionTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
-        if (transCoaDTO == null) {
-            throw new BusinessException("TransCoa-not-found-with-sobId-and-transTypeId");
-        }
 
         List<TransCoaDTO> transCoaDTOS = erpMdModuleService.getTransCoaById(cid, uid, request.getTransactionTypeId());
         if (ObjectUtils.isEmpty(transCoaDTOS)) {
