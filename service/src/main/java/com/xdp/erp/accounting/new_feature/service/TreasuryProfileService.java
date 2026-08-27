@@ -1,14 +1,19 @@
 package com.xdp.erp.accounting.new_feature.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.XDPBasePersistModel;
 import com.xdp.erp.accounting.dto.TaskCountResponse;
 import com.xdp.erp.accounting.new_feature.constant.SequenceCode;
-import com.xdp.erp.accounting.new_feature.dto.TreasuryInterestDTO;
-import com.xdp.erp.accounting.new_feature.dto.TreasuryProfileDTO;
+import com.xdp.erp.accounting.new_feature.dto.*;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryProfileFilter;
+import com.xdp.erp.accounting.new_feature.model.TreasuryForecast;
 import com.xdp.erp.accounting.new_feature.model.TreasuryInterest;
 import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
+import com.xdp.erp.accounting.new_feature.model.TreasuryProfileHistory;
+import com.xdp.erp.accounting.new_feature.repo.TreasuryForecastRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryInterestRepo;
+import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileHistoryRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.dto.RequestContext;
@@ -25,8 +30,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -38,18 +45,21 @@ public class TreasuryProfileService {
     private final TreasuryProfileRepo treasuryProfileRepo;
     private final WorkflowService workflowService;
     private final TreasuryInterestRepo treasuryInterestRepo;
+    private final TreasuryProfileHistoryRepo treasuryProfileHistoryRepo;
+    private final TreasuryForecastRepo treasuryForecastRepo;
 
     private final TreasuryForecastService treasuryForecastService;
     private final SequenceService sequenceService;
+    private final ObjectMapper objectMapper;
 
 
     @Transactional
     public TreasuryProfileDTO create(Long cid, String uid, TreasuryProfileDTO headerDTO) {
         validateCreateRequest(headerDTO);
         TreasuryProfile header = createHeader(cid, uid, headerDTO);
-        List<TreasuryInterest> interests = processInterest(cid, uid, headerDTO);
+        InterestProcessResult interests = processInterest(cid, uid, headerDTO);
         TreasuryProfileDTO result = TreasuryProfile.toDTO(header);
-        result.setTreasuryInterests(TreasuryInterest.toDTOList(interests));
+        result.setTreasuryInterests(TreasuryInterest.toDTOList(interests.getInterests()));
         return result;
     }
 
@@ -57,12 +67,31 @@ public class TreasuryProfileService {
     public TreasuryProfileDTO update(Long cid, String uid, TreasuryProfileDTO headerDTO) {
         validateUpdateRequest(headerDTO);
         TreasuryProfile header = getHeader(headerDTO.getId());
+        List<TreasuryHistoryChangeDTO> changes = new ArrayList<>();
+
+        // Detect Profile changes
+        detectProfileChanges(header, headerDTO, changes);
+        // Detect change & save interest DB
+        InterestProcessResult interestResult = processInterest(cid, uid, headerDTO);
+        changes.addAll(interestResult.getChanges());
+
+        // Không có thay đổi
+        if (changes.isEmpty()) {
+            TreasuryProfileDTO result = TreasuryProfile.toDTO(header);
+            result.setTreasuryInterests(TreasuryInterest.toDTOList(interestResult.getInterests()));
+            return result;
+        }
+        // Có thay đổi -> update Header
         updateHeader(cid, uid, header, headerDTO);
-        // Update interest
-        List<TreasuryInterest> interests = processInterest(cid, uid, headerDTO);
-        reGenerateForecast(cid, uid, header);
+        // Re generate Forecast
+        //reGenerateForecast(cid, uid, header);
+        // Build Snapshot SAU UPDATE
+        TreasuryProfileHistorySnapshot snapshot = buildSnapshot(header, interestResult.getInterests());
+        // Save History
+        saveHistory(header.getId(), uid, snapshot, changes);
+        // build response
         TreasuryProfileDTO result = TreasuryProfile.toDTO(header);
-        result.setTreasuryInterests(TreasuryInterest.toDTOList(interests));
+        result.setTreasuryInterests(TreasuryInterest.toDTOList(interestResult.getInterests()));
         return result;
     }
 
@@ -130,7 +159,13 @@ public class TreasuryProfileService {
                 .orElseThrow(() -> new EntityNotFoundException(TreasuryProfile.class, rootId));
         form.setTreasuryProfileState(state);
         // gen forecast
-        treasuryForecastService.generate(cid, uid, form.getId());
+        List<TreasuryForecast> existingForecasts = treasuryForecastRepo
+                .findByTreasuryProfileIdOrderByPaymentDateAsc(form.getId());
+        if (existingForecasts.isEmpty()){
+            treasuryForecastService.generate(cid, uid, form.getId());
+        }else {
+            treasuryForecastService.reGenerate(cid, uid, form.getId());
+        }
     }
 
     private void validateUpdateRequest(TreasuryProfileDTO headerDTO) {
@@ -166,10 +201,8 @@ public class TreasuryProfileService {
     }
 
     private void updateHeader(Long cid, String uid, TreasuryProfile header, TreasuryProfileDTO headerDTO) {
-        if (Objects.equals(header.getTreasuryProfileState(), Constants.WORKFLOW_STATUS.approved.v())) {
-            throw new BusinessException("invalid-treasury-profile-state");
-        }
         header.updateFromDTO(cid, uid, headerDTO);
+        header.setTreasuryProfileState(Constants.WORKFLOW_STATUS.draft.v());
         treasuryProfileRepo.save(header);
     }
 
@@ -189,32 +222,442 @@ public class TreasuryProfileService {
         return header;
     }
 
-    private List<TreasuryInterest> processInterest(Long cid, String uid, TreasuryProfileDTO headerDTO) {
-        // Lấy danh sách interest cũ
+    private InterestProcessResult processInterest(
+            Long cid,
+            String uid,
+            TreasuryProfileDTO headerDTO
+    ) {
+        // Load dữ liệu hiện tại
         List<TreasuryInterest> oldInterests = treasuryInterestRepo
-                .findByTreasuryProfileIdOrderByEffectiveDateAsc(headerDTO.getId());
-        // Map id -> TreasuryInterest
-        Map<Long, TreasuryInterest> oldDetailsMap = new java.util.HashMap<>();
-        for (TreasuryInterest t : oldInterests) {
-            oldDetailsMap.put(t.getId(), t);
+                        .findByTreasuryProfileIdOrderByEffectiveDateAsc(
+                                headerDTO.getId()
+                        );
+
+        List<TreasuryInterestDTO> newInterests = Optional.ofNullable(headerDTO.getTreasuryInterests())
+                .orElse(Collections.emptyList());
+
+        // Detect change trước khi update entity
+        List<TreasuryHistoryChangeDTO> changes = detectInterestChanges(oldInterests, newInterests);
+
+        // Không có thay đổi -> không save
+        if (changes.isEmpty()) {
+            return InterestProcessResult.builder()
+                    .interests(oldInterests)
+                    .changes(Collections.emptyList())
+                    .build();
         }
-        List<TreasuryInterestDTO> treasuryInterests = headerDTO.getTreasuryInterests();
-        List<TreasuryInterest> detailsListSave = new ArrayList<>();
-        for (TreasuryInterestDTO interestDTO : treasuryInterests) {
+
+        // Map old interest theo ID
+        Map<Long, TreasuryInterest> oldInterestMap =
+                oldInterests.stream()
+                        .filter(i -> i.getId() != null)
+                        .collect(Collectors.toMap(
+                                TreasuryInterest::getId,
+                                Function.identity()
+                        ));
+
+        // UPDATE / ADD
+        List<TreasuryInterest> detailsListSave =
+                new ArrayList<>();
+
+        Set<Long> requestIds =
+                new HashSet<>();
+
+        for (TreasuryInterestDTO interestDTO : newInterests) {
+
+            Long id = interestDTO.getId();
+
             TreasuryInterest interest;
-            if (interestDTO.getId() != null && oldDetailsMap.containsKey(interestDTO.getId())) {
-                // Update bản ghi cũ
-                interest = oldDetailsMap.get(interestDTO.getId());
-                interest.updateFromDTO(cid, uid, interestDTO);
-            }else {
-                // Thêm mới
-                interest = TreasuryInterest.of(cid, uid, interestDTO);
-                interest.setTreasuryProfileId(headerDTO.getId());
+
+            // UPDATE
+            if (id != null && oldInterestMap.containsKey(id)) {
+
+                requestIds.add(id);
+
+                interest = oldInterestMap.get(id);
+
+                interest.updateFromDTO(
+                        cid,
+                        uid,
+                        interestDTO
+                );
+
+            } else {
+
+                // ADD
+                interest = TreasuryInterest.of(
+                        cid,
+                        uid,
+                        interestDTO
+                );
+
+                interest.setTreasuryProfileId(
+                        headerDTO.getId()
+                );
             }
+
             detailsListSave.add(interest);
         }
 
-        return treasuryInterestRepo.saveAll(detailsListSave);
+        // REMOVE
+        for (TreasuryInterest oldInterest : oldInterests) {
+
+            Long id = oldInterest.getId();
+
+            if (id != null
+                    && "ACTIVE".equals(oldInterest.getState())
+                    && !requestIds.contains(id)) {
+
+                oldInterest.setState("INACTIVE");
+
+                detailsListSave.add(oldInterest);
+            }
+        }
+
+        // SAVE
+        List<TreasuryInterest> saved =
+                treasuryInterestRepo.saveAll(
+                        detailsListSave
+                );
+
+        return InterestProcessResult.builder()
+                .interests(saved)
+                .changes(changes)
+                .build();
+    }
+
+    private List<TreasuryHistoryChangeDTO> detectInterestChanges(
+            List<TreasuryInterest> oldInterests,
+            List<TreasuryInterestDTO> newInterests
+    ) {
+
+        List<TreasuryHistoryChangeDTO> changes = new ArrayList<>();
+
+        //Old DB data
+        Map<Long, TreasuryInterest> oldMap = oldInterests.stream()
+                .filter(i -> i.getId() != null)
+                .collect(Collectors.toMap(
+                        TreasuryInterest::getId,
+                        Function.identity()
+                ));
+
+        Set<Long> requestIds = new HashSet<>();
+
+        // ADD / UPDATE
+        for (TreasuryInterestDTO newInterest : newInterests) {
+
+            Long id = newInterest.getId();
+
+            // ADD
+            if (id == null || !oldMap.containsKey(id)) {
+
+                changes.add(TreasuryHistoryChangeDTO.builder()
+                        .type(Constants.HISTORY_CHANGE_TYPE.add.v())
+                        .entity("INTEREST")
+                        .id(id)
+                        .data(toInterestSnapshot(newInterest))
+                        .build()
+                );
+
+                continue;
+            }
+
+            requestIds.add(id);
+
+            TreasuryInterest oldInterest = oldMap.get(id);
+
+            //UPDATE
+
+            addInterestFieldChange(
+                    changes,
+                    id,
+                    "effectiveDate",
+                    oldInterest.getEffectiveDate(),
+                    newInterest.getEffectiveDate()
+            );
+
+            addInterestFieldChange(
+                    changes,
+                    id,
+                    "rate",
+                    oldInterest.getInterestRate(),
+                    newInterest.getInterestRate()
+            );
+
+            addInterestFieldChange(
+                    changes,
+                    id,
+                    "overdueRate",
+                    oldInterest.getOverdueInterestRate(),
+                    newInterest.getOverdueInterestRate()
+            );
+
+            addInterestFieldChange(
+                    changes,
+                    id,
+                    "state",
+                    oldInterest.getState(),
+                    newInterest.getState()
+            );
+        }
+
+        // REMOVE
+        for (TreasuryInterest oldInterest : oldInterests) {
+
+            Long id = oldInterest.getId();
+
+            if (id != null && "ACTIVE".equals(oldInterest.getState()) && !requestIds.contains(id)) {
+
+                changes.add(
+                        TreasuryHistoryChangeDTO.builder()
+                                .type(Constants.HISTORY_CHANGE_TYPE.remove.v())
+                                .entity("INTEREST")
+                                .id(id)
+                                .data(toInterestSnapshot(oldInterest))
+                                .build()
+                );
+            }
+        }
+
+        return changes;
+    }
+
+    private void addInterestFieldChange(
+            List<TreasuryHistoryChangeDTO> changes,
+            Long id,
+            String field,
+            Object oldValue,
+            Object newValue
+    ) {
+
+        boolean same;
+
+        if (oldValue instanceof BigDecimal oldDecimal && newValue instanceof BigDecimal newDecimal) {
+            same = oldDecimal.compareTo(newDecimal) == 0;
+        } else {
+            same = Objects.equals(oldValue, newValue);
+        }
+
+        if (same) {
+            return;
+        }
+
+        changes.add(TreasuryHistoryChangeDTO.builder()
+                        .type(Constants.HISTORY_CHANGE_TYPE.update.v())
+                        .entity("INTEREST")
+                        .id(id)
+                        .field(field)
+                        .oldValue(oldValue)
+                        .newValue(newValue)
+                        .build()
+        );
+    }
+
+    private InterestSnapshot toInterestSnapshot(
+            TreasuryInterestDTO interest
+    ) {
+
+        return InterestSnapshot.builder()
+                .id(interest.getId())
+                .treasuryProfileId(interest.getTreasuryProfileId())
+                .effectiveDate(interest.getEffectiveDate())
+                .interestType(interest.getInterestType())
+                .interestRate(interest.getInterestRate())
+                .overdueInterestRate(interest.getOverdueInterestRate())
+                .interestCalculationMethod(interest.getInterestCalculationMethod())
+                .description(interest.getDescription())
+                .state(interest.getState())
+                .referenceRate(interest.getReferenceRate())
+                .marginRate(interest.getMarginRate())
+                .overdueMultiplier(interest.getOverdueMultiplier())
+                .dayCountConvention(interest.getDayCountConvention())
+                .principalBasis(interest.getPrincipalBasis())
+                .compoundFrequency(interest.getCompoundFrequency())
+                .build();
+    }
+
+    private InterestSnapshot toInterestSnapshot(
+            TreasuryInterest interest
+    ) {
+        return InterestSnapshot.builder()
+                .id(interest.getId())
+                .effectiveDate(interest.getEffectiveDate())
+                .interestRate(interest.getInterestRate())
+                .state(interest.getState())
+                .build();
+    }
+
+    private void addChange(
+            List<TreasuryHistoryChangeDTO> changes,
+            String entity,
+            Long id,
+            String field,
+            Object oldValue,
+            Object newValue
+    ) {
+
+        boolean same;
+
+        if (oldValue instanceof BigDecimal oldDecimal && newValue instanceof BigDecimal newDecimal) {
+            same = oldDecimal.compareTo(newDecimal) == 0;
+        } else {
+            same = Objects.equals(oldValue, newValue);
+        }
+
+        if (same) {
+            return;
+        }
+
+        changes.add(TreasuryHistoryChangeDTO.builder()
+                        .type(Constants.HISTORY_CHANGE_TYPE.update.v())
+                        .entity(entity)
+                        .id(id)
+                        .field(field)
+                        .oldValue(oldValue)
+                        .newValue(newValue)
+                        .build()
+        );
+    }
+
+    private TreasuryProfileHistorySnapshot buildSnapshot(
+            TreasuryProfile profile,
+            List<TreasuryInterest> interests
+    ) {
+
+        ProfileSnapshot profileSnapshot = ProfileSnapshot.builder()
+                .id(profile.getId())
+
+                // -------------- Thông tin chung --------------
+                .code(profile.getCode())
+                .name(profile.getName())
+                .cashFlowTypeId(profile.getCashFlowTypeId())
+                .contractCode(profile.getContractCode())
+                .productTypeId(profile.getProductTypeId())
+                .effectiveDate(profile.getEffectiveDate())
+                .disbursementMethod(profile.getDisbursementMethod())
+                .term(profile.getTerm())
+                .termUnit(profile.getTermUnit())
+                .currencyId(profile.getCurrencyId())
+                .disbursementDate(profile.getDisbursementDate())
+                .exchangeRateType(profile.getExchangeRateType())
+                .exchangeRateTypeId(profile.getExchangeRateTypeId())
+                .exchangeRateId(profile.getExchangeRateId())
+                .maturityDate(profile.getMaturityDate())
+                .exchangeRate(profile.getExchangeRate())
+                .description(profile.getDescription())
+                .amount(profile.getAmount())
+
+                // -------------- Sổ kế toán --------------
+                .sobId(profile.getSobId())
+                .postingType(profile.getPostingType())
+                .taxId(profile.getTaxId())
+
+                // -------------- Thông tin thanh toán --------------
+                .principalRepaymentCycle(profile.getPrincipalRepaymentCycle())
+                .firstPrincipalPaymentDate(profile.getFirstPrincipalPaymentDate())
+                .interestRepaymentCycle(profile.getInterestRepaymentCycle())
+                .firstInterestPaymentDate(profile.getFirstInterestPaymentDate())
+                .paymentMethod(profile.getPaymentMethod())
+                .baseDays(profile.getBaseDays())
+                .treasuryType(profile.getTreasuryType())
+
+                // -------------- Trạng thái --------------
+                .state(profile.getState())
+                .type(profile.getType())
+                .documentNumber(profile.getDocumentNumber())
+                .treasuryProfileState(profile.getTreasuryProfileState())
+
+                // -------------- Các bên liên quan --------------
+                .lenderId(profile.getLenderId())
+                .lenderBankAccount(profile.getLenderBankAccount())
+                .lenderBank(profile.getLenderBank())
+                .borrowerId(profile.getBorrowerId())
+                .borrowerBankAccount(profile.getBorrowerBankAccount())
+                .borrowerBank(profile.getBorrowerBank())
+
+                // -------------- Tổng tiền --------------
+                .loanAmountLcy(profile.getLoanAmountLcy())
+                .loanAmountFcy(profile.getLoanAmountFcy())
+                .totalPrincipalPaidLcy(profile.getTotalPrincipalPaidLcy())
+                .totalPrincipalPaidFcy(profile.getTotalPrincipalPaidFcy())
+                .remainingPrincipalLcy(profile.getRemainingPrincipalLcy())
+                .remainingPrincipalFcy(profile.getRemainingPrincipalFcy())
+                .totalInterestLcy(profile.getTotalInterestLcy())
+                .totalInterestFcy(profile.getTotalInterestFcy())
+                .totalInterestPaidLcy(profile.getTotalInterestPaidLcy())
+                .totalInterestPaidFcy(profile.getTotalInterestPaidFcy())
+                .totalPenaltyInterestLcy(profile.getTotalPenaltyInterestLcy())
+                .totalPenaltyInterestFcy(profile.getTotalPenaltyInterestFcy())
+                .totalPenaltyInterestPaidLcy(profile.getTotalPenaltyInterestPaidLcy())
+                .totalPenaltyInterestPaidFcy(profile.getTotalPenaltyInterestPaidFcy())
+                .build();
+
+        List<InterestSnapshot> interestSnapshots = Optional.ofNullable(interests)
+                        .orElse(Collections.emptyList())
+                        .stream()
+                        .map(this::toInterestSnapshot)
+                        .toList();
+
+        return TreasuryProfileHistorySnapshot.builder()
+                .profile(profileSnapshot)
+                .interests(interestSnapshots)
+                .build();
+    }
+
+    private void saveHistory(
+            Long profileId,
+            String uid,
+            TreasuryProfileHistorySnapshot snapshot,
+            List<TreasuryHistoryChangeDTO> changes
+    ) {
+
+        // Không thay đổi -> không tạo history
+        if (changes == null || changes.isEmpty()) {
+            return;
+        }
+
+        Long version = treasuryProfileHistoryRepo
+                        .findTopByTreasuryProfileIdOrderByVersionDesc(
+                                profileId
+                        )
+                        .map(history -> history.getVersion() + 1L)
+                        .orElse(1L);
+
+        TreasuryProfileHistory history = new TreasuryProfileHistory();
+
+        history.setTreasuryProfileId(profileId);
+        history.setVersion(version);
+
+        history.setSnapshotData(toJson(
+                        TreasuryProfileHistorySnapshot.builder()
+                                .profile(snapshot.getProfile())
+                                .interests(snapshot.getInterests())
+                                .build()
+                )
+        );
+
+        history.setChangeData(toJson(
+                        TreasuryHistoryChangeData.builder()
+                                .changes(changes)
+                                .build()
+                )
+        );
+
+        history.setCreateBy(uid);
+        history.setCreateDate(Instant.now());
+
+        treasuryProfileHistoryRepo.save(history);
+    }
+
+    private String toJson(Object data) {
+        try {
+            return objectMapper.writeValueAsString(data);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(
+                    "Cannot serialize history data",
+                    e
+            );
+        }
     }
 
     private List<TreasuryInterest> getInterestsByProfileId(Long id) {
@@ -225,11 +668,11 @@ public class TreasuryProfileService {
         return interests;
     }
 
-    private void reGenerateForecast(Long cid, String uid, TreasuryProfile header){
+/*    private void reGenerateForecast(Long cid, String uid, TreasuryProfile header){
         if (Objects.equals(header.getTreasuryProfileState(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
             treasuryForecastService.reGenerate(cid, uid, header.getId());
         }
-    }
+    }*/
 
     private void startProcess(Long cid, String uid, TreasuryProfile treasuryProfile, String locale) {
         String entityName = Pattern.compile("(?=\\p{Upper})")
@@ -240,6 +683,45 @@ public class TreasuryProfileService {
         Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(treasuryProfile).getMap());
         workflowService.startRequest(RequestContext.of(cid, uid), treasuryProfile.getId(), entityName, treasuryProfile.getType(), Constants.CLASS_NAME.TREASURY_PROFILE.v(), variables);
 
+    }
+
+    private void detectProfileChanges(
+            TreasuryProfile header,
+            TreasuryProfileDTO dto,
+            List<TreasuryHistoryChangeDTO> changes
+    ) {
+        addChange(changes, "PROFILE", header.getId(), "name", header.getName(), dto.getName());
+        addChange(changes, "PROFILE", header.getId(), "cashFlowTypeId", header.getCashFlowTypeId(), dto.getCashFlowTypeId());
+        addChange(changes, "PROFILE", header.getId(), "contractCode", header.getContractCode(), dto.getContractCode());
+        addChange(changes, "PROFILE", header.getId(), "productTypeId", header.getProductTypeId(), dto.getProductTypeId());
+        addChange(changes, "PROFILE", header.getId(), "effectiveDate", header.getEffectiveDate(), dto.getEffectiveDate());
+        addChange(changes, "PROFILE", header.getId(), "disbursementMethod", header.getDisbursementMethod(), dto.getDisbursementMethod());
+        addChange(changes, "PROFILE", header.getId(), "term", header.getTerm(), dto.getTerm());
+        addChange(changes, "PROFILE", header.getId(), "termUnit", header.getTermUnit(), dto.getTermUnit());
+        addChange(changes, "PROFILE", header.getId(), "currencyId", header.getCurrencyId(), dto.getCurrencyId());
+        addChange(changes, "PROFILE", header.getId(), "disbursementDate", header.getDisbursementDate(), dto.getDisbursementDate());
+        addChange(changes, "PROFILE", header.getId(), "exchangeRateType", header.getExchangeRateType(), dto.getExchangeRateType());
+        addChange(changes, "PROFILE", header.getId(), "exchangeRateTypeId", header.getExchangeRateTypeId(), dto.getExchangeRateTypeId());
+        addChange(changes, "PROFILE", header.getId(), "exchangeRateId", header.getExchangeRateId(), dto.getExchangeRateId());
+        addChange(changes, "PROFILE", header.getId(), "maturityDate", header.getMaturityDate(), dto.getMaturityDate());
+        addChange(changes, "PROFILE", header.getId(), "exchangeRate", header.getExchangeRate(), dto.getExchangeRate());
+        addChange(changes, "PROFILE", header.getId(), "description", header.getDescription(), dto.getDescription());
+        addChange(changes, "PROFILE", header.getId(), "amount", header.getAmount(), dto.getAmount());
+        addChange(changes, "PROFILE", header.getId(), "sobId", header.getSobId(), dto.getSobId());
+        addChange(changes, "PROFILE", header.getId(), "postingType", header.getPostingType(), dto.getPostingType());
+        addChange(changes, "PROFILE", header.getId(), "taxId", header.getTaxId(), dto.getTaxId());
+        addChange(changes, "PROFILE", header.getId(), "principalRepaymentCycle", header.getPrincipalRepaymentCycle(), dto.getPrincipalRepaymentCycle());
+        addChange(changes, "PROFILE", header.getId(), "firstPrincipalPaymentDate", header.getFirstPrincipalPaymentDate(), dto.getFirstPrincipalPaymentDate());
+        addChange(changes, "PROFILE", header.getId(), "interestRepaymentCycle", header.getInterestRepaymentCycle(), dto.getInterestRepaymentCycle());
+        addChange(changes, "PROFILE", header.getId(), "firstInterestPaymentDate", header.getFirstInterestPaymentDate(), dto.getFirstInterestPaymentDate());
+        addChange(changes, "PROFILE", header.getId(), "paymentMethod", header.getPaymentMethod(), dto.getPaymentMethod());
+        addChange(changes, "PROFILE", header.getId(), "baseDays", header.getBaseDays(), dto.getBaseDays());
+        addChange(changes, "PROFILE", header.getId(), "lenderId", header.getLenderId(), dto.getLenderId());
+        addChange(changes, "PROFILE", header.getId(), "lenderBankAccount", header.getLenderBankAccount(), dto.getLenderBankAccount());
+        addChange(changes, "PROFILE", header.getId(), "lenderBank", header.getLenderBank(), dto.getLenderBank());
+        addChange(changes, "PROFILE", header.getId(), "borrowerId", header.getBorrowerId(), dto.getBorrowerId());
+        addChange(changes, "PROFILE", header.getId(), "borrowerBankAccount", header.getBorrowerBankAccount(), dto.getBorrowerBankAccount());
+        addChange(changes, "PROFILE", header.getId(), "borrowerBank", header.getBorrowerBank(), dto.getBorrowerBank());
     }
 
 }
