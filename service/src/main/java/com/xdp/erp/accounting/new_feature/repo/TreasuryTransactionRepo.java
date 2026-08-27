@@ -184,7 +184,7 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
             @Param("uid") String uid
     );
 
-    List<TreasuryTransaction> findByForecastIdIn(Collection<Long> forecastIds);
+    List<TreasuryTransaction> findByForecastIdInAndTreasuryTransactionStateIn(Collection<Long> forecastIds, Collection<Integer> states);
 
     @Query("""
     SELECT DISTINCT t

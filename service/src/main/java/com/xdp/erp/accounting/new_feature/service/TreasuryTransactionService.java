@@ -571,19 +571,22 @@ public class TreasuryTransactionService {
     }
 
     private void updateTransactionPayment(TreasuryTransaction transaction, BigDecimal amount) {
-
         BigDecimal currentPaidAmount = Optional.ofNullable(transaction.getPaidAmount()).orElse(BigDecimal.ZERO);
+
         BigDecimal paymentAmount = Optional.ofNullable(amount).orElse(BigDecimal.ZERO);
+
         BigDecimal totalDue = Optional.ofNullable(transaction.getTotalDue()).orElse(BigDecimal.ZERO);
+
         BigDecimal paidAmount = currentPaidAmount.add(paymentAmount);
 
         transaction.setPaidAmount(paidAmount);
 
-        boolean isPaid = paidAmount.compareTo(totalDue) >= 0;
-
-
-        if (isPaid) {
+        if (paidAmount.compareTo(BigDecimal.ZERO) == 0) {
+            transaction.setState("PENDING");
+        } else if (paidAmount.compareTo(totalDue) >= 0) {
             transaction.setState("PAID");
+        } else {
+            transaction.setState("PARTIAL");
         }
     }
 
@@ -593,7 +596,8 @@ public class TreasuryTransactionService {
             return;
         }
 
-        List<TreasuryTransaction> forecastTransactions = transactionRepo.findByForecastIdIn(forecastIds);
+        List<TreasuryTransaction> forecastTransactions = transactionRepo
+                .findByForecastIdInAndTreasuryTransactionStateIn(forecastIds, List.of(Constants.WORKFLOW_STATUS.approved.v()));
 
         Map<Long, List<TreasuryTransaction>> transactionsByForecast =
                 forecastTransactions.stream()
@@ -617,22 +621,26 @@ public class TreasuryTransactionService {
     }
 
     private void updateForecastPayment(TreasuryForecast forecast, List<TreasuryTransaction> transactions) {
-
         BigDecimal paidAmount = transactions.stream()
+                .filter(t -> "PRINCIPAL".equals(t.getType()) || "INTEREST".equals(t.getType()))
                 .map(TreasuryTransaction::getPaidAmount)
                 .filter(Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
+        BigDecimal totalDue = Optional.ofNullable(forecast.getTotalDue())
+                .orElse(BigDecimal.ZERO);
+
+        BigDecimal remainingAmount = totalDue.subtract(paidAmount).max(BigDecimal.ZERO);
+
         forecast.setPaidAmount(paidAmount);
+        forecast.setRemainingAmount(remainingAmount);
 
-        BigDecimal totalDue = Optional.ofNullable(forecast.getTotalDue()).orElse(BigDecimal.ZERO);
-
-        forecast.setRemainingAmount(totalDue.subtract(paidAmount).max(BigDecimal.ZERO));
-
-        boolean isPaid = !transactions.isEmpty() && transactions.stream().allMatch(t -> "PAID".equals(t.getState()));
-
-        if (isPaid) {
+        if (paidAmount.compareTo(BigDecimal.ZERO) == 0) {
+            forecast.setState("PENDING");
+        } else if (paidAmount.compareTo(totalDue) >= 0) {
             forecast.setState("PAID");
+        } else {
+            forecast.setState("PARTIAL");
         }
     }
 
