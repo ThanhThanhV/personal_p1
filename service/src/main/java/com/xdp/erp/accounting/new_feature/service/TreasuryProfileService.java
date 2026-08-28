@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.dto.TaskCountResponse;
 import com.xdp.erp.accounting.new_feature.constant.SequenceCode;
 import com.xdp.erp.accounting.new_feature.dto.*;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryProfileFilter;
+import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryProfileHistoryFilter;
 import com.xdp.erp.accounting.new_feature.model.TreasuryForecast;
 import com.xdp.erp.accounting.new_feature.model.TreasuryInterest;
 import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
@@ -83,12 +84,10 @@ public class TreasuryProfileService {
         }
         // Có thay đổi -> update Header
         updateHeader(cid, uid, header, headerDTO);
-        // Re generate Forecast
-        //reGenerateForecast(cid, uid, header);
         // Build Snapshot SAU UPDATE
         TreasuryProfileHistorySnapshot snapshot = buildSnapshot(header, interestResult.getInterests());
         // Save History
-        saveHistory(header.getId(), uid, snapshot, changes);
+        saveHistory(header.getId(), cid, uid, snapshot, changes);
         // build response
         TreasuryProfileDTO result = TreasuryProfile.toDTO(header);
         result.setTreasuryInterests(TreasuryInterest.toDTOList(interestResult.getInterests()));
@@ -98,6 +97,54 @@ public class TreasuryProfileService {
     public Page<Map<String, Object>> search(TreasuryProfileFilter filter, Pageable pageable){
         filter.normalize();
         return treasuryProfileRepo.search(filter, pageable);
+    }
+
+    public Page<TreasuryProfileHistoryDTO> searchHistory(
+            TreasuryProfileHistoryFilter filter,
+            Long cid,
+            String uid,
+            Pageable pageable
+    ) {
+        Page<TreasuryProfileHistory> histories = treasuryProfileHistoryRepo.searchHistory(filter, cid, uid, pageable);
+
+        return histories.map(history -> {
+            TreasuryProfileHistoryDTO result = new TreasuryProfileHistoryDTO();
+
+            try {
+                TreasuryProfileHistorySnapshot snapshot = objectMapper.readValue(
+                                history.getSnapshotData(),
+                                TreasuryProfileHistorySnapshot.class
+                        );
+
+                TreasuryHistoryChangeData dataChanges = objectMapper.readValue(
+                                history.getChangeData(),
+                                TreasuryHistoryChangeData.class
+                        );
+
+                result.setSnapshot(snapshot);
+                result.setDataChanges(dataChanges);
+
+            } catch (Exception e) {
+                throw new BusinessException("Cannot-parse-DTO");
+            }
+
+            return result;
+        });
+    }
+
+    public TreasuryProfileHistoryDTO getDetailHistory(Long id) {
+        TreasuryProfileHistoryDTO result = new TreasuryProfileHistoryDTO();
+        TreasuryProfileHistory header = treasuryProfileHistoryRepo.findById(id)
+                .orElseThrow(() -> new BusinessException("treasury-profile-header-not-found"));
+        try {
+            TreasuryProfileHistorySnapshot snapshot = objectMapper.readValue(header.getSnapshotData(), TreasuryProfileHistorySnapshot.class);
+            result.setSnapshot(snapshot);
+            TreasuryHistoryChangeData dataChanges = objectMapper.readValue(header.getChangeData(), TreasuryHistoryChangeData.class);
+            result.setDataChanges(dataChanges);
+        }catch (Exception e){
+            throw new BusinessException("Cannot-parse-DTO");
+        }
+        return result;
     }
 
     public TreasuryProfileDTO getDetail(Long id) {
@@ -481,9 +528,20 @@ public class TreasuryProfileService {
     ) {
         return InterestSnapshot.builder()
                 .id(interest.getId())
+                .treasuryProfileId(interest.getTreasuryProfileId())
                 .effectiveDate(interest.getEffectiveDate())
+                .interestType(interest.getInterestType())
                 .interestRate(interest.getInterestRate())
+                .overdueInterestRate(interest.getOverdueInterestRate())
+                .interestCalculationMethod(interest.getInterestCalculationMethod())
+                .description(interest.getDescription())
                 .state(interest.getState())
+                .referenceRate(interest.getReferenceRate())
+                .marginRate(interest.getMarginRate())
+                .overdueMultiplier(interest.getOverdueMultiplier())
+                .dayCountConvention(interest.getDayCountConvention())
+                .principalBasis(interest.getPrincipalBasis())
+                .compoundFrequency(interest.getCompoundFrequency())
                 .build();
     }
 
@@ -606,6 +664,7 @@ public class TreasuryProfileService {
 
     private void saveHistory(
             Long profileId,
+            Long cid,
             String uid,
             TreasuryProfileHistorySnapshot snapshot,
             List<TreasuryHistoryChangeDTO> changes
@@ -616,10 +675,7 @@ public class TreasuryProfileService {
             return;
         }
 
-        Long version = treasuryProfileHistoryRepo
-                        .findTopByTreasuryProfileIdOrderByVersionDesc(
-                                profileId
-                        )
+        Long version = treasuryProfileHistoryRepo.findTopByTreasuryProfileIdOrderByVersionDesc(profileId)
                         .map(history -> history.getVersion() + 1L)
                         .orElse(1L);
 
@@ -645,6 +701,7 @@ public class TreasuryProfileService {
 
         history.setCreateBy(uid);
         history.setCreateDate(Instant.now());
+        history.setCompanyId(cid);
 
         treasuryProfileHistoryRepo.save(history);
     }
@@ -653,10 +710,7 @@ public class TreasuryProfileService {
         try {
             return objectMapper.writeValueAsString(data);
         } catch (JsonProcessingException e) {
-            throw new IllegalStateException(
-                    "Cannot serialize history data",
-                    e
-            );
+            throw new BusinessException("Cannot-serialize-history-data", e);
         }
     }
 
@@ -668,11 +722,6 @@ public class TreasuryProfileService {
         return interests;
     }
 
-/*    private void reGenerateForecast(Long cid, String uid, TreasuryProfile header){
-        if (Objects.equals(header.getTreasuryProfileState(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
-            treasuryForecastService.reGenerate(cid, uid, header.getId());
-        }
-    }*/
 
     private void startProcess(Long cid, String uid, TreasuryProfile treasuryProfile, String locale) {
         String entityName = Pattern.compile("(?=\\p{Upper})")
