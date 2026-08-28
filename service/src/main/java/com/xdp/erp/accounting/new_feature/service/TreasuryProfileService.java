@@ -1,7 +1,6 @@
 package com.xdp.erp.accounting.new_feature.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.XDPBasePersistModel;
 import com.xdp.erp.accounting.dto.TaskCountResponse;
@@ -100,11 +99,37 @@ public class TreasuryProfileService {
         return treasuryProfileRepo.search(filter, pageable);
     }
 
-    public Page<Map<String, Object>> searchHistory(TreasuryProfileHistoryFilter filter,
-                                                   Long cid,
-                                                   String uid,
-                                                   Pageable pageable){
-        return treasuryProfileRepo.searchHistory(filter, cid, uid, pageable);
+    public Page<TreasuryProfileHistoryDTO> searchHistory(
+            TreasuryProfileHistoryFilter filter,
+            Long cid,
+            String uid,
+            Pageable pageable
+    ) {
+        Page<TreasuryProfileHistory> histories = treasuryProfileHistoryRepo.searchHistory(filter, cid, uid, pageable);
+
+        return histories.map(history -> {
+            TreasuryProfileHistoryDTO result = new TreasuryProfileHistoryDTO();
+
+            try {
+                TreasuryProfileHistorySnapshot snapshot = objectMapper.readValue(
+                                history.getSnapshotData(),
+                                TreasuryProfileHistorySnapshot.class
+                        );
+
+                TreasuryHistoryChangeData dataChanges = objectMapper.readValue(
+                                history.getChangeData(),
+                                TreasuryHistoryChangeData.class
+                        );
+
+                result.setSnapshot(snapshot);
+                result.setDataChanges(dataChanges);
+
+            } catch (Exception e) {
+                throw new BusinessException("Cannot-parse-DTO");
+            }
+
+            return result;
+        });
     }
 
     public TreasuryProfileHistoryDTO getDetailHistory(Long id) {

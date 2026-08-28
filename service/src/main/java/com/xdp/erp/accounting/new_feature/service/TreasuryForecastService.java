@@ -364,12 +364,14 @@ public class TreasuryForecastService {
 
         // Chỉ generate future payment dates
         List<Instant> futurePaymentDates = paymentDates.stream()
-                .filter(d -> d.isAfter(regeneratePaymentFrom))
+                .filter(d -> lastProtectedForecast == null
+                        ? !d.isBefore(regeneratePaymentFrom)
+                        : d.isAfter(regeneratePaymentFrom))
                 .toList();
 
         int installmentNo = lastProtectedForecast == null
-                        ? 1
-                        : lastProtectedForecast.getInstallmentNo() + 1;
+                ? pendingForecasts.getFirst().getInstallmentNo()
+                : lastProtectedForecast.getInstallmentNo() + 1;
 
         // Tính remainingPrincipal từ toàn bộ principalDue đã PAID/PARTIAL
         BigDecimal deductedPrincipal = paidForecasts.stream()

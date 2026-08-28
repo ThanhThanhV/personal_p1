@@ -162,7 +162,7 @@ public class TreasuryProfileApi {
             @RequestBody TreasuryProfileHistoryFilter filter,
             Pageable pageable) {
         try {
-            Page<Map<String, Object>> results = treasuryProfileService.searchHistory(filter, cid, uid, pageable);
+            Page<TreasuryProfileHistoryDTO> results = treasuryProfileService.searchHistory(filter, cid, uid, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);

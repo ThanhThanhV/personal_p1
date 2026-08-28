@@ -86,29 +86,6 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
         """)
     Page<Map<String, Object>> search(@Param("filter") TreasuryProfileFilter filter, Pageable pageable);
 
-    @Query("""
-        select
-                    ph.id as id,
-                    ph.createBy as createBy,
-                    ph.createDate as createDate,
-                    ph.version as version
-        from TreasuryProfileHistory ph
-        where ph.status = 1
-        and ph.treasuryProfileId = :#{#filter.treasuryProfileId}
-
-        and (
-            :#{#filter.startDate == null} = true
-            or ph.createDate >= :#{#filter.startDate}
-        )
-
-        and (
-            :#{#filter.endDate == null} = true
-            or ph.createDate <= :#{#filter.endDate}
-        )
-        order by ph.createDate desc
-        """)
-    Page<Map<String, Object>> searchHistory(@Param("filter") TreasuryProfileHistoryFilter filter, Long cid, String uid, Pageable pageable);
-
     Optional<TreasuryProfile> findByCompanyIdAndId(Long companyId, Long id);
 
     Optional<TreasuryProfile> findByIdAndStatus(Long id, Integer status);
