@@ -8,4 +8,5 @@ import java.util.Optional;
 public interface TreasuryProfileHistoryRepo extends BaseRepo<TreasuryProfileHistory, Long> {
 
     Optional<TreasuryProfileHistory> findTopByTreasuryProfileIdOrderByVersionDesc(Long treasuryProfileId);
+
 }

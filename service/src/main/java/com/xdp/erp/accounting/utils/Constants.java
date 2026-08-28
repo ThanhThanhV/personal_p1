@@ -528,4 +528,30 @@ public class Constants extends com.xdp.lib.utils.Constants {
         }
         public String v(){return value;}
     }
+
+    public enum TREASURY_STATE {
+        pending("PENDING")
+        , partial ("PARTIAL")
+        , overdue ("OVERDUE")
+        , cancelled("CANCELLED")
+        , paid("PAID");
+        String value;
+        TREASURY_STATE(String v){
+            this.value = v;
+        }
+        public String v(){return value;}
+    }
+
+    public enum TREASURY_TRANSACTION_TYPE {
+        principal("PRINCIPAL")
+        , interest ("INTEREST")
+        , fee ("FEE")
+        , penalty("PENALTY");
+        String value;
+        TREASURY_TRANSACTION_TYPE(String v){
+            this.value = v;
+        }
+        public String v(){return value;}
+    }
+
 }
