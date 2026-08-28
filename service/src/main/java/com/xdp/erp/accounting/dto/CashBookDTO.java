@@ -27,6 +27,8 @@ public class CashBookDTO {
     private Long vendorId;
     private Long customerId;
 
+    private Long glTransHeaderId;   // Id GlTransHeader gốc — chỉ set khi KHÔNG link được AR/AP (fallback theo objectId/objectCode)
+
     private String description;
 
     private String accountCode;         // TK tiền

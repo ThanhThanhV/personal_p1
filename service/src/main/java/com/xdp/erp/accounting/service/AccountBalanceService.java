@@ -510,7 +510,8 @@ public class AccountBalanceService {
      * tiếp trên GL, không qua AR/AP), fallback lấy vendorId/customerId từ objectId/objectCode có sẵn
      * trên GlTransHeader (objectCode lưu LOẠI đối tượng "VENDOR"/"CUSTOMER", objectId là id khách
      * hàng/nhà cung cấp tương ứng). receiptId/paymentId/receiptDoctype/paymentDoctype vẫn để null
-     * trong trường hợp này vì không có chứng từ AR/AP gốc để tham chiếu.
+     * trong trường hợp này vì không có chứng từ AR/AP gốc để tham chiếu, thay vào đó trả ra
+     * glTransHeaderId (id GlTransHeader gốc) để FE/consumer vẫn có thể tham chiếu lại chứng từ GL.
      */
     private void applyDocumentInfo(CashBookDTO row, DetailAccountDTO d,
                                    Map<String, ArTransHeader> arTransHeaderMap,
@@ -550,11 +551,17 @@ public class AccountBalanceService {
 
     private void applyObjectFallback(CashBookDTO row, DetailAccountDTO d, Map<Long, GlTransHeader> glTransHeaderMap) {
         GlTransHeader glTransHeader = glTransHeaderMap.get(d.getTransHeaderId());
-        if (glTransHeader == null || glTransHeader.getObjectId() == null) {
+        if (glTransHeader == null) {
             return;
         }
 
+        // Không link được AR/AP -> trả ra glTransHeaderId để vẫn tham chiếu được chứng từ GL gốc
+        row.setGlTransHeaderId(glTransHeader.getId());
+
         Long objectId = glTransHeader.getObjectId();
+        if (objectId == null) {
+            return;
+        }
         String objectType = glTransHeader.getObjectCode();
         if ("VENDOR".equalsIgnoreCase(objectType)) {
             row.setVendorId(objectId);
