@@ -291,20 +291,43 @@ public class AccountBalanceService {
             exchangeRate = details.getFirst().getExchangeRate();
         }
 
-        /*LẤY CHỨNG TỪ GỐC AR/AP (receiptId/paymentId, doctype, vendorId/customerId) qua funcId*/
-        List<Long> funcIds = details == null ? Collections.emptyList() : details.stream()
-                .map(DetailAccountDTO::getFuncId)
+        /* LẤY CHỨNG TỪ GỐC AR/AP (receiptId/paymentId, doctype, vendorId/customerId).
+         * KHÔNG dùng GlTransHeader.funcId nữa (không tin cậy, nhiều dòng bị null/không khớp) — thay vào đó
+         * join theo TÀI KHOẢN tiền đang báo cáo (accountIds, qua ArTransDetails/ApTransDetails.accountId)
+         * và PERIOD trong khoảng fromDate-toDate, rồi match ngược lại từng DetailAccountDTO theo
+         * documentNumber (GlTransHeader.documentNumber luôn = ArTransHeader/ApTransHeader.documentNumber
+         * gốc — cùng cách match đã dùng ở OffsettingItemRepo#getListReport/getListReportAr). */
+        List<PeriodDTO> periodsInRange = erpMdModuleService.getBetweenPeriod(cid, uid, fromDate, toDate);
+        List<Long> periodIds = periodsInRange == null ? Collections.emptyList() : periodsInRange.stream()
+                .map(PeriodDTO::getId)
                 .filter(Objects::nonNull)
                 .distinct()
                 .collect(Collectors.toList());
 
-        Map<Long, ArTransHeader> arTransHeaderMap = arTransHeaderRepo
-                .findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, funcIds)
-                .stream().collect(Collectors.toMap(ArTransHeader::getId, Function.identity()));
+        Map<String, ArTransHeader> arTransHeaderMap = periodIds.isEmpty()
+                ? new HashMap<>()
+                : arTransHeaderRepo.findByCompanyIdAndAccountIdInAndPeriodIdIn(cid, Constants.ENTITY_ACTIVE, accountIds, periodIds)
+                        .stream().collect(Collectors.toMap(ArTransHeader::getDocumentNumber, Function.identity(), (a, b) -> a));
 
-        Map<Long, ApTransHeader> apTransHeaderMap = apTransHeaderRepo
-                .findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, funcIds)
-                .stream().collect(Collectors.toMap(ApTransHeader::getId, Function.identity()));
+        Map<String, ApTransHeader> apTransHeaderMap = periodIds.isEmpty()
+                ? new HashMap<>()
+                : apTransHeaderRepo.findByCompanyIdAndAccountIdInAndPeriodIdIn(cid, Constants.ENTITY_ACTIVE, accountIds, periodIds)
+                        .stream().collect(Collectors.toMap(ApTransHeader::getDocumentNumber, Function.identity(), (a, b) -> a));
+
+        /* FALLBACK vendorId/customerId cho các dòng KHÔNG match được AR/AP gốc theo documentNumber ở trên
+         * (không có chứng từ AR/AP tương ứng — ví dụ phiếu thu/chi hạch toán trực tiếp trên GL). GlTransHeader
+         * đã có sẵn objectId (id khách hàng/nhà cung cấp) và objectCode (LOẠI đối tượng: "VENDOR"/"CUSTOMER",
+         * xem ApTransHeaderDTO/ArTransHeaderDTO#toGlTransHeader) nên tra trực tiếp từ đó, không cần qua AR/AP. */
+        List<Long> transHeaderIds = details == null ? Collections.emptyList() : details.stream()
+                .map(DetailAccountDTO::getTransHeaderId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+
+        Map<Long, GlTransHeader> glTransHeaderMap = transHeaderIds.isEmpty()
+                ? Collections.emptyMap()
+                : glTransHeaderRepo.findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, transHeaderIds)
+                        .stream().collect(Collectors.toMap(GlTransHeader::getId, Function.identity(), (a, b) -> a));
 
         /*GROUP PHÁT SINH THEO ACCOUNT TIỀN*/
         List<Long> finalAccountIds1 = accountIds;
@@ -402,7 +425,7 @@ public class AccountBalanceService {
                     r.setTransactionCrAmount(BigDecimal.ZERO);
                     r.setContraAccount(accountCodeMapLocal.getOrDefault(d.getCreditAccountId(), ""));
                     r.setExchangeRate(d.getExchangeRate());
-                    applyDocumentInfo(r, d, arTransHeaderMap, apTransHeaderMap, true);
+                    applyDocumentInfo(r, d, arTransHeaderMap, apTransHeaderMap, glTransHeaderMap, true);
                     runningBalance = runningBalance.add(amount);
                     totalDebit = totalDebit.add(amount);
                     r.setClosingBalance(runningBalance);
@@ -418,7 +441,7 @@ public class AccountBalanceService {
                     p.setTransactionCrAmount(amount);
                     r.setContraAccount(accountCodeMapLocal.getOrDefault(d.getDebitAccountId(), ""));
                     p.setExchangeRate(d.getExchangeRate());
-                    applyDocumentInfo(p, d, arTransHeaderMap, apTransHeaderMap, false);
+                    applyDocumentInfo(p, d, arTransHeaderMap, apTransHeaderMap, glTransHeaderMap, false);
 
                     runningBalance = runningBalance.subtract(amount);
                     totalCredit = totalCredit.add(amount);
@@ -439,14 +462,14 @@ public class AccountBalanceService {
                 if (isDebitCash) {
                     row.setReceiptNumber(d.getDocumentNumber());
                     row.setTransactionDrAmount(amount);
-                    applyDocumentInfo(row, d, arTransHeaderMap, apTransHeaderMap, true);
+                    applyDocumentInfo(row, d, arTransHeaderMap, apTransHeaderMap, glTransHeaderMap, true);
 
                     runningBalance = runningBalance.add(amount);
                     totalDebit = totalDebit.add(amount);
                 } else {
                     row.setPaymentNumber(d.getDocumentNumber());
                     row.setTransactionCrAmount(amount);
-                    applyDocumentInfo(row, d, arTransHeaderMap, apTransHeaderMap, false);
+                    applyDocumentInfo(row, d, arTransHeaderMap, apTransHeaderMap, glTransHeaderMap, false);
 
                     runningBalance = runningBalance.subtract(amount);
                     totalCredit = totalCredit.add(amount);
@@ -481,18 +504,22 @@ public class AccountBalanceService {
 
     /**
      * Gán receiptId/paymentId, receiptDoctype/paymentDoctype, vendorId/customerId cho dòng sổ quỹ
-     * dựa trên chứng từ gốc AR/AP (tra theo funcId). isReceipt=true → dòng THU, false → dòng CHI.
+     * dựa trên chứng từ gốc AR/AP (tra theo documentNumber — xem khối join account+period ở trên).
+     * isReceipt=true → dòng THU, false → dòng CHI.
+     * Nếu không tra được AR/AP gốc (documentNumber không khớp — ví dụ phiếu thu/chi hạch toán trực
+     * tiếp trên GL, không qua AR/AP), fallback lấy vendorId/customerId từ objectId/objectCode có sẵn
+     * trên GlTransHeader (objectCode lưu LOẠI đối tượng "VENDOR"/"CUSTOMER", objectId là id khách
+     * hàng/nhà cung cấp tương ứng). receiptId/paymentId/receiptDoctype/paymentDoctype vẫn để null
+     * trong trường hợp này vì không có chứng từ AR/AP gốc để tham chiếu.
      */
     private void applyDocumentInfo(CashBookDTO row, DetailAccountDTO d,
-                                   Map<Long, ArTransHeader> arTransHeaderMap,
-                                   Map<Long, ApTransHeader> apTransHeaderMap,
+                                   Map<String, ArTransHeader> arTransHeaderMap,
+                                   Map<String, ApTransHeader> apTransHeaderMap,
+                                   Map<Long, GlTransHeader> glTransHeaderMap,
                                    boolean isReceipt) {
-        Long funcId = d.getFuncId();
-        if (funcId == null) {
-            return;
-        }
+        String documentNumber = d.getDocumentNumber();
 
-        ArTransHeader ar = arTransHeaderMap.get(funcId);
+        ArTransHeader ar = documentNumber == null ? null : arTransHeaderMap.get(documentNumber);
         if (ar != null) {
             row.setCustomerId(ar.getCustomerId());
             if (isReceipt) {
@@ -505,7 +532,7 @@ public class AccountBalanceService {
             return;
         }
 
-        ApTransHeader ap = apTransHeaderMap.get(funcId);
+        ApTransHeader ap = documentNumber == null ? null : apTransHeaderMap.get(documentNumber);
         if (ap != null) {
             row.setVendorId(ap.getVendorId());
             if (isReceipt) {
@@ -515,6 +542,24 @@ public class AccountBalanceService {
                 row.setPaymentId(ap.getId());
                 row.setPaymentDoctype(ap.getApDocType());
             }
+            return;
+        }
+
+        applyObjectFallback(row, d, glTransHeaderMap);
+    }
+
+    private void applyObjectFallback(CashBookDTO row, DetailAccountDTO d, Map<Long, GlTransHeader> glTransHeaderMap) {
+        GlTransHeader glTransHeader = glTransHeaderMap.get(d.getTransHeaderId());
+        if (glTransHeader == null || glTransHeader.getObjectId() == null) {
+            return;
+        }
+
+        Long objectId = glTransHeader.getObjectId();
+        String objectType = glTransHeader.getObjectCode();
+        if ("VENDOR".equalsIgnoreCase(objectType)) {
+            row.setVendorId(objectId);
+        } else if ("CUSTOMER".equalsIgnoreCase(objectType)) {
+            row.setCustomerId(objectId);
         }
     }
 
