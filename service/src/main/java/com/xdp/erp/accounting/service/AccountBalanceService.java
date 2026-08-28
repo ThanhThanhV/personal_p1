@@ -160,10 +160,14 @@ public class AccountBalanceService {
                 ));
 
         /* === FILTER THEO LOẠI BÁO CÁO === */
+        // nonReport chỉ ẩn TK tiền khỏi danh sách HIỂN THỊ (không làm chủ thể báo cáo) — KHÔNG lọc
+        // dòng phát sinh (details) theo TK đối ứng bên dưới, để phát sinh Nợ/Có của TK tiền vẫn tính
+        // đủ kể cả khi đối ứng với 1 TK nonReport (nếu không, tổng Nợ/Có phát sinh sẽ lệch nhau).
         if (Objects.equals(reportMoneyType, CASH_BOOK_REPORT_TYPE)) {
             // Sổ quỹ tiền mặt → 11: không có houseBank
             listAccount = listAccount.stream()
                     .filter(Objects::nonNull)
+                    .filter(acc -> acc.getNonReport() == null || acc.getNonReport() == 0)
                     .filter(acc ->
                             ACCOUNT_TYPE_MONEY.equals(acc.getAccountType())
                                     && acc.getHouseBankId() == null
@@ -174,6 +178,7 @@ public class AccountBalanceService {
             // Sổ tiền gửi → 112: phải có houseBank
             listAccount = listAccount.stream()
                     .filter(Objects::nonNull)
+                    .filter(acc -> acc.getNonReport() == null || acc.getNonReport() == 0)
                     .filter(acc ->
                             ACCOUNT_TYPE_MONEY.equals(acc.getAccountType())
                                     && acc.getHouseBankId() != null
@@ -425,7 +430,7 @@ public class AccountBalanceService {
                     r.setTransactionCrAmount(BigDecimal.ZERO);
                     r.setContraAccount(accountCodeMapLocal.getOrDefault(d.getCreditAccountId(), ""));
                     r.setExchangeRate(d.getExchangeRate());
-                    applyDocumentInfo(r, d, arTransHeaderMap, apTransHeaderMap, glTransHeaderMap, true);
+                    applyDocumentInfo(r, d, arTransHeaderMap, apTransHeaderMap, glTransHeaderMap);
                     runningBalance = runningBalance.add(amount);
                     totalDebit = totalDebit.add(amount);
                     r.setClosingBalance(runningBalance);
@@ -441,7 +446,7 @@ public class AccountBalanceService {
                     p.setTransactionCrAmount(amount);
                     r.setContraAccount(accountCodeMapLocal.getOrDefault(d.getDebitAccountId(), ""));
                     p.setExchangeRate(d.getExchangeRate());
-                    applyDocumentInfo(p, d, arTransHeaderMap, apTransHeaderMap, glTransHeaderMap, false);
+                    applyDocumentInfo(p, d, arTransHeaderMap, apTransHeaderMap, glTransHeaderMap);
 
                     runningBalance = runningBalance.subtract(amount);
                     totalCredit = totalCredit.add(amount);
@@ -462,14 +467,14 @@ public class AccountBalanceService {
                 if (isDebitCash) {
                     row.setReceiptNumber(d.getDocumentNumber());
                     row.setTransactionDrAmount(amount);
-                    applyDocumentInfo(row, d, arTransHeaderMap, apTransHeaderMap, glTransHeaderMap, true);
+                    applyDocumentInfo(row, d, arTransHeaderMap, apTransHeaderMap, glTransHeaderMap);
 
                     runningBalance = runningBalance.add(amount);
                     totalDebit = totalDebit.add(amount);
                 } else {
                     row.setPaymentNumber(d.getDocumentNumber());
                     row.setTransactionCrAmount(amount);
-                    applyDocumentInfo(row, d, arTransHeaderMap, apTransHeaderMap, glTransHeaderMap, false);
+                    applyDocumentInfo(row, d, arTransHeaderMap, apTransHeaderMap, glTransHeaderMap);
 
                     runningBalance = runningBalance.subtract(amount);
                     totalCredit = totalCredit.add(amount);
@@ -505,44 +510,43 @@ public class AccountBalanceService {
     /**
      * Gán receiptId/paymentId, receiptDoctype/paymentDoctype, vendorId/customerId cho dòng sổ quỹ
      * dựa trên chứng từ gốc AR/AP (tra theo documentNumber — xem khối join account+period ở trên).
-     * isReceipt=true → dòng THU, false → dòng CHI.
+     * Khớp AR → LUÔN là phiếu thu (receiptNumber/receiptId/receiptDoctype); khớp AP → LUÔN là phiếu
+     * chi (paymentNumber/paymentId/paymentDoctype) — quyết định theo LOẠI CHỨNG TỪ GỐC khớp được,
+     * KHÔNG theo hướng ghi Nợ/Có của TK tiền (caller set receiptNumber/paymentNumber tạm theo hướng
+     * ghi sổ trước khi gọi hàm này; ở đây ghi đè lại cho khớp đúng loại chứng từ gốc nếu tra được,
+     * tránh case customerId khớp AR nhưng lại bị điền nhầm vào paymentNumber/paymentId/paymentDoctype
+     * — hoặc ngược lại — khi TK tiền ghi sổ ngược hướng thông thường của loại chứng từ đó).
      * Nếu không tra được AR/AP gốc (documentNumber không khớp — ví dụ phiếu thu/chi hạch toán trực
      * tiếp trên GL, không qua AR/AP), fallback lấy vendorId/customerId từ objectId/objectCode có sẵn
      * trên GlTransHeader (objectCode lưu LOẠI đối tượng "VENDOR"/"CUSTOMER", objectId là id khách
-     * hàng/nhà cung cấp tương ứng). receiptId/paymentId/receiptDoctype/paymentDoctype vẫn để null
-     * trong trường hợp này vì không có chứng từ AR/AP gốc để tham chiếu, thay vào đó trả ra
-     * glTransHeaderId (id GlTransHeader gốc) để FE/consumer vẫn có thể tham chiếu lại chứng từ GL.
+     * hàng/nhà cung cấp tương ứng); receiptNumber/paymentNumber giữ nguyên theo hướng ghi sổ (caller
+     * đã set), receiptId/paymentId/receiptDoctype/paymentDoctype vẫn để null vì không có chứng từ
+     * AR/AP gốc để tham chiếu, thay vào đó trả ra glTransHeaderId (id GlTransHeader gốc) để FE/consumer
+     * vẫn có thể tham chiếu lại chứng từ GL.
      */
     private void applyDocumentInfo(CashBookDTO row, DetailAccountDTO d,
                                    Map<String, ArTransHeader> arTransHeaderMap,
                                    Map<String, ApTransHeader> apTransHeaderMap,
-                                   Map<Long, GlTransHeader> glTransHeaderMap,
-                                   boolean isReceipt) {
+                                   Map<Long, GlTransHeader> glTransHeaderMap) {
         String documentNumber = d.getDocumentNumber();
 
         ArTransHeader ar = documentNumber == null ? null : arTransHeaderMap.get(documentNumber);
         if (ar != null) {
             row.setCustomerId(ar.getCustomerId());
-            if (isReceipt) {
-                row.setReceiptId(ar.getId());
-                row.setReceiptDoctype(ar.getArDocType());
-            } else {
-                row.setPaymentId(ar.getId());
-                row.setPaymentDoctype(ar.getArDocType());
-            }
+            row.setReceiptNumber(documentNumber);
+            row.setReceiptId(ar.getId());
+            row.setReceiptDoctype(ar.getArDocType());
+            row.setPaymentNumber(null);
             return;
         }
 
         ApTransHeader ap = documentNumber == null ? null : apTransHeaderMap.get(documentNumber);
         if (ap != null) {
             row.setVendorId(ap.getVendorId());
-            if (isReceipt) {
-                row.setReceiptId(ap.getId());
-                row.setReceiptDoctype(ap.getApDocType());
-            } else {
-                row.setPaymentId(ap.getId());
-                row.setPaymentDoctype(ap.getApDocType());
-            }
+            row.setPaymentNumber(documentNumber);
+            row.setPaymentId(ap.getId());
+            row.setPaymentDoctype(ap.getApDocType());
+            row.setReceiptNumber(null);
             return;
         }
 
@@ -639,10 +643,14 @@ public class AccountBalanceService {
         List<AccountBalanceDTO> result = new ArrayList<>();
 
         // 1. Lấy account theo IDs
+        // nonReport chỉ ẩn TK khỏi danh sách HIỂN THỊ (không add vào result ở bước 5) — KHÔNG lọc khỏi
+        // accountIds/details bên dưới, để phát sinh Nợ/Có của các TK khác vẫn tính đủ khi có TK nonReport
+        // làm đối ứng (nếu không, TK đối ứng không nonReport sẽ bị thiếu phát sinh, tổng Nợ/Có lệch nhau).
         List<ErpAccountDTO> listAccount = erpMdModuleService
                 .listAccountBySobId(cid, uid, sobId)
                 .stream()
                 .filter(a -> accountIds.contains(a.getId()))
+                .filter(a -> a.getNonReport() == null || a.getNonReport() == 0)
                 .toList();
 
         // 2. Lấy period
@@ -752,9 +760,6 @@ public class AccountBalanceService {
 
         // lay danh sach tai khoan theo sob
         var listAccount = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
-        listAccount = listAccount.stream()
-                .filter(acc -> acc.getNonReport() == null || acc.getNonReport() == 0)
-                .toList();
         var listAccountIds = new ArrayList<Long>();
         for (var account : listAccount) {
             listAccountIds.add(account.getId());

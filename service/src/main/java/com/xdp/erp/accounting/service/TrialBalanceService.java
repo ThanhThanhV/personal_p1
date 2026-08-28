@@ -285,10 +285,14 @@ public class TrialBalanceService {
         }
 
         // 1. Account
+        // nonReport chỉ ẩn TK khỏi danh sách HIỂN THỊ (không add vào result ở bước dưới) — KHÔNG lọc
+        // khỏi accountIds/details, để phát sinh Nợ/Có của TK khác vẫn tính đủ khi đối ứng với TK nonReport
+        // (nếu không, tổng Nợ/Có phát sinh của TK còn lại sẽ lệch nhau).
         List<ErpAccountDTO> listAccount = erpMdModuleService
                 .listAccountBySobId(cid, uid, sobId)
                 .stream()
                 .filter(a -> accountIds.contains(a.getId()))
+                .filter(a -> a.getNonReport() == null || a.getNonReport() == 0)
                 .toList();
 
         if (CollectionUtils.isEmpty(listAccount)) {
@@ -452,9 +456,14 @@ public class TrialBalanceService {
             return new TrialBalanceDTO();
         }
 
-        listAccount = listAccount.stream()
-                .filter(acc -> acc.getNonReport() == null || acc.getNonReport() == 0)
-                .toList();
+        // nonReport chỉ ẩn TK khỏi KẾT QUẢ HIỂN THỊ ở bước cuối (xem filter trên accountTrialBalanceDTOS
+        // phía dưới) — KHÔNG lọc khỏi listAccount/accountIds ở đây. Nếu lọc sớm, TK nonReport bị loại
+        // luôn khỏi vòng lặp tính totalDebitAmount/totalCreditAmount trong khi TK đối ứng (reportable)
+        // của nó vẫn được cộng vào tổng — làm lệch Nợ/Có toàn báo cáo.
+        Set<Long> nonReportAccountIds = listAccount.stream()
+                .filter(acc -> acc.getNonReport() != null && acc.getNonReport() != 0)
+                .map(ErpAccountDTO::getId)
+                .collect(Collectors.toSet());
 
         if(search != null && !search.isEmpty()) {
             listAccount = listAccount.stream()
@@ -794,6 +803,12 @@ public class TrialBalanceService {
         }
 
 
+        // Ẩn TK nonReport khỏi kết quả HIỂN THỊ — totalDebitAmount/totalCreditAmount ở trên đã tính đủ
+        // (kể cả phần phát sinh của TK nonReport) nên vẫn cân đối, chỉ ẩn dòng chi tiết của nó ở đây.
+        accountTrialBalanceDTOS = accountTrialBalanceDTOS.stream()
+                .filter(o -> !nonReportAccountIds.contains(o.getAccountId()))
+                .collect(Collectors.toList());
+
         accountTrialBalanceDTOS.sort(Comparator.comparing(AccountTrialBalanceDTO::getAccountCode));
         trialBalanceDTO.setAccountTrialBalanceDTO(accountTrialBalanceDTOS);
         trialBalanceDTO.setTotalPtdDebitAmount(totalPtdDebitAmount);
@@ -1101,11 +1116,16 @@ public class TrialBalanceService {
 
         Set<String> reportPrefixes = Set.of("511", "632", "641", "642", "635", "811");
 
+        // nonReport chỉ ẩn TK khỏi displayAccounts (danh sách HIỂN THỊ) — KHÔNG lọc allAccounts/allGroupMap/
+        // allIds911/allIds521 ở trên, để phát sinh Nợ 511/Có 911 (v.v.) vẫn match đủ kể cả khi TK đối ứng
+        // 911/521 là nonReport (nếu lọc luôn allAccounts, doanh thu/chi phí sẽ bị thiếu phát sinh khi đối
+        // ứng với TK nonReport, làm lệch tổng).
         List<ErpAccountDTO> displayAccounts;
         if (isNoFilter) {
             // Không lọc -> lấy toàn bộ account thuộc nhóm báo cáo, kể cả không phát sinh
             displayAccounts = allAccounts.stream()
                     .filter(Objects::nonNull)
+                    .filter(a -> a.getNonReport() == null || a.getNonReport() == 0)
                     .filter(a -> a.getAccountCode() != null)
                     .filter(a -> reportPrefixes.stream().anyMatch(p -> a.getAccountCode().startsWith(p)))
                     .toList();
@@ -1114,6 +1134,7 @@ public class TrialBalanceService {
             Set<Long> filterIds = new HashSet<>(req.getAccountIds());
             displayAccounts = allAccounts.stream()
                     .filter(Objects::nonNull)
+                    .filter(a -> a.getNonReport() == null || a.getNonReport() == 0)
                     .filter(a -> filterIds.contains(a.getId()))
                     .filter(a -> a.getAccountCode() != null)
                     .filter(a -> reportPrefixes.stream().anyMatch(p -> a.getAccountCode().startsWith(p)))
