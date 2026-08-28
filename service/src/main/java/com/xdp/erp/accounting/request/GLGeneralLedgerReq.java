@@ -34,5 +34,6 @@ public class GLGeneralLedgerReq {
     private List<Integer> listValid;
     private List<String> accountCodes;
     private List<String> accountCodeOffsetS;
-
+    private List<Long> customerIds;
+    private List<Long> vendorIds;
 }

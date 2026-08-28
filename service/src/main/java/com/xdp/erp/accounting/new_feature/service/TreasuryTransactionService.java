@@ -599,8 +599,7 @@ public class TreasuryTransactionService {
         List<TreasuryTransaction> forecastTransactions = transactionRepo
                 .findByForecastIdInAndTreasuryTransactionStateIn(forecastIds, List.of(Constants.WORKFLOW_STATUS.approved.v()));
 
-        Map<Long, List<TreasuryTransaction>> transactionsByForecast =
-                forecastTransactions.stream()
+        Map<Long, List<TreasuryTransaction>> transactionsByForecast = forecastTransactions.stream()
                         .filter(t -> t.getForecastId() != null)
                         .collect(Collectors.groupingBy(
                                 TreasuryTransaction::getForecastId
