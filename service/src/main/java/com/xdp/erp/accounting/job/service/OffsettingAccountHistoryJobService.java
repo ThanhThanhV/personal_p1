@@ -392,10 +392,6 @@ public class OffsettingAccountHistoryJobService {
         Map<Long, BigDecimal> periodCreditMap = new HashMap<>();
 
         for (OffsettingAccountItem item : items) {
-            if (item.getDebitAcct().equals(653089055403265L)) {
-                log.info("debug account");
-            }
-
             BigDecimal amount = item.getLocalAmount() != null
                     ? item.getLocalAmount().abs()
                     : BigDecimal.ZERO;

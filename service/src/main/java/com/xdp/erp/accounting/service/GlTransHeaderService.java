@@ -1724,7 +1724,15 @@ public class GlTransHeaderService {
 
         //Auto doi ung
         if (!listDetails.isEmpty() && glTransHeader.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v()) && glTransHeader.getId() != null) {
-            if (listDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).toList().size() == 1 || listDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).toList().size() == 1) {
+            if (listDetails.size() == 1) {
+                // Bút toán ngoại bảng: chỉ 1 dòng, không có vế đối ứng thật — checkAndCreateOffsettingDocument
+                // đã handle case này (lưu thẳng offsetting_account_item chỉ 1 vế), không dùng autoOffsettingDocument.
+                try {
+                    offsettingAccountService.checkAndCreateOffsettingDocument(cid, uid, List.of(glTransHeader.getId()));
+                } catch (Exception e) {
+                    log.error("Error auto offsetting document for glTransHeaderId: {} , error: {}", glTransHeader.getId(), e.getMessage());
+                }
+            } else if (listDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).toList().size() == 1 || listDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).toList().size() == 1) {
                 offsettingAccountService.autoOffsettingDocument(cid, uid, Collections.singletonList(glTransHeader.getId()));
             } else {
                 //check và tạo bút toán đối ứng
@@ -2167,6 +2175,13 @@ public class GlTransHeaderService {
             }
         }
 
+        // Bút toán ngoại bảng: chỉ 1 dòng chi tiết (Nợ HOẶC Có), không có vế đối ứng thật —
+        // bỏ qua check tổng Nợ = tổng Có (luôn lệch vì chỉ có 1 vế), giữ nguyên mọi validate khác ở trên.
+        boolean isOffBalanceEntry = Boolean.TRUE.equals(request.getIsOffBalanceEntry());
+        if (isOffBalanceEntry && request.getItems().size() != 1) {
+            throw new BusinessException(errorMessage("off_balance_entry_must_have_exactly_one_detail"));
+        }
+
         BigDecimal debit = BigDecimal.ZERO;
         BigDecimal credit = BigDecimal.ZERO;
         for (GlTransDetailsDTO glItem : request.getItems()) {
@@ -2187,7 +2202,7 @@ public class GlTransHeaderService {
                 }
             }
         }
-        if (debit.abs().subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {
+        if (!isOffBalanceEntry && debit.abs().subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
     }
@@ -2645,7 +2660,15 @@ public class GlTransHeaderService {
                 var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, request.getTransactionHeaderId(), Constants.ENTITY_ACTIVE);
 
                 //Auto doi ung
-                if (listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {
+                if (listTransactionItem.size() == 1) {
+                    // Bút toán ngoại bảng: chỉ 1 dòng, không có vế đối ứng thật — checkAndCreateOffsettingDocument
+                    // đã handle case này (lưu thẳng offsetting_account_item chỉ 1 vế), không dùng autoOffsettingDocument.
+                    try {
+                        offsettingAccountService.checkAndCreateOffsettingDocument(cid, uid, List.of(transactionHeader.getId()));
+                    } catch (Exception e) {
+                        log.error("Error auto offsetting document for glTransHeaderId: {} , error: {}", transactionHeader.getId(), e.getMessage());
+                    }
+                } else if (listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {
                     offsettingAccountService.autoOffsettingDocument(cid, uid, Arrays.asList(transactionHeader.getId()));
                 } else {
                     //check và tạo bút toán đối ứng
@@ -3766,8 +3789,11 @@ public class GlTransHeaderService {
         }
 
         ErpAccountDTO accountDTO = mapAccount.get(creditAccountId);
+        // mapAccount đã lọc nonReport — TK debit=credit là nonReport thì không có trong map. Trước đây
+        // throw BusinessException ở đây làm crash cả report chỉ vì 1 dòng có TK nonReport; giờ coi như
+        // "không match điều kiện reconcile" (an toàn, không loại dòng khỏi tổng Nợ/Có) thay vì throw.
         if (accountDTO == null) {
-            throw new BusinessException("account-is-empty");
+            return false;
         }
 
         if (accountDTO.getReconAccountType() != null && accountDTO.getReconAccountType().equals(2)) {
@@ -4872,7 +4898,15 @@ public class GlTransHeaderService {
                 var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, form.getId(), Constants.ENTITY_ACTIVE);
 
                 //Auto doi ung
-                if (listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).count() == 1 || listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).count() == 1) {
+                if (listTransactionItem.size() == 1) {
+                    // Bút toán ngoại bảng: chỉ 1 dòng, không có vế đối ứng thật — checkAndCreateOffsettingDocument
+                    // đã handle case này (lưu thẳng offsetting_account_item chỉ 1 vế), không dùng autoOffsettingDocument.
+                    try {
+                        offsettingAccountService.checkAndCreateOffsettingDocument(cid, uid, List.of(form.getId()));
+                    } catch (Exception e) {
+                        log.error("Error auto offsetting document for glTransHeaderId: {} , error: {}", form.getId(), e.getMessage());
+                    }
+                } else if (listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).count() == 1 || listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).count() == 1) {
                     offsettingAccountService.autoOffsettingDocument(cid, uid, Arrays.asList(form.getId()));
                 }
 

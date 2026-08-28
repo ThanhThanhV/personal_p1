@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.new_feature.repo;
 
 import com.xdp.erp.accounting.dto.TaskCountResponse;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryProfileFilter;
+import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryProfileHistoryFilter;
 import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;

@@ -338,7 +338,12 @@ public class OffsettingAccountService {
                     List<GlTransDetails> debitDetails = details.stream().filter(d -> Objects.equals(d.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_DEBIT)).toList();
                     List<GlTransDetails> creditDetails = details.stream().filter(d -> Objects.equals(d.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_CREDIT)).toList();
 
-                    if (debitDetails.size() == 1 && creditDetails.size() == 1) {
+                    if (debitDetails.size() + creditDetails.size() == 1) {
+                        // Bút toán ngoại bảng: chỉ 1 dòng (Nợ hoặc Có), không có vế đối ứng thật —
+                        // lưu thẳng 1 OffsettingAccountItem chỉ với 1 vế, vế còn lại để null.
+                        GlTransDetails sole = debitDetails.isEmpty() ? creditDetails.get(0) : debitDetails.get(0);
+                        allItems.add(buildOffBalanceOffsetItem(cid, uid, savedOffsetHeader.getId(), glTransHeader, sole));
+                    } else if (debitDetails.size() == 1 && creditDetails.size() == 1) {
                         String message = validGlTransDetail(debitDetails, creditDetails);
                         if (!ObjectUtils.isEmpty(message)) throw new BusinessException(errorMessage(message));
                         allItems.addAll(buildOffsetItems(cid, uid, savedOffsetHeader.getId(), glTransHeader, debitDetails, creditDetails.getFirst()));
@@ -489,6 +494,35 @@ public class OffsettingAccountService {
             offsets.add(off);
         }
         return offsets;
+    }
+
+    /**
+     * Bút toán ngoại bảng: dựng OffsettingAccountItem CHỈ TỪ 1 GlTransDetails (Nợ hoặc Có), không có
+     * vế đối ứng thật để match — vế còn lại (debitAcct/creditAcct, referenceDebitId/referenceCreditId
+     * tương ứng) để null. Khác buildOffsetItems() (luôn cần 2 vế thật để ghép cặp).
+     */
+    private OffsettingAccountItem buildOffBalanceOffsetItem(Long cid, String uid, Long offsetHeaderId,
+                                                             GlTransHeader glTransHeader, GlTransDetails sole) {
+        OffsettingAccountItem off = new OffsettingAccountItem();
+        off.setCompanyId(cid);
+        off.setCreateBy(uid);
+        off.setUpdateBy(uid);
+        off.setOffsetHeaderId(offsetHeaderId);
+        off.setLocalAmount(Optional.ofNullable(sole.getLocalAmount()).map(BigDecimal::abs).orElse(BigDecimal.ZERO));
+        off.setTransactionAmount(Optional.ofNullable(sole.getTransactionAmount()).map(BigDecimal::abs).orElse(BigDecimal.ZERO));
+        off.setPostingType(glTransHeader.getPostingType());
+        if (Objects.equals(sole.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+            off.setDebitAcct(sole.getAccountId());
+            off.setReferenceDebitId(sole.getId());
+        } else {
+            off.setCreditAcct(sole.getAccountId());
+            off.setReferenceCreditId(sole.getId());
+        }
+        off.setFiscalYearId(glTransHeader.getFiscalYearId());
+        off.setPeriodId(glTransHeader.getPeriodId());
+        off.setPostingDate(glTransHeader.getPostingDate());
+        resolvePartnerInfo(cid, glTransHeader, off);
+        return off;
     }
 
     /**
