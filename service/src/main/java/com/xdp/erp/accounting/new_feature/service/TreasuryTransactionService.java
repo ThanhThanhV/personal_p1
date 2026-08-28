@@ -338,13 +338,11 @@ public class TreasuryTransactionService {
         if (dto.getType() == null){
             throw new BusinessException("Invalid treasury transaction type");
         }
-
-        profileRepo.findByIdAndStatus(dto.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
-                .orElseThrow(() -> new BusinessException("Treasury Profile not found"));
-
     }
 
     private void normalizedCreate(Long cid, String uid, TreasuryTransactionDTO dto) {
+        TreasuryProfile profile = profileRepo.findByIdAndStatus(dto.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
+                .orElseThrow(() -> new BusinessException("Treasury Profile not found"));
         dto.setState("PENDING");
         dto.setForecastId(null);
         dto.setTreasuryPaymentId(null);
@@ -353,6 +351,14 @@ public class TreasuryTransactionService {
         dto.setRootType("TREASURY_TRANSACTION");
         dto.setDocumentNumber(generateCode(cid, uid, dto.getPostingDate()));
         dto.setFiscalYearId(getFiscalYearId(cid, uid, dto.getPeriodId()));
+        dto.setSobId(dto.getSobId() != null ? dto.getSobId() : profile.getSobId());
+        dto.setPostingType(dto.getPostingType() != null ? dto.getPostingType() : profile.getPostingType());
+        dto.setTaxId(dto.getTaxId() != null ? dto.getTaxId() : profile.getTaxId());
+        dto.setExchangeRate(dto.getExchangeRate() != null ? dto.getExchangeRate() : profile.getExchangeRate());
+        dto.setExchangeRateId(dto.getExchangeRateId() != null ? dto.getExchangeRateId() : profile.getExchangeRateId());
+        dto.setExchangeRateType(dto.getExchangeRateType() != null ? dto.getExchangeRateType() : profile.getExchangeRateType());
+        dto.setExchangeRateTypeId(dto.getExchangeRateTypeId() != null ? dto.getExchangeRateTypeId() : profile.getExchangeRateTypeId());
+        dto.setPostingDate(dto.getPostingDate() != null ? dto.getPostingDate() : profile.getEffectiveDate());
     }
 
     private void updateHeader(Long cid, String uid, TreasuryTransaction header, TreasuryTransactionDTO dto) {
