@@ -197,4 +197,6 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
             @Param("treasuryPaymentIds") List<Long> treasuryPaymentIds
     );
 
+    List<TreasuryTransaction> findByCompanyIdAndForecastIdIn(Long companyId, List<Long> forecastIds);
+
 }

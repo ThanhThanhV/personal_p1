@@ -517,4 +517,15 @@ public class Constants extends com.xdp.lib.utils.Constants {
         }
         public Integer v(){return value;}
     }
+
+    public enum HISTORY_CHANGE_TYPE {
+        add("ADD")
+        , update ("UPDATE")
+        , remove("REMOVE");
+        String value;
+        HISTORY_CHANGE_TYPE(String v){
+            this.value = v;
+        }
+        public String v(){return value;}
+    }
 }

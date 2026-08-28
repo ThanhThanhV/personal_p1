@@ -11,9 +11,11 @@ import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDetailDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryHeaderFilter;
 import com.xdp.erp.accounting.new_feature.model.TreasuryDetails;
 import com.xdp.erp.accounting.new_feature.model.TreasuryHeader;
+import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
 import com.xdp.erp.accounting.new_feature.model.TreasuryTransactionDetail;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryDetailsRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryHeaderRepo;
+import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
 import com.xdp.erp.accounting.repo.CoElementDetailRepo;
 import com.xdp.erp.accounting.repo.CoElementRepo;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
@@ -59,6 +61,7 @@ public class TreasuryHeaderService {
     private final GlTransHeaderService glTransHeaderService;
     private final SupportService supportService;
     private final ErpMdModuleService erpMdModuleService;
+    private final TreasuryProfileRepo treasuryProfileRepo;
 
     @Transactional
     public TreasuryHeaderDTO create(Long cid, String uid, TreasuryHeaderDTO request) {
@@ -186,6 +189,14 @@ public class TreasuryHeaderService {
         if (createRequest.getTreasuryDetails() == null || createRequest.getTreasuryDetails().isEmpty()) {
             throw new BusinessException("treasury-details-is-required");
         }
+
+        TreasuryProfile profile = treasuryProfileRepo.
+                findByIdAndStatus(createRequest.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
+                .orElseThrow(() -> new BusinessException("treasury-profile-not-found"));
+
+        /*if (!profile.getTreasuryProfileState().equals(Constants.WORKFLOW_STATUS.approved.v())) {
+            throw new BusinessException("treasury-profile-not-approved");
+        }*/
     }
 
     private void validateUpdateRequest(TreasuryHeaderDTO updateRequest) {
