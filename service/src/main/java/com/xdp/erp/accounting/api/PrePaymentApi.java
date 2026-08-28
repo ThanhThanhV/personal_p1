@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.request.prePayment.PrePaymentRequest;
 import com.xdp.erp.accounting.service.PrePaymentService;
 import com.xdp.erp.accounting.service.export.GLPrePaymentService;
 import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.MapUtils;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 
 @RestController
@@ -141,11 +143,14 @@ public class PrePaymentApi {
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @RequestParam(value = "searchKey", defaultValue = "#") String searchKey,
-            @RequestParam(value = "toDate", required = false) Instant toDate,
+            @Parameter(description = "Định dạng yyyy/MM/dd") @RequestParam(value = "toDate", required = false) String toDateString,
             @RequestParam(value = "prepaymentTypes", defaultValue = "-1") List<Integer> prepaymentTypes,
             @RequestParam(value = "status", defaultValue = "-1") List<Integer> status,
             Pageable pageable){
         try {
+            // toDate là mốc trên (đến hết ngày) — parse String yyyy/MM/dd theo giờ VN, cùng convention với
+            // AccountBalanceApi#reportAccountBalance, tránh lỗi bind trực tiếp String -> Instant (yêu cầu ISO-8601 có Z).
+            Instant toDate = DateTimeUtils.toEndOfDayInstant(toDateString, "yyyy/MM/dd", ZoneId.of("Asia/Ho_Chi_Minh"));
             return ResponseUtils.handlerSuccess(service.getPrepaymentList(cid, uid, searchKey, toDate, status, prepaymentTypes, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -164,10 +169,11 @@ public class PrePaymentApi {
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @RequestParam(value = "searchKey", defaultValue = "#") String searchKey,
-            @RequestParam(value = "toDate", required = false) Instant toDate,
+            @Parameter(description = "Định dạng yyyy/MM/dd") @RequestParam(value = "toDate", required = false) String toDateString,
             @RequestParam(value = "prepaymentTypes", defaultValue = "-1") List<Integer> prepaymentTypes,
             @RequestParam(value = "status", defaultValue = "-1") List<Integer> status){
         try {
+            Instant toDate = DateTimeUtils.toEndOfDayInstant(toDateString, "yyyy/MM/dd", ZoneId.of("Asia/Ho_Chi_Minh"));
             return ResponseUtils.handlerSuccess(service.getPrepaymentListAll(cid, uid, searchKey, toDate, status, prepaymentTypes));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
