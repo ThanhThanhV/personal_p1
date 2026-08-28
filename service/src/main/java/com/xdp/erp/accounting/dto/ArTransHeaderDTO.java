@@ -170,7 +170,7 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
                 .type(request.getType())
                 .locale(request.getLocale())
                 .valid(request.getValid())
-                .objectCode(request.getObjectCode())
+//                .objectCode(request.getObjectCode())
                 .exchangeRateType(request.getExchangeRateType())
                 .objectId(request.getCustomerId())
                 .objectCode("CUSTOMER")

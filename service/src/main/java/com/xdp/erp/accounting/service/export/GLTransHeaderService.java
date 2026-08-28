@@ -684,6 +684,9 @@ public class GLTransHeaderService {
         renderHeaderExcel.put("documentType", new ExcelHeaderDTO("Loại chứng từ", styleAlignLeft));
         renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số chứng từ", styleAlignLeft));
         renderHeaderExcel.put("generalDescription", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
+        renderHeaderExcel.put("objectType", new ExcelHeaderDTO("Loại đối tượng", styleAlignLeft));
+        renderHeaderExcel.put("objectCode", new ExcelHeaderDTO("Mã đối tượng", styleAlignLeft));
+        renderHeaderExcel.put("objectName", new ExcelHeaderDTO("Tên đối tượng", styleAlignLeft));
         renderHeaderExcel.put("account", new ExcelHeaderDTO("Tài khoản", styleAlignLeft));
         renderHeaderExcel.put("offsetAccount", new ExcelHeaderDTO("Tài khoản đối ứng", styleAlignLeft));
         renderHeaderExcel.put("amountOwed", new ExcelHeaderDTO("Số tiền nợ", styleAlignRightNumber));
