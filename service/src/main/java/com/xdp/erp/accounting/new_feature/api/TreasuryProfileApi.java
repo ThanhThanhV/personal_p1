@@ -1,7 +1,9 @@
 package com.xdp.erp.accounting.new_feature.api;
 
 import com.xdp.erp.accounting.new_feature.dto.TreasuryProfileDTO;
+import com.xdp.erp.accounting.new_feature.dto.TreasuryProfileHistoryDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryProfileFilter;
+import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryProfileHistoryFilter;
 import com.xdp.erp.accounting.new_feature.service.TreasuryProfileService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
@@ -85,6 +87,17 @@ public class TreasuryProfileApi {
         }
     }
 
+    @GetMapping("/history/detail/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> getDetailHistory(@PathVariable("id") Long id) {
+        try {
+            TreasuryProfileHistoryDTO result = treasuryProfileService.getDetailHistory(id);
+            return ResponseUtils.handlerSuccess(result);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @DeleteMapping("{id}")
     @ActionMapping(action = Permission.DELETE)
     public ResponseEntity<?> deleteById(
@@ -138,6 +151,21 @@ public class TreasuryProfileApi {
             return ResponseUtils.handlerSuccess(treasuryProfileService.countTask(RequestContext.of(cid, uid)));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/history")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> search(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @RequestBody TreasuryProfileHistoryFilter filter,
+            Pageable pageable) {
+        try {
+            Page<Map<String, Object>> results = treasuryProfileService.searchHistory(filter, cid, uid, pageable);
+            return ResponseUtils.handlerSuccess(results);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
         }
     }
 

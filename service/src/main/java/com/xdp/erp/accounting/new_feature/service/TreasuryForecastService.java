@@ -73,7 +73,7 @@ public class TreasuryForecastService {
             TreasuryForecast forecast = treasuryForecastRepo.findByIdForUpdate(forecastId)
                             .orElseThrow(() -> new BusinessException("forecast-not-found"));
 
-            if ("PAID".equals(forecast.getState())) {
+            if (Constants.TREASURY_STATE.paid.v().equals(forecast.getState())) {
                 throw new BusinessException(errorMessage("forecast-already-paid", forecastId));
             }
 
@@ -207,7 +207,7 @@ public class TreasuryForecastService {
                             .periodFrom(rowPeriodFrom)
                             .periodTo(rowPeriodTo)
                             .effectiveDate(rowPeriodFrom)
-                            .paymentDate(rowPeriodTo)
+                            .paymentDate(paymentDate)
                             .interestCalculationDetail(interestCalculationDetail)
                             .openingPrincipalBalance(remainingPrincipal)
                             .interestDays(interestDays)
@@ -217,7 +217,7 @@ public class TreasuryForecastService {
                             .paidAmount(BigDecimal.ZERO)
                             .feeDue(BigDecimal.ZERO)
                             .remainingAmount(totalDue)
-                            .state("PENDING")
+                            .state(Constants.TREASURY_STATE.pending.v())
                             .companyId(cid)
                             .createBy(uid)
                             .createDate(Instant.now())
@@ -267,11 +267,12 @@ public class TreasuryForecastService {
         }
 
         List<TreasuryForecast> paidForecasts = existingForecasts.stream()
-                .filter(f -> "PAID".equals(f.getState()))
+                .filter(f -> Constants.TREASURY_STATE.paid.v().equals(f.getState())
+                        || Constants.TREASURY_STATE.partial.v().equals(f.getState()))
                 .toList();
 
         List<TreasuryForecast> pendingForecasts = existingForecasts.stream()
-                .filter(f -> "PENDING".equals(f.getState()))
+                .filter(f -> Constants.TREASURY_STATE.pending.v().equals(f.getState()))
                 .toList();
 
         // Không còn forecast pending => không regenerate
@@ -287,10 +288,7 @@ public class TreasuryForecastService {
                     .build();
         }
 
-        ////
-        List<Long> pendingForecastIds = pendingForecasts.stream()
-                .map(TreasuryForecast::getId)
-                .toList();
+        List<Long> pendingForecastIds = pendingForecasts.stream().map(TreasuryForecast::getId).toList();
 
         List<TreasuryTransaction> transactions = treasuryTransactionRepo.findByCompanyIdAndForecastIdIn(
                         cid,
@@ -364,9 +362,7 @@ public class TreasuryForecastService {
                         ? lastProtectedForecast.getPaymentDate()
                         : pendingForecasts.getFirst().getPaymentDate();
 
-        // =====================================================
         // Chỉ generate future payment dates
-        // =====================================================
         List<Instant> futurePaymentDates = paymentDates.stream()
                 .filter(d -> d.isAfter(regeneratePaymentFrom))
                 .toList();
@@ -375,11 +371,16 @@ public class TreasuryForecastService {
                         ? 1
                         : lastProtectedForecast.getInstallmentNo() + 1;
 
-        BigDecimal remainingPrincipal = lastProtectedForecast == null
-                        ? profile.getAmount()
-                        : Optional.ofNullable(lastProtectedForecast.getOpeningPrincipalBalance()
-                        ).orElse(BigDecimal.ZERO)
-                        .subtract(Optional.ofNullable(lastProtectedForecast.getPrincipalDue()).orElse(BigDecimal.ZERO));
+        // Tính remainingPrincipal từ toàn bộ principalDue đã PAID/PARTIAL
+        BigDecimal deductedPrincipal = paidForecasts.stream()
+                .map(TreasuryForecast::getPrincipalDue)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal remainingPrincipal = Optional.ofNullable(profile.getAmount())
+                .orElse(BigDecimal.ZERO)
+                .subtract(deductedPrincipal)
+                .max(BigDecimal.ZERO);
 
         BigDecimal totalInterest = BigDecimal.ZERO;
 
@@ -455,7 +456,7 @@ public class TreasuryForecastService {
                             .periodFrom(rowPeriodFrom)
                             .periodTo(rowPeriodTo)
                             .effectiveDate(rowPeriodFrom)
-                            .paymentDate(rowPeriodTo)
+                            .paymentDate(paymentDate)
                             .openingPrincipalBalance(remainingPrincipal)
                             .interestCalculationDetail(interestCalculationDetail)
                             .interestDays(interestDays)
@@ -465,7 +466,7 @@ public class TreasuryForecastService {
                             .paidAmount(BigDecimal.ZERO)
                             .feeDue(BigDecimal.ZERO)
                             .remainingAmount(totalDue)
-                            .state("PENDING")
+                            .state(Constants.TREASURY_STATE.pending.v())
                             .companyId(cid)
                             .createBy(uid)
                             .createDate(Instant.now())
@@ -508,7 +509,10 @@ public class TreasuryForecastService {
 
         // normalized states
         if (request.getStates() == null || request.getStates().isEmpty()) {
-            request.setStates(List.of("PENDING", "PAID", "PARTIAL"));
+            request.setStates(List.of(Constants.TREASURY_STATE.pending.v(),
+                    Constants.TREASURY_STATE.paid.v(),
+                    Constants.TREASURY_STATE.overdue.v(),
+                    Constants.TREASURY_STATE.partial.v()));
         }
         List<TreasuryForecast> forecasts = treasuryForecastRepo
                 .findByStatusAndCompanyIdAndTreasuryProfileIdInAndStateInOrderByPeriodFromAsc(
@@ -531,7 +535,11 @@ public class TreasuryForecastService {
                                                                       TreasuryForecastRequest request) {
         // normalized states
         if (request.getStates() == null || request.getStates().isEmpty()) {
-            request.setStates(List.of("PENDING", "PAID", "OVERDUE"));
+            request.setStates(List.of(Constants.TREASURY_STATE.pending.v(),
+                    Constants.TREASURY_STATE.paid.v(),
+                    Constants.TREASURY_STATE.overdue.v(),
+                    Constants.TREASURY_STATE.cancelled.v(),
+                    Constants.TREASURY_STATE.partial.v()));
         }
         List<TreasuryForecast> forecasts = treasuryForecastRepo
                 .findByStatusAndCompanyIdAndTreasuryProfileIdInAndStateInOrderByPeriodFromAsc(
@@ -712,8 +720,8 @@ public class TreasuryForecastService {
         List<TreasuryTransactionDTO> result = new ArrayList<>();
 
         // Create transaction header
-        TreasuryTransaction principal = createTransactionByType(cid, uid, forecast, profile, "PRINCIPAL");
-        TreasuryTransaction interest = createTransactionByType(cid, uid, forecast, profile, "INTEREST");
+        TreasuryTransaction principal = createTransactionByType(cid, uid, forecast, profile, Constants.TREASURY_TRANSACTION_TYPE.principal.v());
+        TreasuryTransaction interest = createTransactionByType(cid, uid, forecast, profile, Constants.TREASURY_TRANSACTION_TYPE.interest.v());
 
         boolean hasPrincipal = principal.getTotalDue() != null && principal.getTotalDue().compareTo(BigDecimal.ZERO) > 0;
         boolean hasInterest = interest.getTotalDue() != null && interest.getTotalDue().compareTo(BigDecimal.ZERO) > 0;
@@ -860,9 +868,9 @@ public class TreasuryForecastService {
         transaction.setCode(sequenceService.nextTreasuryProfileCode(profile.getCompanyId(), SequenceCode.TREASURY_TRANSACTION));
         transaction.setDocumentNumber(treasuryTransactionService.generateCode(cid, uid, transaction.getPostingDate()));
         transaction.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
-        if ("PRINCIPAL".equals(type)) {
+        if (Constants.TREASURY_TRANSACTION_TYPE.principal.v().equals(type)) {
             transaction.setTotalDue(forecast.getPrincipalDue());
-        }else if ("INTEREST".equals(type)) {
+        }else if (Constants.TREASURY_TRANSACTION_TYPE.interest.v().equals(type)) {
             transaction.setTotalDue(forecast.getInterestDue());
         }
 
@@ -881,9 +889,9 @@ public class TreasuryForecastService {
         LocalDate periodToDate = transaction.getPeriodTo().atZone(zone).toLocalDate();
 
         if (periodToDate.isBefore(today)) {
-            transaction.setState("OVERDUE");
+            transaction.setState(Constants.TREASURY_STATE.overdue.v());
         }else {
-            transaction.setState("PENDING");
+            transaction.setState(Constants.TREASURY_STATE.pending.v());
         }
 
         return transaction;
