@@ -162,4 +162,4 @@ WHERE h.companyId = :cid
             @Param("date") Instant date
     );
 }
-
+
