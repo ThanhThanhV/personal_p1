@@ -250,16 +250,16 @@ public class TreasuryCalculator {
 
         int totalPrincipalInstallments = principalDates.size();
 
-        BigDecimal principalPerInstallment = profile.getAmount()
+        BigDecimal principalPerInstallment = remainingPrincipal
                 .divide(BigDecimal.valueOf(totalPrincipalInstallments),
                         2,
                         RoundingMode.HALF_UP
                 );
 
         // Last principal payment
-        if (paymentDate.equals(principalDates.getLast())) {
+       /* if (paymentDate.equals(principalDates.getLast())) {
             return remainingPrincipal;
-        }
+        }*/
 
         return principalPerInstallment;
     }

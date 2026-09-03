@@ -133,7 +133,8 @@ public class TreasuryForecastService {
         List<TreasuryForecast> forecasts = new ArrayList<>();
 
         // Dư nợ gốc còn lại
-        BigDecimal remainingPrincipal = profile.getAmount();
+        BigDecimal totalRemainingPrincipal = profile.getAmount();
+        BigDecimal remainingPrincipal = totalRemainingPrincipal;
         BigDecimal totalInterest = BigDecimal.ZERO;
         BigDecimal totalPayment = BigDecimal.ZERO;
 
@@ -160,7 +161,7 @@ public class TreasuryForecastService {
                             profile,
                             paymentDate,
                             principalDates,
-                            remainingPrincipal)
+                            totalRemainingPrincipal)
                             : BigDecimal.ZERO;
 
             // Trả lãi
@@ -379,10 +380,14 @@ public class TreasuryForecastService {
                 .filter(Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        BigDecimal remainingPrincipal = Optional.ofNullable(profile.getAmount())
+
+        BigDecimal totalRemainingPrincipal = Optional.ofNullable(profile.getAmount())
                 .orElse(BigDecimal.ZERO)
                 .subtract(deductedPrincipal)
                 .max(BigDecimal.ZERO);
+
+        // remaining for opening period
+        BigDecimal remainingPrincipal = totalRemainingPrincipal;
 
         BigDecimal totalInterest = BigDecimal.ZERO;
 
@@ -409,8 +414,8 @@ public class TreasuryForecastService {
                             ? calculator.calculatePrincipalDue(
                             profile,
                             paymentDate,
-                            principalDates,
-                            remainingPrincipal)
+                            futurePaymentDates,
+                            totalRemainingPrincipal)
                             : BigDecimal.ZERO;
 
             // Applied interest config
