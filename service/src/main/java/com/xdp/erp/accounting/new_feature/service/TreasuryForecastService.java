@@ -30,6 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -133,7 +134,8 @@ public class TreasuryForecastService {
         List<TreasuryForecast> forecasts = new ArrayList<>();
 
         // Dư nợ gốc còn lại
-        BigDecimal remainingPrincipal = profile.getAmount();
+        BigDecimal totalRemainingPrincipal = profile.getAmount();
+        BigDecimal remainingPrincipal = totalRemainingPrincipal;
         BigDecimal totalInterest = BigDecimal.ZERO;
         BigDecimal totalPayment = BigDecimal.ZERO;
 
@@ -160,7 +162,7 @@ public class TreasuryForecastService {
                             profile,
                             paymentDate,
                             principalDates,
-                            remainingPrincipal)
+                            totalRemainingPrincipal)
                             : BigDecimal.ZERO;
 
             // Trả lãi
@@ -379,10 +381,24 @@ public class TreasuryForecastService {
                 .filter(Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
+
         BigDecimal remainingPrincipal = Optional.ofNullable(profile.getAmount())
                 .orElse(BigDecimal.ZERO)
                 .subtract(deductedPrincipal)
                 .max(BigDecimal.ZERO);
+
+        // re calculate principal
+        List<Instant> remainingPrincipalDates = futurePaymentDates.stream()
+                .filter(date -> calculator.containsDate(principalDates, date))
+                .toList();
+
+        BigDecimal principalPerInstallment = remainingPrincipalDates.isEmpty()
+                ? BigDecimal.ZERO
+                : remainingPrincipal.divide(
+                BigDecimal.valueOf(remainingPrincipalDates.size()),
+                2,
+                RoundingMode.HALF_UP
+        );
 
         BigDecimal totalInterest = BigDecimal.ZERO;
 
@@ -405,13 +421,15 @@ public class TreasuryForecastService {
             boolean isInterestPayment = calculator.containsDate(interestDates, paymentDate);
 
             // Principal due
-            BigDecimal principalDue = isPrincipalPayment
-                            ? calculator.calculatePrincipalDue(
-                            profile,
-                            paymentDate,
-                            principalDates,
-                            remainingPrincipal)
-                            : BigDecimal.ZERO;
+            BigDecimal principalDue = BigDecimal.ZERO;
+
+            if (isPrincipalPayment) {
+                if (paymentDate.equals(remainingPrincipalDates.getLast())) {
+                    principalDue = remainingPrincipal;
+                } else {
+                    principalDue = principalPerInstallment;
+                }
+            }
 
             // Applied interest config
             TreasuryInterest appliedInterest = calculator.resolveInterestConfig(interests, paymentDate);
