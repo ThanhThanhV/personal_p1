@@ -123,6 +123,9 @@ public class TreasuryProfileService {
 
                 result.setSnapshot(snapshot);
                 result.setDataChanges(dataChanges);
+                result.setCreateBy(history.getCreateBy());
+                result.setCreateDate(history.getCreateDate());
+                result.setVersion(history.getVersion());
 
             } catch (Exception e) {
                 throw new BusinessException("Cannot-parse-DTO");
