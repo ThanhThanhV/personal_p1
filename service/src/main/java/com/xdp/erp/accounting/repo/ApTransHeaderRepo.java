@@ -547,6 +547,22 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
     List<ApTransHeader> findAllByCompanyIdAndDocumentNumberAndStatus(Long cid, String documentNumber, Integer status);
 
     List<ApTransHeader> findAllByCompanyIdAndStatusAndIdIn(Long cid, Integer status, List<Long> ids);
+
+    // Dùng cho Sổ quỹ (AccountBalanceService#getDataCashBook): tra chứng từ AP gốc theo TÀI KHOẢN tiền
+    // đang báo cáo (join ApTransDetails.accountId) + PERIOD trong khoảng ngày báo cáo, thay vì tra theo
+    // GlTransHeader.funcId (không tin cậy). Kết quả được match ngược lại theo documentNumber.
+    @Query(value = "select distinct ath from ApTransHeader ath " +
+            "inner join ApTransDetails atd on atd.apTransHeaderId = ath.id and atd.status = 1 " +
+            "where ath.companyId = :cid " +
+            "and ath.status = :status " +
+            "and atd.accountId in :accountIds " +
+            "and ath.periodId in :periodIds")
+    List<ApTransHeader> findByCompanyIdAndAccountIdInAndPeriodIdIn(
+            @Param("cid") Long cid,
+            @Param("status") Integer status,
+            @Param("accountIds") List<Long> accountIds,
+            @Param("periodIds") List<Long> periodIds
+    );
     List<ApTransHeader> findAllByCompanyIdAndStatusAndIdInAndCancelStatus(Long cid, Integer status, List<Long> ids, Integer cancelStatus);
 
     List<ApTransHeader> findByCompanyIdAndDocumentNumberInAndStatus(long cid, List<String> documentNumbers, Integer status);

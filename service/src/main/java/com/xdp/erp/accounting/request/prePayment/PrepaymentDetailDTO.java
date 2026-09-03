@@ -31,6 +31,6 @@ public class PrepaymentDetailDTO {
     private Integer numDayAllo;
     private List<PrePaymentSettingDetailDTO> settingDTOS;
     private PrePaymentReferenceDTO referenceDTO;
-    private boolean isAllocated;
+    private Boolean isAllocated;
     private Integer actionAllo;
 }

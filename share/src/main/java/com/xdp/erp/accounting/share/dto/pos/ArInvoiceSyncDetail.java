@@ -1,12 +1,14 @@
-package com.xdp.erp.accounting.dto.pos;
+package com.xdp.erp.accounting.share.dto.pos;
 
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.util.Map;
 
+@Builder
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

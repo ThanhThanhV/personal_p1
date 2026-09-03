@@ -18,5 +18,12 @@ public class CreateGlTransHeader extends GlTransHeaderDTO {
     private List<String> fieldErrors;
     private List<String> errorMessage;
     private String no;
+
+    /**
+     * Bút toán ngoại bảng: chỉ hạch toán 1 vế (Nợ HOẶC Có), không có vế đối ứng thật.
+     * true → bỏ qua check tổng Nợ = tổng Có khi validate, và items phải có đúng 1 dòng.
+     * null/false → hành vi hạch toán thường (double-entry) như cũ.
+     */
+    private Boolean isOffBalanceEntry;
 }
 

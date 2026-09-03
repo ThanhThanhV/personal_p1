@@ -169,7 +169,7 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
                 .state(request.getState())
                 .type(request.getType())
                 .valid(request.getValid())
-                .objectCode(request.getObjectCode())
+//                .objectCode(request.getObjectCode())
                 .locale(request.getLocale())
                 .exchangeRateType(request.getExchangeRateType())
                 .objectId(request.getVendorId())

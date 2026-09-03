@@ -523,6 +523,22 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
 
     List<ArTransHeader> findAllByCompanyIdAndStatusAndIdIn(Long cid, Integer status, List<Long> ids);
 
+    // Dùng cho Sổ quỹ (AccountBalanceService#getDataCashBook): tra chứng từ AR gốc theo TÀI KHOẢN tiền
+    // đang báo cáo (join ArTransDetails.accountId) + PERIOD trong khoảng ngày báo cáo, thay vì tra theo
+    // GlTransHeader.funcId (không tin cậy). Kết quả được match ngược lại theo documentNumber.
+    @Query(value = "select distinct ath from ArTransHeader ath " +
+            "inner join ArTransDetails atd on atd.arTransHeaderId = ath.id and atd.status = 1 " +
+            "where ath.companyId = :cid " +
+            "and ath.status = :status " +
+            "and atd.accountId in :accountIds " +
+            "and ath.periodId in :periodIds")
+    List<ArTransHeader> findByCompanyIdAndAccountIdInAndPeriodIdIn(
+            @Param("cid") Long cid,
+            @Param("status") Integer status,
+            @Param("accountIds") List<Long> accountIds,
+            @Param("periodIds") List<Long> periodIds
+    );
+
     List<ArTransHeader> findByCompanyIdAndDocumentNumberInAndStatus(long cid, List<String> documentNumbers, Integer status);
 
     @Query(value = "select case when count(ath) > 0 then true else false end from ArTransHeader ath " +

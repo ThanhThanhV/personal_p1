@@ -12,6 +12,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Optional;
 
 @Entity
 @Data
@@ -51,7 +52,11 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant disbursementDate;
     // Loại tỷ giá
+    private String exchangeRateType;
+
     private Long exchangeRateTypeId;
+
+    private Long exchangeRateId;
     // Ngày đáo hạn
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant maturityDate;
@@ -61,6 +66,12 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
     private String description;
     // Giá trị khoản vay
     private BigDecimal amount;
+
+    // So ke toan
+    private Long sobId;
+    private Integer postingType;
+
+    private Long taxId;
 
     // --------------Thong tin thanh toan-----------
     // Chu ky tra goc
@@ -147,9 +158,14 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .termUnit(dto.getTermUnit())
                 .currencyId(dto.getCurrencyId())
                 .disbursementDate(dto.getDisbursementDate())
-                .exchangeRateTypeId(dto.getExchangeRateTypeId())
-                .maturityDate(dto.getMaturityDate())
+                .exchangeRateType(dto.getExchangeRateType())
                 .exchangeRate(dto.getExchangeRate())
+                .exchangeRateId(dto.getExchangeRateId())
+                .exchangeRateTypeId(dto.getExchangeRateTypeId())
+                .sobId(dto.getSobId())
+                .postingType(dto.getPostingType())
+                .taxId(dto.getTaxId())
+                .maturityDate(dto.getMaturityDate())
                 .description(dto.getDescription())
                 .amount(dto.getAmount())
 
@@ -208,9 +224,13 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .termUnit(dto.getTermUnit())
                 .currencyId(dto.getCurrencyId())
                 .disbursementDate(dto.getDisbursementDate())
-                .exchangeRateTypeId(dto.getExchangeRateTypeId())
-                .maturityDate(dto.getMaturityDate())
+                .exchangeRateType(dto.getExchangeRateType())
                 .exchangeRate(dto.getExchangeRate())
+                .exchangeRateId(dto.getExchangeRateId())
+                .exchangeRateTypeId(dto.getExchangeRateTypeId())
+                .sobId(dto.getSobId())
+                .postingType(dto.getPostingType())
+                .maturityDate(dto.getMaturityDate())
                 .description(dto.getDescription())
                 .amount(dto.getAmount())
 
@@ -270,9 +290,13 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .termUnit(entity.getTermUnit())
                 .currencyId(entity.getCurrencyId())
                 .disbursementDate(entity.getDisbursementDate())
-                .exchangeRateTypeId(entity.getExchangeRateTypeId())
-                .maturityDate(entity.getMaturityDate())
+                .exchangeRateType(entity.getExchangeRateType())
                 .exchangeRate(entity.getExchangeRate())
+                .exchangeRateId(entity.getExchangeRateId())
+                .exchangeRateTypeId(entity.getExchangeRateTypeId())
+                .sobId(entity.getSobId())
+                .postingType(entity.getPostingType())
+                .maturityDate(entity.getMaturityDate())
                 .description(entity.getDescription())
                 .amount(entity.getAmount())
 
@@ -337,9 +361,13 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
         this.setCurrencyId(dto.getCurrencyId());
         this.setDisbursementDate(dto.getDisbursementDate());
 
-        this.setExchangeRateTypeId(dto.getExchangeRateTypeId());
-        this.setMaturityDate(dto.getMaturityDate());
+        this.setExchangeRateType(dto.getExchangeRateType());
         this.setExchangeRate(dto.getExchangeRate());
+        this.setExchangeRateId(dto.getExchangeRateId());
+        this.setExchangeRateTypeId(dto.getExchangeRateTypeId());
+        this.setSobId(dto.getSobId());
+        this.setPostingType(dto.getPostingType());
+        this.setMaturityDate(dto.getMaturityDate());
 
         this.setDescription(dto.getDescription());
         this.setAmount(dto.getAmount());
@@ -355,12 +383,6 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
         this.setBaseDays(dto.getBaseDays());
         this.setTreasuryType(dto.getTreasuryType());
 
-        //this.setState(dto.getState());
-        //this.setType(dto.getType());
-        //this.setDocumentNumber(dto.getDocumentNumber());
-        //this.setProcessInstanceId(dto.getProcessInstanceId());
-        //this.setTreasuryProfileState(dto.getTreasuryProfileState());
-
         this.setLenderId(dto.getLenderId());
         this.setLenderBankAccount(dto.getLenderBankAccount());
         this.setLenderBank(dto.getLenderBank());
@@ -369,20 +391,21 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
         this.setBorrowerBankAccount(dto.getBorrowerBankAccount());
         this.setBorrowerBank(dto.getBorrowerBank());
 
-        this.setLoanAmountLcy(dto.getAmount());
-        this.setLoanAmountFcy(dto.getAmount());
+        // Calculate loan amount
+        BigDecimal amount = Optional.ofNullable(dto.getAmount()).orElse(BigDecimal.ZERO);
+        BigDecimal exchangeRate = Optional.ofNullable(dto.getExchangeRate()).orElse(BigDecimal.ONE);
+        BigDecimal loanAmountLcy = amount.multiply(exchangeRate);
+        BigDecimal loanAmountFcy = amount;
 
-        //this.setTotalPrincipalPaidLcy(dto.getTotalPrincipalPaidLcy());
-        //this.setTotalPrincipalPaidFcy(dto.getTotalPrincipalPaidFcy());
+        this.setLoanAmountLcy(loanAmountLcy);
+        this.setLoanAmountFcy(loanAmountFcy);
 
-        this.setRemainingPrincipalLcy(dto.getAmount());
-        this.setRemainingPrincipalFcy(dto.getAmount());
+        // Calculate remaining principal
+        BigDecimal totalPrincipalPaidLcy = Optional.ofNullable(this.getTotalPrincipalPaidLcy()).orElse(BigDecimal.ZERO);
+        BigDecimal totalPrincipalPaidFcy = Optional.ofNullable(this.getTotalPrincipalPaidFcy()).orElse(BigDecimal.ZERO);
 
-        //this.setTotalInterestLcy(dto.getTotalInterestLcy());
-        //this.setTotalInterestFcy(dto.getTotalInterestFcy());
-
-        //this.setTotalInterestPaidLcy(dto.getTotalInterestPaidLcy());
-        //this.setTotalInterestPaidFcy(dto.getTotalInterestPaidFcy());
+        this.setRemainingPrincipalLcy(loanAmountLcy.subtract(totalPrincipalPaidLcy));
+        this.setRemainingPrincipalFcy(loanAmountFcy.subtract(totalPrincipalPaidFcy));
 
         this.setCompanyId(cid);
         this.setUpdateBy(uid);

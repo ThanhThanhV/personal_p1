@@ -697,6 +697,10 @@ public class ApTransHeaderService {
 
     public ApTransHeaderDTO update(Long cid, String uid, Long id, CreateApTransHeaderDTO request) {
         validateTaxApTransDetailsFromPo(cid, uid, request);
+        erpMdModuleService.validateLeafAccounts(cid, uid, request.getItems().stream()
+                .map(ApTransDetailDTO::getAccountId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet()));
         ApTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
         var listItem = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderId(cid, obj.getId());
         /**
@@ -1697,6 +1701,7 @@ public class ApTransHeaderService {
                 item.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
             }
         }
+        erpMdModuleService.validateLeafAccounts(cid, uid, listAccountIds);
         List<ErpAccountDTO> accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds);
 
         for (var accountId : accountIds) {
@@ -2700,16 +2705,16 @@ public class ApTransHeaderService {
 
                 apTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
 
-                Long vendorId = apTransHeader.getVendorId();
-                String vendorCode = "";
-                if (vendorId != null) {
-                    var vendor = erpMdModuleService.findVendorDTOById(cid, uid, vendorId);
-                    if (vendor != null) {
-                        vendorCode = Objects.toString(vendor.getVendorCode(), "")
-                                + " - " +
-                                Objects.toString(vendor.getVendorName(), "");
-                    }
-                }
+//                Long vendorId = apTransHeader.getVendorId();
+//                String vendorCode = "";
+//                if (vendorId != null) {
+//                    var vendor = erpMdModuleService.findVendorDTOById(cid, uid, vendorId);
+//                    if (vendor != null) {
+//                        vendorCode = Objects.toString(vendor.getVendorCode(), "")
+//                                + " - " +
+//                                Objects.toString(vendor.getVendorName(), "");
+//                    }
+//                }
                 var transHeaderDTO = ApTransHeaderDTO.toGlTransHeaderDTO(apTransHeader.toDTO());
                 var invoiceRoot = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, apTransHeader.getId(), Constants.ENTITY_ACTIVE)
                         .orElse(new Invoice());
@@ -2724,7 +2729,7 @@ public class ApTransHeaderService {
                 transHeaderDTO.setInvoiceDate(invoiceRoot.getInvoiceDate());
 
 
-                transHeaderDTO.setObjectCode(vendorCode);
+//                transHeaderDTO.setObjectCode(vendorCode);
                 transHeaderDTO.setExchangeRate(apTransHeader.getExchangeRate());
                 transHeaderDTO.setFuncId(apTransHeader.getId());
                 transHeaderDTO.setCancelStatus(apTransHeader.getCancelStatus());
@@ -6009,18 +6014,18 @@ public class ApTransHeaderService {
 
     public void createGlForImport(Long cid, String uid, ApTransHeaderDTO apTransHeader, ExtendSalePersonDTO salePersonDTO,
                                   Set<Long> accountRevenueCost, Set<Long> accountExpense) {
-        String vendorCode = "";
-        Long vendorId = apTransHeader.getVendorId();
-        if (vendorId != null) {
-            var vendor = erpMdModuleService.findVendorDTOById(cid, uid, vendorId);
-            if (vendor != null) {
-                vendorCode = Objects.toString(vendor.getVendorCode(), "")
-                        + " - " +
-                        Objects.toString(vendor.getVendorName(), "");
-            }
-        }
+//        String vendorCode = "";
+//        Long vendorId = apTransHeader.getVendorId();
+//        if (vendorId != null) {
+//            var vendor = erpMdModuleService.findVendorDTOById(cid, uid, vendorId);
+//            if (vendor != null) {
+//                vendorCode = Objects.toString(vendor.getVendorCode(), "")
+//                        + " - " +
+//                        Objects.toString(vendor.getVendorName(), "");
+//            }
+//        }
         var transHeaderDTO = ApTransHeaderDTO.toGlTransHeaderDTO(apTransHeader);
-        transHeaderDTO.setObjectCode(vendorCode);
+//        transHeaderDTO.setObjectCode(vendorCode);
         transHeaderDTO.setExchangeRate(apTransHeader.getExchangeRate());
         transHeaderDTO.setFuncId(apTransHeader.getId());
 

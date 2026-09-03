@@ -53,7 +53,7 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
                 t.productTypeId as productTypeId,
                 t.cashFlowTypeId as cashFlowTypeId,
                 t.currencyId as currencyId,
-                t.exchangeRateTypeId as exchangeRateTypeId,
+                t.exchangeRateType as exchangeRateType,
                 t.exchangeRate as exchangeRate,
                 t.customerId as customerId,
                 t.bankAccount as bankAccount,
@@ -100,7 +100,10 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
         order by t.createDate desc
         
         """)
-    Page<Map<String, Object>> search(@Param("filter") TreasuryTransactionFilter filter, Pageable pageable);
+    Page<Map<String, Object>> search(@Param("filter") TreasuryTransactionFilter filter,
+                                     @Param("cid") Long cid,
+                                     @Param("uid") String uid,
+                                     Pageable pageable);
 
     @Modifying
     @Query("""
@@ -181,7 +184,7 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
             @Param("uid") String uid
     );
 
-    List<TreasuryTransaction> findByForecastIdIn(Collection<Long> forecastIds);
+    List<TreasuryTransaction> findByForecastIdInAndTreasuryTransactionStateIn(Collection<Long> forecastIds, Collection<Integer> states);
 
     @Query("""
     SELECT DISTINCT t
@@ -193,5 +196,7 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
     List<TreasuryTransaction> findByPaymentIdIn(
             @Param("treasuryPaymentIds") List<Long> treasuryPaymentIds
     );
+
+    List<TreasuryTransaction> findByCompanyIdAndForecastIdIn(Long companyId, List<Long> forecastIds);
 
 }

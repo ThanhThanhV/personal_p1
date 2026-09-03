@@ -4,6 +4,8 @@ import com.xdp.erp.accounting.dto.ApTransDetailDTO;
 import com.xdp.erp.accounting.dto.ArTransDetailsDTO;
 import com.xdp.erp.accounting.dto.FaTransDetailsDTO;
 
+import com.xdp.erp.accounting.new_feature.dto.TreasuryDetailsDTO;
+import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDetailDTO;
 import com.xdp.erp.accounting.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
 import com.xdp.erp.accounting.share.dto.CoElementDTO;
@@ -240,6 +242,58 @@ public class CoElement extends XDPBasePersistModel<Long> {
                 .controllingAreaId(item.getControllingAreaId())
                 .secondaryCostElementId(item.getSecondaryCostElementId())
                 .build();
+    }
+
+    public static CoElementDTO toDTOFromTreasuryTransactionDetailsDTO(Long cid, String uid, TreasuryTransactionDetailDTO item){
+        return CoElementDTO.builder()
+
+                .accountId(item.getAccountId())
+                .recordType(item.getRecordType())
+                .originalAmount(item.getBaseAmount())
+                .localAmount(item.getLocalAmount())
+                .description(item.getDescription())
+
+                .segment01(item.getSegment01() == null ? 0l : item.getSegment01())
+                .segment02(item.getSegment02() == null ? 0l : item.getSegment02())
+                .segment03(item.getSegment03() == null ? 0l : item.getSegment03())
+                .segment04(item.getSegment04() == null ? 0l : item.getSegment04())
+                .segment05(item.getSegment05() == null ? 0l : item.getSegment05())
+                .segment06(item.getSegment06() == null ? 0l : item.getSegment06())
+                .segment07(item.getSegment07() == null ? 0l : item.getSegment07())
+                .segment08(item.getSegment08() == null ? 0l : item.getSegment08())
+                .segment09(item.getSegment09() == null ? 0l : item.getSegment09())
+                .segment10(item.getSegment10() == null ? 0l : item.getSegment10())
+                .activityCenterId(item.getActivityCenterId())
+                .controllingAreaId(item.getControllingAreaId())
+                .secondaryCostElementId(item.getSecondaryCostElementId())
+                .build();
+
+    }
+
+    public static CoElementDTO toDTOFromTreasuryTransactionDetailsDTO(Long cid, String uid, TreasuryDetailsDTO item){
+        return CoElementDTO.builder()
+
+                .accountId(item.getAccountId())
+                .recordType(item.getRecordType())
+                .originalAmount(item.getBaseAmount())
+                .localAmount(item.getLocalAmount())
+                .description(item.getDescription())
+
+                .segment01(item.getSegment01() == null ? 0l : item.getSegment01())
+                .segment02(item.getSegment02() == null ? 0l : item.getSegment02())
+                .segment03(item.getSegment03() == null ? 0l : item.getSegment03())
+                .segment04(item.getSegment04() == null ? 0l : item.getSegment04())
+                .segment05(item.getSegment05() == null ? 0l : item.getSegment05())
+                .segment06(item.getSegment06() == null ? 0l : item.getSegment06())
+                .segment07(item.getSegment07() == null ? 0l : item.getSegment07())
+                .segment08(item.getSegment08() == null ? 0l : item.getSegment08())
+                .segment09(item.getSegment09() == null ? 0l : item.getSegment09())
+                .segment10(item.getSegment10() == null ? 0l : item.getSegment10())
+                .activityCenterId(item.getActivityCenterId())
+                .controllingAreaId(item.getControllingAreaId())
+                .secondaryCostElementId(item.getSecondaryCostElementId())
+                .build();
+
     }
 }
 

@@ -281,6 +281,10 @@ public class ArTransHeaderService {
 
     public ArTransHeaderDTO update(Long cid, String uid, Long id, CreateArTransHeaderDTO request) {
 //        valid(cid, request);
+        erpMdModuleService.validateLeafAccounts(cid, uid, request.getItems().stream()
+                .map(ArTransDetailsDTO::getAccountId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet()));
         ArTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
         var listItem = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdOrderByDescriptionAscRecordTypeAsc(cid, obj.getId());
 
@@ -1394,18 +1398,18 @@ public class ArTransHeaderService {
     }
 
     public void createGlForImport(Long cid, String uid, ArTransHeaderDTO arTransHeader, ExtendSalePersonDTO salePersonDTO, Set<Long> accountRevenueCost, Set<Long> accountExpense) {
-        String customerCode = "";
-        Long customerId = arTransHeader.getCustomerId();
-        if (customerId != null) {
-            var customer = erpMdModuleService.getCustomerByIdFromCrm(cid, uid, customerId);
-            if (customer != null) {
-                customerCode = Objects.toString(customer.getAccountCode(), "")
-                        + " - " +
-                        Objects.toString(customer.getAccountName(), "");
-            }
-        }
+//        String customerCode = "";
+//        Long customerId = arTransHeader.getCustomerId();
+//        if (customerId != null) {
+//            var customer = erpMdModuleService.getCustomerByIdFromCrm(cid, uid, customerId);
+//            if (customer != null) {
+//                customerCode = Objects.toString(customer.getAccountCode(), "")
+//                        + " - " +
+//                        Objects.toString(customer.getAccountName(), "");
+//            }
+//        }
         var transHeaderDTO = ArTransHeaderDTO.toGlTransHeaderDTO(arTransHeader);
-        transHeaderDTO.setObjectCode(customerCode);
+//        transHeaderDTO.setObjectCode(customerCode);
         transHeaderDTO.setExchangeRate(arTransHeader.getExchangeRate());
         transHeaderDTO.setFuncId(arTransHeader.getId());
 
@@ -1537,6 +1541,7 @@ public class ArTransHeaderService {
                 item.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
             }
         }
+        erpMdModuleService.validateLeafAccounts(cid, uid, listAccountIds);
         List<ErpAccountDTO> accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds);
 
         for (var accountId : accountIds) {
@@ -1624,11 +1629,6 @@ public class ArTransHeaderService {
                 }
             }
         }
-        //validate account
-        TransCoaDTO transCoaDTO = erpMdModuleService.getTransCoaBySobIdAndTransactionTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
-        if (transCoaDTO == null) {
-            throw new BusinessException("TransCoa-not-found-with-sobId-and-transTypeId");
-        }
 
         List<TransCoaDTO> transCoaDTOS = erpMdModuleService.getTransCoaById(cid, uid, request.getTransactionTypeId());
         if (ObjectUtils.isEmpty(transCoaDTOS)) {
@@ -1658,6 +1658,7 @@ public class ArTransHeaderService {
                 item.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
             }
         }
+        erpMdModuleService.validateLeafAccounts(cid, uid, listAccountIds);
         List<ErpAccountDTO> accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds);
 
         for (var accountId : accountIds) {
@@ -1800,16 +1801,16 @@ public class ArTransHeaderService {
                 arTransHeader.setApprovedDate(Instant.now());
 
                 arTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-                String customerCode = "";
-                Long customerId = arTransHeader.getCustomerId();
-                if (customerId != null) {
-                    var customer = erpMdModuleService.getCustomerByIdFromCrm(cid, uid, customerId);
-                    if (customer != null) {
-                        customerCode = Objects.toString(customer.getAccountCode(), "")
-                                + " - " +
-                                Objects.toString(customer.getAccountName(), "");
-                    }
-                }
+//                String customerCode = "";
+//                Long customerId = arTransHeader.getCustomerId();
+//                if (customerId != null) {
+//                    var customer = erpMdModuleService.getCustomerByIdFromCrm(cid, uid, customerId);
+//                    if (customer != null) {
+//                        customerCode = Objects.toString(customer.getAccountCode(), "")
+//                                + " - " +
+//                                Objects.toString(customer.getAccountName(), "");
+//                    }
+//                }
                 var transHeaderDTO = ArTransHeaderDTO.toGlTransHeaderDTO(arTransHeader.toDTO());
                 var invoiceRoot = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE)
                         .orElse(new Invoice());
@@ -1824,7 +1825,7 @@ public class ArTransHeaderService {
                 transHeaderDTO.setInvoiceDate(invoiceRoot.getInvoiceDate());
 
 
-                transHeaderDTO.setObjectCode(customerCode);
+//                transHeaderDTO.setObjectCode(customerCode);
                 transHeaderDTO.setExchangeRate(arTransHeader.getExchangeRate());
                 transHeaderDTO.setFuncId(arTransHeader.getId());
                 transHeaderDTO.setCancelStatus(arTransHeader.getCancelStatus());
@@ -4732,7 +4733,13 @@ public class ArTransHeaderService {
             resultLine = new ArAccountsReceivablePaymentsReportDTO();
             resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v());
             resultLine.setLocalDebitAmount(sumDebitAmount);
-            resultLine.setLocalCreditAmount(sumCreditAmount.negate());
+            // Không negate() ở đây — sumCreditAmount đã được cộng dồn từ localCreditAmount của từng
+            // dòng chứng từ phía trên (đã set đúng dấu hiển thị theo hạch toán âm/bình thường), nên
+            // dòng tổng chỉ cần dùng thẳng, đối xứng với sumDebitAmount ở vế Nợ. Mirror
+            // accountsPayablePaymentsReportVer3 (AP) — bên đó không negate(); negate() cũ ở đây làm
+            // đảo dấu "Phát sinh Có" so với tổng thực tế (và so với AccountCustomerHistoryService#
+            // listTrialBalanceV2 tính trên cùng dữ liệu).
+            resultLine.setLocalCreditAmount(sumCreditAmount);
             resultLine.setAccountId(accountLine);
             result.add(resultLine);
 
@@ -6014,16 +6021,16 @@ public class ArTransHeaderService {
                 arTransHeader.setApprovedDate(Instant.now());
 
                 arTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-                String customerCode = "";
-                Long customerId = arTransHeader.getCustomerId();
-                if (customerId != null) {
-                    var customer = erpMdModuleService.getCustomerByIdFromCrm(cid, uid, customerId);
-                    if (customer != null) {
-                        customerCode = Objects.toString(customer.getAccountCode(), "")
-                                + " - " +
-                                Objects.toString(customer.getAccountName(), "");
-                    }
-                }
+//                String customerCode = "";
+//                Long customerId = arTransHeader.getCustomerId();
+//                if (customerId != null) {
+//                    var customer = erpMdModuleService.getCustomerByIdFromCrm(cid, uid, customerId);
+//                    if (customer != null) {
+//                        customerCode = Objects.toString(customer.getAccountCode(), "")
+//                                + " - " +
+//                                Objects.toString(customer.getAccountName(), "");
+//                    }
+//                }
                 var transHeaderDTO = ArTransHeaderDTO.toGlTransHeaderDTO(arTransHeader.toDTO());
                 var invoiceRoot = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE)
                         .orElse(new Invoice());
@@ -6037,7 +6044,7 @@ public class ArTransHeaderService {
                 transHeaderDTO.setUrl(invoiceRoot.getUrl());
                 transHeaderDTO.setInvoiceDate(invoiceRoot.getInvoiceDate());
 
-                transHeaderDTO.setObjectCode(customerCode);
+//                transHeaderDTO.setObjectCode(customerCode);
                 transHeaderDTO.setExchangeRate(arTransHeader.getExchangeRate());
                 transHeaderDTO.setFuncId(arTransHeader.getId());
                 transHeaderDTO.setCancelStatus(arTransHeader.getCancelStatus());

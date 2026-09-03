@@ -146,7 +146,8 @@ public class Constants extends com.xdp.lib.utils.Constants {
         , tool_allocation(24)         // // phân bổ ccdc
         , asset_depreciation(25)         // // khấu hao
         , GL_TRANFER(25)         //
-        , TREASURY_PAYMENT(26) // ho so vay
+        , TREASURY_PAYMENT(26) // thanh toan ho so vay
+        , TREASURY_TRANSACTION(27) // thanh toan ho so vay
         ;
         Integer value;
         FUNC_TYPE(Integer v){
@@ -516,4 +517,41 @@ public class Constants extends com.xdp.lib.utils.Constants {
         }
         public Integer v(){return value;}
     }
+
+    public enum HISTORY_CHANGE_TYPE {
+        add("ADD")
+        , update ("UPDATE")
+        , remove("REMOVE");
+        String value;
+        HISTORY_CHANGE_TYPE(String v){
+            this.value = v;
+        }
+        public String v(){return value;}
+    }
+
+    public enum TREASURY_STATE {
+        pending("PENDING")
+        , partial ("PARTIAL")
+        , overdue ("OVERDUE")
+        , cancelled("CANCELLED")
+        , paid("PAID");
+        String value;
+        TREASURY_STATE(String v){
+            this.value = v;
+        }
+        public String v(){return value;}
+    }
+
+    public enum TREASURY_TRANSACTION_TYPE {
+        principal("PRINCIPAL")
+        , interest ("INTEREST")
+        , fee ("FEE")
+        , penalty("PENALTY");
+        String value;
+        TREASURY_TRANSACTION_TYPE(String v){
+            this.value = v;
+        }
+        public String v(){return value;}
+    }
+
 }

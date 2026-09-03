@@ -100,6 +100,7 @@ public class GLTrialBalanceService {
 
         List<ExcelRowDTO> excelRowDTOs = List.of(
                 new ExcelRowDTO("stt", new ExcelStyleDTO(Constants.ALIGN_CENTER_KEY, 0)),
+                new ExcelRowDTO("level", new ExcelStyleDTO(Constants.ALIGN_CENTER_KEY, 0)),
                 new ExcelRowDTO("accountCode", new ExcelStyleDTO(Constants.ALIGN_LEFT_KEY, 0)),
                 new ExcelRowDTO("accountName", new ExcelStyleDTO(Constants.ALIGN_LEFT_KEY, 0)),
                 new ExcelRowDTO("debitAmount", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0)),
@@ -117,6 +118,7 @@ public class GLTrialBalanceService {
                 .map(dto -> {
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("stt", rowIndex.getAndIncrement());
+                    rowData.put("level", dto.getLevel());
                     rowData.put("accountCode", dto.getAccountCode());
                     rowData.put("accountName", dto.getAccountName());
                     if (dto.getAccountName() != null) {
@@ -183,7 +185,7 @@ public class GLTrialBalanceService {
 
         // Style Column Row Sum
         Map<String, Object> style = Map.of(
-                "mergeColumn", 2,
+                "mergeColumn", 3,
                 Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY,
                 Constants.FONT_STYLE_KEY, List.of("B") // B, U, I
         );
@@ -260,6 +262,7 @@ public class GLTrialBalanceService {
         styleWidthAlignRight.put("widthRow", styleWidthRow);
 
         renderHeaderExcel.put("stt", new ExcelHeaderDTO("STT", styleAlignCenter));
+        renderHeaderExcel.put("level", new ExcelHeaderDTO("Cấp độ tài khoản", styleAlignCenter));
         renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("Tài khoản", styleAlignLeft));
         renderHeaderExcel.put("accountName", new ExcelHeaderDTO("Tên tài khoản", styleAlignLeft));
 

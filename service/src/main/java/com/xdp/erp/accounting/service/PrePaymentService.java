@@ -1250,7 +1250,7 @@ public class PrePaymentService {
         PrepaymentAccountDTO prepaymentAccountDTO = mapper.convertValue(prePayment, PrepaymentAccountDTO.class);
         prepaymentAccountDTO.setCoElementDetailDTOS(coElementDetailDTOS);
         prepaymentDetailDTO.setPrepaymentObject(prepaymentAccountDTO);
-        prepaymentDetailDTO.setAllocated(prePaymentHisRepo.existByPrepaymentId(prepaymentId));
+        prepaymentDetailDTO.setIsAllocated(prePaymentHisRepo.existByPrepaymentId(prepaymentId));
 
         List<PrePaymentSettingDetailDTO> prePaymentSettingDTOs = prePaymentSettingRepo.findAllByPrePaymentId(prepaymentId).stream()
                 .map(prePaymentSetting -> mapper.convertValue(prePaymentSetting, PrePaymentSettingDetailDTO.class))

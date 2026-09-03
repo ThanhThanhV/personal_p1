@@ -1724,7 +1724,15 @@ public class GlTransHeaderService {
 
         //Auto doi ung
         if (!listDetails.isEmpty() && glTransHeader.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v()) && glTransHeader.getId() != null) {
-            if (listDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).toList().size() == 1 || listDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).toList().size() == 1) {
+            if (listDetails.size() == 1) {
+                // Bút toán ngoại bảng: chỉ 1 dòng, không có vế đối ứng thật — checkAndCreateOffsettingDocument
+                // đã handle case này (lưu thẳng offsetting_account_item chỉ 1 vế), không dùng autoOffsettingDocument.
+                try {
+                    offsettingAccountService.checkAndCreateOffsettingDocument(cid, uid, List.of(glTransHeader.getId()));
+                } catch (Exception e) {
+                    log.error("Error auto offsetting document for glTransHeaderId: {} , error: {}", glTransHeader.getId(), e.getMessage());
+                }
+            } else if (listDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).toList().size() == 1 || listDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).toList().size() == 1) {
                 offsettingAccountService.autoOffsettingDocument(cid, uid, Collections.singletonList(glTransHeader.getId()));
             } else {
                 //check và tạo bút toán đối ứng
@@ -2144,6 +2152,7 @@ public class GlTransHeaderService {
                 throw new BusinessException(errorMessage("account_id_is_null"));
             }
         }
+        erpMdModuleService.validateLeafAccounts(cid, uid, listAccountIds);
         List<ErpAccountDTO> accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds);
 
         var exchangeRateIds = new HashSet<Long>();
@@ -2166,6 +2175,13 @@ public class GlTransHeaderService {
             }
         }
 
+        // Bút toán ngoại bảng: chỉ 1 dòng chi tiết (Nợ HOẶC Có), không có vế đối ứng thật —
+        // bỏ qua check tổng Nợ = tổng Có (luôn lệch vì chỉ có 1 vế), giữ nguyên mọi validate khác ở trên.
+        boolean isOffBalanceEntry = Boolean.TRUE.equals(request.getIsOffBalanceEntry());
+        if (isOffBalanceEntry && request.getItems().size() != 1) {
+            throw new BusinessException(errorMessage("off_balance_entry_must_have_exactly_one_detail"));
+        }
+
         BigDecimal debit = BigDecimal.ZERO;
         BigDecimal credit = BigDecimal.ZERO;
         for (GlTransDetailsDTO glItem : request.getItems()) {
@@ -2186,7 +2202,7 @@ public class GlTransHeaderService {
                 }
             }
         }
-        if (debit.abs().subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {
+        if (!isOffBalanceEntry && debit.abs().subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
     }
@@ -2257,6 +2273,13 @@ public class GlTransHeaderService {
             }
         }
 
+        if (request.getDetails() != null && !request.getDetails().isEmpty()) {
+            Set<Long> listAccountIds = request.getDetails().stream()
+                    .map(GLTransDetailShareDto::getAccountId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+            erpMdModuleService.validateLeafAccounts(cid, uid, listAccountIds);
+        }
     }
 
 
@@ -2637,7 +2660,15 @@ public class GlTransHeaderService {
                 var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, request.getTransactionHeaderId(), Constants.ENTITY_ACTIVE);
 
                 //Auto doi ung
-                if (listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {
+                if (listTransactionItem.size() == 1) {
+                    // Bút toán ngoại bảng: chỉ 1 dòng, không có vế đối ứng thật — checkAndCreateOffsettingDocument
+                    // đã handle case này (lưu thẳng offsetting_account_item chỉ 1 vế), không dùng autoOffsettingDocument.
+                    try {
+                        offsettingAccountService.checkAndCreateOffsettingDocument(cid, uid, List.of(transactionHeader.getId()));
+                    } catch (Exception e) {
+                        log.error("Error auto offsetting document for glTransHeaderId: {} , error: {}", transactionHeader.getId(), e.getMessage());
+                    }
+                } else if (listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {
                     offsettingAccountService.autoOffsettingDocument(cid, uid, Arrays.asList(transactionHeader.getId()));
                 } else {
                     //check và tạo bút toán đối ứng
@@ -3380,7 +3411,9 @@ public class GlTransHeaderService {
         Instant toDate = req.getToDate();
         String search = req.getSearch() == null ? "#" : req.getSearch().toLowerCase();
 
-        List<ErpAccountDTO> listAccount = erpMdModuleService.getAllAccountByCid(cid, uid);
+        List<ErpAccountDTO> listAccount = erpMdModuleService.getAllAccountByCid(cid, uid).stream()
+                .filter(acc -> acc.getNonReport() == null || acc.getNonReport() == 0)
+                .toList();
         Map<Long, ErpAccountDTO> mapAccount = listAccount.stream()
                 .collect(Collectors.toMap(ErpAccountDTO::getId, Function.identity(), (a, b) -> a));
 
@@ -3397,6 +3430,19 @@ public class GlTransHeaderService {
         );
 
         if (listGlTransHeader == null || listGlTransHeader.isEmpty()) {
+            return buildResultWithTotal(BigDecimal.ZERO, BigDecimal.ZERO, new ArrayList<>());
+        }
+
+        // customerIds/vendorIds null hoặc rỗng => không lọc, lấy tất cả.
+        Set<Long> customerIdFilter = buildLongFilterSet(req.getCustomerIds());
+        Set<Long> vendorIdFilter = buildLongFilterSet(req.getVendorIds());
+        if (!customerIdFilter.isEmpty() || !vendorIdFilter.isEmpty()) {
+            listGlTransHeader = listGlTransHeader.stream()
+                    .filter(h -> isObjectMatched(h, customerIdFilter, vendorIdFilter))
+                    .toList();
+        }
+
+        if (listGlTransHeader.isEmpty()) {
             return buildResultWithTotal(BigDecimal.ZERO, BigDecimal.ZERO, new ArrayList<>());
         }
 
@@ -3443,6 +3489,27 @@ public class GlTransHeaderService {
 
         Map<Long, String> mapDocTypeName = erpMdModuleService.getAllDocumentType(cid, uid).stream()
                 .collect(Collectors.toMap(DocumentTypeDTO::getId, DocumentTypeDTO::getTypeName, (a, b) -> a));
+
+        // objectId trên GlTransHeader là id khách hàng/nhà cung cấp, objectCode chỉ lưu LOẠI đối tượng
+        // ("VENDOR"/"CUSTOMER" - xem ApTransHeaderDTO/ArTransHeaderDTO#toGlTransHeader), không phải mã.
+        // Suy ra mã/tên đối tượng thật (vendorCode/vendorName hoặc accountCode/accountName) bằng cách
+        // tra objectId theo loại tương ứng.
+        Set<Long> objectIds = listGlTransHeader.stream()
+                .map(GlTransHeader::getObjectId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Map<Long, VendorDTO> mapVendorByObjectId = objectIds.isEmpty()
+                ? new HashMap<>()
+                : erpMdModuleService.findByVendorIds(cid, uid, objectIds).stream()
+                        .filter(v -> v.getId() != null)
+                        .collect(Collectors.toMap(VendorDTO::getId, Function.identity(), (a, b) -> a));
+
+        Map<Long, CustomerDTO> mapCustomerByObjectId = objectIds.isEmpty()
+                ? new HashMap<>()
+                : erpMdModuleService.listCustomerByIds(cid, uid, objectIds).stream()
+                        .filter(c -> c.getId() != null)
+                        .collect(Collectors.toMap(CustomerDTO::getId, Function.identity(), (a, b) -> a));
 
         Map<String, Long> mapVendorIdByDocNo = new HashMap<>();
         Map<String, Long> mapCustomerIdByDocNo = new HashMap<>();
@@ -3562,7 +3629,13 @@ public class GlTransHeaderService {
                 ).reversed();
                 amount = reversed ? amount.abs().negate() : amount.abs();
 
-                Map<String, Object> baseMap = buildBaseMap(glTransHeader, detailAccountDTO, mapDocTypeName);
+                Map<String, Object> baseMap = buildBaseMap(
+                        glTransHeader,
+                        detailAccountDTO,
+                        mapDocTypeName,
+                        mapVendorByObjectId,
+                        mapCustomerByObjectId
+                );
 
                 // ===== Debit record =====
                 boolean validDebitRecord = isAccountMatched(accountCodeSet, codeDebitAccount)
@@ -3675,6 +3748,26 @@ public class GlTransHeaderService {
         return new HashSet<>(values);
     }
 
+    private Set<Long> buildLongFilterSet(List<Long> values) {
+        return values == null || values.isEmpty() ? new HashSet<>() : new HashSet<>(values);
+    }
+
+    // GlTransHeader.objectCode lưu LOẠI đối tượng ("VENDOR"/"CUSTOMER"), objectId là id khách hàng/nhà
+    // cung cấp tương ứng. Header khớp filter nếu là khách hàng nằm trong customerIds, hoặc nhà cung cấp
+    // nằm trong vendorIds (chỉ gọi khi ít nhất 1 trong 2 set không rỗng).
+    private boolean isObjectMatched(GlTransHeader glTransHeader, Set<Long> customerIds, Set<Long> vendorIds) {
+        Long objectId = glTransHeader.getObjectId();
+        if (objectId == null) {
+            return false;
+        }
+
+        String objectType = glTransHeader.getObjectCode();
+        if (!customerIds.isEmpty() && "CUSTOMER".equalsIgnoreCase(objectType) && customerIds.contains(objectId)) {
+            return true;
+        }
+        return !vendorIds.isEmpty() && "VENDOR".equalsIgnoreCase(objectType) && vendorIds.contains(objectId);
+    }
+
     private List<Integer> buildCancelStatuses(Boolean cancelDoc) {
         List<Integer> listCancelStatus = new ArrayList<>(List.of(
                 Constants.CANCEL_STATUS_NORMAL,
@@ -3696,8 +3789,11 @@ public class GlTransHeaderService {
         }
 
         ErpAccountDTO accountDTO = mapAccount.get(creditAccountId);
+        // mapAccount đã lọc nonReport — TK debit=credit là nonReport thì không có trong map. Trước đây
+        // throw BusinessException ở đây làm crash cả report chỉ vì 1 dòng có TK nonReport; giờ coi như
+        // "không match điều kiện reconcile" (an toàn, không loại dòng khỏi tổng Nợ/Có) thay vì throw.
         if (accountDTO == null) {
-            throw new BusinessException("account-is-empty");
+            return false;
         }
 
         if (accountDTO.getReconAccountType() != null && accountDTO.getReconAccountType().equals(2)) {
@@ -3725,7 +3821,9 @@ public class GlTransHeaderService {
     private Map<String, Object> buildBaseMap(
             GlTransHeader glTransHeader,
             DetailAccountDTO detailAccountDTO,
-            Map<Long, String> mapDocTypeName
+            Map<Long, String> mapDocTypeName,
+            Map<Long, VendorDTO> mapVendorByObjectId,
+            Map<Long, CustomerDTO> mapCustomerByObjectId
     ) {
         Map<String, Object> mapDetail = new LinkedHashMap<>();
         mapDetail.put("valid", glTransHeader.getValid());
@@ -3742,7 +3840,43 @@ public class GlTransHeaderService {
         mapDetail.put("documentNumber", glTransHeader.getDocumentNumber());
         mapDetail.put("generalDescription", detailAccountDTO.getDescription());
 
+        // objectType: "VENDOR"/"CUSTOMER" lưu sẵn ở GlTransHeader.objectCode; objectCode/objectName: mã
+        // và tên thật (vendorCode/vendorName hoặc accountCode/accountName) suy ra từ GlTransHeader.objectId
+        // theo objectType tương ứng.
+        mapDetail.put("objectType", glTransHeader.getObjectCode());
+        mapDetail.put("objectCode", resolveObjectField(glTransHeader, mapVendorByObjectId, mapCustomerByObjectId, VendorDTO::getVendorCode, CustomerDTO::getAccountCode));
+        mapDetail.put("objectName", resolveObjectField(glTransHeader, mapVendorByObjectId, mapCustomerByObjectId, VendorDTO::getVendorName, CustomerDTO::getAccountName));
+
         return mapDetail;
+    }
+
+    private String resolveObjectField(
+            GlTransHeader glTransHeader,
+            Map<Long, VendorDTO> mapVendorByObjectId,
+            Map<Long, CustomerDTO> mapCustomerByObjectId,
+            Function<VendorDTO, String> vendorFieldGetter,
+            Function<CustomerDTO, String> customerFieldGetter
+    ) {
+        Long objectId = glTransHeader.getObjectId();
+        if (objectId == null) {
+            return null;
+        }
+
+        VendorDTO vendor = mapVendorByObjectId.get(objectId);
+        CustomerDTO customer = mapCustomerByObjectId.get(objectId);
+
+        String objectType = glTransHeader.getObjectCode();
+        if ("VENDOR".equalsIgnoreCase(objectType)) {
+            return vendor != null ? vendorFieldGetter.apply(vendor) : null;
+        }
+        if ("CUSTOMER".equalsIgnoreCase(objectType)) {
+            return customer != null ? customerFieldGetter.apply(customer) : null;
+        }
+
+        if (vendor != null) {
+            return vendorFieldGetter.apply(vendor);
+        }
+        return customer != null ? customerFieldGetter.apply(customer) : null;
     }
 
     private GlTransDetails getGlDetailByRefAndType(
@@ -4764,7 +4898,15 @@ public class GlTransHeaderService {
                 var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, form.getId(), Constants.ENTITY_ACTIVE);
 
                 //Auto doi ung
-                if (listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).count() == 1 || listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).count() == 1) {
+                if (listTransactionItem.size() == 1) {
+                    // Bút toán ngoại bảng: chỉ 1 dòng, không có vế đối ứng thật — checkAndCreateOffsettingDocument
+                    // đã handle case này (lưu thẳng offsetting_account_item chỉ 1 vế), không dùng autoOffsettingDocument.
+                    try {
+                        offsettingAccountService.checkAndCreateOffsettingDocument(cid, uid, List.of(form.getId()));
+                    } catch (Exception e) {
+                        log.error("Error auto offsetting document for glTransHeaderId: {} , error: {}", form.getId(), e.getMessage());
+                    }
+                } else if (listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).count() == 1 || listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).count() == 1) {
                     offsettingAccountService.autoOffsettingDocument(cid, uid, Arrays.asList(form.getId()));
                 }
 
