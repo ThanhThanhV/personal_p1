@@ -449,6 +449,22 @@ public class TreasuryProfileService {
                     oldInterest.getState(),
                     newInterest.getState()
             );
+
+            addInterestFieldChange(
+                    changes,
+                    id,
+                    "interestType",
+                    oldInterest.getInterestType(),
+                    newInterest.getInterestType()
+            );
+
+            addInterestFieldChange(
+                    changes,
+                    id,
+                    "interestCalculationMethod",
+                    oldInterest.getInterestCalculationMethod(),
+                    newInterest.getInterestCalculationMethod()
+            );
         }
 
         // REMOVE
