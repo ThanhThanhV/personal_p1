@@ -93,7 +93,6 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             on cld.apTransHeaderId = clh.id
         where cld.companyId = :companyId
           and (0 in :vendorIds or clh.vendorId in :vendorIds)
-          and (0 in :vendorIds or cld.vendorId in :vendorIds)
           and (0 in :accountIds or cld.accountId in :accountIds)
           and (:clearingStatus = -1 or cld.clearingStatus = :clearingStatus)
           and (:currencyId = 0 or clh.fromCurrencyId = :currencyId)
@@ -202,7 +201,6 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
         where cld.companyId = :companyId
 
           and (0 in :vendorIds or clh.vendorId in :vendorIds)
-          and (0 in :vendorIds or cld.vendorId in :vendorIds)
 
           and (0 in :accountIds or cld.accountId in :accountIds)
 
