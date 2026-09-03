@@ -658,5 +658,28 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             @Param("cid") Long cid,
             @Param("uid") String uid
     );
+
     List<ArTransHeader> findByCompanyIdAndDocumentNumberIn(Long companyId, Collection<String> documentNumbers);
+
+    @Query("SELECT ar FROM ArTransHeader ar WHERE ar.companyId = :companyId " +
+           "AND ar.status = 1 " +
+           "AND (ar.cancelStatus IS NULL OR ar.cancelStatus = 0) " +
+           "AND (cast(:fromDate as timestamp) IS NULL " +
+           "     OR (ar.dueDate IS NOT NULL AND ar.dueDate >= :fromDate) " +
+           "     OR (ar.dueDate IS NULL AND ar.postingDate IS NOT NULL AND ar.postingDate >= :fromDate) " +
+           "     OR (ar.dueDate IS NULL AND ar.postingDate IS NULL AND ar.docDate IS NOT NULL AND ar.docDate >= :fromDate) " +
+           "     OR (ar.postingDate >= :fromDate) " +
+           "     OR (ar.docDate >= :fromDate)) " +
+           "AND (cast(:toDate as timestamp) IS NULL " +
+           "     OR (ar.dueDate IS NOT NULL AND ar.dueDate <= :toDate) " +
+           "     OR (ar.dueDate IS NULL AND ar.postingDate IS NOT NULL AND ar.postingDate <= :toDate) " +
+           "     OR (ar.dueDate IS NULL AND ar.postingDate IS NULL AND ar.docDate IS NOT NULL AND ar.docDate <= :toDate) " +
+           "     OR (ar.postingDate <= :toDate) " +
+           "     OR (ar.docDate <= :toDate)) " +
+           "ORDER BY COALESCE(ar.dueDate, ar.postingDate, ar.docDate, ar.createDate) ASC")
+    List<ArTransHeader> findApprovedInvoicesForForecast(
+            @Param("companyId") Long companyId,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate
+    );
 }
