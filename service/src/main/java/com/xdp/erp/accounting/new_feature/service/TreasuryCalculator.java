@@ -257,9 +257,9 @@ public class TreasuryCalculator {
                 );
 
         // Last principal payment
-        if (paymentDate.equals(principalDates.getLast())) {
+       /* if (paymentDate.equals(principalDates.getLast())) {
             return remainingPrincipal;
-        }
+        }*/
 
         return principalPerInstallment;
     }

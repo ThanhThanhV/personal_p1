@@ -1,5 +1,5 @@
 dbschema: erp_accounting_service_v2
-applicationName: erp-accounting-service-v2-tt
+applicationName: erp-accounting-service-v2
 DB_HOST: 172.16.128.90
 DB_PORT: 5432
 DB_USERNAME: xdp
@@ -14,9 +14,18 @@ REDIS_PORT: 6379
 REDIS_URL: redis://172.16.128.81:6379
 API_KEY: qas
 ANSI_STATUS: never
-ROUTE_CONTEXT: "https://beta-api.xdp.vn/xdp"
+#ROUTE_CONTEXT: http://api.gateway.svc.cluster.local:8082/xdp
+ROUTE_CONTEXT: https://beta-api.xdp.vn/xdp
 DATE_FORMAT: yyyy-MM-dd'T'HH:mm:ssZ
 TZ: Asia/Ho_Chi_Minh
+
+#DB_HOST: 172.16.101.43
+#KAFKA_URL: 172.16.101.37:9092
+#REDIS_HOST: 172.16.101.37
+#REDIS_PORT: 6379
+#REDIS_URL: redis://172.16.101.37:6379
+#API_KEY: qas
+#ROUTE_CONTEXT: http://qas-api.xdp.vn/xdp
 
 server:
   port: 8094
@@ -69,6 +78,7 @@ spring:
       - erp_accounting_service_v2
     enabled: false
   kafka:
+#    bootstrap-servers: ${KAFKA_URL}
     bootstrap-servers: 172.16.101.36:9092
     group: erp-md-service
     producer:
@@ -77,6 +87,7 @@ spring:
 eventuatelocal:
   zookeeper:
     connection:
+#      string: ${ZOOKEEPER_URL}
       string: 172.16.101.36:2181
 management:
   endpoints:
@@ -113,7 +124,7 @@ nspace:
     config: ${REDIS_CONFIG}
     expires: 0
     expireAfter: write
-  application: erp-md-service-v2
+  application: erp-md-service
   bidv:
     h2h:
       username: admin
@@ -211,7 +222,7 @@ nspace:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       URL: ${ROUTE_CONTEXT}/fm
-      cid: 137
+      cid: 3014215589704704
     inv-co:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
@@ -224,11 +235,23 @@ nspace:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       url: ${ROUTE_CONTEXT}/hcm/asset
+
+    moonstone:
+      cid: 139
+      uid: system
     vietqr:
       secretcode: "oHbjY2N9z7OniM+bymZuZswZLhILLbjJ1ahsT8loydc="
-      cid: 137
+      cid: 9280960470539264
     task-center:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       url: ${ROUTE_CONTEXT}/taskcenter
+    scm-so:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      url: ${ROUTE_CONTEXT}/scm-so
+    scm-po:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      url: ${ROUTE_CONTEXT}/scm-po
 

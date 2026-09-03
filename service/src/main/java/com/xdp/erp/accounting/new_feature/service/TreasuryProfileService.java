@@ -123,6 +123,9 @@ public class TreasuryProfileService {
 
                 result.setSnapshot(snapshot);
                 result.setDataChanges(dataChanges);
+                result.setCreateBy(history.getCreateBy());
+                result.setCreateDate(history.getCreateDate());
+                result.setVersion(history.getVersion());
 
             } catch (Exception e) {
                 throw new BusinessException("Cannot-parse-DTO");
@@ -445,6 +448,22 @@ public class TreasuryProfileService {
                     "state",
                     oldInterest.getState(),
                     newInterest.getState()
+            );
+
+            addInterestFieldChange(
+                    changes,
+                    id,
+                    "interestType",
+                    oldInterest.getInterestType(),
+                    newInterest.getInterestType()
+            );
+
+            addInterestFieldChange(
+                    changes,
+                    id,
+                    "interestCalculationMethod",
+                    oldInterest.getInterestCalculationMethod(),
+                    newInterest.getInterestCalculationMethod()
             );
         }
 

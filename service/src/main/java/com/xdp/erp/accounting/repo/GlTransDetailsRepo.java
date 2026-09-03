@@ -143,4 +143,23 @@ WHERE h.companyId = :cid
             @Param("refAccountIds") List<Long> refAccountIds
     );
 
+    @Query("select COALESCE(SUM(CASE WHEN d.recordType = 1 THEN d.localAmount ELSE 0 END) - SUM(CASE WHEN d.recordType = 2 THEN d.localAmount ELSE 0 END), 0) " +
+            "from GlTransDetails d " +
+            "where d.companyId = :companyId " +
+            "and d.status = 1 " +
+            "and d.accountId in :accountIds " +
+            "and exists (" +
+            "   select h.id from GlTransHeader h " +
+            "   where h.id = d.glTransHeaderId " +
+            "   and h.companyId = :companyId " +
+            "   and h.status = 1 " +
+            "   and h.transactionStage = 3 " +
+            "   and h.postingDate < :date" +
+            ")")
+    BigDecimal calculateActualCashBalance(
+            @Param("companyId") Long companyId,
+            @Param("accountIds") List<Long> accountIds,
+            @Param("date") Instant date
+    );
 }
+
