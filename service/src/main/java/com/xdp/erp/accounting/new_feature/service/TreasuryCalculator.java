@@ -250,7 +250,7 @@ public class TreasuryCalculator {
 
         int totalPrincipalInstallments = principalDates.size();
 
-        BigDecimal principalPerInstallment = remainingPrincipal
+        BigDecimal principalPerInstallment = profile.getAmount()
                 .divide(BigDecimal.valueOf(totalPrincipalInstallments),
                         2,
                         RoundingMode.HALF_UP

@@ -30,6 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -381,13 +382,23 @@ public class TreasuryForecastService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
 
-        BigDecimal totalRemainingPrincipal = Optional.ofNullable(profile.getAmount())
+        BigDecimal remainingPrincipal = Optional.ofNullable(profile.getAmount())
                 .orElse(BigDecimal.ZERO)
                 .subtract(deductedPrincipal)
                 .max(BigDecimal.ZERO);
 
-        // remaining for opening period
-        BigDecimal remainingPrincipal = totalRemainingPrincipal;
+        // re calculate principal
+        List<Instant> remainingPrincipalDates = futurePaymentDates.stream()
+                .filter(date -> calculator.containsDate(principalDates, date))
+                .toList();
+
+        BigDecimal principalPerInstallment = remainingPrincipalDates.isEmpty()
+                ? BigDecimal.ZERO
+                : remainingPrincipal.divide(
+                BigDecimal.valueOf(remainingPrincipalDates.size()),
+                2,
+                RoundingMode.HALF_UP
+        );
 
         BigDecimal totalInterest = BigDecimal.ZERO;
 
@@ -410,13 +421,15 @@ public class TreasuryForecastService {
             boolean isInterestPayment = calculator.containsDate(interestDates, paymentDate);
 
             // Principal due
-            BigDecimal principalDue = isPrincipalPayment
-                            ? calculator.calculatePrincipalDue(
-                            profile,
-                            paymentDate,
-                            futurePaymentDates,
-                            totalRemainingPrincipal)
-                            : BigDecimal.ZERO;
+            BigDecimal principalDue = BigDecimal.ZERO;
+
+            if (isPrincipalPayment) {
+                if (paymentDate.equals(remainingPrincipalDates.getLast())) {
+                    principalDue = remainingPrincipal;
+                } else {
+                    principalDue = principalPerInstallment;
+                }
+            }
 
             // Applied interest config
             TreasuryInterest appliedInterest = calculator.resolveInterestConfig(interests, paymentDate);
