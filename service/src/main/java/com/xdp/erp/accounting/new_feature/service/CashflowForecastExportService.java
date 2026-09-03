@@ -1,8 +1,9 @@
 package com.xdp.erp.accounting.new_feature.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.xdp.erp.accounting.new_feature.constant.ApplicationConstant;
+import com.xdp.erp.accounting.new_feature.constant.ApplicationConstant.ValidationCode;
 import com.xdp.erp.accounting.new_feature.dto.*;
+import com.xdp.erp.accounting.new_feature.dto.request.ExportForecastReq;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -12,8 +13,6 @@ import org.apache.poi.xssf.usermodel.XSSFCellStyle;
 import org.apache.poi.xssf.usermodel.XSSFFont;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.core.io.ByteArrayResource;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -59,7 +58,7 @@ public class CashflowForecastExportService {
         }
 
         if (forecastList.isEmpty()) {
-            throw new BusinessException(ApplicationConstant.CASHFLOW_FORECAST_EXPORT_NOT_FOUND_DATA);
+            throw new BusinessException(ValidationCode.cashflow_forecast_export_not_found_data);
         }
 
         try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
@@ -120,7 +119,7 @@ public class CashflowForecastExportService {
 
         } catch (Exception ex) {
             log.error("Error generating Excel forecast report: {}", ex.getMessage(), ex);
-            throw new BusinessException(ApplicationConstant.CASHFLOW_FORECAST_EXPORT_ERROR);
+            throw new BusinessException(ValidationCode.cashflow_forecast_export_error);
         }
     }
 
@@ -156,7 +155,7 @@ public class CashflowForecastExportService {
             return objectMapper.readValue(jsonData, ExportForecastReq.class);
         } catch (Exception e) {
             log.error("Error convert jsonData to ExportForecastReq: {}", e.getMessage());
-            throw new BusinessException(ApplicationConstant.CASHFLOW_FORECAST_EXPORT_ERROR);
+            throw new BusinessException(ValidationCode.cashflow_forecast_export_error);
         }
     }
 

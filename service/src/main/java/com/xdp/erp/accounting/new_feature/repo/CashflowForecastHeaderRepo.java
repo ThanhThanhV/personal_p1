@@ -19,6 +19,8 @@ public interface CashflowForecastHeaderRepo extends JpaRepository<CashflowForeca
     boolean existsByCompanyIdAndForecastPeriodAndStatus(Long companyId, String forecastPeriod, Integer status);
 
     Optional<CashflowForecastHeader> findFirstByCompanyIdAndStatusAndStartDateLessThanOrderByStartDateDesc(Long companyId, Integer status, Instant startDate);
+
+    Optional<CashflowForecastHeader> findFirstByCompanyIdAndStatusAndStartDateGreaterThanOrderByStartDateAsc(Long companyId, Integer status, Instant startDate);
 }
 
 
