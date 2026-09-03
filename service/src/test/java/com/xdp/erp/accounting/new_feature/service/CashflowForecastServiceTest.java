@@ -5,21 +5,28 @@ import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.erp.accounting.model.ArTransHeader;
 import com.xdp.erp.accounting.new_feature.client.ScmPoShareService;
 import com.xdp.erp.accounting.new_feature.client.ScmSoShareService;
-import com.xdp.erp.accounting.new_feature.constant.ApplicationConstant;
+import com.xdp.erp.accounting.new_feature.constant.ApplicationConstant.ValidationCode;
 import com.xdp.erp.accounting.new_feature.dto.*;
+import com.xdp.erp.accounting.new_feature.dto.request.*;
 import com.xdp.erp.accounting.new_feature.model.CashflowForecastDetail;
 import com.xdp.erp.accounting.new_feature.model.CashflowForecastHeader;
+import com.xdp.erp.accounting.new_feature.model.ForecastingIndicator;
 import com.xdp.erp.accounting.new_feature.repo.CashflowForecastDetailRepo;
 import com.xdp.erp.accounting.new_feature.repo.CashflowForecastHeaderRepo;
+import com.xdp.erp.accounting.new_feature.repo.ForecastingIndicatorRepo;
 import com.xdp.erp.accounting.new_feature.strategy.ApDirectDueDateForecastProvider;
 import com.xdp.erp.accounting.new_feature.strategy.ArDirectDueDateForecastProvider;
 import com.xdp.erp.accounting.new_feature.strategy.ForecastDataProviderStrategy;
 import com.xdp.erp.accounting.new_feature.strategy.ForecastStrategyRegistry;
 import com.xdp.erp.accounting.repo.ApTransHeaderRepo;
 import com.xdp.erp.accounting.repo.ArTransHeaderRepo;
+import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.dto.erp.CashflowTypeDTO;
+import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
+import com.xdp.md.sdk.dto.erp.FiscalYearDTO;
+import com.xdp.md.sdk.dto.erp.SetOfBookDTO;
 import com.xdp.md.sdk.dto.erp.TransactionTypeDTO;
 import com.xdp.md.sdk.enums.ForecastingMethod;
 import org.junit.jupiter.api.BeforeEach;
@@ -56,13 +63,20 @@ class CashflowForecastServiceTest {
     private CashflowForecastDetailRepo detailRepo;
 
     @Mock
+    private ForecastingIndicatorRepo indicatorRepo;
+
+    @Mock
     private ApTransHeaderRepo apTransHeaderRepo;
 
     @Mock
     private ArTransHeaderRepo arTransHeaderRepo;
 
     @Mock
+    private GlTransDetailsRepo glTransDetailsRepo;
+
+    @Mock
     private ErpMdModuleService erpMdModuleService;
+
 
     @Mock
     private ForecastStrategyRegistry strategyRegistry;
@@ -112,7 +126,7 @@ class CashflowForecastServiceTest {
     }
 
     @Test
-    @DisplayName("create - Should successfully create forecast header")
+    @DisplayName("create - Should successfully create forecast header when date range is inside fiscal year")
     void testCreate_Success() {
         CreateCashflowForecastReq req = new CreateCashflowForecastReq();
         req.setForecastPeriod("09/2026");
@@ -122,8 +136,17 @@ class CashflowForecastServiceTest {
         req.setOpeningBalance(BigDecimal.valueOf(50000000.0));
         req.setDescription("Dự báo tháng 9");
 
+        FiscalYearDTO mockFiscalYear = FiscalYearDTO.builder()
+                .id(1L)
+                .fiscalYear("2026")
+                .startDate(startDate.minus(60, ChronoUnit.DAYS))
+                .endDate(endDate.plus(60, ChronoUnit.DAYS))
+                .build();
+
         when(headerRepo.existsByCompanyIdAndForecastPeriodAndStatus(companyId, req.getForecastPeriod(), 1))
                 .thenReturn(false);
+        when(erpMdModuleService.getFiscalYearDTOs(companyId, userId))
+                .thenReturn(List.of(mockFiscalYear));
 
         CashflowForecastHeader savedHeader = CashflowForecastHeader.builder()
                 .id(1002L)
@@ -162,6 +185,13 @@ class CashflowForecastServiceTest {
         req.setEndDate(endDate);
         req.setOpeningBalance(null); // null -> roll forward
 
+        FiscalYearDTO mockFiscalYear = FiscalYearDTO.builder()
+                .id(1L)
+                .fiscalYear("2026")
+                .startDate(startDate.minus(60, ChronoUnit.DAYS))
+                .endDate(endDate.plus(60, ChronoUnit.DAYS))
+                .build();
+
         CashflowForecastHeader prevPeriod = CashflowForecastHeader.builder()
                 .id(1000L)
                 .closingBalance(BigDecimal.valueOf(88000000.0))
@@ -169,6 +199,8 @@ class CashflowForecastServiceTest {
 
         when(headerRepo.existsByCompanyIdAndForecastPeriodAndStatus(companyId, req.getForecastPeriod(), 1))
                 .thenReturn(false);
+        when(erpMdModuleService.getFiscalYearDTOs(companyId, userId))
+                .thenReturn(List.of(mockFiscalYear));
         when(headerRepo.findFirstByCompanyIdAndStatusAndStartDateLessThanOrderByStartDateDesc(companyId, 1, startDate))
                 .thenReturn(Optional.of(prevPeriod));
 
@@ -196,6 +228,8 @@ class CashflowForecastServiceTest {
     void testCreate_PeriodAlreadyExists_ThrowsException() {
         CreateCashflowForecastReq req = new CreateCashflowForecastReq();
         req.setForecastPeriod("08/2026");
+        req.setStartDate(startDate);
+        req.setEndDate(endDate);
 
         when(headerRepo.existsByCompanyIdAndForecastPeriodAndStatus(companyId, "08/2026", 1))
                 .thenReturn(true);
@@ -203,8 +237,167 @@ class CashflowForecastServiceTest {
         BusinessException ex = assertThrows(BusinessException.class, () ->
                 cashflowForecastService.create(companyId, userId, req)
         );
-        assertEquals(ApplicationConstant.CASHFLOW_FORECAST_PERIOD_ALREADY_EXISTS, ex.getMessage());
+        assertEquals(ValidationCode.cashflow_forecast_period_already_exists.getMsg(), ex.getMessage());
     }
+
+    @Test
+    @DisplayName("create - Should throw BusinessException when date range falls outside fiscal year")
+    void testCreate_OutsideFiscalYear_ThrowsException() {
+        CreateCashflowForecastReq req = new CreateCashflowForecastReq();
+        req.setForecastPeriod("08/2026");
+        req.setStartDate(startDate);
+        req.setEndDate(endDate);
+
+        // Fiscal year only covers a past period
+        FiscalYearDTO pastFiscalYear = FiscalYearDTO.builder()
+                .id(1L)
+                .fiscalYear("2025")
+                .startDate(startDate.minus(400, ChronoUnit.DAYS))
+                .endDate(startDate.minus(50, ChronoUnit.DAYS))
+                .build();
+
+        when(headerRepo.existsByCompanyIdAndForecastPeriodAndStatus(companyId, "08/2026", 1))
+                .thenReturn(false);
+        when(erpMdModuleService.getFiscalYearDTOs(companyId, userId))
+                .thenReturn(List.of(pastFiscalYear));
+
+        BusinessException ex = assertThrows(BusinessException.class, () ->
+                cashflowForecastService.create(companyId, userId, req)
+        );
+        assertEquals(ValidationCode.cashflow_forecast_outside_fiscal_year.getMsg(), ex.getMessage());
+    }
+
+    @Test
+    @DisplayName("create - Should throw BusinessException when startDate is after endDate")
+    void testCreate_StartDateAfterEndDate_ThrowsException() {
+        CreateCashflowForecastReq req = new CreateCashflowForecastReq();
+        req.setForecastPeriod("08/2026");
+        req.setStartDate(endDate);
+        req.setEndDate(startDate); // start > end
+
+        BusinessException ex = assertThrows(BusinessException.class, () ->
+                cashflowForecastService.create(companyId, userId, req)
+        );
+        assertEquals(ValidationCode.cashflow_forecast_start_date_after_end_date.getMsg(), ex.getMessage());
+    }
+
+    @Test
+    @DisplayName("create - Should throw BusinessException when startDate or endDate is null")
+    void testCreate_DateRangeNull_ThrowsException() {
+        CreateCashflowForecastReq req = new CreateCashflowForecastReq();
+        req.setForecastPeriod("08/2026");
+        req.setStartDate(null);
+        req.setEndDate(null);
+
+        BusinessException ex = assertThrows(BusinessException.class, () ->
+                cashflowForecastService.create(companyId, userId, req)
+        );
+        assertEquals(ValidationCode.cashflow_forecast_date_range_required.getMsg(), ex.getMessage());
+    }
+
+    @Test
+    @DisplayName("resolveOpeningBalance - Tier 1: User requested opening balance takes highest precedence")
+    void testResolveOpeningBalance_Tier1_UserRequested() {
+        BigDecimal result = cashflowForecastService.resolveOpeningBalance(companyId, userId, startDate, BigDecimal.valueOf(123456.0));
+        assertEquals(0, BigDecimal.valueOf(123456.0).compareTo(result));
+    }
+
+    @Test
+    @DisplayName("resolveOpeningBalance - Tier 2: Previous period closing balance takes precedence over GL actual balance")
+    void testResolveOpeningBalance_Tier2_PrevPeriodClosingBalance() {
+        CashflowForecastHeader prevPeriod = CashflowForecastHeader.builder()
+                .id(1000L)
+                .closingBalance(BigDecimal.valueOf(99000000.0))
+                .build();
+
+        when(headerRepo.findFirstByCompanyIdAndStatusAndStartDateLessThanOrderByStartDateDesc(companyId, 1, startDate))
+                .thenReturn(Optional.of(prevPeriod));
+
+        BigDecimal result = cashflowForecastService.resolveOpeningBalance(companyId, userId, startDate, null);
+        assertEquals(0, BigDecimal.valueOf(99000000.0).compareTo(result));
+    }
+
+    @Test
+    @DisplayName("resolveOpeningBalance - Tier 3: When no prev period exists, fetches actual GL cash balance (TK 111, 112)")
+    void testResolveOpeningBalance_Tier3_ActualGLCashBalance() {
+        when(headerRepo.findFirstByCompanyIdAndStatusAndStartDateLessThanOrderByStartDateDesc(companyId, 1, startDate))
+                .thenReturn(Optional.empty());
+
+        ErpAccountDTO cashAcc = ErpAccountDTO.builder()
+                .id(11L)
+                .accountCode("1111")
+                .accountType(1)
+                .build();
+
+        ErpAccountDTO bankAcc = ErpAccountDTO.builder()
+                .id(12L)
+                .accountCode("1121")
+                .accountType(1)
+                .build();
+
+        SetOfBookDTO mockSob = SetOfBookDTO.builder()
+                .id(1L)
+                .sobCode("VAS")
+                .build();
+
+        when(erpMdModuleService.getSetOfBookDTOs(companyId, userId))
+                .thenReturn(List.of(mockSob));
+        when(erpMdModuleService.listAccountBySobId(companyId, userId, 1L))
+                .thenReturn(List.of(cashAcc, bankAcc));
+
+        when(glTransDetailsRepo.calculateActualCashBalance(eq(companyId), anyList(), eq(startDate)))
+                .thenReturn(BigDecimal.valueOf(75000000.0));
+
+        BigDecimal result = cashflowForecastService.resolveOpeningBalance(companyId, userId, startDate, null);
+        assertEquals(0, BigDecimal.valueOf(75000000.0).compareTo(result));
+    }
+
+    @Test
+    @DisplayName("generateForecast - Forward Roll-Forward should update opening balance of next period")
+    void testGenerateForecast_ForwardRollForward_UpdatesNextPeriod() {
+        when(headerRepo.findByIdAndCompanyIdAndStatus(mockHeader.getId(), companyId, 1))
+                .thenReturn(Optional.of(mockHeader));
+        ForecastingIndicator ind = ForecastingIndicator.builder()
+                .id(101L)
+                .forecastHeaderId(mockHeader.getId())
+                .code("THU_01")
+                .nature("inflow")
+                .forecastAmount(BigDecimal.ZERO)
+                .status(1)
+                .build();
+
+        when(indicatorRepo.findByForecastHeaderIdAndStatusOrderBySortAsc(mockHeader.getId(), 1))
+                .thenReturn(List.of(ind));
+        when(erpMdModuleService.getTransactionTypeDTOs(companyId, userId))
+                .thenReturn(Collections.emptyList());
+        when(apTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), any()))
+                .thenReturn(Collections.emptyList());
+        when(arTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), any()))
+                .thenReturn(Collections.emptyList());
+
+        CashflowForecastHeader nextHeader = CashflowForecastHeader.builder()
+                .id(2002L)
+                .forecastPeriod("09/2026")
+                .startDate(startDate.plus(30, ChronoUnit.DAYS))
+                .openingBalance(BigDecimal.ZERO)
+                .netCashflow(BigDecimal.valueOf(10000000.0))
+                .closingBalance(BigDecimal.valueOf(10000000.0))
+                .status(1)
+                .build();
+
+        when(headerRepo.findFirstByCompanyIdAndStatusAndStartDateGreaterThanOrderByStartDateAsc(companyId, 1, mockHeader.getStartDate()))
+                .thenReturn(Optional.of(nextHeader));
+
+        cashflowForecastService.generateForecast(companyId, userId, mockHeader.getId());
+
+        // Verify nextHeader openingBalance was updated to mockHeader's closing balance (10M)
+        assertEquals(0, mockHeader.getClosingBalance().compareTo(nextHeader.getOpeningBalance()));
+        // Next closing balance = 10M (opening) + 10M (net) = 20M
+        assertEquals(0, BigDecimal.valueOf(20000000.0).compareTo(nextHeader.getClosingBalance()));
+        verify(headerRepo).save(nextHeader);
+    }
+
+
 
     @Test
     @DisplayName("getById - Should return forecast header DTO with parsed detail items")
@@ -247,7 +440,7 @@ class CashflowForecastServiceTest {
         BusinessException ex = assertThrows(BusinessException.class, () ->
                 cashflowForecastService.getById(companyId, 999L)
         );
-        assertEquals(ApplicationConstant.CASHFLOW_FORECAST_NOT_FOUND, ex.getMessage());
+        assertEquals(ValidationCode.cashflow_forecast_not_found.getMsg(), ex.getMessage());
     }
 
     @Test
@@ -435,7 +628,105 @@ class CashflowForecastServiceTest {
         // Opening (10,000,000) + Net (40,000,000) = 50,000,000
         assertEquals(0, BigDecimal.valueOf(40000000.0).compareTo(mockHeader.getNetCashflow()));
         assertEquals(0, BigDecimal.valueOf(50000000.0).compareTo(mockHeader.getClosingBalance()));
+
+        // Verify snapshot indicators were saved
+        verify(indicatorRepo).saveAll(anyList());
     }
+
+    @Test
+    @DisplayName("generateForecast - When ForecastingIndicators already exist, should forecast based on indicators and update them")
+    void testGenerateForecast_WhenIndicatorsExist_ForecastsBasedOnIndicators() {
+        // Mock existing configured indicators
+        ForecastingIndicator indInflow = ForecastingIndicator.builder()
+                .id(101L)
+                .forecastHeaderId(mockHeader.getId())
+                .code("THU_CUSTOM")
+                .name("Thu tùy biến")
+                .nature("inflow")
+                .forecastingMethod(ForecastingMethod.AR_DIRECT_DUE_DATE)
+                .sort(1)
+                .status(1)
+                .build();
+
+        ForecastingIndicator indOutflow = ForecastingIndicator.builder()
+                .id(102L)
+                .forecastHeaderId(mockHeader.getId())
+                .code("CHI_CUSTOM")
+                .name("Chi tùy biến")
+                .nature("outflow")
+                .forecastingMethod(ForecastingMethod.AP_DIRECT_DUE_DATE)
+                .sort(2)
+                .status(1)
+                .build();
+
+        ForecastingIndicator indNet = ForecastingIndicator.builder()
+                .id(103L)
+                .forecastHeaderId(mockHeader.getId())
+                .code("NET_CUSTOM")
+                .name("Thuần tùy biến")
+                .nature("net")
+                .operation("[THU_CUSTOM] - [CHI_CUSTOM]")
+                .sort(3)
+                .status(1)
+                .build();
+
+        List<ForecastingIndicator> existingIndicators = new ArrayList<>(List.of(indInflow, indOutflow, indNet));
+
+        when(headerRepo.findByIdAndCompanyIdAndStatus(mockHeader.getId(), companyId, 1))
+                .thenReturn(Optional.of(mockHeader));
+        when(indicatorRepo.findByForecastHeaderIdAndStatusOrderBySortAsc(mockHeader.getId(), 1))
+                .thenReturn(existingIndicators);
+
+        // Mock TransactionTypes & Invoices
+        when(erpMdModuleService.getTransactionTypeDTOs(companyId, userId))
+                .thenReturn(Collections.emptyList());
+        when(apTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), any()))
+                .thenReturn(Collections.emptyList());
+        when(arTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), any()))
+                .thenReturn(Collections.emptyList());
+
+        // Mock Strategies
+        ForecastDataProviderStrategy mockArStrategy = mock(ForecastDataProviderStrategy.class);
+        ForecastDataProviderStrategy mockApStrategy = mock(ForecastDataProviderStrategy.class);
+
+        CashflowForecastItemDTO itemInflow = CashflowForecastItemDTO.builder()
+                .amount(BigDecimal.valueOf(200000000.0))
+                .description("Thu KH VIP")
+                .build();
+
+        CashflowForecastItemDTO itemOutflow = CashflowForecastItemDTO.builder()
+                .amount(BigDecimal.valueOf(80000000.0))
+                .description("Chi NCC VIP")
+                .build();
+
+        when(strategyRegistry.getStrategy(ForecastingMethod.AR_DIRECT_DUE_DATE))
+                .thenReturn(Optional.of(mockArStrategy));
+        when(strategyRegistry.getStrategy(ForecastingMethod.AP_DIRECT_DUE_DATE))
+                .thenReturn(Optional.of(mockApStrategy));
+
+        when(mockArStrategy.collectForecastItems(eq(companyId), eq(userId), any(), any(), any(), anyList(), anyList(), anyList()))
+                .thenReturn(new ArrayList<>(List.of(itemInflow)));
+        when(mockApStrategy.collectForecastItems(eq(companyId), eq(userId), any(), any(), any(), anyList(), anyList(), anyList()))
+                .thenReturn(new ArrayList<>(List.of(itemOutflow)));
+
+        // Execute
+        CashflowForecastHeaderDTO result = cashflowForecastService.generateForecast(companyId, userId, mockHeader.getId());
+
+        assertNotNull(result);
+        verify(detailRepo).deleteByForecastHeaderId(mockHeader.getId());
+        verify(indicatorRepo).saveAll(existingIndicators);
+
+        // Check updated indicators
+        assertEquals(0, BigDecimal.valueOf(200000000.0).compareTo(indInflow.getForecastAmount()));
+        assertEquals(0, BigDecimal.valueOf(80000000.0).compareTo(indOutflow.getForecastAmount()));
+        assertEquals(0, BigDecimal.valueOf(120000000.0).compareTo(indNet.getForecastAmount()));
+
+        // Check header Net: 200M - 80M = 120M
+        assertEquals(0, BigDecimal.valueOf(120000000.0).compareTo(mockHeader.getNetCashflow()));
+        // Closing: 10M + 120M = 130M
+        assertEquals(0, BigDecimal.valueOf(130000000.0).compareTo(mockHeader.getClosingBalance()));
+    }
+
 
     @Test
     @DisplayName("addManualItem - Should add manual item and update forecast amount of detail")
