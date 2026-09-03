@@ -1,0 +1,101 @@
+package com.xdp.erp.accounting.new_feature.service;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+@DisplayName("Unit Tests for OperationExpressionEvaluator")
+class OperationExpressionEvaluatorTest {
+
+    private OperationExpressionEvaluator evaluator;
+
+    @BeforeEach
+    void setUp() {
+        evaluator = new OperationExpressionEvaluator();
+    }
+
+    @Test
+    @DisplayName("Should return 0 when operation is null or blank")
+    void testEvaluate_NullOrBlankOperation() {
+        Map<String, BigDecimal> values = Map.of("A", BigDecimal.valueOf(100));
+
+        assertEquals(BigDecimal.ZERO, evaluator.evaluate(null, values));
+        assertEquals(BigDecimal.ZERO, evaluator.evaluate("", values));
+        assertEquals(BigDecimal.ZERO, evaluator.evaluate("   ", values));
+    }
+
+    @Test
+    @DisplayName("Should correctly evaluate simple addition [A] + [B]")
+    void testEvaluate_SimpleAddition() {
+        Map<String, BigDecimal> values = new HashMap<>();
+        values.put("THU_BAN_HANG", BigDecimal.valueOf(1000000.0));
+        values.put("THU_TAI_CHINH", BigDecimal.valueOf(500000.0));
+
+        String operation = "[THU_BAN_HANG] + [THU_TAI_CHINH]";
+        BigDecimal result = evaluator.evaluate(operation, values);
+
+        assertNotNull(result);
+        assertEquals(0, BigDecimal.valueOf(1500000.0).compareTo(result));
+    }
+
+    @Test
+    @DisplayName("Should correctly evaluate subtraction [A] - [B]")
+    void testEvaluate_SimpleSubtraction() {
+        Map<String, BigDecimal> values = new HashMap<>();
+        values.put("TONG_THU", BigDecimal.valueOf(5000000.0));
+        values.put("TONG_CHI", BigDecimal.valueOf(3200000.0));
+
+        String operation = "[TONG_THU] - [TONG_CHI]";
+        BigDecimal result = evaluator.evaluate(operation, values);
+
+        assertNotNull(result);
+        assertEquals(0, BigDecimal.valueOf(1800000.0).compareTo(result));
+    }
+
+    @Test
+    @DisplayName("Should correctly evaluate complex formula with precedence [A] + [B] - [C]")
+    void testEvaluate_ComplexFormula() {
+        Map<String, BigDecimal> values = new HashMap<>();
+        values.put("A", BigDecimal.valueOf(100));
+        values.put("B", BigDecimal.valueOf(200));
+        values.put("C", BigDecimal.valueOf(50));
+
+        String operation = "([A] + [B]) - [C]";
+        BigDecimal result = evaluator.evaluate(operation, values);
+
+        assertNotNull(result);
+        assertEquals(0, BigDecimal.valueOf(250.0).compareTo(result));
+    }
+
+    @Test
+    @DisplayName("Should default missing variable codes to ZERO")
+    void testEvaluate_MissingVariableDefaultsToZero() {
+        Map<String, BigDecimal> values = new HashMap<>();
+        values.put("A", BigDecimal.valueOf(100));
+
+        String operation = "[A] + [MISSING_CODE]";
+        BigDecimal result = evaluator.evaluate(operation, values);
+
+        assertNotNull(result);
+        assertEquals(0, BigDecimal.valueOf(100.0).compareTo(result));
+    }
+
+    @Test
+    @DisplayName("Should handle syntax error gracefully by returning ZERO")
+    void testEvaluate_SyntaxErrorGracefulFallback() {
+        Map<String, BigDecimal> values = new HashMap<>();
+        values.put("A", BigDecimal.valueOf(100));
+
+        String operation = "[A] + * / [B]";
+        BigDecimal result = evaluator.evaluate(operation, values);
+
+        assertEquals(BigDecimal.ZERO, result);
+    }
+}

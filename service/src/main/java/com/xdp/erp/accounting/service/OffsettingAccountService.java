@@ -313,6 +313,13 @@ public class OffsettingAccountService {
                     throw new BusinessException("reference_item_id_not_found");
             });
 
+            // Ngoại bảng hay không được xác định 1 LẦN cho CẢ header qua GlTransHeader.funcType (không
+            // suy theo size của từng nhóm referenceItemId bên dưới) — vì mỗi dòng GL module tự sinh
+            // referenceItemId riêng theo id của chính nó khi request không truyền referenceItemId
+            // (xem GlTransHeaderService#createTransDetail), nên 1 group referenceItemId chỉ có 1 dòng
+            // hoàn toàn có thể là dòng của 1 voucher N-N bình thường (TK thường), không phải ngoại bảng.
+            boolean headerIsOffBalance = isOffBalanceTransaction(glTransHeader);
+
             OffsettingAccountHeader offsettingAccountHeader = new OffsettingAccountHeader();
             offsettingAccountHeader.setCompanyId(cid);
             offsettingAccountHeader.setTransHeaderId(glTransHeader.getId());
@@ -322,9 +329,6 @@ public class OffsettingAccountService {
             OffsettingAccountHeader savedOffsetHeader = offsettingHeaderRepo.save(offsettingAccountHeader);
 
             try {
-                Map<Long, List<GlTransDetails>> groupByReferenceItemId = glTransDetails.stream()
-                        .collect(Collectors.groupingBy(GlTransDetails::getReferenceItemId));
-                List<Long> referenceItemIds = new ArrayList<>(groupByReferenceItemId.keySet());
                 ResultAutoOffsetDTO resultAutoOffsetDTO = new ResultAutoOffsetDTO();
                 resultAutoOffsetDTO.setDocumentTypeId(glTransHeader.getDocumentTypeId());
                 resultAutoOffsetDTO.setPostingDate(glTransHeader.getPostingDate());
@@ -333,48 +337,65 @@ public class OffsettingAccountService {
                 resultAutoOffsetDTO.setPeriodId(glTransHeader.getPeriodId());
                 resultAutoOffsetDTO.setFiscalYearId(glTransHeader.getFiscalYearId());
                 List<OffsettingAccountItem> allItems = new ArrayList<>();
-                for (Long referenceItemId : referenceItemIds) {
-                    List<GlTransDetails> details = groupByReferenceItemId.get(referenceItemId);
-                    List<GlTransDetails> debitDetails = details.stream().filter(d -> Objects.equals(d.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_DEBIT)).toList();
-                    List<GlTransDetails> creditDetails = details.stream().filter(d -> Objects.equals(d.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_CREDIT)).toList();
 
-                    if (debitDetails.size() + creditDetails.size() == 1) {
-                        // Bút toán ngoại bảng: chỉ 1 dòng (Nợ hoặc Có), không có vế đối ứng thật —
-                        // lưu thẳng 1 OffsettingAccountItem chỉ với 1 vế, vế còn lại để null.
-                        GlTransDetails sole = debitDetails.isEmpty() ? creditDetails.get(0) : debitDetails.get(0);
-                        allItems.add(buildOffBalanceOffsetItem(cid, uid, savedOffsetHeader.getId(), glTransHeader, sole));
-                    } else if (debitDetails.size() == 1 && creditDetails.size() == 1) {
-                        String message = validGlTransDetail(debitDetails, creditDetails);
-                        if (!ObjectUtils.isEmpty(message)) throw new BusinessException(errorMessage(message));
-                        allItems.addAll(buildOffsetItems(cid, uid, savedOffsetHeader.getId(), glTransHeader, debitDetails, creditDetails.getFirst()));
-                    } else if (debitDetails.size() == 1 && creditDetails.size() > 1) {
-                        String message = validGlTransDetail(debitDetails, creditDetails);
-                        if (!ObjectUtils.isEmpty(message)) throw new BusinessException(errorMessage(message));
-                        allItems.addAll(buildOffsetItems(cid, uid, savedOffsetHeader.getId(), glTransHeader, creditDetails, debitDetails.getFirst()));
-                    } else if (creditDetails.size() == 1 && debitDetails.size() > 1) {
-                        String message = validGlTransDetail(debitDetails, creditDetails);
-                        if (!ObjectUtils.isEmpty(message)) throw new BusinessException(errorMessage(message));
-                        allItems.addAll(buildOffsetItems(cid, uid, savedOffsetHeader.getId(), glTransHeader, debitDetails, creditDetails.getFirst()));
-                    } else if (debitDetails.size() == creditDetails.size()) {
-                        // N-N: match chéo theo abs(localAmount)
-                        List<GlTransDetails> unmatchedCredits = new ArrayList<>(creditDetails);
-                        for (GlTransDetails debit : debitDetails) {
-                            BigDecimal debitAmt = debit.getLocalAmount() != null ? debit.getLocalAmount().abs() : BigDecimal.ZERO;
-                            GlTransDetails matched = unmatchedCredits.stream()
-                                    .filter(c -> debitAmt.compareTo(c.getLocalAmount() != null ? c.getLocalAmount().abs() : BigDecimal.ZERO) == 0)
-                                    .findFirst().orElse(null);
-                            if (matched == null) {
-                                log.warn("[OFFSET_AUTO] N-N no matching credit for debit: referenceItemId={}, glTransHeaderId={}, debitId={}, amount={}",
-                                        referenceItemId, glTransHeader.getId(), debit.getId(), debitAmt);
-                                throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
+                if (headerIsOffBalance) {
+                    // Bút toán ngoại bảng: KHÔNG ghép cặp theo referenceItemId (mỗi dòng độc lập, có
+                    // thể trùng referenceItemId hay không cũng không quan trọng) — build thẳng 1
+                    // OffsettingAccountItem/dòng cho TOÀN BỘ glTransDetails, vế còn lại để null.
+                    for (GlTransDetails d : glTransDetails) {
+                        allItems.add(buildOffBalanceOffsetItem(cid, uid, savedOffsetHeader.getId(), glTransHeader, d));
+                    }
+                } else {
+                    Map<Long, List<GlTransDetails>> groupByReferenceItemId = glTransDetails.stream()
+                            .collect(Collectors.groupingBy(GlTransDetails::getReferenceItemId));
+                    for (Map.Entry<Long, List<GlTransDetails>> entry : groupByReferenceItemId.entrySet()) {
+                        Long referenceItemId = entry.getKey();
+                        List<GlTransDetails> details = entry.getValue();
+                        List<GlTransDetails> debitDetails = details.stream().filter(d -> Objects.equals(d.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_DEBIT)).toList();
+                        List<GlTransDetails> creditDetails = details.stream().filter(d -> Objects.equals(d.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_CREDIT)).toList();
+
+                        if (debitDetails.size() + creditDetails.size() == 1) {
+                            // Group referenceItemId chỉ có 1 dòng nhưng header KHÔNG phải ngoại bảng
+                            // (TK thường) — dòng này không có vế đối ứng trong CÙNG group
+                            // (referenceItemId không được gán để ghép cặp). Không tự suy đại 1 vế
+                            // ngoại bảng giả — throw để offsetting fail rõ ràng (offsetStatus=0),
+                            // tránh sinh sai dữ liệu TK đối ứng.
+                            log.warn("[OFFSET_AUTO] singleton referenceItemId group on a non off-balance header: referenceItemId={}, glTransHeaderId={}",
+                                    referenceItemId, glTransHeader.getId());
+                            throw new BusinessException("offset_for_multiple_debit_and_credit_is_not_implemented_yet");
+                        } else if (debitDetails.size() == 1 && creditDetails.size() == 1) {
+                            String message = validGlTransDetail(debitDetails, creditDetails);
+                            if (!ObjectUtils.isEmpty(message)) throw new BusinessException(errorMessage(message));
+                            allItems.addAll(buildOffsetItems(cid, uid, savedOffsetHeader.getId(), glTransHeader, debitDetails, creditDetails.getFirst()));
+                        } else if (debitDetails.size() == 1 && creditDetails.size() > 1) {
+                            String message = validGlTransDetail(debitDetails, creditDetails);
+                            if (!ObjectUtils.isEmpty(message)) throw new BusinessException(errorMessage(message));
+                            allItems.addAll(buildOffsetItems(cid, uid, savedOffsetHeader.getId(), glTransHeader, creditDetails, debitDetails.getFirst()));
+                        } else if (creditDetails.size() == 1 && debitDetails.size() > 1) {
+                            String message = validGlTransDetail(debitDetails, creditDetails);
+                            if (!ObjectUtils.isEmpty(message)) throw new BusinessException(errorMessage(message));
+                            allItems.addAll(buildOffsetItems(cid, uid, savedOffsetHeader.getId(), glTransHeader, debitDetails, creditDetails.getFirst()));
+                        } else if (debitDetails.size() == creditDetails.size()) {
+                            // N-N: match chéo theo abs(localAmount)
+                            List<GlTransDetails> unmatchedCredits = new ArrayList<>(creditDetails);
+                            for (GlTransDetails debit : debitDetails) {
+                                BigDecimal debitAmt = debit.getLocalAmount() != null ? debit.getLocalAmount().abs() : BigDecimal.ZERO;
+                                GlTransDetails matched = unmatchedCredits.stream()
+                                        .filter(c -> debitAmt.compareTo(c.getLocalAmount() != null ? c.getLocalAmount().abs() : BigDecimal.ZERO) == 0)
+                                        .findFirst().orElse(null);
+                                if (matched == null) {
+                                    log.warn("[OFFSET_AUTO] N-N no matching credit for debit: referenceItemId={}, glTransHeaderId={}, debitId={}, amount={}",
+                                            referenceItemId, glTransHeader.getId(), debit.getId(), debitAmt);
+                                    throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
+                                }
+                                unmatchedCredits.remove(matched);
+                                allItems.addAll(buildOffsetItems(cid, uid, savedOffsetHeader.getId(), glTransHeader, List.of(debit), matched));
                             }
-                            unmatchedCredits.remove(matched);
-                            allItems.addAll(buildOffsetItems(cid, uid, savedOffsetHeader.getId(), glTransHeader, List.of(debit), matched));
+                        } else {
+                            log.warn("[OFFSET_AUTO] N-debit + M-credit not supported: referenceItemId={}, glTransHeaderId={}, debitCount={}, creditCount={}",
+                                    referenceItemId, glTransHeader.getId(), debitDetails.size(), creditDetails.size());
+                            throw new BusinessException("offset_for_multiple_debit_and_credit_is_not_implemented_yet");
                         }
-                    } else {
-                        log.warn("[OFFSET_AUTO] N-debit + M-credit not supported: referenceItemId={}, glTransHeaderId={}, debitCount={}, creditCount={}",
-                                referenceItemId, glTransHeader.getId(), debitDetails.size(), creditDetails.size());
-                        throw new BusinessException("offset_for_multiple_debit_and_credit_is_not_implemented_yet");
                     }
                 }
                 // 1 lần save + 1 lần history cho toàn bộ header
@@ -405,7 +426,11 @@ public class OffsettingAccountService {
 
             List<GlTransDetails> debitDetails = glTransDetails.stream().filter(d -> Objects.equals(d.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList());
             List<GlTransDetails> creditDetails = glTransDetails.stream().filter(d -> Objects.equals(d.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList());
-            String message = validGlTransDetail(debitDetails, creditDetails);
+            // Bút toán ngoại bảng: 1..N dòng (mỗi dòng chỉ Nợ hoặc Có), không có vế đối ứng thật — bỏ
+            // qua validGlTransDetail (luôn báo lệch vì không cần cân Nợ/Có), xử lý riêng ở nhánh
+            // isOffBalance bên dưới. Xác định qua GlTransHeader.funcType — KHÔNG suy theo số dòng.
+            boolean isOffBalance = isOffBalanceTransaction(glTransHeader);
+            String message = isOffBalance ? "" : validGlTransDetail(debitDetails, creditDetails);
 
             ResultAutoOffsetDTO resultAutoOffsetDTO = new ResultAutoOffsetDTO();
             resultAutoOffsetDTO.setDocumentTypeId(glTransHeader.getDocumentTypeId());
@@ -427,7 +452,13 @@ public class OffsettingAccountService {
                 OffsettingAccountHeader savedOffsetHeader = offsettingHeaderRepo.save(offsettingAccountHeader);
 
                 List<OffsettingAccountItem> allItems = new ArrayList<>();
-                if (debitDetails.size() == 1 && creditDetails.size() > 1) {
+                if (isOffBalance) {
+                    // Bút toán ngoại bảng: mỗi dòng (Nợ hoặc Có) độc lập, không có vế đối ứng thật —
+                    // lưu thẳng 1 OffsettingAccountItem/dòng, vế còn lại để null.
+                    for (GlTransDetails d : glTransDetails) {
+                        allItems.add(buildOffBalanceOffsetItem(cid, uid, savedOffsetHeader.getId(), glTransHeader, d));
+                    }
+                } else if (debitDetails.size() == 1 && creditDetails.size() > 1) {
                     allItems.addAll(buildOffsetItems(cid, uid, savedOffsetHeader.getId(), glTransHeader, creditDetails, debitDetails.get(0)));
                 } else if (creditDetails.size() == 1 && debitDetails.size() > 1) {
                     allItems.addAll(buildOffsetItems(cid, uid, savedOffsetHeader.getId(), glTransHeader, debitDetails, creditDetails.get(0)));
@@ -446,6 +477,17 @@ public class OffsettingAccountService {
             resultAutoOffsetDTOS.add(resultAutoOffsetDTO);
         }
         return resultAutoOffsetDTOS;
+    }
+
+    /**
+     * Xác định 1 chứng từ có phải bút toán ngoại bảng hay không. Nguồn xác định DUY NHẤT:
+     * GlTransHeader.funcType = off_balance (client/FE tự gửi thẳng khi tạo/sửa chứng từ, xem
+     * Constants.FUNC_TYPE) — KHÔNG suy theo số dòng/số vế Nợ-Có hay account.nonReport, để không phụ
+     * thuộc I/O tra account và tránh nhầm với voucher N-N thường tình cờ trùng số dòng. Dùng để chọn
+     * nhánh build 1 OffsettingAccountItem/dòng (không cần vế đối ứng) thay vì ghép cặp Nợ/Có bình thường.
+     */
+    private boolean isOffBalanceTransaction(GlTransHeader glTransHeader) {
+        return glTransHeader != null && Constants.FUNC_TYPE.off_balance.v().equals(glTransHeader.getFuncType());
     }
 
     private String validGlTransDetail(List<GlTransDetails> debitDetails, List<GlTransDetails> creditDetails) {
