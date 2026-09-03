@@ -1,4 +1,4 @@
-package com.xdp.erp.accounting.new_feature.dto;
+package com.xdp.erp.accounting.new_feature.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
 import lombok.AllArgsConstructor;
