@@ -9,7 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
-import java.util.*; 
+import java.util.*;
 import java.time.*;
 import java.util.*;
 
@@ -115,23 +115,23 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "ap.apDocType) " +
             "from ApTransHeader ap " +
             "inner join ApTransDetails ad on ap.id = ad.apTransHeaderId " +
-            "inner join GlTransHeader gl on gl.documentNumber = ap.documentNumber and gl.postingDate = ap.postingDate " +
+            // gl.companyId = ap.companyId bổ sung vào ON: doc_number+posting_date không unique CÔNG TY
+            // (2 công ty khác nhau, hoặc 2 chứng từ khác module cùng cid, có thể trùng số+ngày), khiến
+            // join fan-out sang GlTransHeader/OffsettingAccountItem của một chứng từ HOÀN TOÀN không
+            // liên quan — số tiền bị gán nhầm sang vendor/document khác (xem PKT-202607-001486).
+            "inner join GlTransHeader gl on gl.documentNumber = ap.documentNumber and gl.postingDate = ap.postingDate and gl.companyId = ap.companyId " +
             "inner join OffsettingAccountHeader oh on oh.transHeaderId = gl.id " +
             "inner join OffsettingAccountItem oi on oh.id = oi.offsetHeaderId " +
             "left join Invoice i on i.transHeaderId = ap.id " +
-            // Chứng từ CẤN TRỪ CÔNG NỢ (post_with_clearing) có thể ghép 1 OffsettingAccountItem giữa
-            // 2 vendor KHÁC NHAU trên CÙNG 1 account (vế Nợ thuộc vendor A, vế Có thuộc vendor B) —
-            // nếu lọc vendor ngay ở SQL bằng ap.vendorId/ad.vendorId sẽ làm rơi mất vế còn lại khi
-            // caller chỉ truyền 1 vendorId, khiến báo cáo lệch giữa truyền 1 vendor và truyền nhiều
-            // vendor. Vì vậy KHÔNG lọc vendor ở đây — luôn lấy đủ mọi oi chạm account đang xét, việc
-            // xác định oi có thuộc vendorIds đang lọc hay không (và thuộc vế Nợ hay Có) được resolve
-            // ở tầng Java qua chain referenceDebitId/referenceCreditId -> GlTransDetails ->
-            // ApTransDetails.vendorId (xem AccountVendorHistoryService#listTrialBalanceV2,
-            // ApTransHeaderService#trialBalanceReport). :vendorIds vẫn giữ tham chiếu ở mệnh đề dưới
-            // để thỏa yêu cầu bind param của Spring Data, không còn tác dụng lọc.
             "where ap.status = 1 and oh.offsetStatus = 1 and " +
+            // gl.transactionStage = 3 and gl.cancelStatus = 0: trước đây KHÔNG lọc trạng thái của chính
+            // GlTransHeader được join vào (chỉ lọc ap.transStage/ap.cancelStatus của chứng từ AP) — nên
+            // 1 chứng từ GL khác đã bị hủy/chưa post nhưng trùng documentNumber+postingDate+companyId
+            // với ap vẫn lọt qua join và offsetting item của nó bị gán nhầm sang vendor/document AP này.
+            // Mirror điều kiện "chứng từ hợp lệ" mà findForReportDetailAccount/findValidItemsForHistory
+            // đã dùng cho gl (th.transactionStage = 3, th.cancelStatus = 0).
+            "gl.transactionStage = 3 and gl.cancelStatus = 0 and " +
             "ap.companyId = :cid and " +
-            "(ad.vendorId in :vendorIds or 0 in :vendorIds or 1 = 1) and " +
             "ap.transStage = 3 and " +
             "ap.cancelStatus = 0 and " +
             "(cast(:fromDate as timestamp) is null or ap.postingDate >= :fromDate) and " +
@@ -169,19 +169,15 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "ar.arDocType) " +
             "from ArTransHeader ar " +
             "inner join ArTransDetails ad on ar.id = ad.arTransHeaderId " +
-            "inner join GlTransHeader gl on gl.documentNumber = ar.documentNumber and gl.postingDate = ar.postingDate " +
+            // Mirror fix của getListReport (AP) phía trên — xem chú thích ở đó.
+            "inner join GlTransHeader gl on gl.documentNumber = ar.documentNumber and gl.postingDate = ar.postingDate and gl.companyId = ar.companyId " +
             "inner join OffsettingAccountHeader oh on oh.transHeaderId = gl.id " +
             "inner join OffsettingAccountItem oi on oh.id = oi.offsetHeaderId " +
             "left join Invoice i on i.transHeaderId = ar.id " +
-            // Tương tự getListReport (AP) — chứng từ cấn trừ công nợ có thể ghép 1 OffsettingAccountItem
-            // giữa 2 customer khác nhau trên cùng 1 account, nên KHÔNG lọc customer ở SQL, resolve ở
-            // tầng Java qua chain referenceDebitId/referenceCreditId -> GlTransDetails -> ArTransDetails.
-            // customerId (xem AccountCustomerHistoryService#listTrialBalanceV2). :customerIds vẫn giữ
-            // tham chiếu ở mệnh đề dưới để thỏa bind param của Spring Data, không còn tác dụng lọc.
             "where " +
-            "ar.status = 1 and oh.offsetStatus = 1 and " +
+            // Mirror fix của getListReport (AP) phía trên — xem chú thích ở đó.
+            "gl.transactionStage = 3 and gl.cancelStatus = 0 and " +
             "ar.companyId = :cid and " +
-            "(ad.customerId in :customerIds or 0 in :customerIds or 1 = 1) and " +
             "(ar.fiscalYearId in :fiscalYearIds or 0 in :fiscalYearIds) and " +
             "ar.transStage = 3 and " +
             "ar.cancelStatus = 0 and " +

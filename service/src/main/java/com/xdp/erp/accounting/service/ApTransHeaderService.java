@@ -1800,11 +1800,11 @@ public class ApTransHeaderService {
                         listTaxCoasMap.get(taxDTO.getId())
                                 .stream()
                                 .map(tax ->
-                                        taxDTO.getTaxType().equals(Constants.TAX_TYPE.input.v()) ?
-                                                tax.getPurchaseAccountId() :
-                                                taxDTO.getTaxType().equals(Constants.TAX_TYPE.output.v()) ?
-                                                        tax.getSaleAccountId() :
-                                                        tax.getContractorAccountId()
+                                     taxDTO.getTaxType().equals(Constants.TAX_TYPE.input.v()) ?
+                                             tax.getPurchaseAccountId() :
+                                     taxDTO.getTaxType().equals(Constants.TAX_TYPE.output.v()) ?
+                                             tax.getSaleAccountId() :
+                                             tax.getContractorAccountId()
                                 )
                                 .collect(Collectors.toList())
                         : new ArrayList<>();
@@ -1940,7 +1940,7 @@ public class ApTransHeaderService {
 
         if (Objects.isNull(request.getAssetId())) {
             if (!Objects.equals(request.getFuncType(), Constants.FUNC_TYPE.asset_depreciation.v()) && !Objects.equals(request.getFuncType(), Constants.FUNC_TYPE.tool_allocation.v())) {
-                 throw new BusinessException(errorMessage("asset_id_is_null"));
+                throw new BusinessException(errorMessage("asset_id_is_null"));
 
             }
         } else {
@@ -2685,7 +2685,7 @@ public class ApTransHeaderService {
             }
 
             if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v()) &&
-                !Objects.equals(apTransHeader.getTransStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+                    !Objects.equals(apTransHeader.getTransStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
 
                 createAcquisition(cid, uid, apTransHeader);
                 //check period module GL
@@ -4152,16 +4152,7 @@ public class ApTransHeaderService {
             listAccountIdsTemp.addAll(listAccountIds);
         }
 
-        // getListReport JOIN fan-out theo ApTransDetails cùng chứng từ (chứng từ CẤN TRỪ CÔNG NỢ có
-        // thể có nhiều dòng ApTransDetails thuộc 2 vendor khác nhau trong CÙNG 1 chứng từ) —
-        // offSettingItemReportAp.getAccountId()/getVendorId() KHÔNG phải account/vendor thật của oi,
-        // chỉ dùng oi.debitAcct/oi.creditAcct (field thật) và vendorDebit/vendorCredit resolve qua
-        // chain bên dưới — mirror AccountVendorHistoryService#listTrialBalanceV2 (cùng bug, đã fix ở
-        // đó). Dedupe theo oi.id vì getListReport không còn lọc vendor ở SQL (xem OffsettingItemRepo).
-        var listReport = offsettingItemRepo.getListReport(cid, listVendorIdsTemp, listAccountIdsTemp, fromDate, toDateFilter)
-                .stream()
-                .collect(Collectors.toMap(OffSettingItemReportAp::getId, Function.identity(), (a, b) -> a, LinkedHashMap::new))
-                .values().stream().toList();
+        var listReport = offsettingItemRepo.getListReport(cid, listVendorIdsTemp, listAccountIdsTemp, fromDate, toDateFilter);
         List<Instant> docDates = listReport.stream().map(OffSettingItemReportAp::getDocumentDate).distinct().sorted().toList();
         Set<Long> referenceItemIds = new HashSet<>();
 
@@ -4190,15 +4181,7 @@ public class ApTransHeaderService {
         Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType =
                 GlSignedAmountResolver.buildRefItemIdRecordTypeMap(glTransDetailsList);
 
-        // Group theo account THẬT (oi.debitAcct/oi.creditAcct), không dùng offSettingItemReportAp.getAccountId()
-        // (bị nhiễm bởi ApTransDetails fan-out).
-        Map<Long, List<OffSettingItemReportAp>> listReportGroupAccountId = new HashMap<>();
-        for (OffSettingItemReportAp item : listReport) {
-            listReportGroupAccountId.computeIfAbsent(item.getDebitAcct(), k -> new ArrayList<>()).add(item);
-            if (!item.getDebitAcct().equals(item.getCreditAcct())) {
-                listReportGroupAccountId.computeIfAbsent(item.getCreditAcct(), k -> new ArrayList<>()).add(item);
-            }
-        }
+        Map<Long, List<OffSettingItemReportAp>> listReportGroupAccountId = listReport.stream().collect(Collectors.groupingBy(OffSettingItemReportAp::getAccountId));
 
         Map<String, AccountVendorHistory> lineFromAccountVendorMap = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndVendorIdInAndStatus(
                         cid,
@@ -4273,6 +4256,8 @@ public class ApTransHeaderService {
 
                 for (OffSettingItemReportAp ap : offSettingItemReportAps) {
 
+                    if (!vendorLine.equals(ap.getVendorId())) continue;
+
                     Long idTransApDebit = glTransDetailsMap.containsKey(ap.getReferenceDebitId())
                             ? glTransDetailsMap.get(ap.getReferenceDebitId()).getReferenceItemId()
                             : null;
@@ -4294,19 +4279,32 @@ public class ApTransHeaderService {
                     // Cộng dồn magnitude CÓ DẤU thật (không phải luôn cộng abs() như trước) — chứng từ
                     // "hạch toán âm" phải TRỪ khỏi sumCreditAmount/sumDebitAmount, nếu không endBalance
                     // (openDebit - openCredit + sumDebitAmount - sumCreditAmount) sẽ lệch khỏi số dư
-                    // thực tế trên sổ chi tiết. Xem signedApAmount(). Dùng 2 if ĐỘC LẬP (không if/else)
-                    // so vendorDebit/vendorCredit với vendorLine — xử lý đúng cả trường hợp khác account
-                    // LẪN trường hợp cùng account nhưng khác vendor (cấn trừ công nợ giữa 2 vendor trên
-                    // cùng 1 account).
-                    if (creditAcct.equals(accountLine) && vendorCredit != null && vendorCredit.equals(vendorLine)) {
-                        sumCreditAmount = sumCreditAmount.add(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
-                                ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
-                                ap.getReferenceCreditId(), ap.getLocalAmount()));
-                    }
-                    if (debitAcct.equals(accountLine) && vendorDebit != null && vendorDebit.equals(vendorLine)) {
-                        sumDebitAmount = sumDebitAmount.add(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
-                                ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
-                                ap.getReferenceDebitId(), ap.getLocalAmount()));
+                    // thực tế trên sổ chi tiết. Xem signedApAmount().
+                    if (!debitAcct.equals(creditAcct)) {
+                        if (creditAcct.equals(accountLine)) {
+                            sumCreditAmount = sumCreditAmount.add(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
+                                    ap.getReferenceCreditId(), ap.getLocalAmount()));
+                        } else if (debitAcct.equals(accountLine)) {
+                            sumDebitAmount = sumDebitAmount.add(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
+                                    ap.getReferenceDebitId(), ap.getLocalAmount()));
+                        }
+                    } else {
+                        // Chỉ được cộng vế THUỘC VỀ vendorLine hiện tại (else-if loại trừ lẫn nhau) —
+                        // trước đây khi vendorCredit khớp thì cộng LUÔN CẢ debit theo referenceDebitId dù
+                        // vendorDebit có thể là vendor KHÁC (double-count vào vendor sai), đồng thời case
+                        // chỉ vendorDebit khớp (không có vendorCredit) bị bỏ sót hoàn toàn — mirror
+                        // AccountVendorHistoryService.listTrialBalanceV2/accountsPayablePaymentsReportVer3.
+                        if (vendorCredit != null && ap.getCreditAcct().equals(accountLine) && vendorCredit.equals(ap.getVendorId())) {
+                            sumCreditAmount = sumCreditAmount.add(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
+                                    ap.getReferenceCreditId(), ap.getLocalAmount()));
+                        } else if (vendorDebit != null && ap.getDebitAcct().equals(accountLine) && vendorDebit.equals(ap.getVendorId())) {
+                            sumDebitAmount = sumDebitAmount.add(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
+                                    ap.getReferenceDebitId(), ap.getLocalAmount()));
+                        }
                     }
                 }
             }
@@ -4324,63 +4322,67 @@ public class ApTransHeaderService {
                         listReportGroupAccountId.get(accountLine);
                 if (offSettingItemReportAps == null) continue;
                 for (OffSettingItemReportAp ap : offSettingItemReportAps) {
+                    if (!vendorLine.equals(ap.getVendorId())) continue;
                     Long idTransApDebit = glTransDetailsMap.containsKey(ap.getReferenceDebitId()) ? glTransDetailsMap.get(ap.getReferenceDebitId()).getReferenceItemId() : null;
                     Long vendorDebit = idTransApDebit != null && apTransDetailsMap.containsKey(idTransApDebit) ? apTransDetailsMap.get(idTransApDebit).getVendorId() : null;
                     Long idTransApCredit = glTransDetailsMap.containsKey(ap.getReferenceCreditId()) ? glTransDetailsMap.get(ap.getReferenceCreditId()).getReferenceItemId() : null;
                     Long vendorCredit = idTransApCredit != null && apTransDetailsMap.containsKey(idTransApCredit) ? apTransDetailsMap.get(idTransApCredit).getVendorId() : null;
                     if (!isReportTrialBalance(ap, accountLine, vendorDebit, vendorCredit)) continue;
+                    ApTrialBalanceDetailReportDTO line = new ApTrialBalanceDetailReportDTO();
+                    line.setVendorId(vendorLine);
+                    line.setAccountId(accountLine);
+                    line.setPostingDate(ap.getPostingDate());
+                    line.setDocumentNumber(ap.getDocumentNumber());
+                    line.setInvoiceNumber(ap.getInvoiceNumber());
+                    line.setTransHeaderId(ap.getTransHeaderId());
+                    line.setApDocType(ap.getApDocType());
                     Long debitAcct = ap.getDebitAcct();
                     Long creditAcct = ap.getCreditAcct();
                     BigDecimal localAmount = ap.getLocalAmount();
                     GlTransDetails glDesc = glTransDetailsMap.getOrDefault(ap.getDebitAcct().equals(accountLine) ? ap.getReferenceCreditId() : ap.getReferenceDebitId(), new GlTransDetails());
-                    String description = glDesc.getDescription() == null ? ap.getDescription() : glDesc.getDescription();
-
+                    if (glDesc.getDescription() == null) {
+                        line.setDescription(ap.getDescription());
+                    } else {
+                        line.setDescription(glDesc.getDescription());
+                    }
                     // Hiển thị dấu THẬT của chứng từ (âm nếu "hạch toán âm") thay vì luôn hiện dương
                     // như trước — mirror convention của báo cáo sổ chi tiết tài khoản
                     // (ReportDetailAccountService): Nợ/Có bình thường đều dương, hạch toán âm thì cả 2
-                    // vế cùng âm. Dùng 2 if ĐỘC LẬP, mỗi if tạo 1 dòng riêng (không dùng chung 1 "line"
-                    // cho cả debit/credit như trước) — so vendorDebit/vendorCredit với vendorLine, xử lý
-                    // đúng cả trường hợp khác account LẪN trường hợp cùng account nhưng khác vendor (cấn
-                    // trừ công nợ giữa 2 vendor trên cùng 1 account); offsetAccountId trước đây bị set
-                    // sai thành CHÍNH accountLine ở trường hợp cấn trừ do dùng ap.getVendorId() (bị
-                    // nhiễm bởi ApTransDetails fan-out) thay vì vendorCredit/vendorDebit đã resolve đúng.
-                    if (creditAcct.equals(accountLine) && vendorCredit != null && vendorCredit.equals(vendorLine)) {
-                        ApTrialBalanceDetailReportDTO line = new ApTrialBalanceDetailReportDTO();
-                        line.setVendorId(vendorLine);
-                        line.setAccountId(accountLine);
-                        line.setPostingDate(ap.getPostingDate());
-                        line.setDocumentNumber(ap.getDocumentNumber());
-                        line.setInvoiceNumber(ap.getInvoiceNumber());
-                        line.setTransHeaderId(ap.getTransHeaderId());
-                        line.setApDocType(ap.getApDocType());
-                        line.setDescription(description);
-                        line.setOffsetAccountId(debitAcct);
-                        line.setCreditAmount(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
-                                ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
-                                ap.getReferenceCreditId(), localAmount));
-                        result.add(line);
-                        // debitAmount/creditAmount mặc định ZERO nên chỉ vế thực sự được set (Nợ hoặc Có)
-                        // mới đóng góp vào số dư lũy kế — cùng công thức với balance ở
-                        // accountsPayablePaymentsReportVer3.
-                        runningBalance = runningBalance.add(line.getDebitAmount()).subtract(line.getCreditAmount());
+                    // vế cùng âm.
+                    if (!debitAcct.equals(creditAcct)) {
+                        if (creditAcct.equals(accountLine)) {
+                            line.setOffsetAccountId(debitAcct);
+                            line.setCreditAmount(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
+                                    ap.getReferenceCreditId(), localAmount));
+                        } else if (debitAcct.equals(accountLine)) {
+                            line.setOffsetAccountId(creditAcct);
+                            line.setDebitAmount(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
+                                    ap.getReferenceDebitId(), localAmount));
+                        }
+                    } else {
+                        // Cùng bug/fix như khối tính sumDebitAmount/sumCreditAmount phía trên: chỉ set vế
+                        // THUỘC VỀ vendorLine hiện tại, else-if loại trừ lẫn nhau — trước đây khi vendorCredit
+                        // khớp thì set LUÔN CẢ debitAmount theo referenceDebitId dù vendor của vế Nợ có thể
+                        // khác, khiến 1 dòng chứng từ hiện cả 2 cột Nợ/Có dù chỉ 1 vế thuộc vendor này.
+                        if (vendorCredit != null && ap.getCreditAcct().equals(accountLine) && vendorCredit.equals(ap.getVendorId())) {
+                            line.setOffsetAccountId(ap.getCreditAcct());
+                            line.setCreditAmount(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
+                                    ap.getReferenceCreditId(), ap.getLocalAmount()));
+                        } else if (vendorDebit != null && ap.getDebitAcct().equals(accountLine) && vendorDebit.equals(ap.getVendorId())) {
+                            line.setOffsetAccountId(ap.getDebitAcct());
+                            line.setDebitAmount(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
+                                    ap.getReferenceDebitId(), ap.getLocalAmount()));
+                        }
                     }
-                    if (debitAcct.equals(accountLine) && vendorDebit != null && vendorDebit.equals(vendorLine)) {
-                        ApTrialBalanceDetailReportDTO line = new ApTrialBalanceDetailReportDTO();
-                        line.setVendorId(vendorLine);
-                        line.setAccountId(accountLine);
-                        line.setPostingDate(ap.getPostingDate());
-                        line.setDocumentNumber(ap.getDocumentNumber());
-                        line.setInvoiceNumber(ap.getInvoiceNumber());
-                        line.setTransHeaderId(ap.getTransHeaderId());
-                        line.setApDocType(ap.getApDocType());
-                        line.setDescription(description);
-                        line.setOffsetAccountId(creditAcct);
-                        line.setDebitAmount(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
-                                ap.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
-                                ap.getReferenceDebitId(), localAmount));
-                        result.add(line);
-                        runningBalance = runningBalance.add(line.getDebitAmount()).subtract(line.getCreditAmount());
-                    }
+                    result.add(line);
+                    // debitAmount/creditAmount mặc định ZERO nên chỉ vế thực sự được set (Nợ hoặc Có)
+                    // mới đóng góp vào số dư lũy kế — cùng công thức với balance ở
+                    // accountsPayablePaymentsReportVer3.
+                    runningBalance = runningBalance.add(line.getDebitAmount()).subtract(line.getCreditAmount());
                 }
             }
             ApTrialBalanceDetailReportDTO ariseLine = new ApTrialBalanceDetailReportDTO();
@@ -5511,10 +5513,10 @@ public class ApTransHeaderService {
      * dù đã có apSignedAmountMap.
      */
     private BigDecimal resolveApOrGlSignedAmount(Map<String, BigDecimal> apSignedAmountMap,
-                                                  Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
-                                                  Map<Long, GlTransDetails> glTransDetailsMap,
-                                                  String documentNumber, Long accountId, Integer recordType,
-                                                  Long glDetailIdFallback) {
+                                                 Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
+                                                 Map<Long, GlTransDetails> glTransDetailsMap,
+                                                 String documentNumber, Long accountId, Integer recordType,
+                                                 Long glDetailIdFallback) {
         String key = documentNumber + "|" + accountId + "|" + recordType;
         BigDecimal fromAp = apSignedAmountMap.get(key);
         if (fromAp != null) {
@@ -5536,10 +5538,10 @@ public class ApTransHeaderService {
      * 2 vế (như bản trước) là SAI cho vế Có.
      */
     private BigDecimal signedApAmount(Map<String, BigDecimal> apSignedAmountMap,
-                                       Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
-                                       Map<Long, GlTransDetails> glTransDetailsMap,
-                                       String documentNumber, Long accountId, Integer recordType, Long referenceIdFallback,
-                                       BigDecimal magnitudeFallback) {
+                                      Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
+                                      Map<Long, GlTransDetails> glTransDetailsMap,
+                                      String documentNumber, Long accountId, Integer recordType, Long referenceIdFallback,
+                                      BigDecimal magnitudeFallback) {
         BigDecimal signed = resolveApOrGlSignedAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap, documentNumber, accountId, recordType, referenceIdFallback);
         BigDecimal magnitude = magnitudeFallback == null ? BigDecimal.ZERO : magnitudeFallback.abs();
         if (signed == null) {
@@ -6397,7 +6399,7 @@ public class ApTransHeaderService {
         ApTransHeader apTransHeader = repo.findByCompanyIdAndId(cid, rootId)
                 .orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, rootId));
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v()) &&
-            !Objects.equals(apTransHeader.getTransStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+                !Objects.equals(apTransHeader.getTransStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
             try {
                 apTransHeader.setApproveBy(uid);
                 apTransHeader.setApproveDate(Instant.now());
@@ -7257,8 +7259,8 @@ public class ApTransHeaderService {
                 .collect(Collectors.toList());
         Map<Long, Long> periodFiscalYearMap = periodIds.isEmpty() ? Collections.emptyMap()
                 : erpMdModuleService.listPeriodByIds(cid, uid, periodIds).stream()
-                        .filter(p -> p.getId() != null && p.getFiscalYearId() != null)
-                        .collect(Collectors.toMap(PeriodDTO::getId, PeriodDTO::getFiscalYearId, (a, b) -> a));
+                .filter(p -> p.getId() != null && p.getFiscalYearId() != null)
+                .collect(Collectors.toMap(PeriodDTO::getId, PeriodDTO::getFiscalYearId, (a, b) -> a));
         for (CreateApTransHeader request : requests) {
             request.setSalePersonId(salePersonId);
             ApTransImport apByImport = createApByImport(cid, uid, request, false, periodFiscalYearMap);

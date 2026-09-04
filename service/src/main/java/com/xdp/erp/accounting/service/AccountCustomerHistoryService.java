@@ -44,7 +44,7 @@ import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.time.Instant;
-import java.util.*; 
+import java.util.*;
 import java.time.*;
 import java.util.*;
 import java.util.function.Function;
@@ -1005,16 +1005,7 @@ public class AccountCustomerHistoryService {
             }
         }
 
-        // getListReportAr JOIN fan-out theo ArTransDetails cùng chứng từ (chứng từ CẤN TRỪ CÔNG NỢ có
-        // thể có nhiều dòng ArTransDetails thuộc 2 customer khác nhau trong CÙNG 1 chứng từ) —
-        // offSettingItemReportAr.getAccountId()/getCustomerId() KHÔNG phải account/customer thật của
-        // oi, chỉ dùng oi.debitAcct/oi.creditAcct (field thật) và customerDebit/customerCredit resolve
-        // qua chain bên dưới. Dedupe theo oi.id vì getListReportAr không còn lọc customer ở SQL (xem
-        // OffsettingItemRepo).
-        var listReport = offsettingItemRepo.getListReportAr(cid, listCustomerIdsTemp, new HashSet<>(listAccountIds), listBetweenFiscalYearIds, fromDate, toDateFilter)
-                .stream()
-                .collect(Collectors.toMap(OffSettingItemReportAr::getId, Function.identity(), (a, b) -> a, LinkedHashMap::new))
-                .values().stream().toList();
+        var listReport = offsettingItemRepo.getListReportAr(cid, listCustomerIdsTemp, new HashSet<>(listAccountIds), listBetweenFiscalYearIds, fromDate, toDateFilter);
         List<Instant> docDates = listReport.stream().map(OffSettingItemReportAr::getDocumentDate).distinct().sorted().toList();
 
         Set<Long> referenceItemIds = new HashSet<>();
@@ -1042,15 +1033,7 @@ public class AccountCustomerHistoryService {
         Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType =
                 GlSignedAmountResolver.buildRefItemIdRecordTypeMap(glTransDetailsList);
 
-        // Group theo account THẬT (oi.debitAcct/oi.creditAcct), không dùng offSettingItemReportAr.getAccountId()
-        // (bị nhiễm bởi ArTransDetails fan-out).
-        Map<Long, List<OffSettingItemReportAr>> listReportGroupAccountId = new HashMap<>();
-        for (OffSettingItemReportAr item : listReport) {
-            listReportGroupAccountId.computeIfAbsent(item.getDebitAcct(), k -> new ArrayList<>()).add(item);
-            if (!item.getDebitAcct().equals(item.getCreditAcct())) {
-                listReportGroupAccountId.computeIfAbsent(item.getCreditAcct(), k -> new ArrayList<>()).add(item);
-            }
-        }
+        Map<Long, List<OffSettingItemReportAr>> listReportGroupAccountId = listReport.stream().collect(Collectors.groupingBy(OffSettingItemReportAr::getAccountId));
 
 
         // Lấy trong kỳ dau
@@ -1142,35 +1125,45 @@ public class AccountCustomerHistoryService {
 //                    boolean checkExistCustomer = false;
 
                     for (OffSettingItemReportAr offSettingItemReportAr : offSettingItemReportArs) {
-                        Long idTransArDebit = glTransDetailsMap.containsKey(offSettingItemReportAr.getReferenceDebitId()) ? glTransDetailsMap.get(offSettingItemReportAr.getReferenceDebitId()).getReferenceItemId() : null;
-                        Long customerDebit = idTransArDebit != null && arTransDetailsMap.containsKey(idTransArDebit) ? arTransDetailsMap.get(idTransArDebit).getCustomerId() : null;
+                        if (offSettingItemReportAr.getCustomerId().equals(customerLine)) {
 
-                        Long idTransArCredit = glTransDetailsMap.containsKey(offSettingItemReportAr.getReferenceCreditId()) ? glTransDetailsMap.get(offSettingItemReportAr.getReferenceCreditId()).getReferenceItemId() : null;
-                        Long customerCredit = idTransArCredit != null && arTransDetailsMap.containsKey(idTransArCredit) ? arTransDetailsMap.get(idTransArCredit).getCustomerId() : null;
+                            Long idTransArDebit = glTransDetailsMap.containsKey(offSettingItemReportAr.getReferenceDebitId()) ? glTransDetailsMap.get(offSettingItemReportAr.getReferenceDebitId()).getReferenceItemId() : null;
+                            Long customerDebit = idTransArDebit != null && arTransDetailsMap.containsKey(idTransArDebit) ? arTransDetailsMap.get(idTransArDebit).getCustomerId() : null;
 
-                        if (isReportTrialBalance(offSettingItemReportAr, accountLine, customerDebit, customerCredit)) {
+                            Long idTransArCredit = glTransDetailsMap.containsKey(offSettingItemReportAr.getReferenceCreditId()) ? glTransDetailsMap.get(offSettingItemReportAr.getReferenceCreditId()).getReferenceItemId() : null;
+                            Long customerCredit = idTransArCredit != null && arTransDetailsMap.containsKey(idTransArCredit) ? arTransDetailsMap.get(idTransArCredit).getCustomerId() : null;
+
+                            if (isReportTrialBalance(offSettingItemReportAr, accountLine, customerDebit, customerCredit)) {
 //                                checkExistCustomer = true;
-                            Long debitAcct = offSettingItemReportAr.getDebitAcct();
-                            Long creditAcct = offSettingItemReportAr.getCreditAcct();
-                            BigDecimal localAmount = offSettingItemReportAr.getLocalAmount();
+                                Long debitAcct = offSettingItemReportAr.getDebitAcct();
+                                Long creditAcct = offSettingItemReportAr.getCreditAcct();
+                                BigDecimal localAmount = offSettingItemReportAr.getLocalAmount();
 
-                            // Cộng dồn magnitude CÓ DẤU thật (không phải luôn cộng abs() như trước) —
-                            // chứng từ "hạch toán âm" phải TRỪ khỏi creditAmount/debitAmount, nếu không
-                            // closeCreditAmount/closeDebitAmount sẽ lệch khỏi số dư thực tế. Xem
-                            // signedArAmount(). Dùng 2 if ĐỘC LẬP (không if/else) so customerDebit/
-                            // customerCredit với customerLine — xử lý đúng cả trường hợp khác account LẪN
-                            // trường hợp cùng account nhưng khác customer (cấn trừ công nợ giữa 2 customer
-                            // trên cùng 1 account).
-                            if (creditAcct.equals(accountLine) && customerCredit != null && customerCredit.equals(customerLine)) {
-                                creditAmount = creditAmount.add(signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
-                                        offSettingItemReportAr.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
-                                        offSettingItemReportAr.getReferenceCreditId(), localAmount));
-                            }
-                            if (debitAcct.equals(accountLine) && customerDebit != null && customerDebit.equals(customerLine)) {
-                                debitAmount = debitAmount.add(signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
-                                        offSettingItemReportAr.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
-                                        offSettingItemReportAr.getReferenceDebitId(), localAmount));
-                            }
+                                // Cộng dồn magnitude CÓ DẤU thật (không phải luôn cộng abs() như trước) —
+                                // chứng từ "hạch toán âm" phải TRỪ khỏi creditAmount/debitAmount, nếu không
+                                // closeCreditAmount/closeDebitAmount sẽ lệch khỏi số dư thực tế. Xem
+                                // signedArAmount().
+                                if (!debitAcct.equals(creditAcct)) {
+                                    if (creditAcct.equals(accountLine)) {
+                                        creditAmount = creditAmount.add(signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                                offSettingItemReportAr.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
+                                                offSettingItemReportAr.getReferenceCreditId(), localAmount));
+                                    } else if (debitAcct.equals(accountLine)) {
+                                        debitAmount = debitAmount.add(signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                                offSettingItemReportAr.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
+                                                offSettingItemReportAr.getReferenceDebitId(), localAmount));
+                                    }
+                                } else {
+                                    if (customerCredit != null && offSettingItemReportAr.getCreditAcct().equals(accountLine) && customerCredit.equals(offSettingItemReportAr.getCustomerId())) {
+                                        creditAmount = creditAmount.add(signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                                offSettingItemReportAr.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
+                                                offSettingItemReportAr.getReferenceCreditId(), offSettingItemReportAr.getLocalAmount()));
+                                    } else if (customerDebit != null && offSettingItemReportAr.getDebitAcct().equals(accountLine) && customerDebit.equals(offSettingItemReportAr.getCustomerId())) {
+                                        debitAmount = debitAmount.add(signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                                offSettingItemReportAr.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
+                                                offSettingItemReportAr.getReferenceDebitId(), offSettingItemReportAr.getLocalAmount()));
+                                    }
+                                }
 
 //                                BigDecimal totalClose = closeAmount.add(creditAmount).subtract(debitAmount);
 //
@@ -1180,6 +1173,7 @@ public class AccountCustomerHistoryService {
 //                                    closeCreditAmount = totalClose;
 //                                }
 
+                            }
                         }
                     }
 
@@ -1288,10 +1282,10 @@ public class AccountCustomerHistoryService {
      * fallback tra GlTransDetails — mirror ArTransHeaderService.resolveArOrGlSignedAmount().
      */
     private BigDecimal resolveArOrGlSignedAmount(Map<String, BigDecimal> arSignedAmountMap,
-                                                  Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
-                                                  Map<Long, GlTransDetails> glTransDetailsMap,
-                                                  String documentNumber, Long accountId, Integer recordType,
-                                                  Long glDetailIdFallback) {
+                                                 Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
+                                                 Map<Long, GlTransDetails> glTransDetailsMap,
+                                                 String documentNumber, Long accountId, Integer recordType,
+                                                 Long glDetailIdFallback) {
         String key = documentNumber + "|" + accountId + "|" + recordType;
         BigDecimal fromAr = arSignedAmountMap.get(key);
         if (fromAr != null) {
@@ -1306,10 +1300,10 @@ public class AccountCustomerHistoryService {
      * (null) thì fallback giữ nguyên abs() như hành vi cũ (an toàn hơn giả định sai dấu).
      */
     private BigDecimal signedArAmount(Map<String, BigDecimal> arSignedAmountMap,
-                                       Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
-                                       Map<Long, GlTransDetails> glTransDetailsMap,
-                                       String documentNumber, Long accountId, Integer recordType, Long referenceIdFallback,
-                                       BigDecimal magnitudeFallback) {
+                                      Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
+                                      Map<Long, GlTransDetails> glTransDetailsMap,
+                                      String documentNumber, Long accountId, Integer recordType, Long referenceIdFallback,
+                                      BigDecimal magnitudeFallback) {
         BigDecimal signed = resolveArOrGlSignedAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap, documentNumber, accountId, recordType, referenceIdFallback);
         BigDecimal magnitude = magnitudeFallback == null ? BigDecimal.ZERO : magnitudeFallback.abs();
         if (signed == null) {

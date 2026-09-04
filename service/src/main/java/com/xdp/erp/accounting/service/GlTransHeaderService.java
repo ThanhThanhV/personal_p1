@@ -23,6 +23,7 @@ import com.xdp.erp.accounting.share.dto.*;
 import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.ENumberUtils;
 import com.xdp.erp.accounting.utils.GlSignedAmountResolver;
 import com.xdp.erp.accounting.utils.MapStateFM;
 import com.xdp.fm.sdk.api.ShareTransactionAPI;
@@ -3361,6 +3362,10 @@ public class GlTransHeaderService {
                         amount.signum() < 0
                 ).reversed();
                 amount = reversed ? amount.abs().negate() : amount.abs();
+                // Làm tròn về số nguyên (VND) ở bước hiển thị cuối cùng — không đụng vào local_amount
+                // gốc trong DB. totalDebit/totalCredit cộng dồn TỪ amount đã làm tròn nên = tổng các
+                // dòng hiển thị (xem cùng cách làm ở TrialBalanceService).
+                amount = ENumberUtils.roundUp(0, amount);
 
                 Map<String, Object> baseMap = buildBaseMap(
                         glTransHeader,
