@@ -3576,17 +3576,7 @@ public class ArTransHeaderService {
             listAccountIdsTemp.addAll(listAccountIds);
         }
 
-        // getListReportAr JOIN fan-out theo ArTransDetails cùng chứng từ (chứng từ CẤN TRỪ CÔNG NỢ có
-        // thể có nhiều dòng ArTransDetails thuộc 2 customer khác nhau trong CÙNG 1 chứng từ) —
-        // offSettingItemReportAr.getAccountId()/getCustomerId() KHÔNG phải account/customer thật của
-        // oi, chỉ dùng oi.debitAcct/oi.creditAcct (field thật) và customerDebit/customerCredit resolve
-        // qua chain bên dưới — mirror AccountCustomerHistoryService (cùng bug, đã fix ở đó) và
-        // ApTransHeaderService.trialBalanceReport. Dedupe theo oi.id vì getListReportAr không còn lọc
-        // customer ở SQL (xem OffsettingItemRepo).
-        var listReport = offsettingItemRepo.getListReportAr(cid, listCustomerIdsTemp, listAccountIdsTemp, listBetweenFiscalYearIds, fromDate, toDateFilter)
-                .stream()
-                .collect(Collectors.toMap(OffSettingItemReportAr::getId, Function.identity(), (a, b) -> a, LinkedHashMap::new))
-                .values().stream().toList();
+        var listReport = offsettingItemRepo.getListReportAr(cid, listCustomerIdsTemp, listAccountIdsTemp, listBetweenFiscalYearIds, fromDate, toDateFilter);
         List<Instant> docDates = listReport.stream().map(OffSettingItemReportAr::getDocumentDate).distinct().sorted().toList();
         Set<Long> referenceItemIds = new HashSet<>();
 
@@ -3615,15 +3605,7 @@ public class ArTransHeaderService {
         Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType =
                 GlSignedAmountResolver.buildRefItemIdRecordTypeMap(glTransDetailsList);
 
-        // Group theo account THẬT (oi.debitAcct/oi.creditAcct), không dùng offSettingItemReportAr.getAccountId()
-        // (bị nhiễm bởi ArTransDetails fan-out).
-        Map<Long, List<OffSettingItemReportAr>> listReportGroupAccountId = new HashMap<>();
-        for (OffSettingItemReportAr item : listReport) {
-            listReportGroupAccountId.computeIfAbsent(item.getDebitAcct(), k -> new ArrayList<>()).add(item);
-            if (!item.getDebitAcct().equals(item.getCreditAcct())) {
-                listReportGroupAccountId.computeIfAbsent(item.getCreditAcct(), k -> new ArrayList<>()).add(item);
-            }
-        }
+        Map<Long, List<OffSettingItemReportAr>> listReportGroupAccountId = listReport.stream().collect(Collectors.groupingBy(OffSettingItemReportAr::getAccountId));
 
         Map<String, AccountCustomerHistory> lineFromAccountCustomerMap = accountCustomerHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndCustomerIdInAndStatus(cid, listAccountIdsTemp.stream().collect(Collectors.toList()), fromPeriodDTO.getId(), listCustomerIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE).stream().collect(Collectors.toMap(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getCustomerId()), Function.identity()));
 
@@ -3695,6 +3677,8 @@ public class ArTransHeaderService {
 
                 for (OffSettingItemReportAr ar : offSettingItemReportArs) {
 
+                    if (!customerLine.equals(ar.getCustomerId())) continue;
+
                     Long idTransArDebit = glTransDetailsMap.containsKey(ar.getReferenceDebitId())
                             ? glTransDetailsMap.get(ar.getReferenceDebitId()).getReferenceItemId()
                             : null;
@@ -3716,19 +3700,32 @@ public class ArTransHeaderService {
                     // Cộng dồn magnitude CÓ DẤU thật (không phải luôn cộng abs() như trước) — chứng từ
                     // "hạch toán âm" phải TRỪ khỏi sumCreditAmount/sumDebitAmount, nếu không endBalance
                     // (openDebit - openCredit + sumDebitAmount - sumCreditAmount) sẽ lệch khỏi số dư
-                    // thực tế trên sổ chi tiết. Xem signedArAmount(). Dùng 2 if ĐỘC LẬP (không if/else)
-                    // so customerDebit/customerCredit với customerLine — xử lý đúng cả trường hợp khác
-                    // account LẪN trường hợp cùng account nhưng khác customer (cấn trừ công nợ giữa 2
-                    // customer trên cùng 1 account).
-                    if (creditAcct.equals(accountLine) && customerCredit != null && customerCredit.equals(customerLine)) {
-                        sumCreditAmount = sumCreditAmount.add(signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
-                                ar.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
-                                ar.getReferenceCreditId(), ar.getLocalAmount()));
-                    }
-                    if (debitAcct.equals(accountLine) && customerDebit != null && customerDebit.equals(customerLine)) {
-                        sumDebitAmount = sumDebitAmount.add(signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
-                                ar.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
-                                ar.getReferenceDebitId(), ar.getLocalAmount()));
+                    // thực tế trên sổ chi tiết. Xem signedArAmount().
+                    if (!debitAcct.equals(creditAcct)) {
+                        if (creditAcct.equals(accountLine)) {
+                            sumCreditAmount = sumCreditAmount.add(signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ar.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
+                                    ar.getReferenceCreditId(), ar.getLocalAmount()));
+                        } else if (debitAcct.equals(accountLine)) {
+                            sumDebitAmount = sumDebitAmount.add(signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ar.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
+                                    ar.getReferenceDebitId(), ar.getLocalAmount()));
+                        }
+                    } else {
+                        // Chỉ được cộng vế THUỘC VỀ customerLine hiện tại (else-if loại trừ lẫn nhau) —
+                        // trước đây khi customerCredit khớp thì cộng LUÔN CẢ debit theo referenceDebitId dù
+                        // customerDebit có thể là customer KHÁC (double-count vào customer sai), đồng thời
+                        // case chỉ customerDebit khớp (không có customerCredit) bị bỏ sót hoàn toàn —
+                        // mirror fix ở ApTransHeaderService.trialBalanceReport (bug tương tự bên AP).
+                        if (customerCredit != null && ar.getCreditAcct().equals(accountLine) && customerCredit.equals(ar.getCustomerId())) {
+                            sumCreditAmount = sumCreditAmount.add(signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ar.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
+                                    ar.getReferenceCreditId(), ar.getLocalAmount()));
+                        } else if (customerDebit != null && ar.getDebitAcct().equals(accountLine) && customerDebit.equals(ar.getCustomerId())) {
+                            sumDebitAmount = sumDebitAmount.add(signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ar.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
+                                    ar.getReferenceDebitId(), ar.getLocalAmount()));
+                        }
                     }
                 }
             }
@@ -3749,6 +3746,8 @@ public class ArTransHeaderService {
 
                 for (OffSettingItemReportAr ar : offSettingItemReportArs) {
 
+                    if (!customerLine.equals(ar.getCustomerId())) continue;
+
                     Long idTransArDebit = glTransDetailsMap.containsKey(ar.getReferenceDebitId())
                             ? glTransDetailsMap.get(ar.getReferenceDebitId()).getReferenceItemId()
                             : null;
@@ -3765,6 +3764,14 @@ public class ArTransHeaderService {
 
                     if (!isReportTrialBalance(ar, accountLine, customerDebit, customerCredit)) continue;
 
+                    ArTrialBalanceDetailReportDTO line = new ArTrialBalanceDetailReportDTO();
+                    line.setCustomerId(customerLine);
+                    line.setAccountId(accountLine);
+                    line.setPostingDate(ar.getPostingDate());
+                    line.setDocumentNumber(ar.getDocumentNumber());
+                    line.setInvoiceNumber(ar.getInvoiceNumber());
+                    line.setTransHeaderId(ar.getTransHeaderId());
+                    line.setArDocType(ar.getArDocType());
                     Long debitAcct = ar.getDebitAcct();
                     Long creditAcct = ar.getCreditAcct();
                     BigDecimal localAmount = ar.getLocalAmount();
@@ -3774,55 +3781,51 @@ public class ArTransHeaderService {
                                     : ar.getReferenceDebitId(),
                             new GlTransDetails()
                     );
-                    String description = glDesc.getDescription() == null ? ar.getDescription() : glDesc.getDescription();
+                    if (glDesc.getDescription() == null) {
+                        line.setDescription(ar.getDescription());
+                    } else {
+                        line.setDescription(glDesc.getDescription());
+                    }
 
                     // Hiển thị dấu THẬT của chứng từ (âm nếu "hạch toán âm") thay vì luôn hiện dương
                     // như trước — mirror convention của báo cáo sổ chi tiết tài khoản
                     // (ReportDetailAccountService): Nợ/Có bình thường đều dương, hạch toán âm thì cả 2
-                    // vế cùng âm. Dùng 2 if ĐỘC LẬP, mỗi if tạo 1 dòng riêng (không dùng chung 1 "line"
-                    // cho cả debit/credit như trước) — so customerDebit/customerCredit với customerLine,
-                    // xử lý đúng cả trường hợp khác account LẪN trường hợp cùng account nhưng khác
-                    // customer (cấn trừ công nợ giữa 2 customer trên cùng 1 account); offsetAccountId
-                    // trước đây bị set sai thành CHÍNH accountLine ở trường hợp cấn trừ do dùng
-                    // ar.getCustomerId() (bị nhiễm bởi ArTransDetails fan-out) thay vì customerCredit/
-                    // customerDebit đã resolve đúng.
-                    if (creditAcct.equals(accountLine) && customerCredit != null && customerCredit.equals(customerLine)) {
-                        ArTrialBalanceDetailReportDTO line = new ArTrialBalanceDetailReportDTO();
-                        line.setCustomerId(customerLine);
-                        line.setAccountId(accountLine);
-                        line.setPostingDate(ar.getPostingDate());
-                        line.setDocumentNumber(ar.getDocumentNumber());
-                        line.setInvoiceNumber(ar.getInvoiceNumber());
-                        line.setTransHeaderId(ar.getTransHeaderId());
-                        line.setArDocType(ar.getArDocType());
-                        line.setDescription(description);
-                        line.setOffsetAccountId(debitAcct);
-                        line.setCreditAmount(signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
-                                ar.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
-                                ar.getReferenceCreditId(), localAmount));
-                        result.add(line);
-                        // debitAmount/creditAmount mặc định ZERO nên chỉ vế thực sự được set (Nợ hoặc Có)
-                        // mới đóng góp vào số dư lũy kế — cùng công thức với balance ở
-                        // accountsReceivablePaymentsReportVer3.
-                        runningBalance = runningBalance.add(line.getDebitAmount()).subtract(line.getCreditAmount());
+                    // vế cùng âm.
+                    if (!debitAcct.equals(creditAcct)) {
+                        if (creditAcct.equals(accountLine)) {
+                            line.setOffsetAccountId(debitAcct);
+                            line.setCreditAmount(signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ar.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
+                                    ar.getReferenceCreditId(), localAmount));
+                        } else if (debitAcct.equals(accountLine)) {
+                            line.setOffsetAccountId(creditAcct);
+                            line.setDebitAmount(signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ar.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
+                                    ar.getReferenceDebitId(), localAmount));
+                        }
+                    } else {
+                        // Cùng bug/fix như khối tính sumDebitAmount/sumCreditAmount phía trên: chỉ set vế
+                        // THUỘC VỀ customerLine hiện tại, else-if loại trừ lẫn nhau — trước đây khi
+                        // customerCredit khớp thì set LUÔN CẢ debitAmount theo referenceDebitId dù customer
+                        // của vế Nợ có thể khác, khiến 1 dòng chứng từ hiện cả 2 cột Nợ/Có dù chỉ 1 vế
+                        // thuộc customer này.
+                        if (customerCredit != null && ar.getCreditAcct().equals(accountLine) && customerCredit.equals(ar.getCustomerId())) {
+                            line.setOffsetAccountId(ar.getCreditAcct());
+                            line.setCreditAmount(signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ar.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
+                                    ar.getReferenceCreditId(), ar.getLocalAmount()));
+                        } else if (customerDebit != null && ar.getDebitAcct().equals(accountLine) && customerDebit.equals(ar.getCustomerId())) {
+                            line.setOffsetAccountId(ar.getDebitAcct());
+                            line.setDebitAmount(signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    ar.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
+                                    ar.getReferenceDebitId(), ar.getLocalAmount()));
+                        }
                     }
-                    if (debitAcct.equals(accountLine) && customerDebit != null && customerDebit.equals(customerLine)) {
-                        ArTrialBalanceDetailReportDTO line = new ArTrialBalanceDetailReportDTO();
-                        line.setCustomerId(customerLine);
-                        line.setAccountId(accountLine);
-                        line.setPostingDate(ar.getPostingDate());
-                        line.setDocumentNumber(ar.getDocumentNumber());
-                        line.setInvoiceNumber(ar.getInvoiceNumber());
-                        line.setTransHeaderId(ar.getTransHeaderId());
-                        line.setArDocType(ar.getArDocType());
-                        line.setDescription(description);
-                        line.setOffsetAccountId(creditAcct);
-                        line.setDebitAmount(signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
-                                ar.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
-                                ar.getReferenceDebitId(), localAmount));
-                        result.add(line);
-                        runningBalance = runningBalance.add(line.getDebitAmount()).subtract(line.getCreditAmount());
-                    }
+                    result.add(line);
+                    // debitAmount/creditAmount mặc định ZERO nên chỉ vế thực sự được set (Nợ hoặc Có)
+                    // mới đóng góp vào số dư lũy kế — cùng công thức với balance ở
+                    // accountsReceivablePaymentsReportVer3.
+                    runningBalance = runningBalance.add(line.getDebitAmount()).subtract(line.getCreditAmount());
                 }
             }
             ArTrialBalanceDetailReportDTO ariseLine = new ArTrialBalanceDetailReportDTO();
@@ -3863,13 +3866,6 @@ public class ArTransHeaderService {
             return debitAcc.equals(accountLine) || creditAcc.equals(accountLine);
         }
         if (debitAcc.equals(accountLine)) {
-            // Cùng account: chỉ coi là "cấn trừ công nợ" hợp lệ khi 2 vế thuộc 2 customer KHÁC NHAU —
-            // nếu customerDebit == customerCredit (cùng 1 customer) thì đây không phải cấn trừ chéo
-            // customer, tránh double-count debit=credit cùng giá trị cho cùng 1 customer. Mirror
-            // AccountCustomerHistoryService#isReportTrialBalance (đã fix cùng bug).
-            if (customerDebit != null && customerCredit != null) {
-                return !customerDebit.equals(customerCredit);
-            }
             if (customerCredit != null || customerDebit != null) {
                 return true;
             }
@@ -4818,10 +4814,10 @@ public class ArTransHeaderService {
      * dù đã có arSignedAmountMap. Mirror của ApTransHeaderService#resolveApOrGlSignedAmount.
      */
     private BigDecimal resolveArOrGlSignedAmount(Map<String, BigDecimal> arSignedAmountMap,
-                                                  Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
-                                                  Map<Long, GlTransDetails> glTransDetailsMap,
-                                                  String documentNumber, Long accountId, Integer recordType,
-                                                  Long glDetailIdFallback) {
+                                                 Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
+                                                 Map<Long, GlTransDetails> glTransDetailsMap,
+                                                 String documentNumber, Long accountId, Integer recordType,
+                                                 Long glDetailIdFallback) {
         String key = documentNumber + "|" + accountId + "|" + recordType;
         BigDecimal fromAr = arSignedAmountMap.get(key);
         if (fromAr != null) {
@@ -4843,10 +4839,10 @@ public class ArTransHeaderService {
      * 2 vế (như bản trước) là SAI cho vế Có. Mirror của ApTransHeaderService#signedApAmount.
      */
     private BigDecimal signedArAmount(Map<String, BigDecimal> arSignedAmountMap,
-                                       Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
-                                       Map<Long, GlTransDetails> glTransDetailsMap,
-                                       String documentNumber, Long accountId, Integer recordType, Long referenceIdFallback,
-                                       BigDecimal magnitudeFallback) {
+                                      Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
+                                      Map<Long, GlTransDetails> glTransDetailsMap,
+                                      String documentNumber, Long accountId, Integer recordType, Long referenceIdFallback,
+                                      BigDecimal magnitudeFallback) {
         BigDecimal signed = resolveArOrGlSignedAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap, documentNumber, accountId, recordType, referenceIdFallback);
         BigDecimal magnitude = magnitudeFallback == null ? BigDecimal.ZERO : magnitudeFallback.abs();
         if (signed == null) {
@@ -7086,8 +7082,8 @@ public class ArTransHeaderService {
                 .collect(Collectors.toList());
         Map<Long, Long> periodFiscalYearMap = periodIds.isEmpty() ? Collections.emptyMap()
                 : erpMdModuleService.listPeriodByIds(cid, uid, periodIds).stream()
-                        .filter(p -> p.getId() != null && p.getFiscalYearId() != null)
-                        .collect(Collectors.toMap(PeriodDTO::getId, PeriodDTO::getFiscalYearId, (a, b) -> a));
+                .filter(p -> p.getId() != null && p.getFiscalYearId() != null)
+                .collect(Collectors.toMap(PeriodDTO::getId, PeriodDTO::getFiscalYearId, (a, b) -> a));
         for (CreateArTransHeader request : requests) {
             request.setSalePersonId(salePersonId);
             ArTransImport arByImport = createArByImport(cid, uid, request, periodFiscalYearMap);
