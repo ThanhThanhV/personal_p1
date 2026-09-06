@@ -167,6 +167,8 @@ public class GlTransHeaderService {
         repo.save(glCancel.get());
         repo.save(glCanceled.get());
 
+        // Rollback realtime OffsettingAccountHistory: chứng từ glCanceled vừa chuyển sang Bị hủy (CANCELED)
+        offsettingHistoryJobService.rollbackHistoryForTransHeader(cid, uid, glCanceled.get().getId());
     }
 
     public String generateCode(Long cid, String uid, Instant date) {
@@ -250,7 +252,7 @@ public class GlTransHeaderService {
         return obj.toDTO();
     }
 
-    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String currencyIds, String transactionStages, String cancelStatuses, Instant fromDate, Instant toDate, Integer statusWork, Pageable pageable) {
+    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String currencyIds, String transactionStages, String cancelStatuses, Instant fromDate, Instant toDate, Integer statusWork, BigDecimal fromAmount, BigDecimal toAmount, Pageable pageable) {
 
         var transactionTypeIdsToQuery = new ArrayList<Long>();
         var currencyIdsToQuery = new ArrayList<Long>();
@@ -273,7 +275,7 @@ public class GlTransHeaderService {
             cancelStatusToQuery.add(Integer.parseInt(x));
         }
 
-        var result = repo.search(cid, search, transactionTypeIdsToQuery, currencyIdsToQuery, transactionStagesToQuery, cancelStatusToQuery, fromDate, toDate, statusWork, uid, pageable);
+        var result = repo.search(cid, search, transactionTypeIdsToQuery, currencyIdsToQuery, transactionStagesToQuery, cancelStatusToQuery, fromDate, toDate, statusWork, uid, fromAmount, toAmount, pageable);
 
         return result;
     }
@@ -2606,6 +2608,10 @@ public class GlTransHeaderService {
                                 carryForwardRepo.save(carry);
                             }
                         }
+
+                        // Rollback realtime OffsettingAccountHistory: chứng từ gốc (th) vừa chuyển
+                        // sang Bị hủy (CANCELED) khi chứng từ hủy (transactionHeader) được duyệt.
+                        offsettingHistoryJobService.rollbackHistoryForTransHeader(cid, uid, th.getId());
                     } else {
                         throw new BusinessException("cancelled-record-not-found");
                     }

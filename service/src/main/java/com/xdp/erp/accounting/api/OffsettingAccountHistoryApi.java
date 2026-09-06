@@ -21,14 +21,14 @@ import org.springframework.web.bind.annotation.*;
 public class OffsettingAccountHistoryApi {
 
     private final OffsettingAccountHistoryJobService service;
-    private final OffsettingAccountHistoryJobService jobService;
 
     @PostMapping("/rebuild-offsetting-account-history")
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Rebuild/reconcile OffsettingAccountHistory"
             , description = "Quét toàn bộ kỳ của các accountIds (0 = tất cả) trong công ty cid, đối chiếu với " +
             "OffsettingAccountItem hiện tại rồi thêm bản ghi thiếu, sửa bản ghi sai, xoá (soft-delete) bản ghi " +
-            "thừa còn sót lại do periodId/fiscalYearId cũ bị sai, sau đó tính lại chuỗi số dư đầu kỳ/cuối kỳ. " +
+            "thừa còn sót lại do periodId/fiscalYearId cũ bị sai (kể cả account đã hết item hợp lệ do bị hủy), " +
+            "sau đó tính lại chuỗi số dư đầu kỳ/cuối kỳ. " +
             "dryRun=true (mặc định) chỉ trả về preview, không ghi DB."
             , tags = { "OffsettingAccountHistory" }
     )
@@ -37,10 +37,12 @@ public class OffsettingAccountHistoryApi {
     protected ResponseEntity rebuildOffsettingAccountHistory(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
             , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @RequestBody(required = false) RebuildOffsettingAccountHistoryRequest request
     ) {
         try {
-            jobService.computeAllPendingPeriodsByCid(cid);
-            return ResponseUtils.handlerSuccess();
+            RebuildOffsettingAccountHistoryRequest req = request != null ? request : new RebuildOffsettingAccountHistoryRequest();
+            return ResponseUtils.handlerSuccess(
+                    service.rebuildOffsettingAccountHistory(cid, uid, req.getAccountIds(), req.getDryRun()));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

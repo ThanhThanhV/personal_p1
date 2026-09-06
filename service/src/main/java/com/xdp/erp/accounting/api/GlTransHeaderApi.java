@@ -27,6 +27,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -66,13 +67,16 @@ public class GlTransHeaderApi {
             , @RequestParam(value = "fromDate", required = false) String fromDate
             , @RequestParam(value = "toDate", required = false) String toDate
             , @RequestParam(value = "statusWork", defaultValue = "-1") Integer statusWork
+            , @RequestParam(value = "fromAmount", required = false) BigDecimal fromAmount
+            , @RequestParam(value = "toAmount", required = false) BigDecimal toAmount
             , Pageable pageable) {
         try {
             Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
             Instant toDateInstant = DateTimeUtils.convertStringToInstant(toDate);
             Page<Map<String, Object>> results = service.search(
                     cid, uid, search, transactionTypeIds, currencyIds, transactionStages, cancelStatuses,
-                    normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant), statusWork, pageable);
+                    normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant), statusWork,
+                    fromAmount, toAmount, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
