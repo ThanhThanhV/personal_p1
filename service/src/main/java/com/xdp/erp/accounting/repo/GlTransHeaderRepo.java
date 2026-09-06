@@ -10,6 +10,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;
 
@@ -133,6 +134,8 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             " group by th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.description, th.exchangeRateId," +
             " th.transactionStage, th.createBy, th.createDate, th.updateBy, th.modifiedDate, th.salePersonId, th.editFromId," +
             " thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType, i.invoiceFormat, i.invoiceNumber, i.invoiceSign, i.partnerIssueId, i.taxCategory, i.transHeaderId , thc.documentNumber " +
+            " having (:fromAmount is null or sum(abs(ti.localAmount)) >= :fromAmount)" +
+            " and (:toAmount is null or sum(abs(ti.localAmount)) <= :toAmount)" +
             " order by th.postingDate desc "
     )
     Page<Map<String, Object>> search(
@@ -146,6 +149,8 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             , @Param("toDate") Instant toDate
             , @Param("statusWork") Integer statusWork
             , @Param("uid") String uid
+            , @Param("fromAmount") BigDecimal fromAmount
+            , @Param("toAmount") BigDecimal toAmount
             , Pageable pageable
     );
 
