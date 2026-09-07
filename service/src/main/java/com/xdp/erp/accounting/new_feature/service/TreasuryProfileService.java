@@ -67,7 +67,7 @@ public class TreasuryProfileService {
     @Transactional
     public TreasuryProfileDTO update(Long cid, String uid, TreasuryProfileDTO headerDTO) {
         validateUpdateRequest(headerDTO);
-        TreasuryProfile header = getHeader(headerDTO.getId());
+        TreasuryProfile header = getHeader(headerDTO.getId(), cid, uid);
         List<TreasuryHistoryChangeDTO> changes = new ArrayList<>();
 
         // Detect Profile changes
@@ -150,8 +150,8 @@ public class TreasuryProfileService {
         return result;
     }
 
-    public TreasuryProfileDTO getDetail(Long id) {
-        TreasuryProfile header = getHeader(id);
+    public TreasuryProfileDTO getDetail(Long id, Long cid, String uid) {
+        TreasuryProfile header = getHeader(id, cid, uid);
         List<TreasuryInterest> interest = getInterestsByProfileId(id);
         TreasuryProfileDTO result = TreasuryProfile.toDTO(header);
         result.setTreasuryInterests(TreasuryInterest.toDTOList(interest));
@@ -168,7 +168,7 @@ public class TreasuryProfileService {
     public TreasuryProfileDTO delete(Long cid, String uid, Long id) {
         log.info("delete treasury profile header cid={}, uid={}", cid, uid);
         // delete header
-        TreasuryProfile header = getHeader(id);
+        TreasuryProfile header = getHeader(id, cid, uid);
         softDelete(uid, header);
         TreasuryProfile savedHeader = treasuryProfileRepo.save(header);
         return TreasuryProfile.toDTO(savedHeader);
@@ -243,11 +243,9 @@ public class TreasuryProfileService {
         }
     }
 
-    private TreasuryProfile getHeader(Long id) {
-        return treasuryProfileRepo.findById(id)
-                .orElseThrow(() ->
-                        new BusinessException("treasury-profile-header-not-found")
-                );
+    private TreasuryProfile getHeader(Long id, Long cid, String uid) {
+        return treasuryProfileRepo.findByCompanyIdAndId(cid, id)
+                .orElseThrow(() -> new BusinessException("treasury-profile-header-not-found"));
     }
 
     private void updateHeader(Long cid, String uid, TreasuryProfile header, TreasuryProfileDTO headerDTO) {
