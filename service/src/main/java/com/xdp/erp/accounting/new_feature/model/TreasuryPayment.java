@@ -59,6 +59,10 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
     // Loại tiền
     private Long currencyId;
 
+    // Phuc vu AR/AP
+    private Long customerId;
+    private Long vendorId;
+
     // Phương thức thanh toán
     private Long paymentMethod;
 
@@ -140,6 +144,8 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
                 .treasuryType(request.getTreasuryType())
                 .typeCreate(request.getTypeCreate())
                 .referenceTransactionId(request.getReferenceTransactionId())
+                .customerId(request.getCustomerId())
+                .vendorId(request.getVendorId())
                 .build();
     }
 
@@ -202,6 +208,8 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
                 .treasuryType(entity.getTreasuryType())
                 .typeCreate(entity.getTypeCreate())
                 .referenceTransactionId(entity.getReferenceTransactionId())
+                .vendorId(entity.getVendorId())
+                .customerId(entity.getCustomerId())
                 .build();
     }
 
@@ -234,6 +242,8 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
         this.setTreasuryType(dto.getTreasuryType());
         this.setTypeCreate(dto.getTypeCreate());
         this.setReferenceTransactionId(dto.getReferenceTransactionId());
+        this.setCustomerId(dto.getCustomerId());
+        this.setVendorId(dto.getVendorId());
     }
 
     public static TreasuryPaymentDTO toTreasuryHeaderDTO(ApTransHeaderDTO request) {
