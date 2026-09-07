@@ -55,6 +55,9 @@ public class TreasuryPaymentDTO extends XDPBaseDTO {
 
     private Integer transactionStage;
 
+    private Long vendorId;
+    private Long customerId;
+
     private String type;
     private String state;
     private String bill;
