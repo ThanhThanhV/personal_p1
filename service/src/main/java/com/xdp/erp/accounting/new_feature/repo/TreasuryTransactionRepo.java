@@ -74,6 +74,7 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
         FROM TreasuryTransaction t
         JOIN TreasuryProfile p ON t.treasuryProfileId = p.id
         WHERE t.status = 1
+        AND t.companyId = :cid
 
         AND (
             coalesce(:#{#filter.keyword}, '#') = '#'
