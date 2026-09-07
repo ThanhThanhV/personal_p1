@@ -19,12 +19,17 @@ import org.springframework.web.client.RestTemplate;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 @Component
 @RequiredArgsConstructor
 @Slf4j
 public class ScmSoShareService {
+
+    private static final DateTimeFormatter SCM_DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+            .withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
 
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
@@ -61,10 +66,10 @@ public class ScmSoShareService {
             searchPayload.put("fromTotalAmount", -1);
             searchPayload.put("toTotalAmount", -1);
             if (startDate != null) {
-                searchPayload.put("fromShippingDate", startDate.toString());
+                searchPayload.put("fromShippingDate", SCM_DATE_FORMATTER.format(startDate));
             }
             if (endDate != null) {
-                searchPayload.put("toShippingDate", endDate.toString());
+                searchPayload.put("toShippingDate", SCM_DATE_FORMATTER.format(endDate));
             }
 
             HttpEntity<Map<String, Object>> requestEntity = new HttpEntity<>(searchPayload, headers);
@@ -102,7 +107,7 @@ public class ScmSoShareService {
 
                 BigDecimal amount = parseBigDecimal(node.get("totalAmountAfterTax"));
                 if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
-                    amount = parseBigDecimal(node.get("totalAmountBeforeTax"));
+                    amount = parseBigDecimal(node.get("baseAmount"));
                 }
                 if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
                     amount = parseBigDecimal(node.get("totalAmount"));
@@ -119,7 +124,15 @@ public class ScmSoShareService {
                     forecastDate = parseInstant(node.get("createDate"));
                 }
                 if (forecastDate == null) {
-                    forecastDate = startDate;
+                    log.debug("Skipping SO {} because forecast/order date is missing", code);
+                    continue;
+                }
+
+                if (startDate != null && forecastDate.isBefore(startDate)) {
+                    continue;
+                }
+                if (endDate != null && forecastDate.isAfter(endDate)) {
+                    continue;
                 }
 
                 String description = node.hasNonNull("description") && StringUtils.hasText(node.get("description").asText())

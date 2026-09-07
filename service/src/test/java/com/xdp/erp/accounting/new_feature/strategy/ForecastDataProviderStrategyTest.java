@@ -324,4 +324,224 @@ class ForecastDataProviderStrategyTest {
         assertNotNull(items);
         assertTrue(items.isEmpty(), "When no transaction types are mapped, provider must return empty");
     }
+
+    @Test
+    @DisplayName("ApDirectDueDateForecastProvider - Should filter out invoices and POs outside [startDate, endDate]")
+    void testApProvider_OutOfPeriodInvoicesAndPOs_ShouldBeFilteredOut() {
+        CashflowTypeDTO cfType = CashflowTypeDTO.builder()
+                .id(10L)
+                .cashflowTypeCode("CHI_TU_HDMH")
+                .cashflowTypeName("Chi từ mua hàng")
+                .build();
+
+        TransactionTypeDTO transType = TransactionTypeDTO.builder()
+                .id(101L)
+                .transactionTypeCode("AP01_PO")
+                .transactionTypeName("Hóa đơn mua hàng")
+                .build();
+
+        // 1. In-period invoice (dueDate in range)
+        ApTransHeader validInvoice = new ApTransHeader();
+        validInvoice.setId(1001L);
+        validInvoice.setDocumentNumber("HD-IN-PERIOD");
+        validInvoice.setTransactionTypeId(101L);
+        validInvoice.setDueDate(startDate.plus(5, ChronoUnit.DAYS));
+        validInvoice.setCreditAmount(BigDecimal.valueOf(10000000.0));
+
+        // 2. Out-of-period invoice (dueDate in future, e.g. July 2026)
+        ApTransHeader futureInvoice = new ApTransHeader();
+        futureInvoice.setId(1002L);
+        futureInvoice.setDocumentNumber("HD-FUTURE-2026");
+        futureInvoice.setTransactionTypeId(101L);
+        futureInvoice.setDueDate(endDate.plus(800, ChronoUnit.DAYS));
+        futureInvoice.setCreditAmount(BigDecimal.valueOf(20000000.0));
+
+        // 3. Out-of-period PO from SCM
+        ExternalOrderForecastDto futurePo = ExternalOrderForecastDto.builder()
+                .orderId("PO-FUT-01")
+                .orderCode("PO-FUTURE-2026")
+                .amount(BigDecimal.valueOf(50000000.0))
+                .forecastDate(endDate.plus(800, ChronoUnit.DAYS))
+                .status("APPROVED")
+                .build();
+
+        when(scmPoShareService.fetchApprovedPurchaseOrders(eq(companyId), eq(userId), eq(startDate), eq(endDate), anySet()))
+                .thenReturn(List.of(futurePo));
+
+        List<CashflowForecastItemDTO> items = apProvider.collectForecastItems(
+                companyId, userId, startDate, endDate, cfType, List.of(transType),
+                List.of(validInvoice, futureInvoice), Collections.emptyList()
+        );
+
+        assertNotNull(items);
+        assertEquals(1, items.size(), "Only in-period items must be returned");
+        assertEquals("HD-IN-PERIOD", items.get(0).getDocumentNo());
+    }
+
+    @Test
+    @DisplayName("ArDirectDueDateForecastProvider - Should filter out invoices and SOs outside [startDate, endDate]")
+    void testArProvider_OutOfPeriodInvoicesAndSOs_ShouldBeFilteredOut() {
+        CashflowTypeDTO cfType = CashflowTypeDTO.builder()
+                .id(20L)
+                .cashflowTypeCode("THU_TU_HDKD")
+                .cashflowTypeName("Thu từ hoạt động KD")
+                .build();
+
+        TransactionTypeDTO transType = TransactionTypeDTO.builder()
+                .id(201L)
+                .transactionTypeCode("AR01_SO")
+                .transactionTypeName("Bán hàng thương mại")
+                .build();
+
+        // 1. In-period invoice
+        ArTransHeader validInvoice = new ArTransHeader();
+        validInvoice.setId(2001L);
+        validInvoice.setDocumentNumber("AR-IN-PERIOD");
+        validInvoice.setTransactionTypeId(201L);
+        validInvoice.setDueDate(startDate.plus(3, ChronoUnit.DAYS));
+        validInvoice.setDebitAmount(BigDecimal.valueOf(15000000.0));
+
+        // 2. Out-of-period invoice (e.g. past or future)
+        ArTransHeader futureInvoice = new ArTransHeader();
+        futureInvoice.setId(2002L);
+        futureInvoice.setDocumentNumber("AR-FUTURE-2026");
+        futureInvoice.setTransactionTypeId(201L);
+        futureInvoice.setDueDate(endDate.plus(800, ChronoUnit.DAYS));
+        futureInvoice.setDebitAmount(BigDecimal.valueOf(35000000.0));
+
+        // 3. Out-of-period SO from SCM
+        ExternalOrderForecastDto futureSo = ExternalOrderForecastDto.builder()
+                .orderId("SO-FUT-01")
+                .orderCode("SO-FUTURE-2026")
+                .amount(BigDecimal.valueOf(60000000.0))
+                .forecastDate(endDate.plus(800, ChronoUnit.DAYS))
+                .status("APPROVED")
+                .build();
+
+        when(scmSoShareService.fetchApprovedSalesOrders(eq(companyId), eq(userId), eq(startDate), eq(endDate), anySet()))
+                .thenReturn(List.of(futureSo));
+
+        List<CashflowForecastItemDTO> items = arProvider.collectForecastItems(
+                companyId, userId, startDate, endDate, cfType, List.of(transType),
+                Collections.emptyList(), List.of(validInvoice, futureInvoice)
+        );
+
+        assertNotNull(items);
+        assertEquals(1, items.size(), "Only in-period AR items must be returned");
+        assertEquals("AR-IN-PERIOD", items.get(0).getDocumentNo());
+    }
+
+    @Test
+    @DisplayName("ApDirectDueDateForecastProvider - Should use baseLineDate when dueDate is null")
+    void testApProvider_NullDueDate_UsesBaseLineDate() {
+        CashflowTypeDTO cfType = CashflowTypeDTO.builder()
+                .id(10L)
+                .cashflowTypeCode("CHI_TU_HDMH")
+                .cashflowTypeName("Chi từ mua hàng")
+                .build();
+
+        TransactionTypeDTO transType = TransactionTypeDTO.builder()
+                .id(101L)
+                .transactionTypeCode("AP01_PO")
+                .transactionTypeName("Hóa đơn mua hàng")
+                .build();
+
+        // Invoice with dueDate = null, but valid in-period baseLineDate
+        ApTransHeader invoiceWithBaseLine = new ApTransHeader();
+        invoiceWithBaseLine.setId(1005L);
+        invoiceWithBaseLine.setDocumentNumber("HD-BASELINE-DATE");
+        invoiceWithBaseLine.setTransactionTypeId(101L);
+        invoiceWithBaseLine.setDueDate(null);
+        invoiceWithBaseLine.setBaseLineDate(startDate.plus(2, ChronoUnit.DAYS));
+        invoiceWithBaseLine.setCreditAmount(BigDecimal.valueOf(8000000.0));
+
+        // Invoice with dueDate = null, and out-of-period baseLineDate
+        ApTransHeader invoiceWithOutBaseLine = new ApTransHeader();
+        invoiceWithOutBaseLine.setId(1006L);
+        invoiceWithOutBaseLine.setDocumentNumber("HD-OUT-BASELINE-DATE");
+        invoiceWithOutBaseLine.setTransactionTypeId(101L);
+        invoiceWithOutBaseLine.setDueDate(null);
+        invoiceWithOutBaseLine.setBaseLineDate(endDate.plus(10, ChronoUnit.DAYS));
+        invoiceWithOutBaseLine.setCreditAmount(BigDecimal.valueOf(12000000.0));
+
+        List<CashflowForecastItemDTO> items = apProvider.collectForecastItems(
+                companyId, userId, startDate, endDate, cfType, List.of(transType),
+                List.of(invoiceWithBaseLine, invoiceWithOutBaseLine), Collections.emptyList()
+        );
+
+        assertNotNull(items);
+        assertEquals(1, items.size(), "Only the invoice with in-period baseLineDate should be included");
+        assertEquals("HD-BASELINE-DATE", items.get(0).getDocumentNo());
+        assertEquals(invoiceWithBaseLine.getBaseLineDate(), items.get(0).getForecastDate());
+    }
+
+    @Test
+    @DisplayName("ArDirectDueDateForecastProvider - Should use baseLineDate when dueDate is null")
+    void testArProvider_NullDueDate_UsesBaseLineDate() {
+        CashflowTypeDTO cfType = CashflowTypeDTO.builder()
+                .id(20L)
+                .cashflowTypeCode("THU_TU_HDKD")
+                .cashflowTypeName("Thu từ hoạt động KD")
+                .build();
+
+        TransactionTypeDTO transType = TransactionTypeDTO.builder()
+                .id(201L)
+                .transactionTypeCode("AR01_SO")
+                .transactionTypeName("Bán hàng thương mại")
+                .build();
+
+        // AR invoice with dueDate = null, but valid in-period baseLineDate
+        ArTransHeader arWithBaseLine = new ArTransHeader();
+        arWithBaseLine.setId(2005L);
+        arWithBaseLine.setDocumentNumber("AR-BASELINE-DATE");
+        arWithBaseLine.setTransactionTypeId(201L);
+        arWithBaseLine.setDueDate(null);
+        arWithBaseLine.setBaseLineDate(startDate.plus(4, ChronoUnit.DAYS));
+        arWithBaseLine.setDebitAmount(BigDecimal.valueOf(25000000.0));
+
+        List<CashflowForecastItemDTO> items = arProvider.collectForecastItems(
+                companyId, userId, startDate, endDate, cfType, List.of(transType),
+                Collections.emptyList(), List.of(arWithBaseLine)
+        );
+
+        assertNotNull(items);
+        assertEquals(1, items.size());
+        assertEquals("AR-BASELINE-DATE", items.get(0).getDocumentNo());
+        assertEquals(arWithBaseLine.getBaseLineDate(), items.get(0).getForecastDate());
+    }
+
+    @Test
+    @DisplayName("ApDirectDueDateForecastProvider - PO with null forecastDate should be skipped")
+    void testApProvider_NullForecastDateOnPO_ShouldBeSkipped() {
+        CashflowTypeDTO cfType = CashflowTypeDTO.builder()
+                .id(10L)
+                .cashflowTypeCode("CHI_TU_HDMH")
+                .cashflowTypeName("Chi từ mua hàng")
+                .build();
+
+        TransactionTypeDTO transType = TransactionTypeDTO.builder()
+                .id(101L)
+                .transactionTypeCode("AP01_PO")
+                .transactionTypeName("Hóa đơn mua hàng")
+                .build();
+
+        ExternalOrderForecastDto nullDatePo = ExternalOrderForecastDto.builder()
+                .orderId("PO-NODATE-01")
+                .orderCode("PO-NODATE")
+                .amount(BigDecimal.valueOf(10000000.0))
+                .forecastDate(null)
+                .status("APPROVED")
+                .build();
+
+        when(scmPoShareService.fetchApprovedPurchaseOrders(eq(companyId), eq(userId), eq(startDate), eq(endDate), anySet()))
+                .thenReturn(List.of(nullDatePo));
+
+        List<CashflowForecastItemDTO> items = apProvider.collectForecastItems(
+                companyId, userId, startDate, endDate, cfType, List.of(transType),
+                Collections.emptyList(), Collections.emptyList()
+        );
+
+        assertNotNull(items);
+        assertTrue(items.isEmpty(), "PO with null forecastDate must be skipped and not defaulted to startDate");
+    }
 }

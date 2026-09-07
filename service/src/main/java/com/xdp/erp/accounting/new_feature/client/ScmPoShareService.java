@@ -19,12 +19,17 @@ import org.springframework.web.client.RestTemplate;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 @Component
 @RequiredArgsConstructor
 @Slf4j
 public class ScmPoShareService {
+
+    private static final DateTimeFormatter SCM_DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+            .withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
 
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
@@ -63,10 +68,10 @@ public class ScmPoShareService {
             searchPayload.put("orderStatus", "#");
             searchPayload.put("creators", Collections.singleton("#"));
             if (startDate != null) {
-                searchPayload.put("fromOrderDate", startDate.toString());
+                searchPayload.put("fromOrderDate", SCM_DATE_FORMATTER.format(startDate));
             }
             if (endDate != null) {
-                searchPayload.put("toOrderDate", endDate.toString());
+                searchPayload.put("toOrderDate", SCM_DATE_FORMATTER.format(endDate));
             }
 
             HttpEntity<Map<String, Object>> requestEntity = new HttpEntity<>(searchPayload, headers);
@@ -121,7 +126,15 @@ public class ScmPoShareService {
                     forecastDate = parseInstant(node.get("createDate"));
                 }
                 if (forecastDate == null) {
-                    forecastDate = startDate;
+                    log.debug("Skipping PO {} because forecast/order date is missing", code);
+                    continue;
+                }
+
+                if (startDate != null && forecastDate.isBefore(startDate)) {
+                    continue;
+                }
+                if (endDate != null && forecastDate.isAfter(endDate)) {
+                    continue;
                 }
 
                 String description = node.hasNonNull("description") && StringUtils.hasText(node.get("description").asText())

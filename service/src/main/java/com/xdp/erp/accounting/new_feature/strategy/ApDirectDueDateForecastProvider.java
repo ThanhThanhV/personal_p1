@@ -82,9 +82,24 @@ public class ApDirectDueDateForecastProvider implements ForecastDataProviderStra
                     continue;
                 }
 
-                Instant dueDate = inv.getDueDate() != null ? inv.getDueDate()
-                        : (inv.getPostingDate() != null ? inv.getPostingDate() : inv.getDocDate());
-                if (dueDate == null) {
+                Instant paymentDate = inv.getDueDate();
+                if (paymentDate == null) {
+                    paymentDate = inv.getBaseLineDate();
+                }
+                if (paymentDate == null) {
+                    paymentDate = inv.getPostingDate();
+                }
+                if (paymentDate == null) {
+                    paymentDate = inv.getDocDate();
+                }
+                if (paymentDate == null) {
+                    continue;
+                }
+
+                if (startDate != null && paymentDate.isBefore(startDate)) {
+                    continue;
+                }
+                if (endDate != null && paymentDate.isAfter(endDate)) {
                     continue;
                 }
 
@@ -117,7 +132,7 @@ public class ApDirectDueDateForecastProvider implements ForecastDataProviderStra
                         .transactionTypeId(inv.getTransactionTypeId())
                         .transactionTypeCode(transType != null ? transType.getTransactionTypeCode() : null)
                         .transactionTypeName(transType != null ? transType.getTransactionTypeName() : null)
-                        .forecastDate(dueDate)
+                        .forecastDate(paymentDate)
                         .documentNo(inv.getDocumentNumber())
                         .refDocumentId(inv.getReferenceDocument())
                         .source("AP")
@@ -157,12 +172,23 @@ public class ApDirectDueDateForecastProvider implements ForecastDataProviderStra
 
             for (ExternalOrderForecastDto po : openPos) {
                 if (po.getAmount() != null && po.getAmount().compareTo(BigDecimal.ZERO) > 0) {
+                    Instant forecastDate = po.getForecastDate();
+                    if (forecastDate == null) {
+                        continue;
+                    }
+                    if (startDate != null && forecastDate.isBefore(startDate)) {
+                        continue;
+                    }
+                    if (endDate != null && forecastDate.isAfter(endDate)) {
+                        continue;
+                    }
+
                     items.add(CashflowForecastItemDTO.builder()
                             .companyId(companyId)
                             .cashflowTypeId(cashflowType.getId())
                             .cashflowTypeCode(cashflowType.getCashflowTypeCode())
                             .cashflowTypeName(cashflowType.getCashflowTypeName())
-                            .forecastDate(po.getForecastDate() != null ? po.getForecastDate() : startDate)
+                            .forecastDate(forecastDate)
                             .documentNo(po.getOrderCode())
                             .refDocumentId(po.getOrderId())
                             .source("PO")
