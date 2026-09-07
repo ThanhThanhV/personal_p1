@@ -717,7 +717,7 @@ public class APTransHeaderService {
                 BigDecimal taxRate = dto.getTaxRate();
                 String taxRateDisplay = (taxRate != null)
                         ? taxRate.stripTrailingZeros().toPlainString() + "%"
-                        : "";
+                        : "KCT";
                 rowData.put("taxRate", taxRateDisplay);
                 rowData.put("totalAmount", dto.getTotalAmount());
                 rowData.put("noted", dto.getNoted());
@@ -797,7 +797,7 @@ public class APTransHeaderService {
             BigDecimal taxRate = dto.getTaxRate();
             String taxRateDisplay = (taxRate != null)
                     ? taxRate.stripTrailingZeros().toPlainString() + "%"
-                    : "";
+                    : "KCT";
 
             Map<String, Object> rowData = new LinkedHashMap<>();
             rowData.put("stt", rowIndex++);
@@ -810,9 +810,9 @@ public class APTransHeaderService {
             rowData.put("salesPersonName", dto.getSalesPersonName());
             rowData.put("address", dto.getAddress());
             rowData.put("salesPersonTaxCode", dto.getSalesPersonTaxCode());
-            rowData.put("gtgtHaveDeducted", dto.getGtgtHaveDeducted());
             rowData.put("revenueNonTax", dto.getRevenueNonTax());
             rowData.put("taxRate", taxRateDisplay);
+            rowData.put("gtgtHaveDeducted", dto.getGtgtHaveDeducted());
             rowData.put("totalAmount", dto.getTotalAmount());
             rowData.put("noted", dto.getNoted());
 
@@ -2155,9 +2155,9 @@ public class APTransHeaderService {
         renderHeaderExcel.put("salesPersonName", new ExcelHeaderDTO("Tên người bán", styleTextWide));
         renderHeaderExcel.put("address", new ExcelHeaderDTO("Địa chỉ người bán", styleTextWide));
         renderHeaderExcel.put("salesPersonTaxCode", new ExcelHeaderDTO("Mã số thuế người bán", styleAlignLeft));
-        renderHeaderExcel.put("gtgtHaveDeducted", new ExcelHeaderDTO("Thuế GTGT đủ điều kiện khấu trừ thuế", styleAlignRightNumber));
         renderHeaderExcel.put("revenueNonTax", new ExcelHeaderDTO("Giá trị HHDV mua vào chưa có thuế", styleAlignRightNumber));
         renderHeaderExcel.put("taxRate", new ExcelHeaderDTO("Thuế suất", styleAlignLeft));
+        renderHeaderExcel.put("gtgtHaveDeducted", new ExcelHeaderDTO("Thuế GTGT đủ điều kiện khấu trừ thuế", styleAlignRightNumber));
         renderHeaderExcel.put("totalAmount", new ExcelHeaderDTO("Tổng tiền", styleAlignRightNumber));
         renderHeaderExcel.put("noted", new ExcelHeaderDTO("Ghi chú", styleAlignLeft));
 

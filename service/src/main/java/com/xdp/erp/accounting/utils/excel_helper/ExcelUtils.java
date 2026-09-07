@@ -401,41 +401,47 @@ public class ExcelUtils {
 
         int row = startRow + 2;
 
-        // ===== DÒNG NGÀY LẬP BÁO CÁO =====
+        // ===== CHIA 3 KHỐI KÝ TÊN THEO ĐÚNG BỀ RỘNG BẢNG DỮ LIỆU =====
+        // (trước đây cột mốc bị hardcode 1/4/8 nên với bảng nhiều cột, khối ký bị dồn lệch về bên trái)
+        int lastCol = Math.max(cells.getMaxDataColumn(), 8);
+        int sectionWidth = (lastCol + 1) / 3;
+
+        int colStartLeft = 0;
+        int colStartMiddle = sectionWidth;
+        int colStartRight = sectionWidth * 2;
+        int colEndRight = lastCol;
+
+        // ===== DÒNG NGÀY LẬP BÁO CÁO (căn phải, nằm ngay phía trên khối ký "Tổng giám đốc") =====
         String signDate = footerData.getOrDefault("signDate", "Ngày ... tháng ... năm ...").toString();
 
-        cells.get(row, 6).setValue("Ngày lập báo cáo: " + signDate);
-        cells.merge(row, 6, 1, 4);
-        cells.get(row, 6).setStyle(italicRight);
+        cells.get(row, colStartRight).setValue("Ngày lập báo cáo: " + signDate);
+        cells.merge(row, colStartRight, 1, colEndRight - colStartRight + 1);
+        cells.get(row, colStartRight).setStyle(italicRight);
 
         // ===== 3 CỘT KÝ TÊN =====
-        int colStartLeft = 1;
-        int colStartMiddle = 4;
-        int colStartRight = 8;
-
-        cells.get(row + 1, colStartLeft).setValue("Người lập biểu");
-        cells.get(row + 1, colStartLeft).setStyle(bold);
-
-        cells.get(row + 1, colStartMiddle).setValue("Kế toán trưởng");
-        cells.get(row + 1, colStartMiddle).setStyle(bold);
-
-        cells.get(row + 1, colStartRight).setValue("Tổng giám đốc");
-        cells.get(row + 1, colStartRight).setStyle(bold);
+        int signRow = row + 1;
+        setFooterBlockValue(cells, signRow, colStartLeft, colStartMiddle - colStartLeft, "Người lập biểu", bold);
+        setFooterBlockValue(cells, signRow, colStartMiddle, colStartRight - colStartMiddle, "Kế toán trưởng", bold);
+        setFooterBlockValue(cells, signRow, colStartRight, colEndRight - colStartRight + 1, "Tổng giám đốc", bold);
 
         // ===== DÒNG GHI CHÚ =====
         int noteRow = row + 2;
-
-        cells.get(noteRow, colStartLeft).setValue("(Ký, họ tên)");
-        cells.get(noteRow, colStartLeft).setStyle(normal);
-
-        cells.get(noteRow, colStartMiddle).setValue("(Ký, họ tên)");
-        cells.get(noteRow, colStartMiddle).setStyle(normal);
-
-        cells.get(noteRow, colStartRight).setValue("(Ký, họ tên, đóng dấu)");
-        cells.get(noteRow, colStartRight).setStyle(normal);
+        setFooterBlockValue(cells, noteRow, colStartLeft, colStartMiddle - colStartLeft, "(Ký, họ tên)", normal);
+        setFooterBlockValue(cells, noteRow, colStartMiddle, colStartRight - colStartMiddle, "(Ký, họ tên)", normal);
+        setFooterBlockValue(cells, noteRow, colStartRight, colEndRight - colStartRight + 1, "(Ký, họ tên, đóng dấu)", normal);
 
         // ===== CHỈNH KHOẢNG CÁCH =====
         sheet.getCells().setRowHeight(noteRow + 1, 35);
+    }
+
+    // Gán giá trị và merge đều cho 1 khối trong chân ký, để chữ luôn được căn giữa đúng khối cột của nó
+    private static void setFooterBlockValue(com.aspose.cells.Cells cells, int row, int startCol, int width,
+                                             String value, com.aspose.cells.Style style) {
+        cells.get(row, startCol).setValue(value);
+        if (width > 1) {
+            cells.merge(row, startCol, 1, width);
+        }
+        cells.get(row, startCol).setStyle(style);
     }
 
     // THÊM METHOD NÀY VÀO CLASS ExcelUtils
