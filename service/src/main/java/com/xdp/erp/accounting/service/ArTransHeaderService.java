@@ -2377,6 +2377,10 @@ public class ArTransHeaderService {
         }
 
         var listInvoice = invoiceRepo.findByCompanyIdAndTransHeaderIdInAndStatus(cid, listArTransIds, Constants.ENTITY_ACTIVE);
+        // index hoa theo transHeaderId de tra O(1) thay vi stream().filter().findFirst() O(n) moi lan lap
+        // merge function (a, b) -> a giu dung ngu nghia "lay phan tu dau tien" nhu findFirst() cu neu trung key
+        Map<Long, Invoice> invoiceByTransHeaderId = listInvoice.stream()
+                .collect(Collectors.toMap(Invoice::getTransHeaderId, Function.identity(), (a, b) -> a));
 
         List<ArTransDetails> listDetails = new ArrayList<>();
         Map<Long, List<ArTransDetails>> mapDetails = new HashMap<>();
@@ -2386,10 +2390,14 @@ public class ArTransHeaderService {
                 mapDetails = listDetails.stream().collect(Collectors.groupingBy(ArTransDetails::getArTransHeaderId));
             }
             List<Map<String, Object>> arTransHeaderRefs = repo.listDoctypeFromItem(cid, listArTrans.stream().map(ArTransHeader::getDocumentNumber).collect(Collectors.toList()), listArTrans.stream().map(ArTransHeader::getCustomerId).collect(Collectors.toList()), listArTrans.stream().map(ArTransHeader::getPeriodId).collect(Collectors.toList()));
+            // gom nhom truoc theo documentNumber (1 trong 3 dieu kien so khop goc) de thu hep danh sach
+            // truoc khi loc theo periodId/customerId - giu nguyen thu tu va dieu kien so sanh cu, chi giam pham vi quet
+            Map<String, List<Map<String, Object>>> arTransHeaderRefsByDocNumber = arTransHeaderRefs.stream()
+                    .collect(Collectors.groupingBy(x -> (String) x.get("documentNumber")));
 
             for (ArTransHeader arTransHeader : listArTrans) {
 
-                var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(arTransHeader.getId())).findFirst().orElse(new Invoice());
+                var invoice = invoiceByTransHeaderId.getOrDefault(arTransHeader.getId(), new Invoice());
 
                 var arDocument = new ArDocumentDTO();
 
@@ -2402,7 +2410,9 @@ public class ArTransHeaderService {
                     for (var paymentDetails : details) {
 
                         if (arTransHeader.getArDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v()) || (arTransHeader.getArDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v()) && arTransHeader.getIsClearing() != null && arTransHeader.getIsClearing() == true)) {
-                            var arTransHeaderRef = arTransHeaderRefs.stream().filter(x -> x.get("documentNumber").equals(paymentDetails.getDocumentNumberHeader()) && x.get("periodId").equals(arTransHeader.getPeriodId()) && x.get("customerId").equals(arTransHeader.getCustomerId())).findFirst().orElse(null);
+                            var arTransHeaderRef = arTransHeaderRefsByDocNumber
+                                    .getOrDefault(paymentDetails.getDocumentNumberHeader(), Collections.emptyList())
+                                    .stream().filter(x -> x.get("periodId").equals(arTransHeader.getPeriodId()) && x.get("customerId").equals(arTransHeader.getCustomerId())).findFirst().orElse(null);
                             if (arTransHeaderRef != null && arTransHeaderRef.get("apDocType") == Constants.AP_DOC_TYPE.downPayment.v()) {
                                 amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
                             } else if (arTransHeaderRef != null && arTransHeaderRef.get("apDocType") != Constants.AP_DOC_TYPE.downPayment.v()) {
@@ -2414,6 +2424,14 @@ public class ArTransHeaderService {
                             else amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                         }
                     }
+                }
+
+                // loc theo totalPaymentAmount (fromAmount/toAmount)
+                if (req.getFromAmount() != null && amountTotalPayment.compareTo(req.getFromAmount()) < 0) {
+                    continue;
+                }
+                if (req.getToAmount() != null && amountTotalPayment.compareTo(req.getToAmount()) > 0) {
+                    continue;
                 }
 
                 arDocument = ArDocumentDTO.toDTOFromArTrans(arTransHeader.toDTO());
@@ -2436,7 +2454,7 @@ public class ArTransHeaderService {
 
         final int end = Math.min((start + pageable.getPageSize()), listArDocument.size());
 
-        final Page<ArDocumentDTO> result = new PageImpl<>(listArDocument.size() > 1 ? listArDocument.subList(start, end) : listArDocument, pageable, listArTrans.size());
+        final Page<ArDocumentDTO> result = new PageImpl<>(listArDocument.size() > 1 ? listArDocument.subList(start, end) : listArDocument, pageable, listArDocument.size());
 
         return result;
     }

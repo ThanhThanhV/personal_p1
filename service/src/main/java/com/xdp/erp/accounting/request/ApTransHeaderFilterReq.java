@@ -5,6 +5,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
@@ -23,6 +24,8 @@ public class ApTransHeaderFilterReq extends ApTransHeaderDTO {
     private Instant toDate;
     private String search;
     private List<Integer> cancelStatuses;
+    private BigDecimal fromAmount; // loc theo totalPaymentAmount
+    private BigDecimal toAmount;   // loc theo totalPaymentAmount
 
     Set<Long> apTranHeaderIds;
 

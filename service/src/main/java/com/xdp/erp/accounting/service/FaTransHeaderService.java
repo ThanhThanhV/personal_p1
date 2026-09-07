@@ -146,7 +146,7 @@ public class FaTransHeaderService {
     }
 
 
-    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String transactionStages, Instant fromDocDate, Instant toDocDate, Instant fromPostingDate, Instant toPostingDate, Integer statusWork, Pageable pageable) {
+    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String transactionStages, Instant fromDocDate, Instant toDocDate, Instant fromPostingDate, Instant toPostingDate, Integer statusWork, BigDecimal fromAmount, BigDecimal toAmount, Pageable pageable) {
 
         var transactionTypeIdsToQuery = new ArrayList<Long>();
         var transactionStagesToQuery = new ArrayList<Integer>();
@@ -168,7 +168,7 @@ public class FaTransHeaderService {
             toPostingDate = toPostingDate.plus(
                     1, ChronoUnit.DAYS);
         }
-        var result = repo.search(cid, StringUtils.lowerCase(search), transactionTypeIdsToQuery, transactionStagesToQuery, fromDocDate, toDocDate, fromPostingDate, toPostingDate, Constants.FUNC_TYPE.tool_allocation.v(), statusWork, uid, pageable);
+        var result = repo.search(cid, StringUtils.lowerCase(search), transactionTypeIdsToQuery, transactionStagesToQuery, fromDocDate, toDocDate, fromPostingDate, toPostingDate, Constants.FUNC_TYPE.tool_allocation.v(), statusWork, uid, fromAmount, toAmount, pageable);
 
         return result;
     }

@@ -82,9 +82,24 @@ public class ArDirectDueDateForecastProvider implements ForecastDataProviderStra
                     continue;
                 }
 
-                Instant dueDate = inv.getDueDate() != null ? inv.getDueDate()
-                        : (inv.getPostingDate() != null ? inv.getPostingDate() : inv.getDocDate());
+                Instant dueDate = inv.getDueDate();
                 if (dueDate == null) {
+                    dueDate = inv.getBaseLineDate();
+                }
+                if (dueDate == null) {
+                    dueDate = inv.getPostingDate();
+                }
+                if (dueDate == null) {
+                    dueDate = inv.getDocDate();
+                }
+                if (dueDate == null) {
+                    continue;
+                }
+
+                if (startDate != null && dueDate.isBefore(startDate)) {
+                    continue;
+                }
+                if (endDate != null && dueDate.isAfter(endDate)) {
                     continue;
                 }
 
@@ -157,12 +172,23 @@ public class ArDirectDueDateForecastProvider implements ForecastDataProviderStra
 
             for (ExternalOrderForecastDto so : openSos) {
                 if (so.getAmount() != null && so.getAmount().compareTo(BigDecimal.ZERO) > 0) {
+                    Instant forecastDate = so.getForecastDate();
+                    if (forecastDate == null) {
+                        continue;
+                    }
+                    if (startDate != null && forecastDate.isBefore(startDate)) {
+                        continue;
+                    }
+                    if (endDate != null && forecastDate.isAfter(endDate)) {
+                        continue;
+                    }
+
                     items.add(CashflowForecastItemDTO.builder()
                             .companyId(companyId)
                             .cashflowTypeId(cashflowType.getId())
                             .cashflowTypeCode(cashflowType.getCashflowTypeCode())
                             .cashflowTypeName(cashflowType.getCashflowTypeName())
-                            .forecastDate(so.getForecastDate() != null ? so.getForecastDate() : startDate)
+                            .forecastDate(forecastDate)
                             .documentNo(so.getOrderCode())
                             .refDocumentId(so.getOrderId())
                             .source("SO")

@@ -3,13 +3,13 @@ package com.xdp.erp.accounting.service;
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.dto.statementOfIncome.StatementIncomeDTO;
-import com.xdp.erp.accounting.model.AccountHistory;
+import com.xdp.erp.accounting.model.OffsettingAccountHistory;
 import com.xdp.erp.accounting.model.GlTransDetails;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
-import com.xdp.erp.accounting.repo.AccountHistoryRepo;
+import com.xdp.erp.accounting.repo.OffsettingAccountHistoryRepo;
 import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
@@ -43,15 +43,15 @@ import java.util.stream.Collectors;
 
 @Service
 public class StatementIncomeReportService {
-    private final AccountHistoryRepo accountHistoryRepo;
+    private final OffsettingAccountHistoryRepo offsettingAccountHistoryRepo;
     private final GlTransDetailsRepo glTransDetailsRepo;
     private final ErpMdModuleService erpMdModuleService;
 
     private final Collator collator;
 
     private static final String LANGUAGE = "vi";
-    public StatementIncomeReportService(AccountHistoryRepo accountHistoryRepo, GlTransDetailsRepo glTransDetailsRepo, ErpMdModuleService erpMdModuleService) {
-        this.accountHistoryRepo = accountHistoryRepo;
+    public StatementIncomeReportService(OffsettingAccountHistoryRepo offsettingAccountHistoryRepo, GlTransDetailsRepo glTransDetailsRepo, ErpMdModuleService erpMdModuleService) {
+        this.offsettingAccountHistoryRepo = offsettingAccountHistoryRepo;
         this.glTransDetailsRepo = glTransDetailsRepo;
         this.erpMdModuleService = erpMdModuleService;
         collator = Collator.getInstance(new Locale(LANGUAGE));
@@ -303,7 +303,8 @@ public class StatementIncomeReportService {
                         .map(ErpAccountDTO::getId)
                         .collect(Collectors.toList());
             }
-            List<AccountHistory> accountHistories = accountHistoryRepo.getAccountHistoryInRangeIdsAndPeriodIds(cid, accountIds, periodIds);
+            List<OffsettingAccountHistory> accountHistories = offsettingAccountHistoryRepo
+                    .findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(cid, accountIds, periodIds, Constants.ENTITY_ACTIVE);
             BigDecimal totalPerCriteria = sumBalanceAccountHistory(accountCriteriaDTO.getType(), accountHistories);
             totalAmount = totalAmount.add(totalPerCriteria);
         }
@@ -370,24 +371,28 @@ public class StatementIncomeReportService {
         };
     }
 
-    private BigDecimal sumBalanceAccountHistory(int criteriaType, List<AccountHistory> accountHistories){
+    private BigDecimal sumBalanceAccountHistory(int criteriaType, List<OffsettingAccountHistory> accountHistories){
         BigDecimal totalBalance = BigDecimal.ZERO;
-        for (AccountHistory ah : accountHistories) {
+        for (OffsettingAccountHistory ah : accountHistories) {
+            // openingDebitBalance/openingCreditBalance và closingDebitBalance/closingCreditBalance của
+            // offsetting_account_history đều lưu không âm (2 cột tách biệt) — khác ptdDebitBalance/
+            // ptdCreditBalance bên AccountHistory (cột Có mang dấu âm) — nên quy về số dư ròng có dấu
+            // (dương = dư Nợ, âm = dư Có) bằng debit - credit thay vì cộng trực tiếp.
             if (criteriaType == Constants.TYPE.openingBalance.v()) {
-                if (ah.getPtdDebitBalance().compareTo(BigDecimal.ZERO) > 0) {
-                    totalBalance = totalBalance.add(ah.getPtdDebitBalance());
-                } else {
-                    totalBalance = totalBalance.add(ah.getPtdCreditBalance());
-                }
+                totalBalance = totalBalance.add(nullSafe(ah.getOpeningDebitBalance()).subtract(nullSafe(ah.getOpeningCreditBalance())));
             } else if (criteriaType == Constants.TYPE.closingBalance.v()) {
-                totalBalance = totalBalance.add(ah.getEndBalance());
+                totalBalance = totalBalance.add(nullSafe(ah.getClosingDebitBalance()).subtract(nullSafe(ah.getClosingCreditBalance())));
             } else if (criteriaType == Constants.TYPE.debtIncurred.v()) {
-                totalBalance = totalBalance.add(ah.getDebitAmount());
+                totalBalance = totalBalance.add(nullSafe(ah.getPeriodDebitAmount()));
             } else if (criteriaType == Constants.TYPE.creIncurred.v()) {
-                totalBalance = totalBalance.add(ah.getCreditAmount());
+                totalBalance = totalBalance.add(nullSafe(ah.getPeriodCreditAmount()));
             }
         }
         return totalBalance;
+    }
+
+    private static BigDecimal nullSafe(BigDecimal value) {
+        return value != null ? value : BigDecimal.ZERO;
     }
 
     private void setChildrenStatementIncomeDTO(StatementIncomeDTO statementIncomeDTO, List<ReportCriteriaDTO> reportCriteriaDTOS) {
