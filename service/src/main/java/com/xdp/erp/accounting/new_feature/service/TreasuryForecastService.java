@@ -817,6 +817,7 @@ public class TreasuryForecastService {
         credit.setRecordType(1);
         credit.setLocalAmount(header.getTotalDue());
         credit.setTransactionAmount(header.getTotalDue());
+        credit.setBaseAmount(header.getTotalDue());
         credit.setAccountId(defaultDebitAccountId);
         credit.setDescription(header.getDescription());
         saved.add(credit);
@@ -826,8 +827,9 @@ public class TreasuryForecastService {
         debit.setIsTax(header.getTaxId() != null);
         debit.setTaxId(header.getTaxId());
         debit.setRecordType(2);
-        debit.setLocalAmount(header.getTotalDue());
-        debit.setTransactionAmount(header.getTotalDue());
+        debit.setLocalAmount(header.getTotalDue().negate());
+        debit.setTransactionAmount(header.getTotalDue().negate());
+        debit.setBaseAmount(header.getTotalDue().negate());
         debit.setAccountId(defaultCreditAccountId);
         debit.setDescription(header.getDescription());
         saved.add(debit);

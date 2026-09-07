@@ -68,6 +68,7 @@ public class TreasuryHeaderService {
         // create header
         validateCreateRequest(request);
         TreasuryHeader header = createHeader(cid, uid, request);
+        normalizedDetail(request.getTreasuryDetails());
         // create details
         List<TreasuryDetails> details = createDetails(cid, uid, header, request);
         // save segments
@@ -85,6 +86,18 @@ public class TreasuryHeaderService {
         return result;
     }
 
+    private void normalizedDetail(List<TreasuryDetailsDTO> dtos){
+        if(!dtos.isEmpty()){
+            for(TreasuryDetailsDTO dto : dtos){
+                if (dto.getRecordType() == 2){
+                    dto.setBaseAmount(dto.getBaseAmount().negate());
+                    dto.setTransactionAmount(dto.getTransactionAmount().negate());
+                    dto.setLocalAmount(dto.getLocalAmount().negate());
+                }
+            }
+        }
+    }
+
     @Transactional
     public TreasuryHeaderDTO update(Long cid, String uid, TreasuryHeaderDTO headerDTO) {
         validateUpdateRequest(headerDTO);
@@ -97,6 +110,7 @@ public class TreasuryHeaderService {
                 coElementRepo.deleteByTransactionItemId(item.getId());
             }
         }
+        normalizedDetail(headerDTO.getTreasuryDetails());
         // Update details
         List<TreasuryDetails> newDetails = processDetails(cid, uid, newHeader, headerDTO);
         processSegments(cid, uid, headerDTO.getTreasuryDetails(), newDetails);
@@ -118,6 +132,7 @@ public class TreasuryHeaderService {
         TreasuryHeaderDTO dto = TreasuryHeader.toDTO(header);
         List<TreasuryDetailsDTO> detailsDTOS = TreasuryDetails.toDTOList(details);
         detailsDTOS = setSegments(detailsDTOS, cid);
+        normalizedDetail(detailsDTOS);
         dto.setTreasuryDetails(detailsDTOS);
         dto.setTreasuryTransactionDTOS(treasuryTransactionService.getTransactionByTreasuryHeaderId(id, cid, uid));
         Map<String, Object> workflowConfig = getWorkflowConfig(id);
