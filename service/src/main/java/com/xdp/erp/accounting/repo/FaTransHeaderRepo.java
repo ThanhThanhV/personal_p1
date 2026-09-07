@@ -113,6 +113,7 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             ", ath.fiscalYearId as fiscalYearId  " +
             ", ath.cancelStatus as cancelStatus  " +
             ", ath.startDeprDate as startDeprDate  " +
+            ", ath.transactionAmount as transactionAmount  " +
             ", adh.id as assetDeprHeaderId  " +
             " from FaTransHeader ath " +
             " left join AssetDeprHeader adh on ath.documentNumber = adh.documentNumber and ath.funcType = :toolAllocationFuncType " +
@@ -125,6 +126,8 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             " and (cast(:toDocDate as timestamp) is null or ath.docDate < :toDocDate)" +
             " and (cast(:fromPostingDate as timestamp) is null or ath.postingDate >= :fromPostingDate)" +
             " and (cast(:toPostingDate as timestamp) is null or ath.postingDate < :toPostingDate)" +
+            " and (:fromAmount is null or ath.transactionAmount >= :fromAmount)" +
+            " and (:toAmount is null or ath.transactionAmount <= :toAmount)" +
             " and (lower(concat(coalesce(ath.documentNumber,''), coalesce(ath.printFormatNumber,'') , coalesce(ath.description,''), coalesce(ath.referenceDocument, '')))" +
             " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')" +
             "              AND (:statusWork = -1" +
@@ -161,6 +164,8 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             , @Param("toolAllocationFuncType") Integer toolAllocationFuncType
             , @Param("statusWork") Integer statusWork
             , @Param("uid") String uid
+            , @Param("fromAmount") BigDecimal fromAmount
+            , @Param("toAmount") BigDecimal toAmount
             , Pageable pageable
     );
 

@@ -607,6 +607,10 @@ public class ApTransHeaderService {
         }
 
         var listInvoice = invoiceRepo.findByCompanyIdAndTransHeaderIdInAndStatus(cid, listApTransIds, Constants.ENTITY_ACTIVE);
+        // index hoa theo transHeaderId de tra O(1) thay vi stream().filter().findFirst() O(n) moi lan lap
+        // merge function (a, b) -> a giu dung ngu nghia "lay phan tu dau tien" nhu findFirst() cu neu trung key
+        Map<Long, Invoice> invoiceByTransHeaderId = listInvoice.stream()
+                .collect(Collectors.toMap(Invoice::getTransHeaderId, Function.identity(), (a, b) -> a));
 
         List<ApTransDetails> listDetails = new ArrayList<>();
         Map<Long, List<ApTransDetails>> mapDetails = new HashMap<>();
@@ -618,10 +622,14 @@ public class ApTransHeaderService {
             List<Map<String, Object>> arTransHeaderRefs = repo.listDoctypeFromItem(cid,
                     listDetails.stream().map(ApTransDetails::getDocumentNumberHeader).collect(Collectors.toList()),
                     listApTrans.stream().map(ApTransHeader::getVendorId).collect(Collectors.toList()));
+            // gom nhom truoc theo documentNumber (1 trong 2 dieu kien so khop goc) de thu hep danh sach
+            // truoc khi loc theo vendorId - giu nguyen thu tu va dieu kien so sanh cu, chi giam pham vi quet
+            Map<String, List<Map<String, Object>>> arTransHeaderRefsByDocNumber = arTransHeaderRefs.stream()
+                    .collect(Collectors.groupingBy(x -> (String) x.get("documentNumber")));
 
             for (ApTransHeader apTransHeader : listApTrans) {
 
-                var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(apTransHeader.getId())).findFirst().orElse(new Invoice());
+                var invoice = invoiceByTransHeaderId.getOrDefault(apTransHeader.getId(), new Invoice());
 
                 var apDocument = new ApDocumentDTO();
 
@@ -636,9 +644,10 @@ public class ApTransHeaderService {
                         if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v()) ||
                                 (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())
                                         && apTransHeader.getIsClearing() != null && apTransHeader.getIsClearing() == true)) {
-                            var arTransHeaderRef = arTransHeaderRefs.stream().filter(x ->
-                                    x.get("documentNumber").equals(paymentDetails.getDocumentNumberHeader())
-                                            && x.get("vendorId").equals(apTransHeader.getVendorId())
+                            var arTransHeaderRef = arTransHeaderRefsByDocNumber
+                                    .getOrDefault(paymentDetails.getDocumentNumberHeader(), Collections.emptyList())
+                                    .stream().filter(x ->
+                                    x.get("vendorId").equals(apTransHeader.getVendorId())
                             ).findFirst().orElse(null);
                             if (arTransHeaderRef != null && arTransHeaderRef.get("apDocType") == Constants.AP_DOC_TYPE.downPayment.v()) {
                                 amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
@@ -652,6 +661,14 @@ public class ApTransHeaderService {
                                 amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                         }
                     }
+                }
+
+                // loc theo totalPaymentAmount (fromAmount/toAmount)
+                if (req.getFromAmount() != null && amountTotalPayment.compareTo(req.getFromAmount()) < 0) {
+                    continue;
+                }
+                if (req.getToAmount() != null && amountTotalPayment.compareTo(req.getToAmount()) > 0) {
+                    continue;
                 }
 
                 apDocument = ApDocumentDTO.toDTOFromApTrans(apTransHeader.toDTO());
@@ -674,8 +691,7 @@ public class ApTransHeaderService {
 
         final int end = Math.min((start + pageable.getPageSize()), listApDocument.size());
 
-        final Page<ApDocumentDTO> result = new PageImpl<>(listApDocument.size() > 1 ? listApDocument.subList(start, end) : listApDocument, pageable, listApTrans.size());
-
+        final Page<ApDocumentDTO> result = new PageImpl<>(listApDocument.size() > 1 ? listApDocument.subList(start, end) : listApDocument, pageable, listApDocument.size());
         return result;
     }
 
