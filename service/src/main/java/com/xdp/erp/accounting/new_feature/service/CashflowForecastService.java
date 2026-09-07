@@ -22,6 +22,7 @@ import com.xdp.erp.accounting.repo.ApTransHeaderRepo;
 import com.xdp.erp.accounting.repo.ArTransHeaderRepo;
 import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.dto.erp.CashflowTypeDTO;
 import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
@@ -208,12 +209,16 @@ public class CashflowForecastService {
         CashflowForecastHeader header = headerRepo.findByIdAndCompanyIdAndStatus(headerId, cid, 1)
                 .orElseThrow(() -> new BusinessException(ValidationCode.cashflow_forecast_not_found));
 
+        Instant effectiveEndDate = header.getEndDate() != null
+                ? DateTimeUtils.getEndOfDate(header.getEndDate())
+                : null;
+
         // 1. Quét toàn bộ hóa đơn AP và AR hợp lệ trong kỳ
         List<ApTransHeader> apInvoices = apTransHeaderRepo.findApprovedInvoicesForForecast(
-                cid, header.getStartDate(), header.getEndDate()
+                cid, header.getStartDate(), effectiveEndDate
         );
         List<ArTransHeader> arInvoices = arTransHeaderRepo.findApprovedInvoicesForForecast(
-                cid, header.getStartDate(), header.getEndDate()
+                cid, header.getStartDate(), effectiveEndDate
         );
 
         // 2. Lấy toàn bộ danh mục Loại giao dịch (TransactionType) từ md-service
@@ -255,7 +260,7 @@ public class CashflowForecastService {
                     if (strategyOpt.isPresent()) {
                         List<TransactionTypeDTO> mappedTrans = transTypesByCashflowId.getOrDefault(cfType.getId(), Collections.emptyList());
                         itemDtos = strategyOpt.get().collectForecastItems(
-                                cid, uid, header.getStartDate(), header.getEndDate(),
+                                cid, uid, header.getStartDate(), effectiveEndDate,
                                 cfType, mappedTrans, apInvoices, arInvoices
                         );
                     }
@@ -371,7 +376,7 @@ public class CashflowForecastService {
                                 : Collections.emptyList();
 
                         itemDtos = strategyOpt.get().collectForecastItems(
-                                cid, uid, header.getStartDate(), header.getEndDate(),
+                                cid, uid, header.getStartDate(), effectiveEndDate,
                                 cfProxy, mappedTrans, apInvoices, arInvoices
                         );
                     }

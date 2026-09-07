@@ -714,19 +714,9 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
     @Query("SELECT ap FROM ApTransHeader ap WHERE ap.companyId = :companyId " +
            "AND ap.status = 1 " +
            "AND (ap.cancelStatus IS NULL OR ap.cancelStatus = 0) " +
-           "AND (cast(:fromDate as timestamp) IS NULL " +
-           "     OR (ap.dueDate IS NOT NULL AND ap.dueDate >= :fromDate) " +
-           "     OR (ap.dueDate IS NULL AND ap.postingDate IS NOT NULL AND ap.postingDate >= :fromDate) " +
-           "     OR (ap.dueDate IS NULL AND ap.postingDate IS NULL AND ap.docDate IS NOT NULL AND ap.docDate >= :fromDate) " +
-           "     OR (ap.postingDate >= :fromDate) " +
-           "     OR (ap.docDate >= :fromDate)) " +
-           "AND (cast(:toDate as timestamp) IS NULL " +
-           "     OR (ap.dueDate IS NOT NULL AND ap.dueDate <= :toDate) " +
-           "     OR (ap.dueDate IS NULL AND ap.postingDate IS NOT NULL AND ap.postingDate <= :toDate) " +
-           "     OR (ap.dueDate IS NULL AND ap.postingDate IS NULL AND ap.docDate IS NOT NULL AND ap.docDate <= :toDate) " +
-           "     OR (ap.postingDate <= :toDate) " +
-           "     OR (ap.docDate <= :toDate)) " +
-           "ORDER BY COALESCE(ap.dueDate, ap.postingDate, ap.docDate, ap.createDate) ASC")
+           "AND (cast(:fromDate as timestamp) IS NULL OR COALESCE(ap.dueDate, ap.baseLineDate, ap.postingDate, ap.docDate) >= :fromDate) " +
+           "AND (cast(:toDate as timestamp) IS NULL OR COALESCE(ap.dueDate, ap.baseLineDate, ap.postingDate, ap.docDate) <= :toDate) " +
+           "ORDER BY COALESCE(ap.dueDate, ap.baseLineDate, ap.postingDate, ap.docDate, ap.createDate) ASC")
     List<ApTransHeader> findApprovedInvoicesForForecast(
             @Param("companyId") Long companyId,
             @Param("fromDate") Instant fromDate,
