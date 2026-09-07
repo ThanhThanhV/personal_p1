@@ -3,12 +3,12 @@ package com.xdp.erp.accounting.service;
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.dto.balanceSheet.BalanceSheetDTO;
-import com.xdp.erp.accounting.model.AccountHistory;
+import com.xdp.erp.accounting.model.OffsettingAccountHistory;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
-import com.xdp.erp.accounting.repo.AccountHistoryRepo;
+import com.xdp.erp.accounting.repo.OffsettingAccountHistoryRepo;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 
@@ -43,7 +43,7 @@ import java.util.stream.Collectors;
 @Service
 public class BalanceSheetReportService {
 
-    private final AccountHistoryRepo accountHistoryRepo;
+    private final OffsettingAccountHistoryRepo offsettingAccountHistoryRepo;
     private final ErpMdModuleService erpMdModuleService;
 
     private final Collator collator;
@@ -51,8 +51,8 @@ public class BalanceSheetReportService {
 
     private static final String LANGUAGE = "vi";
 
-    public BalanceSheetReportService(AccountHistoryRepo accountHistoryRepo, ErpMdModuleService erpMdModuleService) {
-        this.accountHistoryRepo = accountHistoryRepo;
+    public BalanceSheetReportService(OffsettingAccountHistoryRepo offsettingAccountHistoryRepo, ErpMdModuleService erpMdModuleService) {
+        this.offsettingAccountHistoryRepo = offsettingAccountHistoryRepo;
         this.erpMdModuleService = erpMdModuleService;
         collator = Collator.getInstance(new Locale(LANGUAGE));
         collator.setStrength(Collator.TERTIARY);
@@ -195,9 +195,9 @@ public class BalanceSheetReportService {
         for (AccountCriteriaDTO accountCriteriaDTO : accountCriteria) {
             //get account code from list all account
             List<Long> accountIds = getAccountIdsInCriteria(ErpAccountDTOS, accountCriteriaDTO);
-            List<AccountHistory> accountHistories = new ArrayList<>();
+            List<OffsettingAccountHistory> accountHistories = new ArrayList<>();
             for (Long id : accountIds) {
-                AccountHistory accountHistoryFromPeriod = getAccountHistoryInBeforePeriod(id, cid, listBeforePeriod);
+                OffsettingAccountHistory accountHistoryFromPeriod = getAccountHistoryInBeforePeriod(id, cid, listBeforePeriod);
                 if (accountHistoryFromPeriod != null) {
                     accountHistories.add(accountHistoryFromPeriod);
                 }
@@ -208,16 +208,16 @@ public class BalanceSheetReportService {
         return totalAmount;
     }
 
-    private AccountHistory getAccountHistoryInBeforePeriod(Long accountId, Long cid,
+    private OffsettingAccountHistory getAccountHistoryInBeforePeriod(Long accountId, Long cid,
                                                            List<PeriodDTO> listBeforePeriod) {
-        AccountHistory accountHistory = null;
         for (PeriodDTO periodDTO : listBeforePeriod) {
-            accountHistory = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid, accountId, periodDTO.getId());
-            if (accountHistory != null) {
-                break;
+            List<OffsettingAccountHistory> histories = offsettingAccountHistoryRepo
+                    .findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(cid, List.of(accountId), List.of(periodDTO.getId()), Constants.ENTITY_ACTIVE);
+            if (!histories.isEmpty()) {
+                return histories.get(0);
             }
         }
-        return accountHistory;
+        return null;
     }
 
     private List<Long> getAccountIdsInCriteria(List<ErpAccountDTO> ErpAccountDTOS, AccountCriteriaDTO accountCriteriaDTO) {
@@ -252,21 +252,28 @@ public class BalanceSheetReportService {
         return accountIds;
     }
 
-    private BigDecimal sumBalanceAccountHistory(int type, List<AccountHistory> accountHistories, Long currentPeriodId) {
+    private BigDecimal sumBalanceAccountHistory(int type, List<OffsettingAccountHistory> accountHistories, Long currentPeriodId) {
         BigDecimal totalBalance = BigDecimal.ZERO;
-        for (AccountHistory ah : accountHistories) {
+        for (OffsettingAccountHistory ah : accountHistories) {
+            // openingDebitBalance/openingCreditBalance và closingDebitBalance/closingCreditBalance của
+            // offsetting_account_history đều lưu không âm (2 cột tách biệt) — khác ptdDebitBalance/
+            // ptdCreditBalance bên AccountHistory (cột Có mang dấu âm) — nên quy về số dư ròng có dấu
+            // (dương = dư Nợ, âm = dư Có) bằng debit - credit thay vì cộng trực tiếp.
             if (type == Constants.TYPE.openingBalance.v()) {
                 if (ah.getPeriodId().equals(currentPeriodId)) {
-                    totalBalance = totalBalance.add(ah.getPtdDebitBalance());
-                    totalBalance = totalBalance.add(ah.getPtdCreditBalance());
+                    totalBalance = totalBalance.add(nullSafe(ah.getOpeningDebitBalance()).subtract(nullSafe(ah.getOpeningCreditBalance())));
                 } else {
-                    totalBalance = totalBalance.add(ah.getEndBalance());
+                    totalBalance = totalBalance.add(nullSafe(ah.getClosingDebitBalance()).subtract(nullSafe(ah.getClosingCreditBalance())));
                 }
             } else if (type == Constants.TYPE.closingBalance.v()) {
-                totalBalance = totalBalance.add(ah.getEndBalance());
+                totalBalance = totalBalance.add(nullSafe(ah.getClosingDebitBalance()).subtract(nullSafe(ah.getClosingCreditBalance())));
             }
         }
         return totalBalance;
+    }
+
+    private static BigDecimal nullSafe(BigDecimal value) {
+        return value != null ? value : BigDecimal.ZERO;
     }
 
     private void setChildrenBalanceSheetDTO(BalanceSheetDTO balanceSheetDTO, List<ReportCriteriaDTO> reportCriteriaDTOS) {

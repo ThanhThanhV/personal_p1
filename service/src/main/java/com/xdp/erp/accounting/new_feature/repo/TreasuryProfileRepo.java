@@ -61,6 +61,7 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
                     lp.modifiedDate as modifiedDate
         from TreasuryProfile lp
         where lp.status = 1
+        and lp.companyId = :#{#filter.cid}
 
         and (
             :#{#filter.startDate == null} = true

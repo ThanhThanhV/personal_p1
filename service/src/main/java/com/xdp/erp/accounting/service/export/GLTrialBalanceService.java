@@ -225,10 +225,16 @@ public class GLTrialBalanceService {
         PeriodDTO period1 = erpMdModuleService.getPeriod(cid, uid, reportRequest.getFromPeriod());
         PeriodDTO period2 = erpMdModuleService.getPeriod(cid, uid, reportRequest.getToPeriod());
 
+        // Header "Từ ngày - đến ngày" lấy NGÀY BẮT ĐẦU của kỳ bắt đầu và NGÀY KẾT THÚC của kỳ kết
+        // thúc (không phải tên kỳ) để khớp đúng khoảng thời gian report đã tính.
         String strPeriod1 = "", strPeriod2 = "";
 
-        if(period1 != null) strPeriod1 = period1.getPeriodName();
-        if(period2 != null) strPeriod2 = period2.getPeriodName();
+        if (period1 != null && period1.getStartDate() != null) {
+            strPeriod1 = DateTimeUtils.formatDate(period1.getStartDate(), DateTimeUtils.FORMAT_4);
+        }
+        if (period2 != null && period2.getEndDate() != null) {
+            strPeriod2 = DateTimeUtils.formatDate(period2.getEndDate(), DateTimeUtils.FORMAT_4);
+        }
 
         listDataFieldsTemplate.put("companyName", companyName);
         listDataFieldsTemplate.put("companyAddress", companyAddress);

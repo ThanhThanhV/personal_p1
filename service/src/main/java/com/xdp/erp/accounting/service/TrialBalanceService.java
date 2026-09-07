@@ -433,6 +433,14 @@ public class TrialBalanceService {
                 endCredit = end;
             }
 
+            // Làm tròn về số nguyên (VND) ở bước hiển thị cuối cùng — không đụng vào local_amount gốc.
+            ptdDebit = ENumberUtils.roundUp(0, ptdDebit);
+            ptdCredit = ENumberUtils.roundUp(0, ptdCredit);
+            debit = ENumberUtils.roundUp(0, debit);
+            credit = ENumberUtils.roundUp(0, credit);
+            endDebit = ENumberUtils.roundUp(0, endDebit);
+            endCredit = ENumberUtils.roundUp(0, endCredit);
+
             AccountTrialBalanceDTO dto = new AccountTrialBalanceDTO();
             dto.setAccountId(acc.getId());
             dto.setAccountCode(acc.getAccountCode());
@@ -554,7 +562,7 @@ public class TrialBalanceService {
         BigDecimal totalEndDebitAmount = BigDecimal.ZERO;
         BigDecimal totalEndCreditAmount = BigDecimal.ZERO;
         for (ErpAccountDTO accountDTO : listAccount) {
-            if (accountDTO.getId() == 3381009901L) {
+            if (accountDTO.getId() == 653089055563008L) {
                 log.info("debug");
             }
             List<DetailAccountDTO> detailAccountDTOList = detailAccountDTOS
@@ -692,6 +700,18 @@ public class TrialBalanceService {
             } else {
                 endCreditAmount = endBalance;
             }
+
+            // Làm tròn về số nguyên (VND không có phần lẻ) ở bước hiển thị cuối cùng — KHÔNG động
+            // vào local_amount gốc trong DB. Tổng (totalDebitAmount...) cộng dồn TỪ các giá trị đã
+            // làm tròn nên = tổng các dòng hiển thị; có thể lệch Nợ/Có tối đa vài đồng do làm tròn
+            // độc lập từng dòng, đây là đánh đổi chấp nhận được cho báo cáo hiển thị.
+            ptdDebitAmount = ENumberUtils.roundUp(0, ptdDebitAmount);
+            ptdCreditAmount = ENumberUtils.roundUp(0, ptdCreditAmount);
+            debitAmount = ENumberUtils.roundUp(0, debitAmount);
+            creditAmount = ENumberUtils.roundUp(0, creditAmount);
+            endDebitAmount = ENumberUtils.roundUp(0, endDebitAmount);
+            endCreditAmount = ENumberUtils.roundUp(0, endCreditAmount);
+
             accountTrial.setPtdDebitAmount(ptdDebitAmount);
             accountTrial.setPtdCreditAmount(ptdCreditAmount);
             accountTrial.setDebitAmount(debitAmount);

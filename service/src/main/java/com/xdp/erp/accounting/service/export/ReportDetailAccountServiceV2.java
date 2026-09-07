@@ -55,7 +55,7 @@ import static com.xdp.erp.accounting.utils.excel_helper.ExcelUtils.getDateString
 public class ReportDetailAccountServiceV2 {
     static Logger LOGGER = LoggerFactory.getLogger(ReportDetailAccountServiceV2.class);
 
-    final AccountHistoryRepo accountHistoryRepo;
+    final OffsettingAccountHistoryRepo offsettingAccountHistoryRepo;
     final OffsettingItemRepo offsettingDetailRepo;
     final ArTransHeaderRepo arTransHeaderRepo;
     final ApTransHeaderRepo apTransHeaderRepo;
@@ -72,8 +72,8 @@ public class ReportDetailAccountServiceV2 {
     XdpCache<String, List<PeriodDTO>> listPeriodCache;
     XdpCache<String, List<ErpAccountDTO>> listAccountCache;
     XdpCache<String, List<DocumentTypeDTO>> listDocumentTypeCache;
-    XdpCache<String, List<AccountHistory>> listAccountHistoryCache;
-    XdpCache<String, List<AccountHistory>> listAccountHistoryPeriodBeforeCache;
+    XdpCache<String, List<OffsettingAccountHistory>> listAccountHistoryCache;
+    XdpCache<String, List<OffsettingAccountHistory>> listAccountHistoryPeriodBeforeCache;
     XdpCache<String, List<DetailAccountDTO>> listDetailAccountCache;
     XdpCache<String, List<ArTransHeader>> listARTransHeaderCache;
     XdpCache<String, List<ApTransHeader>> listAPTransHeaderCache;
@@ -160,23 +160,23 @@ public class ReportDetailAccountServiceV2 {
         );
 
         // Lay thong tin Danh sach Lich su tai khoan
-        List<AccountHistory> accountHistories = getAccountHistoryByCache(
+        List<OffsettingAccountHistory> accountHistories = getAccountHistoryByCache(
                 cid, fromPeriodDTO.getId(), sumValueAccountIds, request
         );
-        Map<Long, AccountHistory> accountHistoryByMap = CommonUtils.collectToMap(
+        Map<Long, OffsettingAccountHistory> accountHistoryByMap = CommonUtils.collectToMap(
                 accountHistories,
-                AccountHistory::getAccountId,
+                OffsettingAccountHistory::getAccountId,
                 Function.identity(),
-                Comparator.comparing(AccountHistory::getCreateDate).reversed()
+                Comparator.comparing(OffsettingAccountHistory::getCreateDate).reversed()
         );
 
         // Lay thong tin Danh sach Lich su tai khoan cua Ky truoc
-        List<AccountHistory> accHisPeriodsBefore = getAccountHistoryBeforeByCache(
+        List<OffsettingAccountHistory> accHisPeriodsBefore = getAccountHistoryBeforeByCache(
                 cid, sumValueAccountIds, periodBeforeIds, request
         );
-        Map<Long, List<AccountHistory>> accHisPeriodsBeforeByMap = CommonUtils.groupingBy(
+        Map<Long, List<OffsettingAccountHistory>> accHisPeriodsBeforeByMap = CommonUtils.groupingBy(
                 accHisPeriodsBefore,
-                AccountHistory::getAccountId
+                OffsettingAccountHistory::getAccountId
         );
 
         // Lay thong tin Danh sach Chi tiet Tai khoan
@@ -243,14 +243,18 @@ public class ReportDetailAccountServiceV2 {
             reportDetailAccountDTO.setAccountCode(accountDTO.getAccountCode());
             reportDetailAccountDTO.setAccountName(accountDTO.getAccountName());
 
-            AccountHistory accountHistory = accountHistoryByMap.getOrDefault(accountId, null);
-            List<AccountHistory> accountHistoriesPeriodsBefore = accHisPeriodsBeforeByMap.getOrDefault(accountId, new ArrayList<>());
+            OffsettingAccountHistory accountHistory = accountHistoryByMap.getOrDefault(accountId, null);
+            List<OffsettingAccountHistory> accountHistoriesPeriodsBefore = accHisPeriodsBeforeByMap.getOrDefault(accountId, new ArrayList<>());
 
+            // openingDebitBalance/openingCreditBalance và closingDebitBalance/closingCreditBalance của
+            // offsetting_account_history đều lưu không âm (2 cột tách biệt) — khác ptdDebitBalance/
+            // ptdCreditBalance bên AccountHistory (cột Có mang dấu âm) — nên quy về số dư ròng có dấu
+            // (dương = dư Nợ, âm = dư Có) bằng debit - credit thay vì cộng trực tiếp.
             if (ObjectUtils.isNotEmpty(accountHistory)) {
-                BigDecimal sumAmount = accountHistory.getPtdCreditBalance().add(accountHistory.getPtdDebitBalance());
+                BigDecimal sumAmount = nullSafe(accountHistory.getOpeningDebitBalance()).subtract(nullSafe(accountHistory.getOpeningCreditBalance()));
                 reportDetailAccountDTO.setPtdOpenAmount(sumAmount);
             } else if (ObjectUtils.isNotEmpty(accountHistoriesPeriodsBefore)) {
-                Comparator<AccountHistory> comParseAccount = (f1, f2) -> {
+                Comparator<OffsettingAccountHistory> comParseAccount = (f1, f2) -> {
                     PeriodDTO periodDTO1 = periodDTOByMap.get(f1.getPeriodId());
                     PeriodDTO periodDTO2 = periodDTOByMap.get(f2.getPeriodId());
                     return periodDTO1.getStartDate().compareTo(periodDTO2.getStartDate());
@@ -260,7 +264,9 @@ public class ReportDetailAccountServiceV2 {
 
                 accountHistory = accountHistoriesPeriodsBefore.stream().reduce((first, second) -> second).orElse(null);
 
-                BigDecimal sumAmount = ObjectUtils.isNotEmpty(accountHistory) ? accountHistory.getEndBalance() : BigDecimal.ZERO;
+                BigDecimal sumAmount = ObjectUtils.isNotEmpty(accountHistory)
+                        ? nullSafe(accountHistory.getClosingDebitBalance()).subtract(nullSafe(accountHistory.getClosingCreditBalance()))
+                        : BigDecimal.ZERO;
                 reportDetailAccountDTO.setPtdOpenAmount(sumAmount);
             }
 
@@ -783,18 +789,18 @@ public class ReportDetailAccountServiceV2 {
         return documentTypeDTOs;
     }
 
-    private List<AccountHistory> getAccountHistoryByCache(Long cid, Long periodId, Long sumValueAccountIds,
+    private List<OffsettingAccountHistory> getAccountHistoryByCache(Long cid, Long periodId, Long sumValueAccountIds,
                                                           ReportRequest request) {
-        List<AccountHistory> accountHistories = new ArrayList<>();
+        List<OffsettingAccountHistory> accountHistories = new ArrayList<>();
         try {
-            String keyCache = "ERP#" + cid + "#AccountHistory#" + periodId + "#" + sumValueAccountIds;
+            String keyCache = "ERP#" + cid + "#OffsettingAccountHistory#" + periodId + "#" + sumValueAccountIds;
             if (Boolean.TRUE.equals(request.getIsCache())) {
                 accountHistories = this.listAccountHistoryCache.get(keyCache);
             }
             if (ObjectUtils.isEmpty(accountHistories)) {
-                accountHistories = accountHistoryRepo
-                        .getDataByIdsAndPeriodId(cid, request.getAccountIds(), periodId)
-                        .orElse(Collections.emptyList());
+                accountHistories = offsettingAccountHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(
+                        cid, new ArrayList<>(request.getAccountIds()), List.of(periodId), Constants.ENTITY_ACTIVE
+                );
 
                 if (Boolean.TRUE.equals(request.getIsCache())) {
                     String description = "Get Account Histories. Cache key: " + keyCache;
@@ -807,19 +813,19 @@ public class ReportDetailAccountServiceV2 {
         return accountHistories;
     }
 
-    private List<AccountHistory> getAccountHistoryBeforeByCache(Long cid, Long sumValueAccountIds,
+    private List<OffsettingAccountHistory> getAccountHistoryBeforeByCache(Long cid, Long sumValueAccountIds,
                                                                 Set<Long> periodBeforeIds, ReportRequest request) {
-        List<AccountHistory> accountHistories = new ArrayList<>();
+        List<OffsettingAccountHistory> accountHistories = new ArrayList<>();
         try {
             long sumPeriodBeforeIds = periodBeforeIds.stream().mapToLong(Long::longValue).sum();
-            String keyCache = "ERP#" + cid + "#AccountHistory#" + sumValueAccountIds + "#" + sumPeriodBeforeIds;
+            String keyCache = "ERP#" + cid + "#OffsettingAccountHistory#" + sumValueAccountIds + "#" + sumPeriodBeforeIds;
             if (Boolean.TRUE.equals(request.getIsCache())) {
                 accountHistories = this.listAccountHistoryPeriodBeforeCache.get(keyCache);
             }
             if (ObjectUtils.isEmpty(accountHistories)) {
-                accountHistories = accountHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(
-                        cid, request.getAccountIds(), periodBeforeIds, Constants.ENTITY_ACTIVE
-                ).orElse(Collections.emptyList());
+                accountHistories = offsettingAccountHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(
+                        cid, new ArrayList<>(request.getAccountIds()), new ArrayList<>(periodBeforeIds), Constants.ENTITY_ACTIVE
+                );
 
                 if (Boolean.TRUE.equals(request.getIsCache())) {
                     String description = "Get Account Histories of Periods Before. Cache key: " + keyCache;
@@ -830,6 +836,10 @@ public class ReportDetailAccountServiceV2 {
             LOGGER.info(e.getMessage());
         }
         return accountHistories;
+    }
+
+    private static BigDecimal nullSafe(BigDecimal value) {
+        return value != null ? value : BigDecimal.ZERO;
     }
 
     private List<DetailAccountDTO> getDetailAccountByCache(Long cid, Long sumValueAccountIds, ReportRequest request) {

@@ -31,7 +31,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.*; 
+import java.util.*;
 import java.time.*;
 import java.util.*;
 import java.util.function.Function;
@@ -907,10 +907,10 @@ public class AccountVendorHistoryService {
      * fallback tra GlTransDetails — mirror ApTransHeaderService.resolveApOrGlSignedAmount().
      */
     private BigDecimal resolveApOrGlSignedAmount(Map<String, BigDecimal> apSignedAmountMap,
-                                                  Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
-                                                  Map<Long, GlTransDetails> glTransDetailsMap,
-                                                  String documentNumber, Long accountId, Integer recordType,
-                                                  Long glDetailIdFallback) {
+                                                 Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
+                                                 Map<Long, GlTransDetails> glTransDetailsMap,
+                                                 String documentNumber, Long accountId, Integer recordType,
+                                                 Long glDetailIdFallback) {
         String key = documentNumber + "|" + accountId + "|" + recordType;
         BigDecimal fromAp = apSignedAmountMap.get(key);
         if (fromAp != null) {
@@ -925,10 +925,10 @@ public class AccountVendorHistoryService {
      * (null) thì fallback giữ nguyên abs() như hành vi cũ (an toàn hơn giả định sai dấu).
      */
     private BigDecimal signedApAmount(Map<String, BigDecimal> apSignedAmountMap,
-                                       Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
-                                       Map<Long, GlTransDetails> glTransDetailsMap,
-                                       String documentNumber, Long accountId, Integer recordType, Long referenceIdFallback,
-                                       BigDecimal magnitudeFallback) {
+                                      Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
+                                      Map<Long, GlTransDetails> glTransDetailsMap,
+                                      String documentNumber, Long accountId, Integer recordType, Long referenceIdFallback,
+                                      BigDecimal magnitudeFallback) {
         BigDecimal signed = resolveApOrGlSignedAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap, documentNumber, accountId, recordType, referenceIdFallback);
         BigDecimal magnitude = magnitudeFallback == null ? BigDecimal.ZERO : magnitudeFallback.abs();
         if (signed == null) {

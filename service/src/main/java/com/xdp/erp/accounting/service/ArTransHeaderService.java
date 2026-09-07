@@ -2377,6 +2377,10 @@ public class ArTransHeaderService {
         }
 
         var listInvoice = invoiceRepo.findByCompanyIdAndTransHeaderIdInAndStatus(cid, listArTransIds, Constants.ENTITY_ACTIVE);
+        // index hoa theo transHeaderId de tra O(1) thay vi stream().filter().findFirst() O(n) moi lan lap
+        // merge function (a, b) -> a giu dung ngu nghia "lay phan tu dau tien" nhu findFirst() cu neu trung key
+        Map<Long, Invoice> invoiceByTransHeaderId = listInvoice.stream()
+                .collect(Collectors.toMap(Invoice::getTransHeaderId, Function.identity(), (a, b) -> a));
 
         List<ArTransDetails> listDetails = new ArrayList<>();
         Map<Long, List<ArTransDetails>> mapDetails = new HashMap<>();
@@ -2386,10 +2390,14 @@ public class ArTransHeaderService {
                 mapDetails = listDetails.stream().collect(Collectors.groupingBy(ArTransDetails::getArTransHeaderId));
             }
             List<Map<String, Object>> arTransHeaderRefs = repo.listDoctypeFromItem(cid, listArTrans.stream().map(ArTransHeader::getDocumentNumber).collect(Collectors.toList()), listArTrans.stream().map(ArTransHeader::getCustomerId).collect(Collectors.toList()), listArTrans.stream().map(ArTransHeader::getPeriodId).collect(Collectors.toList()));
+            // gom nhom truoc theo documentNumber (1 trong 3 dieu kien so khop goc) de thu hep danh sach
+            // truoc khi loc theo periodId/customerId - giu nguyen thu tu va dieu kien so sanh cu, chi giam pham vi quet
+            Map<String, List<Map<String, Object>>> arTransHeaderRefsByDocNumber = arTransHeaderRefs.stream()
+                    .collect(Collectors.groupingBy(x -> (String) x.get("documentNumber")));
 
             for (ArTransHeader arTransHeader : listArTrans) {
 
-                var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(arTransHeader.getId())).findFirst().orElse(new Invoice());
+                var invoice = invoiceByTransHeaderId.getOrDefault(arTransHeader.getId(), new Invoice());
 
                 var arDocument = new ArDocumentDTO();
 
@@ -2402,7 +2410,9 @@ public class ArTransHeaderService {
                     for (var paymentDetails : details) {
 
                         if (arTransHeader.getArDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v()) || (arTransHeader.getArDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v()) && arTransHeader.getIsClearing() != null && arTransHeader.getIsClearing() == true)) {
-                            var arTransHeaderRef = arTransHeaderRefs.stream().filter(x -> x.get("documentNumber").equals(paymentDetails.getDocumentNumberHeader()) && x.get("periodId").equals(arTransHeader.getPeriodId()) && x.get("customerId").equals(arTransHeader.getCustomerId())).findFirst().orElse(null);
+                            var arTransHeaderRef = arTransHeaderRefsByDocNumber
+                                    .getOrDefault(paymentDetails.getDocumentNumberHeader(), Collections.emptyList())
+                                    .stream().filter(x -> x.get("periodId").equals(arTransHeader.getPeriodId()) && x.get("customerId").equals(arTransHeader.getCustomerId())).findFirst().orElse(null);
                             if (arTransHeaderRef != null && arTransHeaderRef.get("apDocType") == Constants.AP_DOC_TYPE.downPayment.v()) {
                                 amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
                             } else if (arTransHeaderRef != null && arTransHeaderRef.get("apDocType") != Constants.AP_DOC_TYPE.downPayment.v()) {
@@ -2414,6 +2424,14 @@ public class ArTransHeaderService {
                             else amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                         }
                     }
+                }
+
+                // loc theo totalPaymentAmount (fromAmount/toAmount)
+                if (req.getFromAmount() != null && amountTotalPayment.compareTo(req.getFromAmount()) < 0) {
+                    continue;
+                }
+                if (req.getToAmount() != null && amountTotalPayment.compareTo(req.getToAmount()) > 0) {
+                    continue;
                 }
 
                 arDocument = ArDocumentDTO.toDTOFromArTrans(arTransHeader.toDTO());
@@ -2436,7 +2454,7 @@ public class ArTransHeaderService {
 
         final int end = Math.min((start + pageable.getPageSize()), listArDocument.size());
 
-        final Page<ArDocumentDTO> result = new PageImpl<>(listArDocument.size() > 1 ? listArDocument.subList(start, end) : listArDocument, pageable, listArTrans.size());
+        final Page<ArDocumentDTO> result = new PageImpl<>(listArDocument.size() > 1 ? listArDocument.subList(start, end) : listArDocument, pageable, listArDocument.size());
 
         return result;
     }
@@ -3712,10 +3730,16 @@ public class ArTransHeaderService {
                                     ar.getReferenceDebitId(), ar.getLocalAmount()));
                         }
                     } else {
+                        // Chỉ được cộng vế THUỘC VỀ customerLine hiện tại (else-if loại trừ lẫn nhau) —
+                        // trước đây khi customerCredit khớp thì cộng LUÔN CẢ debit theo referenceDebitId dù
+                        // customerDebit có thể là customer KHÁC (double-count vào customer sai), đồng thời
+                        // case chỉ customerDebit khớp (không có customerCredit) bị bỏ sót hoàn toàn —
+                        // mirror fix ở ApTransHeaderService.trialBalanceReport (bug tương tự bên AP).
                         if (customerCredit != null && ar.getCreditAcct().equals(accountLine) && customerCredit.equals(ar.getCustomerId())) {
                             sumCreditAmount = sumCreditAmount.add(signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
                                     ar.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
                                     ar.getReferenceCreditId(), ar.getLocalAmount()));
+                        } else if (customerDebit != null && ar.getDebitAcct().equals(accountLine) && customerDebit.equals(ar.getCustomerId())) {
                             sumDebitAmount = sumDebitAmount.add(signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
                                     ar.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
                                     ar.getReferenceDebitId(), ar.getLocalAmount()));
@@ -3798,11 +3822,18 @@ public class ArTransHeaderService {
                                     ar.getReferenceDebitId(), localAmount));
                         }
                     } else {
+                        // Cùng bug/fix như khối tính sumDebitAmount/sumCreditAmount phía trên: chỉ set vế
+                        // THUỘC VỀ customerLine hiện tại, else-if loại trừ lẫn nhau — trước đây khi
+                        // customerCredit khớp thì set LUÔN CẢ debitAmount theo referenceDebitId dù customer
+                        // của vế Nợ có thể khác, khiến 1 dòng chứng từ hiện cả 2 cột Nợ/Có dù chỉ 1 vế
+                        // thuộc customer này.
                         if (customerCredit != null && ar.getCreditAcct().equals(accountLine) && customerCredit.equals(ar.getCustomerId())) {
                             line.setOffsetAccountId(ar.getCreditAcct());
                             line.setCreditAmount(signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
                                     ar.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
                                     ar.getReferenceCreditId(), ar.getLocalAmount()));
+                        } else if (customerDebit != null && ar.getDebitAcct().equals(accountLine) && customerDebit.equals(ar.getCustomerId())) {
+                            line.setOffsetAccountId(ar.getDebitAcct());
                             line.setDebitAmount(signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
                                     ar.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
                                     ar.getReferenceDebitId(), ar.getLocalAmount()));
@@ -4801,10 +4832,10 @@ public class ArTransHeaderService {
      * dù đã có arSignedAmountMap. Mirror của ApTransHeaderService#resolveApOrGlSignedAmount.
      */
     private BigDecimal resolveArOrGlSignedAmount(Map<String, BigDecimal> arSignedAmountMap,
-                                                  Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
-                                                  Map<Long, GlTransDetails> glTransDetailsMap,
-                                                  String documentNumber, Long accountId, Integer recordType,
-                                                  Long glDetailIdFallback) {
+                                                 Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
+                                                 Map<Long, GlTransDetails> glTransDetailsMap,
+                                                 String documentNumber, Long accountId, Integer recordType,
+                                                 Long glDetailIdFallback) {
         String key = documentNumber + "|" + accountId + "|" + recordType;
         BigDecimal fromAr = arSignedAmountMap.get(key);
         if (fromAr != null) {
@@ -4826,10 +4857,10 @@ public class ArTransHeaderService {
      * 2 vế (như bản trước) là SAI cho vế Có. Mirror của ApTransHeaderService#signedApAmount.
      */
     private BigDecimal signedArAmount(Map<String, BigDecimal> arSignedAmountMap,
-                                       Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
-                                       Map<Long, GlTransDetails> glTransDetailsMap,
-                                       String documentNumber, Long accountId, Integer recordType, Long referenceIdFallback,
-                                       BigDecimal magnitudeFallback) {
+                                      Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType,
+                                      Map<Long, GlTransDetails> glTransDetailsMap,
+                                      String documentNumber, Long accountId, Integer recordType, Long referenceIdFallback,
+                                      BigDecimal magnitudeFallback) {
         BigDecimal signed = resolveArOrGlSignedAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap, documentNumber, accountId, recordType, referenceIdFallback);
         BigDecimal magnitude = magnitudeFallback == null ? BigDecimal.ZERO : magnitudeFallback.abs();
         if (signed == null) {
@@ -7069,8 +7100,8 @@ public class ArTransHeaderService {
                 .collect(Collectors.toList());
         Map<Long, Long> periodFiscalYearMap = periodIds.isEmpty() ? Collections.emptyMap()
                 : erpMdModuleService.listPeriodByIds(cid, uid, periodIds).stream()
-                        .filter(p -> p.getId() != null && p.getFiscalYearId() != null)
-                        .collect(Collectors.toMap(PeriodDTO::getId, PeriodDTO::getFiscalYearId, (a, b) -> a));
+                .filter(p -> p.getId() != null && p.getFiscalYearId() != null)
+                .collect(Collectors.toMap(PeriodDTO::getId, PeriodDTO::getFiscalYearId, (a, b) -> a));
         for (CreateArTransHeader request : requests) {
             request.setSalePersonId(salePersonId);
             ArTransImport arByImport = createArByImport(cid, uid, request, periodFiscalYearMap);

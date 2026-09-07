@@ -54,6 +54,14 @@ public class GlTransHeaderDTO extends XDPBaseDTO {
 
     private Integer postingType;
 
+    /**
+     * FUNC_TYPE = off_balance (Constants.FUNC_TYPE) → bút toán ngoại bảng: cho phép 1..N dòng chi
+     * tiết, mỗi dòng chỉ 1 vế (Nợ HOẶC Có), không có vế đối ứng thật, không yêu cầu tổng Nợ = tổng
+     * Có, funcId tự self-reference = chính id header (giống funcType.gl) — đây là nguồn xác định
+     * NGOẠI BẢNG DUY NHẤT cho toàn bộ luồng sau (validate, routing offsetting khi duyệt chứng từ...),
+     * KHÔNG dựa vào thuộc tính account (không check account.nonReport). Client (FE) tự set giá trị
+     * này khi tạo/sửa chứng từ ngoại bảng — backend không tự suy/ép funcType.
+     */
     private Integer funcType;
 
     private Long funcId;
