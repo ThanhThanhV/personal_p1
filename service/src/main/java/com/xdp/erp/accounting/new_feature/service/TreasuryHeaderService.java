@@ -140,6 +140,7 @@ public class TreasuryHeaderService {
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
             workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "treasury_header", form.getType());
             form.setTransactionStage(state);
+            treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.TREASURY_HEADER.v(), form.getId(), Constants.TRANSACTION_HEADER_STATUS.reject.v());
             treasuryHeaderRepo.save(form);
             return form;
         }
@@ -550,6 +551,7 @@ public class TreasuryHeaderService {
         log.info("Start process with locacle {}", locale);
         Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(treasuryHeader).getMap());
         workflowService.startRequest(RequestContext.of(cid, uid), treasuryHeader.getId(), "treasury_header", treasuryHeader.getType(), Constants.CLASS_NAME.TREASURY_HEADER.v(), variables);
+        treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.TREASURY_HEADER.v(), treasuryHeader.getId(), Constants.TRANSACTION_HEADER_STATUS.waiting.v());
     }
 
     private void updateTotalAmount(TreasuryHeader header, TreasuryHeaderDTO headerDTO){

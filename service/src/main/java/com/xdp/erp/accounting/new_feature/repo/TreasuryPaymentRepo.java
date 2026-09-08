@@ -101,8 +101,8 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
     Optional<TreasuryPayment> findByCompanyIdAndId(Long cid, Long id);
     Optional<TreasuryPayment> findByCompanyIdAndReferenceTransactionId(Long companyId, Long referenceTransactionId);
 
-    Optional<TreasuryPayment> findByCompanyIdAndReferenceTransactionAndReferenceTransactionIdAndTransactionStage(
-            Long companyId, String referenceTransaction, Long referenceTransactionId, Integer transactionStage);
+    Optional<TreasuryPayment> findByCompanyIdAndReferenceTransactionAndReferenceTransactionId(
+            Long companyId, String referenceTransaction, Long referenceTransactionId);
 
 //    @Query("select p " +
 //            " from TreasuryPayment p" +

@@ -6309,6 +6309,7 @@ public class ApTransHeaderService {
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
             workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "ap_trans_header", form.getType());
             form.setTransStage(state);
+            treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.AP.v(), form.getId(), Constants.TRANSACTION_HEADER_STATUS.reject.v());
             repo.save(form);
             return form;
         }
@@ -6341,6 +6342,7 @@ public class ApTransHeaderService {
                         workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "ap_trans_header", form.getType());
                         form.setTransStage(dto.getState());
                         form.setLocale(locale);
+                        treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.AP.v(), form.getId(), Constants.TRANSACTION_HEADER_STATUS.reject.v());
                         return form;
                     }
                     startProcess(cid, uid, form, locale);
@@ -6371,6 +6373,7 @@ public class ApTransHeaderService {
                 ApTransHeader.class.getSimpleName()).map(String::toLowerCase).collect(Collectors.joining("_"));
         Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(apTransHeader).getMap());
         workflowService.startRequest(RequestContext.of(cid, uid), apTransHeader.getId(), "ap_trans_header", apTransHeader.getType(), Constants.CLASS_NAME.AP.v(), variables);
+        treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.AP.v(), apTransHeader.getId(), Constants.TRANSACTION_HEADER_STATUS.waiting.v());
     }
 
     // No @Transactional here: each rootId must commit/rollback independently (see finishRequest's

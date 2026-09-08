@@ -188,8 +188,8 @@ public class TreasuryPaymentService {
     @Transactional
     public void changeState(Long cid, String uid, String referenceTransaction, Long referenceTransactionId, Integer state) {
         TreasuryPayment treasuryPayment = treasuryPaymentRepo
-                .findByCompanyIdAndReferenceTransactionAndReferenceTransactionIdAndTransactionStage(
-                        cid, referenceTransaction, referenceTransactionId, Constants.TRANSACTION_HEADER_STATUS.waiting.v())
+                .findByCompanyIdAndReferenceTransactionAndReferenceTransactionId(
+                        cid, referenceTransaction, referenceTransactionId)
                 .orElse(null);
         if (treasuryPayment == null) {
             return;
