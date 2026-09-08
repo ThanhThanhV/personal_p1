@@ -156,6 +156,7 @@ public class TreasuryPaymentService {
     private TreasuryPayment createHeader(Long cid, String uid, TreasuryPaymentDTO headerDTO) {
         TreasuryPayment header = TreasuryPayment.of(cid, uid, headerDTO);
         header.setType("TREASURY_HEADER");
+        header.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         return treasuryPaymentRepo.save(header);
     }
     private TreasuryPayment getHeader(Long id) {

@@ -214,6 +214,7 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
                 .typeCreate(entity.getTypeCreate())
                 .referenceTransactionId(entity.getReferenceTransactionId())
                 .referenceTransaction(entity.getReferenceTransaction())
+                .transactionStage(entity.getTransactionStage())
                 .vendorId(entity.getVendorId())
                 .customerId(entity.getCustomerId())
                 .build();
