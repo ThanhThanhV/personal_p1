@@ -40,6 +40,7 @@ public class TreasuryDetails extends XDPBasePersistModel<Long> {
     private BigDecimal exchangeRate;  // ty gia
     private Boolean isTax; // Có phải dòng thuế hay không
     private Long taxId; // id loại thuế
+    private Long treasuryTransactionId;
 
     public static TreasuryDetails of (Long cid, String uid, TreasuryDetailsDTO request) {
         return TreasuryDetails.builder()
@@ -49,6 +50,7 @@ public class TreasuryDetails extends XDPBasePersistModel<Long> {
                 .createDate(Instant.now())
                 .modifiedDate(Instant.now())
                 .treasuryHeaderId(request.getTreasuryHeaderId())
+                .treasuryTransactionId(request.getTreasuryTransactionId())
                 .accountId(request.getAccountId())
                 .description(request.getDescription())
                 .recordType(request.getRecordType())
@@ -69,6 +71,7 @@ public class TreasuryDetails extends XDPBasePersistModel<Long> {
         return TreasuryDetailsDTO.builder()
                 .id(entity.getId())
                 .treasuryHeaderId(entity.getTreasuryHeaderId())
+                .treasuryTransactionId(entity.getTreasuryTransactionId())
                 .accountId(entity.getAccountId())
                 .description(entity.getDescription())
                 .recordType(entity.getRecordType())

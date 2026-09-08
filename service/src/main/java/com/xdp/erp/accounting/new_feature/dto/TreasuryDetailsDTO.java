@@ -32,6 +32,7 @@ public class TreasuryDetailsDTO extends XDPBaseDTO {
     private Long referenceItemId; // id tham chiếu đến bảng khác (nếu có)
     private String exchangeRateType;  // loai ty gia
     private BigDecimal exchangeRate;  // ty gia
+    private Long treasuryTransactionId;
     // Có phải dòng thuế hay không
     private Boolean isTax;
     // id loại thuế
@@ -113,6 +114,7 @@ public class TreasuryDetailsDTO extends XDPBaseDTO {
                 .description(transDetails.getDescription())
                 .referenceItemId(transDetails.getReferenceItemId())
                 .indexItem(transDetails.getIndexItem())
+                .treasuryTransactionId(transDetails.getTreasuryTransactionId())
                 .controllingAreaId(coElement.getControllingAreaId())
                 .secondaryCostElementId(coElement.getSecondaryCostElementId())
                 .segments(coElementDetailDTOS)
