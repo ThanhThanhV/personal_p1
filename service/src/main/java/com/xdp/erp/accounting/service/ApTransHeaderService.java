@@ -10,6 +10,7 @@ import com.xdp.erp.accounting.dto.ManagementAccountingDTO;
 import com.xdp.erp.accounting.dto.trialBalance.ApSignedAmountDTO;
 import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAp;
 import com.xdp.erp.accounting.model.*;
+import com.xdp.erp.accounting.new_feature.service.TreasuryPaymentService;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.repo.custom.RunningImportRepo;
 import com.xdp.erp.accounting.request.*;
@@ -143,6 +144,7 @@ public class ApTransHeaderService {
 
     private final ApplicationContext applicationContext;
     private final AccountHistoryLockService accountHistoryLockService;
+    private final TreasuryPaymentService treasuryPaymentService;
 
     @Autowired
     EventPublish eventPublish;
@@ -6807,6 +6809,7 @@ public class ApTransHeaderService {
             log.error("Error sysn state: {} to fm {} ", apTransHeader.getTransStage(), e.getMessage());
         }
         repo.save(apTransHeader);
+        treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.AP.v(), apTransHeader.getId(), apTransHeader.getTransStage());
     }
 
 //    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {

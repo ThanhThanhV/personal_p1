@@ -62,6 +62,7 @@ public class TreasuryHeaderService {
     private final SupportService supportService;
     private final ErpMdModuleService erpMdModuleService;
     private final TreasuryProfileRepo treasuryProfileRepo;
+    private final TreasuryPaymentService treasuryPaymentService;
 
     @Transactional
     public TreasuryHeaderDTO create(Long cid, String uid, TreasuryHeaderDTO request) {
@@ -189,6 +190,7 @@ public class TreasuryHeaderService {
         List<TreasuryDetails> details = getDetails(form.getId());
         GlTransHeaderDTO syncGl = createTreasuryGeneralLedger(cid, uid, form, details);
         log.info("---> TH.finishRequest() ---> syncGl");
+        treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.TREASURY_HEADER.v(), form.getId(), form.getTransactionStage());
     }
 
 

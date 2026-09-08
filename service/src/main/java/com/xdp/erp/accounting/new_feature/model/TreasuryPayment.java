@@ -102,6 +102,9 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
     // ID giao dịch tham chiếu AP/AR/khoản vay
     private Long referenceTransactionId;
 
+    // Giao dịch tham chiếu AP/AR/khoản vay
+    private String referenceTransaction;
+
     // Trạng thái nghiệp vụ giao dịch
     private Integer transactionStage;
 
@@ -144,6 +147,7 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
                 .treasuryType(request.getTreasuryType())
                 .typeCreate(request.getTypeCreate())
                 .referenceTransactionId(request.getReferenceTransactionId())
+                .referenceTransaction(request.getReferenceTransaction())
                 .customerId(request.getCustomerId())
                 .vendorId(request.getVendorId())
                 .build();
@@ -179,6 +183,7 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
                 .treasuryType(dto.getTreasuryType())
                 .typeCreate(dto.getTypeCreate())
                 .referenceTransactionId(dto.getReferenceTransactionId())
+                .referenceTransaction(dto.getReferenceTransaction())
                 .build();
     }
 
@@ -208,6 +213,7 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
                 .treasuryType(entity.getTreasuryType())
                 .typeCreate(entity.getTypeCreate())
                 .referenceTransactionId(entity.getReferenceTransactionId())
+                .referenceTransaction(entity.getReferenceTransaction())
                 .vendorId(entity.getVendorId())
                 .customerId(entity.getCustomerId())
                 .build();
@@ -242,6 +248,7 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
         this.setTreasuryType(dto.getTreasuryType());
         this.setTypeCreate(dto.getTypeCreate());
         this.setReferenceTransactionId(dto.getReferenceTransactionId());
+        this.setReferenceTransaction(dto.getReferenceTransaction());
         this.setCustomerId(dto.getCustomerId());
         this.setVendorId(dto.getVendorId());
     }

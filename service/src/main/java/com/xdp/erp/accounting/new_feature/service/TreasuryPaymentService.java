@@ -63,7 +63,9 @@ public class TreasuryPaymentService {
 
     public TreasuryPaymentDTO getDetail(Long id) {
         TreasuryPayment header = getHeader(id);
-        return TreasuryPayment.toDTO(header);
+        TreasuryPaymentDTO result = TreasuryPayment.toDTO(header);
+        result.buildConfigWorkflow();
+        return result;
     }
 
     public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds,
@@ -178,28 +180,36 @@ public class TreasuryPaymentService {
         return resultList;
     }
 
-    public void changeState(Long cid, String uid, Long referentId, Integer state) {
-        TreasuryPayment treasuryPayment = treasuryPaymentRepo.findByCompanyIdAndReferenceTransactionId(cid, referentId)
+    /**
+     * @param referenceTransaction one of Constants.CLASS_NAME.AP/AR/GL/TREASURY_HEADER
+     * @param referenceTransactionId id of the AP/AR/GL/TreasuryHeader record being approved
+     * @param state final transState of the record being approved (approved/reject)
+     */
+    @Transactional
+    public void changeState(Long cid, String uid, String referenceTransaction, Long referenceTransactionId, Integer state) {
+        TreasuryPayment treasuryPayment = treasuryPaymentRepo
+                .findByCompanyIdAndReferenceTransactionAndReferenceTransactionIdAndTransactionStage(
+                        cid, referenceTransaction, referenceTransactionId, Constants.TRANSACTION_HEADER_STATUS.waiting.v())
                 .orElse(null);
-        if (treasuryPayment != null) {
-            treasuryPayment.setTransactionStage(state);
-            if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v()) && treasuryPayment.getTreasuryType() == 1) {
-                treasuryPayment.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-                Map<String, Object> data = new HashMap<>();
-                data.put("baseAmount", treasuryPayment.getTransactionAmount());
-                data.put("localAmount", treasuryPayment.getLocalAmount());
-                data.put("effectiveDate", treasuryPayment.getPostingDate());
-                eventPublish.publish(
-                        "md-service-v2",
-                        cid,
-                        EventRequest.builder()
-                                .companyId(cid)
-                                .event("average-exchange-rate") // ERP_GL
-                                .payload(data)
-                                .build()
-                );
-            }
-            treasuryPaymentRepo.save(treasuryPayment);
+        if (treasuryPayment == null) {
+            return;
         }
+        treasuryPayment.setTransactionStage(state);
+        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v()) && Objects.equals(treasuryPayment.getTreasuryType(), 1)) {
+            Map<String, Object> data = new HashMap<>();
+            data.put("baseAmount", treasuryPayment.getTransactionAmount());
+            data.put("localAmount", treasuryPayment.getLocalAmount());
+            data.put("effectiveDate", treasuryPayment.getPostingDate());
+            eventPublish.publish(
+                    "md-service-v2",
+                    cid,
+                    EventRequest.builder()
+                            .companyId(cid)
+                            .event("average-exchange-rate") // ERP_GL
+                            .payload(data)
+                            .build()
+            );
+        }
+        treasuryPaymentRepo.save(treasuryPayment);
     }
 }

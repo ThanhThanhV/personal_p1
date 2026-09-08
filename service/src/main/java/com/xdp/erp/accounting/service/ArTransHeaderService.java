@@ -13,6 +13,7 @@ import com.xdp.erp.accounting.new_feature.dto.TreasuryDetailsDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryHeaderDTO;
 import com.xdp.erp.accounting.new_feature.model.TreasuryHeader;
 import com.xdp.erp.accounting.new_feature.service.TreasuryHeaderService;
+import com.xdp.erp.accounting.new_feature.service.TreasuryPaymentService;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
@@ -159,6 +160,7 @@ public class ArTransHeaderService {
     private final TreasuryHeaderService treasuryHeaderService;
     private final ApplicationContext applicationContext;
     private final AccountHistoryLockService accountHistoryLockService;
+    private final TreasuryPaymentService treasuryPaymentService;
 
     @Autowired
     EventPublish eventPublish;
@@ -6470,13 +6472,8 @@ public class ArTransHeaderService {
         log.info("---> AR.finishRequest() ---> state: {}", state);
         log.info("---> AR.finishRequest() ---> form: {}", arTransHeader);
         repo.save(arTransHeader);
+        treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.AR.v(), arTransHeader.getId(), arTransHeader.getTransStage());
     }
-
-//    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
-//        return repo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
-//                .map(ArTransHeader::getId)
-//                .orElse(null);
-//    }
 
     public void updateCoElement(
             Long cid,

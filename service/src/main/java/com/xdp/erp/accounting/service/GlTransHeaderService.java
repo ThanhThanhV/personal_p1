@@ -9,6 +9,7 @@ import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.handler.IntegrationService;
 import com.xdp.erp.accounting.job.service.OffsettingAccountHistoryJobService;
 import com.xdp.erp.accounting.model.*;
+import com.xdp.erp.accounting.new_feature.service.TreasuryPaymentService;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
@@ -141,6 +142,8 @@ public class GlTransHeaderService {
     private final OffsettingAccountHistoryJobService offsettingHistoryJobService;
 
     private final FmServiceProperties properties;
+
+    private final TreasuryPaymentService treasuryPaymentService;
     @Autowired
     EventPublish eventPublish;
 
@@ -4705,6 +4708,7 @@ public class GlTransHeaderService {
         log.info("---> GL.finishRequest() ---> state: {}", state);
         log.info("---> GL.finishRequest() ---> form: {}", form);
         repo.save(form);
+        treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.GL.v(), form.getId(), form.getTransactionStage());
         IntegrationService integrationService = StaticContextAccessor.getBean(IntegrationService.class);
         integrationService.syncCo(RequestContext.of(cid, uid), "CO", form);
     }
