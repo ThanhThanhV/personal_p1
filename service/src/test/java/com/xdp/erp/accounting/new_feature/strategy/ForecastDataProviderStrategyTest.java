@@ -114,6 +114,7 @@ class ForecastDataProviderStrategyTest {
         ExternalOrderForecastDto poOrder = ExternalOrderForecastDto.builder()
                 .orderId("9001")
                 .orderCode("PO-2026-002")
+                .transCode("AP_PO")
                 .amount(BigDecimal.valueOf(80000000.0))
                 .forecastDate(now.plus(10, ChronoUnit.DAYS))
                 .description("Đơn mua hàng chưa xuất hóa đơn")
@@ -175,6 +176,7 @@ class ForecastDataProviderStrategyTest {
         ExternalOrderForecastDto soOrder = ExternalOrderForecastDto.builder()
                 .orderId("8001")
                 .orderCode("SO-2026-002")
+                .transCode("AR_SO")
                 .amount(BigDecimal.valueOf(250000000.0))
                 .forecastDate(now.plus(7, ChronoUnit.DAYS))
                 .description("Đơn bán hàng chưa lập hóa đơn")
@@ -360,6 +362,7 @@ class ForecastDataProviderStrategyTest {
         ExternalOrderForecastDto futurePo = ExternalOrderForecastDto.builder()
                 .orderId("PO-FUT-01")
                 .orderCode("PO-FUTURE-2026")
+                .transCode("AP01_PO")
                 .amount(BigDecimal.valueOf(50000000.0))
                 .forecastDate(endDate.plus(800, ChronoUnit.DAYS))
                 .status("APPROVED")
@@ -413,6 +416,7 @@ class ForecastDataProviderStrategyTest {
         ExternalOrderForecastDto futureSo = ExternalOrderForecastDto.builder()
                 .orderId("SO-FUT-01")
                 .orderCode("SO-FUTURE-2026")
+                .transCode("AR01_SO")
                 .amount(BigDecimal.valueOf(60000000.0))
                 .forecastDate(endDate.plus(800, ChronoUnit.DAYS))
                 .status("APPROVED")
@@ -528,6 +532,7 @@ class ForecastDataProviderStrategyTest {
         ExternalOrderForecastDto nullDatePo = ExternalOrderForecastDto.builder()
                 .orderId("PO-NODATE-01")
                 .orderCode("PO-NODATE")
+                .transCode("AP01_PO")
                 .amount(BigDecimal.valueOf(10000000.0))
                 .forecastDate(null)
                 .status("APPROVED")
@@ -543,5 +548,105 @@ class ForecastDataProviderStrategyTest {
 
         assertNotNull(items);
         assertTrue(items.isEmpty(), "PO with null forecastDate must be skipped and not defaulted to startDate");
+    }
+
+    @Test
+    @DisplayName("ApDirectDueDateForecastProvider - Should dynamically match PO by transCode for different tenant configurations")
+    void testApProvider_DynamicTransCodeMatching_DifferentTenantCode() {
+        // Tenant with custom cashflow code CHI_NVL (not CHI_TU_HDMH)
+        CashflowTypeDTO cfType = CashflowTypeDTO.builder()
+                .id(99L)
+                .cashflowTypeCode("CHI_NVL")
+                .cashflowTypeName("Chi mua nguyên vật liệu")
+                .build();
+
+        TransactionTypeDTO transTypeMaterial = TransactionTypeDTO.builder()
+                .id(888L)
+                .transactionTypeCode("PO_MATERIAL")
+                .transactionTypeName("Mua NVL")
+                .build();
+
+        ExternalOrderForecastDto matchedPo = ExternalOrderForecastDto.builder()
+                .orderId("PO-MAT-01")
+                .orderCode("PO-NVL-2026")
+                .transCode("PO_MATERIAL")
+                .amount(BigDecimal.valueOf(30000000.0))
+                .forecastDate(startDate.plus(3, ChronoUnit.DAYS))
+                .status("APPROVED")
+                .build();
+
+        ExternalOrderForecastDto unmatchedPo = ExternalOrderForecastDto.builder()
+                .orderId("PO-ASSET-01")
+                .orderCode("PO-TSCD-2026")
+                .transCode("PO_ASSET")
+                .amount(BigDecimal.valueOf(70000000.0))
+                .forecastDate(startDate.plus(3, ChronoUnit.DAYS))
+                .status("APPROVED")
+                .build();
+
+        when(scmPoShareService.fetchApprovedPurchaseOrders(eq(companyId), eq(userId), eq(startDate), eq(endDate), anySet()))
+                .thenReturn(List.of(matchedPo, unmatchedPo));
+
+        List<CashflowForecastItemDTO> items = apProvider.collectForecastItems(
+                companyId, userId, startDate, endDate, cfType, List.of(transTypeMaterial),
+                Collections.emptyList(), Collections.emptyList()
+        );
+
+        assertNotNull(items);
+        assertEquals(1, items.size(), "Only PO with matching transCode should be collected");
+        assertEquals("PO-NVL-2026", items.get(0).getDocumentNo());
+        assertEquals(888L, items.get(0).getTransactionTypeId());
+        assertEquals("PO_MATERIAL", items.get(0).getTransactionTypeCode());
+        assertEquals(0, BigDecimal.valueOf(30000000.0).compareTo(items.get(0).getAmount()));
+    }
+
+    @Test
+    @DisplayName("ArDirectDueDateForecastProvider - Should dynamically match SO by transCode for different tenant configurations")
+    void testArProvider_DynamicTransCodeMatching_DifferentTenantCode() {
+        // Tenant with custom cashflow code THU_XK (not THU_TU_HDKD)
+        CashflowTypeDTO cfType = CashflowTypeDTO.builder()
+                .id(77L)
+                .cashflowTypeCode("THU_XK")
+                .cashflowTypeName("Thu tiền xuất khẩu")
+                .build();
+
+        TransactionTypeDTO transTypeExport = TransactionTypeDTO.builder()
+                .id(777L)
+                .transactionTypeCode("SO_EXPORT")
+                .transactionTypeName("Xuất khẩu")
+                .build();
+
+        ExternalOrderForecastDto matchedSo = ExternalOrderForecastDto.builder()
+                .orderId("SO-EXP-01")
+                .orderCode("SO-XK-2026")
+                .transCode("SO_EXPORT")
+                .amount(BigDecimal.valueOf(80000000.0))
+                .forecastDate(startDate.plus(4, ChronoUnit.DAYS))
+                .status("APPROVED")
+                .build();
+
+        ExternalOrderForecastDto unmatchedSo = ExternalOrderForecastDto.builder()
+                .orderId("SO-DOM-01")
+                .orderCode("SO-ND-2026")
+                .transCode("SO_DOMESTIC")
+                .amount(BigDecimal.valueOf(50000000.0))
+                .forecastDate(startDate.plus(4, ChronoUnit.DAYS))
+                .status("APPROVED")
+                .build();
+
+        when(scmSoShareService.fetchApprovedSalesOrders(eq(companyId), eq(userId), eq(startDate), eq(endDate), anySet()))
+                .thenReturn(List.of(matchedSo, unmatchedSo));
+
+        List<CashflowForecastItemDTO> items = arProvider.collectForecastItems(
+                companyId, userId, startDate, endDate, cfType, List.of(transTypeExport),
+                Collections.emptyList(), Collections.emptyList()
+        );
+
+        assertNotNull(items);
+        assertEquals(1, items.size(), "Only SO with matching transCode should be collected");
+        assertEquals("SO-XK-2026", items.get(0).getDocumentNo());
+        assertEquals(777L, items.get(0).getTransactionTypeId());
+        assertEquals("SO_EXPORT", items.get(0).getTransactionTypeCode());
+        assertEquals(0, BigDecimal.valueOf(80000000.0).compareTo(items.get(0).getAmount()));
     }
 }

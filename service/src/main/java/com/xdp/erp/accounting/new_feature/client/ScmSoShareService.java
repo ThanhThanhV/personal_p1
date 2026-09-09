@@ -141,6 +141,10 @@ public class ScmSoShareService {
 
                 String status = node.hasNonNull("orderStatus") ? node.get("orderStatus").asText() : "APPROVED";
                 String accountCode = node.hasNonNull("accountCode") ? node.get("accountCode").asText() : null;
+                String transCode = node.hasNonNull("transCode") && StringUtils.hasText(node.get("transCode").asText())
+                        ? node.get("transCode").asText().trim()
+                        : (node.hasNonNull("transTypeCode") && StringUtils.hasText(node.get("transTypeCode").asText())
+                                ? node.get("transTypeCode").asText().trim() : null);
 
                 result.add(ExternalOrderForecastDto.builder()
                         .orderId(id)
@@ -150,6 +154,7 @@ public class ScmSoShareService {
                         .description(description)
                         .status(status)
                         .accountCode(accountCode)
+                        .transCode(transCode)
                         .build());
             }
 

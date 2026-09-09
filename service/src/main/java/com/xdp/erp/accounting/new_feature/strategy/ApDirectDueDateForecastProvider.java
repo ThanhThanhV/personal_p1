@@ -156,49 +156,66 @@ public class ApDirectDueDateForecastProvider implements ForecastDataProviderStra
         }
 
         // 2. Quét Đơn mua hàng PO từ SCM (loại trừ các PO đã có hóa đơn AP)
-        // Chỉ gom PO vào Loại dòng tiền Mua hàng (ví dụ CHI_TU_HDMH hoặc có mapped loại giao dịch mua hàng)
-        boolean isPoApplicable = "CHI_TU_HDMH".equalsIgnoreCase(cashflowType.getCashflowTypeCode())
-                || mappedTransactionTypes.stream().anyMatch(t -> {
-                    String code = t.getTransactionTypeCode() != null ? t.getTransactionTypeCode().toUpperCase() : "";
-                    String name = t.getTransactionTypeName() != null ? t.getTransactionTypeName().toLowerCase() : "";
-                    return code.startsWith("AP01") || code.startsWith("AP04") || code.startsWith("AP10") || code.startsWith("AP11")
-                            || name.contains("mua hàng") || name.contains("nhập kho") || name.contains("lưu kho");
-                });
+        Map<String, TransactionTypeDTO> transTypeByCodeMap = mappedTransactionTypes.stream()
+                .filter(t -> StringUtils.hasText(t.getTransactionTypeCode()))
+                .collect(Collectors.toMap(t -> t.getTransactionTypeCode().trim().toUpperCase(), t -> t, (t1, t2) -> t1));
 
-        if (isPoApplicable) {
+        if (!transTypeByCodeMap.isEmpty()) {
             List<ExternalOrderForecastDto> openPos = scmPoShareService.fetchApprovedPurchaseOrders(
                     companyId, uid, startDate, endDate, referencedPoIds
             );
 
             for (ExternalOrderForecastDto po : openPos) {
-                if (po.getAmount() != null && po.getAmount().compareTo(BigDecimal.ZERO) > 0) {
-                    Instant forecastDate = po.getForecastDate();
-                    if (forecastDate == null) {
-                        continue;
-                    }
-                    if (startDate != null && forecastDate.isBefore(startDate)) {
-                        continue;
-                    }
-                    if (endDate != null && forecastDate.isAfter(endDate)) {
-                        continue;
-                    }
-
-                    items.add(CashflowForecastItemDTO.builder()
-                            .companyId(companyId)
-                            .cashflowTypeId(cashflowType.getId())
-                            .cashflowTypeCode(cashflowType.getCashflowTypeCode())
-                            .cashflowTypeName(cashflowType.getCashflowTypeName())
-                            .forecastDate(forecastDate)
-                            .documentNo(po.getOrderCode())
-                            .refDocumentId(po.getOrderId())
-                            .source("PO")
-                            .forecastingMethod(ForecastingMethod.AP_DIRECT_DUE_DATE.name())
-                            .amount(po.getAmount())
-                            .description(po.getDescription() != null ? po.getDescription() : "Dự chi từ đơn mua hàng " + po.getOrderCode())
-                            .accountCode(po.getAccountCode())
-                            .status(1)
-                            .build());
+                if (po.getAmount() == null || po.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
+                    continue;
                 }
+                Instant forecastDate = po.getForecastDate();
+                if (forecastDate == null) {
+                    continue;
+                }
+                if (startDate != null && forecastDate.isBefore(startDate)) {
+                    continue;
+                }
+                if (endDate != null && forecastDate.isAfter(endDate)) {
+                    continue;
+                }
+
+                if (!StringUtils.hasText(po.getTransCode())) {
+                    // PO không có mã loại giao dịch (transCode) thì không thể xác định thuộc chỉ tiêu dòng tiền nào
+                    continue;
+                }
+
+                String cleanCode = po.getTransCode().trim().toUpperCase();
+                TransactionTypeDTO matchedTransType = transTypeByCodeMap.get(cleanCode);
+                if (matchedTransType == null) {
+                    try {
+                        Long transId = Long.parseLong(cleanCode);
+                        matchedTransType = transTypeMap.get(transId);
+                    } catch (NumberFormatException ignored) {}
+                }
+                if (matchedTransType == null) {
+                    // PO có transCode nhưng không thuộc loại giao dịch cấu hình cho dòng tiền này
+                    continue;
+                }
+
+                items.add(CashflowForecastItemDTO.builder()
+                        .companyId(companyId)
+                        .cashflowTypeId(cashflowType.getId())
+                        .cashflowTypeCode(cashflowType.getCashflowTypeCode())
+                        .cashflowTypeName(cashflowType.getCashflowTypeName())
+                        .transactionTypeId(matchedTransType != null ? matchedTransType.getId() : null)
+                        .transactionTypeCode(matchedTransType != null ? matchedTransType.getTransactionTypeCode() : null)
+                        .transactionTypeName(matchedTransType != null ? matchedTransType.getTransactionTypeName() : null)
+                        .forecastDate(forecastDate)
+                        .documentNo(po.getOrderCode())
+                        .refDocumentId(po.getOrderId())
+                        .source("PO")
+                        .forecastingMethod(ForecastingMethod.AP_DIRECT_DUE_DATE.name())
+                        .amount(po.getAmount())
+                        .description(po.getDescription() != null ? po.getDescription() : "Dự chi từ đơn mua hàng " + po.getOrderCode())
+                        .accountCode(po.getAccountCode())
+                        .status(1)
+                        .build());
             }
         }
 
