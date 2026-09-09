@@ -6034,7 +6034,7 @@ public class ArTransHeaderService {
         ArTransHeader form = repo.findByCompanyIdAndId(cid, id)
                 .orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class, id));
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
-            workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "ap_trans_header", form.getType());
+            workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "ar_trans_header", form.getType());
             form.setTransStage(state);
             treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.AR.v(), form.getId(), Constants.TRANSACTION_HEADER_STATUS.reject.v());
             repo.save(form);
