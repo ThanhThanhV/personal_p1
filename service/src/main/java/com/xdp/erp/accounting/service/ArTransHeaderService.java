@@ -2408,6 +2408,9 @@ public class ArTransHeaderService {
                 if (mapDetails.containsKey(arTransHeader.getId())) {
                     List<ArTransDetails> details = mapDetails.get(arTransHeader.getId());
                     for (var paymentDetails : details) {
+                        if (paymentDetails.getRecordType() != null && paymentDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                            continue;
+                        }
 
                         if (arTransHeader.getArDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v()) || (arTransHeader.getArDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v()) && arTransHeader.getIsClearing() != null && arTransHeader.getIsClearing() == true)) {
                             var arTransHeaderRef = arTransHeaderRefsByDocNumber
