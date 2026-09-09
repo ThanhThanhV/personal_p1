@@ -70,6 +70,7 @@ public class TreasuryTransactionService {
         updatePeriod(transaction, dto);
         transaction.setCode(sequenceService.nextTreasuryProfileCode(cid, SequenceCode.TREASURY_TRANSACTION));
         TreasuryTransaction saved = transactionRepo.save(transaction);
+        normalizedDetail(dto.getTreasuryTransactionDetailDTOS());
         List<TreasuryTransactionDetail> details = createDetails(cid, uid, dto.getTreasuryTransactionDetailDTOS(), saved.getId());
         List<TreasuryTransactionDetail> detailsSaved = treasuryTransactionDetailRepo.saveAll(details);
         processSegments(cid, uid, dto.getTreasuryTransactionDetailDTOS(), detailsSaved);
@@ -92,6 +93,7 @@ public class TreasuryTransactionService {
             }
         }
         treasuryTransactionDetailRepo.deleteByTreasuryTransactionId(header.getId());
+        normalizedDetail(dto.getTreasuryTransactionDetailDTOS());
         List<TreasuryTransactionDetail> details = createDetails(cid, uid, dto.getTreasuryTransactionDetailDTOS(), header.getId());
         List<TreasuryTransactionDetail> detailsSaved = treasuryTransactionDetailRepo.saveAll(details);
         processSegments(cid, uid, detailDTOs, detailsSaved);
@@ -247,6 +249,7 @@ public class TreasuryTransactionService {
         List<TreasuryTransactionDetail> details = treasuryTransactionDetailRepo.findByTreasuryTransactionId(id);
         List<TreasuryTransactionDetailDTO> detailDTO = TreasuryTransactionDetail.toListDTO(details);
         detailDTO = setSegments(detailDTO, cid);
+        normalizedDetail(detailDTO);
         result.setTreasuryTransactionDetailDTOS(detailDTO);
         Map<String, Object> workflowConfig = getWorkflowConfig(id);
         result.setWorkflowConfig(workflowConfig);
@@ -359,6 +362,19 @@ public class TreasuryTransactionService {
         dto.setExchangeRateType(dto.getExchangeRateType() != null ? dto.getExchangeRateType() : profile.getExchangeRateType());
         dto.setExchangeRateTypeId(dto.getExchangeRateTypeId() != null ? dto.getExchangeRateTypeId() : profile.getExchangeRateTypeId());
         dto.setPostingDate(dto.getPostingDate() != null ? dto.getPostingDate() : profile.getEffectiveDate());
+    }
+
+    private void normalizedDetail(List<TreasuryTransactionDetailDTO> dtos){
+        if (!dtos.isEmpty()){
+            for (TreasuryTransactionDetailDTO dto : dtos) {
+                // Dao amount
+                if (dto.getRecordType() == 2){
+                    dto.setLocalAmount(dto.getLocalAmount().negate());
+                    dto.setBaseAmount(dto.getBaseAmount().negate());
+                    dto.setTransactionAmount(dto.getTransactionAmount().negate());
+                }
+            }
+        }
     }
 
     private void updateHeader(Long cid, String uid, TreasuryTransaction header, TreasuryTransactionDTO dto) {

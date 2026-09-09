@@ -7,12 +7,10 @@ import com.xdp.erp.accounting.model.CoElementDetail;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryDetailsDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryHeaderDTO;
 import com.xdp.erp.accounting.model.GlTransHeader;
-import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDetailDTO;
+import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryHeaderFilter;
 import com.xdp.erp.accounting.new_feature.model.TreasuryDetails;
 import com.xdp.erp.accounting.new_feature.model.TreasuryHeader;
-import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
-import com.xdp.erp.accounting.new_feature.model.TreasuryTransactionDetail;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryDetailsRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryHeaderRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
@@ -39,6 +37,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
 import java.util.function.Function;
@@ -62,12 +61,14 @@ public class TreasuryHeaderService {
     private final SupportService supportService;
     private final ErpMdModuleService erpMdModuleService;
     private final TreasuryProfileRepo treasuryProfileRepo;
+    private final TreasuryPaymentService treasuryPaymentService;
 
     @Transactional
     public TreasuryHeaderDTO create(Long cid, String uid, TreasuryHeaderDTO request) {
         // create header
         validateCreateRequest(request);
         TreasuryHeader header = createHeader(cid, uid, request);
+        normalizedDetail(request.getTreasuryDetails());
         // create details
         List<TreasuryDetails> details = createDetails(cid, uid, header, request);
         // save segments
@@ -97,6 +98,7 @@ public class TreasuryHeaderService {
                 coElementRepo.deleteByTransactionItemId(item.getId());
             }
         }
+        normalizedDetail(headerDTO.getTreasuryDetails());
         // Update details
         List<TreasuryDetails> newDetails = processDetails(cid, uid, newHeader, headerDTO);
         processSegments(cid, uid, headerDTO.getTreasuryDetails(), newDetails);
@@ -118,19 +120,12 @@ public class TreasuryHeaderService {
         TreasuryHeaderDTO dto = TreasuryHeader.toDTO(header);
         List<TreasuryDetailsDTO> detailsDTOS = TreasuryDetails.toDTOList(details);
         detailsDTOS = setSegments(detailsDTOS, cid);
+        normalizedDetail(detailsDTOS);
         dto.setTreasuryDetails(detailsDTOS);
         dto.setTreasuryTransactionDTOS(treasuryTransactionService.getTransactionByTreasuryHeaderId(id, cid, uid));
         Map<String, Object> workflowConfig = getWorkflowConfig(id);
         dto.setWorkflowConfig(workflowConfig);
         return dto;
-    }
-
-    private String generateCode(Long cid, String uid, Instant date) {
-        return supportService.generateCode(
-                cid, uid,
-                ConstantsAccounting.EntityType.gl_trans_header,
-                null, date
-        );
     }
 
     public Page<Map<String, Object>> search(Long cid, String uid, TreasuryHeaderFilter filter, Pageable pageable) {
@@ -145,6 +140,7 @@ public class TreasuryHeaderService {
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
             workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "treasury_header", form.getType());
             form.setTransactionStage(state);
+            treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.TREASURY_HEADER.v(), form.getId(), Constants.TRANSACTION_HEADER_STATUS.reject.v());
             treasuryHeaderRepo.save(form);
             return form;
         }
@@ -152,12 +148,6 @@ public class TreasuryHeaderService {
         form.setTransactionStage(state);
         treasuryHeaderRepo.save(form);
         return form;
-    }
-
-    private void startProcess(Long cid, String uid, TreasuryHeader treasuryHeader, String locale) {
-        log.info("Start process with locacle {}", locale);
-        Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(treasuryHeader).getMap());
-        workflowService.startRequest(RequestContext.of(cid, uid), treasuryHeader.getId(), "treasury_header", treasuryHeader.getType(), Constants.CLASS_NAME.TREASURY_HEADER.v(), variables);
     }
 
     @Transactional
@@ -174,6 +164,7 @@ public class TreasuryHeaderService {
         List<TreasuryDetails> details = getDetails(form.getId());
         GlTransHeaderDTO syncGl = createTreasuryGeneralLedger(cid, uid, form, details);
         log.info("---> TH.finishRequest() ---> syncGl");
+        treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.TREASURY_HEADER.v(), form.getId(), form.getTransactionStage());
     }
 
 
@@ -190,13 +181,13 @@ public class TreasuryHeaderService {
             throw new BusinessException("treasury-details-is-required");
         }
 
-        TreasuryProfile profile = treasuryProfileRepo.
-                findByIdAndStatus(createRequest.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
+        if (createRequest.getTreasuryTransactionDTOS() == null || createRequest.getTreasuryTransactionDTOS().isEmpty()){
+            throw new BusinessException("treasury-transaction-dto-is-required");
+        }
+
+        treasuryProfileRepo.findByIdAndStatus(createRequest.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
                 .orElseThrow(() -> new BusinessException("treasury-profile-not-found"));
 
-        /*if (!profile.getTreasuryProfileState().equals(Constants.WORKFLOW_STATUS.approved.v())) {
-            throw new BusinessException("treasury-profile-not-approved");
-        }*/
     }
 
     private void validateUpdateRequest(TreasuryHeaderDTO updateRequest) {
@@ -207,6 +198,10 @@ public class TreasuryHeaderService {
         if (updateRequest.getTreasuryDetails() == null || updateRequest.getTreasuryDetails().isEmpty()) {
             throw new BusinessException("treasury-details-is-required");
         }
+
+        if (updateRequest.getTreasuryTransactionDTOS() == null || updateRequest.getTreasuryTransactionDTOS().isEmpty()){
+            throw new BusinessException("treasury-transaction-dtos-is-required");
+        }
     }
 
     private TreasuryHeader createHeader(Long cid, String uid, TreasuryHeaderDTO headerDTO) {
@@ -216,7 +211,7 @@ public class TreasuryHeaderService {
         header.setStatus(Constants.ENTITY_ACTIVE);
         header.setDocumentNumber(generateCode(cid, uid, header.getPostingDate()));
         header.setFiscalYearId(getFiscalYearId(cid, uid, header.getPeriodId()));
-
+        updateTotalAmount(header, headerDTO);
         return treasuryHeaderRepo.save(header);
     }
 
@@ -247,9 +242,22 @@ public class TreasuryHeaderService {
         return details;
     }
 
+    private void normalizedDetail(List<TreasuryDetailsDTO> dtos){
+        if(!dtos.isEmpty()){
+            for(TreasuryDetailsDTO dto : dtos){
+                if (dto.getRecordType() == 2){
+                    dto.setBaseAmount(dto.getBaseAmount().negate());
+                    dto.setTransactionAmount(dto.getTransactionAmount().negate());
+                    dto.setLocalAmount(dto.getLocalAmount().negate());
+                }
+            }
+        }
+    }
+
     private TreasuryHeader updateHeader(Long cid, String uid, TreasuryHeader header, TreasuryHeaderDTO headerDTO) {
         header.updateFromDTO(cid, uid, headerDTO);
         header.setFiscalYearId(getFiscalYearId(cid, uid, header.getPeriodId()));
+        updateTotalAmount(header, headerDTO);
         return treasuryHeaderRepo.save(header);
     }
 
@@ -316,12 +324,8 @@ public class TreasuryHeaderService {
         request.setTransactionStage(header.getTransactionStage());
         request.setFiscalYearId(header.getFiscalYearId());
 
-        //request.setCustomerId(header.getCustomerId());
-        //request.setVendorId(header.getVendorId());
-
         request.setDescription(header.getDescription());
 
-        //request.setTreasuryType(header.getTreasuryType());
         request.setTransactionTypeId(header.getTransactionTypeId());
 
         request.setCurrencyId(header.getCurrencyId());
@@ -330,10 +334,6 @@ public class TreasuryHeaderService {
         request.setExchangeRateType(header.getExchangeRateType());
         request.setExchangeRate(header.getExchangeRate());
         request.setExchangeRateId(header.getExchangeRateId());
-
-        //request.setBankProductTypeId(header.getBankProductTypeId());
-        //request.setHouseBankId(header.getHouseBankId());
-        //request.setAccountBankId(header.getAccountBankId());
 
         request.setFuncId(header.getId());
 
@@ -388,7 +388,6 @@ public class TreasuryHeaderService {
         item.setReferenceItemId(detail.getReferenceItemId() != null ? detail.getReferenceItemId() : detail.getId());
         item.setTaxId(detail.getTaxId());
         item.setIsTax(detail.getIsTax());
-
         // Build segments
         item.setSegments(buildSegments(cid, detail.getId(), coElementMap));
 
@@ -538,6 +537,29 @@ public class TreasuryHeaderService {
         }
 
         return result;
+    }
+
+    private String generateCode(Long cid, String uid, Instant date) {
+        return supportService.generateCode(
+                cid, uid,
+                ConstantsAccounting.EntityType.gl_trans_header,
+                null, date
+        );
+    }
+
+    private void startProcess(Long cid, String uid, TreasuryHeader treasuryHeader, String locale) {
+        log.info("Start process with locacle {}", locale);
+        Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(treasuryHeader).getMap());
+        workflowService.startRequest(RequestContext.of(cid, uid), treasuryHeader.getId(), "treasury_header", treasuryHeader.getType(), Constants.CLASS_NAME.TREASURY_HEADER.v(), variables);
+        treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.TREASURY_HEADER.v(), treasuryHeader.getId(), Constants.TRANSACTION_HEADER_STATUS.waiting.v());
+    }
+
+    private void updateTotalAmount(TreasuryHeader header, TreasuryHeaderDTO headerDTO){
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        for (TreasuryTransactionDTO transactionDTO : headerDTO.getTreasuryTransactionDTOS()) {
+            totalAmount = totalAmount.add(transactionDTO.getPayAmount());
+        }
+        header.setTotalAmount(totalAmount);
     }
 
 }

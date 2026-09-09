@@ -173,7 +173,7 @@ public class FaTransHeaderService {
         return result;
     }
 
-    public Page<FaDocumentDTO> searchAllDocument(Long cid, String uid, String search, String transactionTypeIds, String transactionStages, Instant fromDocDate, Instant toDocDate, Instant fromPostingDate, Instant toPostingDate, String assetTypes, Long assetId, Integer statusWork, Pageable pageable) {
+    public Page<FaDocumentDTO> searchAllDocument(Long cid, String uid, String search, String transactionTypeIds, String transactionStages, Instant fromDocDate, Instant toDocDate, Instant fromPostingDate, Instant toPostingDate, String assetTypes, Long assetId, Integer statusWork, BigDecimal fromAmount, BigDecimal toAmount, Pageable pageable) {
 
         var listFaDocument = new ArrayList<FaDocumentDTO>();
 
@@ -223,7 +223,7 @@ public class FaTransHeaderService {
             listAssetIds.add(assetId);
         }
         var listFaTrans = repo.listByCompanyId(
-        cid, search, transactionTypeIdsToQuery, transactionStagesToQuery, fromDocDate, toDocDate, fromPostingDate, toPostingDate, listAssetIds, statusWork, uid);
+        cid, search, transactionTypeIdsToQuery, transactionStagesToQuery, fromDocDate, toDocDate, fromPostingDate, toPostingDate, listAssetIds, statusWork, uid, fromAmount, toAmount);
 
         if (!listFaTrans.isEmpty()) {
             for (var faTransHeader : listFaTrans) {
@@ -2054,8 +2054,8 @@ public class FaTransHeaderService {
 
         // ===== 7. Sort (ngày + tăng trước giảm) =====
         transList.sort((a, b) -> {
-            Instant d1 = ((Date) a.get("postingDate")).toInstant();
-            Instant d2 = ((Date) b.get("postingDate")).toInstant();
+            Instant d1 = (Instant) a.get("postingDate");
+            Instant d2 = (Instant) b.get("postingDate");
             int cmp = d1.compareTo(d2);
             if (cmp != 0) return cmp;
             Integer t1 = MapUtils.getInteger(a, "funcType");

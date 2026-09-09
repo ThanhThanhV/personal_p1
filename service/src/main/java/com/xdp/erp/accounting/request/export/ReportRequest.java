@@ -25,6 +25,11 @@ public class ReportRequest {
 
     Set<Long> accountIds;
 
+    // Danh sách tài khoản đối ứng dùng để lọc báo cáo sổ chi tiết công nợ — xem
+    // ArTransHeaderService#accountsReceivablePaymentsReportVer3/trialBalanceDetailReportV2 và
+    // ApTransHeaderService#accountsPayablePaymentsReportVer3/trialBalanceReport.
+    Set<Long> offsetAccountIds;
+
     Set<Integer> transStageIds;
 
     @Temporal(TemporalType.TIMESTAMP)

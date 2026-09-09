@@ -602,15 +602,17 @@ public class ApTransHeaderApi {
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
             , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "accountIds") @RequestParam(value = "accountIds", defaultValue = "") String accountIds
+            , @Parameter(description = "offsetAccountIds") @RequestParam(value = "offsetAccountIds", required = false, defaultValue = "") String offsetAccountIds
             , @RequestParam(value = "vendorIds", required = false, defaultValue = "") String vendorIds
             , @RequestParam(value = "vendorId", required = false, defaultValue = "0") Long vendorId
+            , @Parameter(description = "search theo diễn giải hoặc số hoá đơn") @RequestParam(value = "search", required = false, defaultValue = "") String search
             , @RequestParam(value = "fromDate", required = false) String fromDate
             , @RequestParam(value = "toDate", required = false) String toDate
     ) {
         try {
             Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
             Instant toDateInstant = DateTimeUtils.convertStringToInstant(toDate);
-            return ResponseUtils.handlerSuccess(service.trialBalanceReport(cid, uid, vendorIds, vendorId, accountIds,
+            return ResponseUtils.handlerSuccess(service.trialBalanceReport(cid, uid, vendorIds, vendorId, accountIds, offsetAccountIds, search,
                     normalizeFromDate(fromDateInstant), toDateInstant));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -655,6 +657,8 @@ public class ApTransHeaderApi {
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
             , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "accountIds") @RequestParam String accountIds
+            , @Parameter(description = "offsetAccountIds") @RequestParam(value = "offsetAccountIds", required = false, defaultValue = "") String offsetAccountIds
+            , @Parameter(description = "search theo documentNumber/description") @RequestParam(value = "search", required = false, defaultValue = "") String search
             , @RequestParam(value = "vendorIds", required = false, defaultValue = "0") String vendorIds
             , @RequestParam(value = "vendorId", required = false, defaultValue = "0") Long vendorId
             , @RequestParam(value = "fromDate", required = false) String fromDate
@@ -664,7 +668,7 @@ public class ApTransHeaderApi {
             Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
             Instant toDateInstant = DateTimeUtils.convertStringToInstant(toDate);
             return ResponseUtils.handlerSuccess(service.accountsPayablePaymentsReportVer3(
-                    cid, uid, vendorIds, vendorId, accountIds,
+                    cid, uid, vendorIds, vendorId, accountIds, offsetAccountIds, search,
                     normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant)));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
