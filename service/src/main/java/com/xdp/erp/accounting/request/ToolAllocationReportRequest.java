@@ -23,7 +23,17 @@ public class ToolAllocationReportRequest {
     private Long sobId;
     @Schema(description = "companyId", example = "137", name = "companyId")
     private Long companyId;
+    // Giữ Boolean (nullable), KHÔNG đổi sang primitive boolean: với @AllArgsConstructor + @Builder +
+    // -parameters, Jackson có thể deserialize qua constructor all-args, nên field initializer
+    // "= Boolean.FALSE" không đáng tin cậy (JSON thiếu field -> null bị gán đè qua constructor).
+    // Primitive boolean còn tệ hơn: 2 bean ObjectMapper xung đột trong project (AppConfig vs
+    // JsonObjectConfig, xem JsonObjectConfig#objectMapper @ConditionalOnMissingBean) khiến bean nào
+    // active phụ thuộc thứ tự load config — bean "trần" của AppConfig không có
+    // FAIL_ON_NULL_FOR_PRIMITIVES=false nên throw luôn khi map null vào primitive qua constructor.
+    // -> luôn coi null là "chưa chọn" (false) tại nơi dùng bằng Boolean.TRUE.equals(...), không unbox
+    // trực tiếp getFullyAllocated(). Xem AssetAccountingService (dòng gọi getFullyAllocated()).
     @Schema(description = "fullyAllocated", example = "false", name = "fullyAllocated")
+    @Builder.Default
     private Boolean fullyAllocated = Boolean.FALSE;
     @Schema(description = "assetType", example = "1", name = "assetType")
     private Integer assetType;
