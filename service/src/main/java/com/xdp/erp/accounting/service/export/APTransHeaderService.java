@@ -94,11 +94,15 @@ public class APTransHeaderService {
         reportRequest.setVendorId(Optional.ofNullable(reportRequest.getVendorId()).orElse(0L));
         String vendorIds = CommonUtils.arrayToString(reportRequest.getVendorIds().toArray(), ",");
         String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
+        String offsetAccountIds = ObjectUtils.isEmpty(reportRequest.getOffsetAccountIds())
+                ? "" : CommonUtils.arrayToString(reportRequest.getOffsetAccountIds().toArray(), ",");
         List<ApTrialBalanceDetailReportDTO> reportDTOs = apTransHeaderService.trialBalanceReport(
                 cid, uid,
                 ObjectUtils.isEmpty(reportRequest.getVendorIds()) ? "" : vendorIds,
                 reportRequest.getVendorId(),
                 ObjectUtils.isEmpty(reportRequest.getAccountIds()) ? "" : accountIds,
+                offsetAccountIds,
+                ObjectUtils.isEmpty(reportRequest.getSearch()) ? "" : reportRequest.getSearch(),
                 reportRequest.getFromDate(),
                 reportRequest.getToDate()
         );
@@ -230,11 +234,15 @@ public class APTransHeaderService {
         reportRequest.setVendorId(Optional.ofNullable(reportRequest.getVendorId()).orElse(0L));
         String vendorIds = CommonUtils.arrayToString(reportRequest.getVendorIds().toArray(), ",");
         String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
+        String offsetAccountIds = ObjectUtils.isEmpty(reportRequest.getOffsetAccountIds())
+                ? "" : CommonUtils.arrayToString(reportRequest.getOffsetAccountIds().toArray(), ",");
         List<ApTrialBalanceDetailReportDTO> reportDTOs = apTransHeaderService.trialBalanceReport(
                 cid, uid,
                 ObjectUtils.isEmpty(reportRequest.getVendorIds()) ? "" : vendorIds,
                 reportRequest.getVendorId(),
                 ObjectUtils.isEmpty(reportRequest.getAccountIds()) ? "" : accountIds,
+                offsetAccountIds,
+                ObjectUtils.isEmpty(reportRequest.getSearch()) ? "" : reportRequest.getSearch(),
                 reportRequest.getFromDate(),
                 reportRequest.getToDate()
         );
@@ -407,12 +415,16 @@ public class APTransHeaderService {
 
         String vendorIds = CommonUtils.arrayToString(reportRequest.getVendorIds().toArray(), ",");
         String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
+        String offsetAccountIds = ObjectUtils.isEmpty(reportRequest.getOffsetAccountIds())
+                ? "" : CommonUtils.arrayToString(reportRequest.getOffsetAccountIds().toArray(), ",");
 
         List<ApAccountsPayablePaymentsReportDTO> reportDTOs = apTransHeaderService.accountsPayablePaymentsReportVer3(
                 cid, uid,
                 vendorIds,
                 reportRequest.getVendorId(),
                 accountIds,
+                offsetAccountIds,
+                ObjectUtils.isEmpty(reportRequest.getSearch()) ? "" : reportRequest.getSearch(),
                 reportRequest.getFromDate(),
                 reportRequest.getToDate()
         );
@@ -543,12 +555,16 @@ public class APTransHeaderService {
 
         String vendorIds = CommonUtils.arrayToString(reportRequest.getVendorIds().toArray(), ",");
         String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
+        String offsetAccountIds = ObjectUtils.isEmpty(reportRequest.getOffsetAccountIds())
+                ? "" : CommonUtils.arrayToString(reportRequest.getOffsetAccountIds().toArray(), ",");
 
         List<ApAccountsPayablePaymentsReportDTO> reportDTOs = apTransHeaderService.accountsPayablePaymentsReportVer3(
                 cid, uid,
                 vendorIds,
                 reportRequest.getVendorId(),
                 accountIds,
+                offsetAccountIds,
+                ObjectUtils.isEmpty(reportRequest.getSearch()) ? "" : reportRequest.getSearch(),
                 reportRequest.getFromDate(),
                 reportRequest.getToDate()
         );
