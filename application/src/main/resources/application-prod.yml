@@ -91,6 +91,10 @@ nspace:
   application: "erp-accounting-service-v2"
   configType: '{"emp_form":{"type":["LEAVE"],"default":"LEAVE"}}'
   configInvolve: '{"emp_form":{"LEAVE":["RESPONSIBLE","OBSERVER"]}}'
+  sync-handler:
+    topic-sync:
+      pos:
+        do: 'erp.pos.do.event'
   service:
     task:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"0"}'
