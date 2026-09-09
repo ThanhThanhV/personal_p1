@@ -4740,9 +4740,9 @@ public class ArTransHeaderService {
                     Long idTransArCredit = glTransDetailsMap.containsKey(offSettingItemReportAr.getReferenceCreditId()) ? glTransDetailsMap.get(offSettingItemReportAr.getReferenceCreditId()).getReferenceItemId() : null;
                     Long customerCredit = idTransArCredit != null && arTransDetailsMap.containsKey(idTransArCredit) ? arTransDetailsMap.get(idTransArCredit).getCustomerId() : null;
 
-                    // loc custommer
+                    // loc custommer (rỗng -> không có khách hàng nào để lọc, bỏ qua điều kiện này)
                     if (isReportTrialBalance(offSettingItemReportAr, accountLine, customerDebit, customerCredit)
-                            && listCustomerIdsTemp.contains(offSettingItemReportAr.getCustomerId())) {
+                            && (listCustomerIdsTemp.isEmpty() || listCustomerIdsTemp.contains(offSettingItemReportAr.getCustomerId()))) {
                         resultLine = new ArAccountsReceivablePaymentsReportDTO();
                         resultLine.setAccountId(accountLine);
                         resultLine.setDocumentDate(offSettingItemReportAr.getDocumentDate());
