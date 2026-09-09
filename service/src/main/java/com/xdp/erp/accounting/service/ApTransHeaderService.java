@@ -5403,7 +5403,9 @@ public class ApTransHeaderService {
                     Long idTransApCredit = glTransDetailsMap.containsKey(offSettingItemReportAp.getReferenceCreditId()) ? glTransDetailsMap.get(offSettingItemReportAp.getReferenceCreditId()).getReferenceItemId() : null;
                     Long vendorCredit = idTransApCredit != null && apTransDetailsMap.containsKey(idTransApCredit) ? apTransDetailsMap.get(idTransApCredit).getVendorId() : null;
 
-                    if (isReportTrialBalance(offSettingItemReportAp, accountLine, vendorDebit, vendorCredit)) {
+                    //loc vendor
+                    if (isReportTrialBalance(offSettingItemReportAp, accountLine, vendorDebit, vendorCredit)
+                            && listVendorIdsTemp.contains(offSettingItemReportAp.getVendorId())) {
                         resultLine = new ApAccountsPayablePaymentsReportDTO();
                         resultLine.setAccountId(accountLine);
                         resultLine.setDocumentDate(offSettingItemReportAp.getDocumentDate());
