@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.new_feature.dto;
 
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.md.sdk.dto.erp.XDPBaseDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -8,6 +9,8 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
 
 @Data
 @SuperBuilder
@@ -50,6 +53,7 @@ public class TreasuryPaymentDTO extends XDPBaseDTO {
     private String referenceNumber;
     private Integer typeCreate;
     private Long referenceTransactionId; // id tham chieu den ap/ar/vay
+    private String referenceTransaction; // giao dich tham chieu den ap/ar/vay
 
     private BigDecimal transactionAmount;  // so tien nguyen te
 
@@ -65,5 +69,37 @@ public class TreasuryPaymentDTO extends XDPBaseDTO {
     private Integer apDocType;
     private String appRoot;
     private String locale;
-    private BigDecimal localAmount; // so tien quy doi
+    private BigDecimal localAmount; // so tien quy doi\
+    private Map<String, Object> workflowConfig;
+
+    public void buildConfigWorkflow() {
+        if (workflowConfig == null) {
+            workflowConfig = new HashMap<>();
+        }
+        String key = getReferenceTransaction();
+        workflowConfig.put("refApp", Constants.APP_NAME);
+        workflowConfig.put("refId", getReferenceTransactionId());
+        if(key != null) {
+            switch (key) {
+                case "AP":
+                    workflowConfig.put("refType", Constants.CLASS_NAME.AP.v());
+                    workflowConfig.put("refEntity", Constants.Entity.ap_trans_header.getValue());
+                    break;
+                case "AR":
+                    workflowConfig.put("refType", Constants.CLASS_NAME.AR.v());
+                    workflowConfig.put("refEntity", Constants.Entity.ar_trans_header.getValue());
+                    break;
+                case "GL":
+                    workflowConfig.put("refType", Constants.CLASS_NAME.GL.v());
+                    workflowConfig.put("refEntity", Constants.Entity.gl_trans_header.getValue());
+                    break;
+                case "TREASURY_HEADER":
+                    workflowConfig.put("refType", Constants.CLASS_NAME.TREASURY_HEADER.v());
+                    workflowConfig.put("refEntity", Constants.Entity.treasury_header.getValue());
+                    break;
+                default:
+                    break;
+            }
+        }
+    }
 }

@@ -173,7 +173,7 @@ public class FaTransHeaderService {
         return result;
     }
 
-    public Page<FaDocumentDTO> searchAllDocument(Long cid, String uid, String search, String transactionTypeIds, String transactionStages, Instant fromDocDate, Instant toDocDate, Instant fromPostingDate, Instant toPostingDate, String assetTypes, Long assetId, Integer statusWork, Pageable pageable) {
+    public Page<FaDocumentDTO> searchAllDocument(Long cid, String uid, String search, String transactionTypeIds, String transactionStages, Instant fromDocDate, Instant toDocDate, Instant fromPostingDate, Instant toPostingDate, String assetTypes, Long assetId, Integer statusWork, BigDecimal fromAmount, BigDecimal toAmount, Pageable pageable) {
 
         var listFaDocument = new ArrayList<FaDocumentDTO>();
 
@@ -223,7 +223,7 @@ public class FaTransHeaderService {
             listAssetIds.add(assetId);
         }
         var listFaTrans = repo.listByCompanyId(
-        cid, search, transactionTypeIdsToQuery, transactionStagesToQuery, fromDocDate, toDocDate, fromPostingDate, toPostingDate, listAssetIds, statusWork, uid);
+        cid, search, transactionTypeIdsToQuery, transactionStagesToQuery, fromDocDate, toDocDate, fromPostingDate, toPostingDate, listAssetIds, statusWork, uid, fromAmount, toAmount);
 
         if (!listFaTrans.isEmpty()) {
             for (var faTransHeader : listFaTrans) {

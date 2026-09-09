@@ -10,6 +10,7 @@ import com.xdp.erp.accounting.dto.ManagementAccountingDTO;
 import com.xdp.erp.accounting.dto.trialBalance.ApSignedAmountDTO;
 import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAp;
 import com.xdp.erp.accounting.model.*;
+import com.xdp.erp.accounting.new_feature.service.TreasuryPaymentService;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.repo.custom.RunningImportRepo;
 import com.xdp.erp.accounting.request.*;
@@ -143,6 +144,7 @@ public class ApTransHeaderService {
 
     private final ApplicationContext applicationContext;
     private final AccountHistoryLockService accountHistoryLockService;
+    private final TreasuryPaymentService treasuryPaymentService;
 
     @Autowired
     EventPublish eventPublish;
@@ -4055,13 +4057,30 @@ public class ApTransHeaderService {
         return !accountPurchases.isEmpty() && accountPurchases.contains(accountId);
     }
 
-    public List<ApTrialBalanceDetailReportDTO> trialBalanceReport(Long cid, String uid, String vendorIds, Long vendorIdSelected, String accountIds, Instant fromDate, Instant toDate) {
+    public List<ApTrialBalanceDetailReportDTO> trialBalanceReport(Long cid, String uid, String vendorIds, Long vendorIdSelected, String accountIds, String offsetAccountIds, String search, Instant fromDate, Instant toDate) {
+        // search: lọc theo description HOẶC invoiceNumber (chứa chuỗi, không phân biệt hoa/thường).
+        // Rỗng/null -> không lọc theo search (giữ hành vi cũ). Mirror accountsPayablePaymentsReportVer3
+        // (search ở đó khớp documentNumber/description; ở đây khớp description/invoiceNumber theo yêu
+        // cầu lọc "diễn giải và số hoá đơn").
+        String searchLower = (search == null || search.isBlank()) ? null : search.trim().toLowerCase();
         var response = new ArrayList<ApTrialBalanceDetailReportDTO>();
         Instant toDateFilter = DateTimeUtils.getLastDayOfMonth(toDate);
         var listVendorIds = new ArrayList<Long>();
         var listVendorIdsTemp = new HashSet<Long>();
         var listAccountIds = new ArrayList<Long>();
         var listAccountIdsTemp = new HashSet<Long>();
+        // Danh sách tài khoản đối ứng dùng để lọc: chỉ giữ lại các dòng chứng từ có tài khoản đối
+        // ứng (offsetAccountId, xem line.setOffsetAccountId ở dưới) nằm trong list này. Rỗng/không
+        // truyền -> không lọc theo tài khoản đối ứng (giữ hành vi cũ). Mirror
+        // accountsPayablePaymentsReportVer3.
+        var listOffsetAccountIds = new HashSet<Long>();
+        if (offsetAccountIds != null && !offsetAccountIds.trim().isEmpty()) {
+            for (String offsetAccount : offsetAccountIds.split(",")) {
+                if (!offsetAccount.trim().isEmpty()) {
+                    listOffsetAccountIds.add(Long.parseLong(offsetAccount.trim()));
+                }
+            }
+        }
         var listPeriodIds = new ArrayList<Long>();
         var listBetweenPeriodIds = new ArrayList<Long>();
         var listBetweenFiscalYearIds = new ArrayList<Long>();
@@ -4292,6 +4311,40 @@ public class ApTransHeaderService {
                     Long debitAcct = ap.getDebitAcct();
                     Long creditAcct = ap.getCreditAcct();
 
+                    // Lọc theo tài khoản đối ứng (nếu có truyền listOffsetAccountIds) — xác định trước
+                    // tài khoản đối ứng theo ĐÚNG logic gán offsetAccountId ở vòng lặp build dòng chi
+                    // tiết phía dưới, để "Số phát sinh" (sumDebitAmount/sumCreditAmount) khớp với các
+                    // dòng chi tiết thực sự hiển thị sau khi lọc.
+                    if (!listOffsetAccountIds.isEmpty()) {
+                        Long offsetAccountId = null;
+                        if (!debitAcct.equals(creditAcct)) {
+                            if (creditAcct.equals(accountLine)) {
+                                offsetAccountId = debitAcct;
+                            } else if (debitAcct.equals(accountLine)) {
+                                offsetAccountId = creditAcct;
+                            }
+                        } else if (vendorCredit != null && creditAcct.equals(accountLine) && vendorCredit.equals(ap.getVendorId())) {
+                            offsetAccountId = creditAcct;
+                        } else if (vendorDebit != null && debitAcct.equals(accountLine) && vendorDebit.equals(ap.getVendorId())) {
+                            offsetAccountId = debitAcct;
+                        }
+                        if (!listOffsetAccountIds.contains(offsetAccountId)) continue;
+                    }
+
+                    // Lọc theo search (nếu có truyền) — khớp description HOẶC invoiceNumber, không phân
+                    // biệt hoa/thường. Description dùng ĐÚNG logic fallback qua glDesc như ở vòng lặp
+                    // build dòng chi tiết phía dưới, để "Số phát sinh" (sumDebitAmount/sumCreditAmount)
+                    // khớp với các dòng chi tiết thực sự hiển thị sau khi lọc.
+                    if (searchLower != null) {
+                        GlTransDetails glDescCheck = glTransDetailsMap.getOrDefault(
+                                debitAcct.equals(accountLine) ? ap.getReferenceCreditId() : ap.getReferenceDebitId(),
+                                new GlTransDetails());
+                        String descriptionCheck = glDescCheck.getDescription() == null ? ap.getDescription() : glDescCheck.getDescription();
+                        boolean matchDescription = descriptionCheck != null && descriptionCheck.toLowerCase().contains(searchLower);
+                        boolean matchInvoiceNumber = ap.getInvoiceNumber() != null && ap.getInvoiceNumber().toLowerCase().contains(searchLower);
+                        if (!matchDescription && !matchInvoiceNumber) continue;
+                    }
+
                     // Cộng dồn magnitude CÓ DẤU thật (không phải luôn cộng abs() như trước) — chứng từ
                     // "hạch toán âm" phải TRỪ khỏi sumCreditAmount/sumDebitAmount, nếu không endBalance
                     // (openDebit - openCredit + sumDebitAmount - sumCreditAmount) sẽ lệch khỏi số dư
@@ -4344,6 +4397,27 @@ public class ApTransHeaderService {
                     Long idTransApCredit = glTransDetailsMap.containsKey(ap.getReferenceCreditId()) ? glTransDetailsMap.get(ap.getReferenceCreditId()).getReferenceItemId() : null;
                     Long vendorCredit = idTransApCredit != null && apTransDetailsMap.containsKey(idTransApCredit) ? apTransDetailsMap.get(idTransApCredit).getVendorId() : null;
                     if (!isReportTrialBalance(ap, accountLine, vendorDebit, vendorCredit)) continue;
+
+                    // Lọc theo tài khoản đối ứng (nếu có truyền listOffsetAccountIds) — xem giải thích
+                    // ở vòng lặp tính sumDebitAmount/sumCreditAmount phía trên.
+                    if (!listOffsetAccountIds.isEmpty()) {
+                        Long debitAcctCheck = ap.getDebitAcct();
+                        Long creditAcctCheck = ap.getCreditAcct();
+                        Long offsetAccountId = null;
+                        if (!debitAcctCheck.equals(creditAcctCheck)) {
+                            if (creditAcctCheck.equals(accountLine)) {
+                                offsetAccountId = debitAcctCheck;
+                            } else if (debitAcctCheck.equals(accountLine)) {
+                                offsetAccountId = creditAcctCheck;
+                            }
+                        } else if (vendorCredit != null && creditAcctCheck.equals(accountLine) && vendorCredit.equals(ap.getVendorId())) {
+                            offsetAccountId = creditAcctCheck;
+                        } else if (vendorDebit != null && debitAcctCheck.equals(accountLine) && vendorDebit.equals(ap.getVendorId())) {
+                            offsetAccountId = debitAcctCheck;
+                        }
+                        if (!listOffsetAccountIds.contains(offsetAccountId)) continue;
+                    }
+
                     ApTrialBalanceDetailReportDTO line = new ApTrialBalanceDetailReportDTO();
                     line.setVendorId(vendorLine);
                     line.setAccountId(accountLine);
@@ -4360,6 +4434,15 @@ public class ApTransHeaderService {
                         line.setDescription(ap.getDescription());
                     } else {
                         line.setDescription(glDesc.getDescription());
+                    }
+
+                    // Lọc theo search (nếu có truyền) — khớp description HOẶC invoiceNumber, không
+                    // phân biệt hoa/thường. Cùng cơ chế continue như filter tài khoản đối ứng ở trên
+                    // (loại hẳn khỏi result và khỏi running balance).
+                    if (searchLower != null) {
+                        boolean matchDescription = line.getDescription() != null && line.getDescription().toLowerCase().contains(searchLower);
+                        boolean matchInvoiceNumber = line.getInvoiceNumber() != null && line.getInvoiceNumber().toLowerCase().contains(searchLower);
+                        if (!matchDescription && !matchInvoiceNumber) continue;
                     }
                     // Hiển thị dấu THẬT của chứng từ (âm nếu "hạch toán âm") thay vì luôn hiện dương
                     // như trước — mirror convention của báo cáo sổ chi tiết tài khoản
@@ -5113,13 +5196,22 @@ public class ApTransHeaderService {
 
     }
 
-    public List<ApAccountsPayablePaymentsReportDTO> accountsPayablePaymentsReportVer3(Long cid, String uid, String vendorIds, Long vendorIdSelected, String accountIds, Instant fromDate, Instant toDate) {
+    public List<ApAccountsPayablePaymentsReportDTO> accountsPayablePaymentsReportVer3(Long cid, String uid, String vendorIds, Long vendorIdSelected, String accountIds, String offsetAccountIds, String search, Instant fromDate, Instant toDate) {
+        // search: lọc theo documentNumber HOẶC description (chứa chuỗi, không phân biệt hoa/thường).
+        // Rỗng/null -> không lọc theo search (giữ hành vi cũ). Mirror
+        // accountsReceivablePaymentsReportVer3 (AR).
+        String searchLower = (search == null || search.isBlank()) ? null : search.trim().toLowerCase();
         var response = new ArrayList<ApAccountsPayablePaymentsReportDTO>();
         Instant toDateFilter = DateTimeUtils.getLastDayOfMonth(toDate);
         var listVendorIds = new ArrayList<Long>();
         var listVendorIdsTemp = new HashSet<Long>();
         var listAccountIds = new ArrayList<Long>();
         var listAccountIdsTemp = new HashSet<Long>();
+        // Danh sách tài khoản đối ứng dùng để lọc: chỉ giữ lại các dòng chứng từ có tài khoản
+        // đối ứng (offsetAccountId, xem resultLine.setOffsetAccountId ở dưới) nằm trong list này.
+        // Rỗng/không truyền -> không lọc theo tài khoản đối ứng (giữ hành vi cũ). Mirror của
+        // accountsReceivablePaymentsReportVer3 (AR).
+        var listOffsetAccountIds = new HashSet<Long>();
         var listPeriodIds = new ArrayList<Long>();
         var listBetweenPeriodIds = new ArrayList<Long>();
         var listBetweenFiscalYearIds = new ArrayList<Long>();
@@ -5131,6 +5223,13 @@ public class ApTransHeaderService {
         }
         for (String account : accountIds.split(",")) {
             listAccountIds.add(Long.parseLong(account));
+        }
+        if (offsetAccountIds != null && !offsetAccountIds.trim().isEmpty()) {
+            for (String offsetAccount : offsetAccountIds.split(",")) {
+                if (!offsetAccount.trim().isEmpty()) {
+                    listOffsetAccountIds.add(Long.parseLong(offsetAccount.trim()));
+                }
+            }
         }
         var fromPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
         var listBeforeFromPeriod = erpMdModuleService.getBeforePeriodByDate(cid, uid, fromDate);
@@ -5304,7 +5403,9 @@ public class ApTransHeaderService {
                     Long idTransApCredit = glTransDetailsMap.containsKey(offSettingItemReportAp.getReferenceCreditId()) ? glTransDetailsMap.get(offSettingItemReportAp.getReferenceCreditId()).getReferenceItemId() : null;
                     Long vendorCredit = idTransApCredit != null && apTransDetailsMap.containsKey(idTransApCredit) ? apTransDetailsMap.get(idTransApCredit).getVendorId() : null;
 
-                    if (isReportTrialBalance(offSettingItemReportAp, accountLine, vendorDebit, vendorCredit)) {
+                    //loc vendor (rỗng -> không có vendor nào để lọc, bỏ qua điều kiện này)
+                    if (isReportTrialBalance(offSettingItemReportAp, accountLine, vendorDebit, vendorCredit)
+                            && (listVendorIdsTemp.isEmpty() || listVendorIdsTemp.contains(offSettingItemReportAp.getVendorId()))) {
                         resultLine = new ApAccountsPayablePaymentsReportDTO();
                         resultLine.setAccountId(accountLine);
                         resultLine.setDocumentDate(offSettingItemReportAp.getDocumentDate());
@@ -5354,6 +5455,26 @@ public class ApTransHeaderService {
                                 resultLine.setLocalDebitAmountSigned(resolveApOrGlSignedAmount(
                                         apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap, offSettingItemReportAp.getDocumentNumber(),
                                         accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT, offSettingItemReportAp.getReferenceDebitId()));
+                            }
+                        }
+
+                        // Lọc theo tài khoản đối ứng (nếu có truyền listOffsetAccountIds) — bỏ hẳn dòng
+                        // chứng từ này (không tính vào sumDebitAmount/sumCreditAmount/balance lũy kế phía
+                        // dưới) khi tài khoản đối ứng không thuộc danh sách lọc.
+                        if (!listOffsetAccountIds.isEmpty() && !listOffsetAccountIds.contains(resultLine.getOffsetAccountId())) {
+                            continue;
+                        }
+
+                        // Lọc theo search (nếu có truyền) — khớp documentNumber HOẶC description, không
+                        // phân biệt hoa/thường. Cùng cơ chế continue như filter tài khoản đối ứng ở trên
+                        // (loại hẳn khỏi result và khỏi balance lũy kế).
+                        if (searchLower != null) {
+                            boolean matchDocumentNumber = resultLine.getDocumentNumber() != null
+                                    && resultLine.getDocumentNumber().toLowerCase().contains(searchLower);
+                            boolean matchDescription = resultLine.getDescription() != null
+                                    && resultLine.getDescription().toLowerCase().contains(searchLower);
+                            if (!matchDocumentNumber && !matchDescription) {
+                                continue;
                             }
                         }
 
@@ -6307,6 +6428,7 @@ public class ApTransHeaderService {
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
             workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "ap_trans_header", form.getType());
             form.setTransStage(state);
+            treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.AP.v(), form.getId(), Constants.TRANSACTION_HEADER_STATUS.reject.v());
             repo.save(form);
             return form;
         }
@@ -6339,6 +6461,7 @@ public class ApTransHeaderService {
                         workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "ap_trans_header", form.getType());
                         form.setTransStage(dto.getState());
                         form.setLocale(locale);
+                        treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.AP.v(), form.getId(), Constants.TRANSACTION_HEADER_STATUS.reject.v());
                         return form;
                     }
                     startProcess(cid, uid, form, locale);
@@ -6369,6 +6492,7 @@ public class ApTransHeaderService {
                 ApTransHeader.class.getSimpleName()).map(String::toLowerCase).collect(Collectors.joining("_"));
         Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(apTransHeader).getMap());
         workflowService.startRequest(RequestContext.of(cid, uid), apTransHeader.getId(), "ap_trans_header", apTransHeader.getType(), Constants.CLASS_NAME.AP.v(), variables);
+        treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.AP.v(), apTransHeader.getId(), Constants.TRANSACTION_HEADER_STATUS.waiting.v());
     }
 
     // No @Transactional here: each rootId must commit/rollback independently (see finishRequest's
@@ -6807,6 +6931,7 @@ public class ApTransHeaderService {
             log.error("Error sysn state: {} to fm {} ", apTransHeader.getTransStage(), e.getMessage());
         }
         repo.save(apTransHeader);
+        treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.AP.v(), apTransHeader.getId(), apTransHeader.getTransStage());
     }
 
 //    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {

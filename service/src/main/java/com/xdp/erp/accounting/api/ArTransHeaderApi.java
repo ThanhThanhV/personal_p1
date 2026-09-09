@@ -510,8 +510,10 @@ public class ArTransHeaderApi {
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
             , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "accountIds") @RequestParam(value = "accountIds", defaultValue = "") String accountIds
+            , @Parameter(description = "offsetAccountIds") @RequestParam(value = "offsetAccountIds", required = false, defaultValue = "") String offsetAccountIds
             , @RequestParam(value = "customerIds", required = false, defaultValue = "") String customerIds
             , @RequestParam(value = "customerId", required = false, defaultValue = "0") Long customerId
+            , @Parameter(description = "search theo diễn giải hoặc số hoá đơn") @RequestParam(value = "search", required = false, defaultValue = "") String search
             , @RequestParam(value = "fromDate", required = false) String fromDate
             , @RequestParam(value = "toDate", required = false) String toDate
     ) {
@@ -519,7 +521,7 @@ public class ArTransHeaderApi {
             Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
             Instant toDateInstant = DateTimeUtils.convertStringToInstant(toDate);
             return ResponseUtils.handlerSuccess(service.trialBalanceDetailReportV2(
-                    cid, uid, customerIds, customerId, accountIds,
+                    cid, uid, customerIds, customerId, accountIds, offsetAccountIds, search,
                     normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant)));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -566,6 +568,8 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "customerIds", required = false, defaultValue = "0") String customerIds
             , @RequestParam(value = "customerId", required = false, defaultValue = "0") Long customerId
             , @Parameter(description = "accountIds") @RequestParam String accountIds
+            , @Parameter(description = "offsetAccountIds") @RequestParam(value = "offsetAccountIds", required = false, defaultValue = "") String offsetAccountIds
+            , @Parameter(description = "search theo documentNumber/description") @RequestParam(value = "search", required = false, defaultValue = "") String search
             , @RequestParam(value = "fromDate", required = false) String fromDate
             , @RequestParam(value = "toDate", required = false) String toDate
     ) {
@@ -573,7 +577,7 @@ public class ArTransHeaderApi {
             Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
             Instant toDateInstant = DateTimeUtils.convertStringToInstant(toDate);
             return ResponseUtils.handlerSuccess(service.accountsReceivablePaymentsReportVer3(
-                    cid, uid, customerIds, customerId, accountIds, normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant)));
+                    cid, uid, customerIds, customerId, accountIds, offsetAccountIds, search, normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant)));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -631,6 +635,7 @@ public class ArTransHeaderApi {
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
             , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "accountIds") @RequestParam String accountIds
+            , @Parameter(description = "offsetAccountIds") @RequestParam(value = "offsetAccountIds", required = false, defaultValue = "") String offsetAccountIds
             , @RequestParam(value = "customerIds", required = false, defaultValue = "0") String customerIds
             , @RequestParam(value = "customerId", required = false, defaultValue = "0") Long customerId
             , @RequestParam(value = "fromDate", required = false) String fromDate
@@ -642,7 +647,7 @@ public class ArTransHeaderApi {
             Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
             Instant toDateInstant = DateTimeUtils.plusDay(DateTimeUtils.convertStringToInstant(toDate), 1);
             return (ResponseEntity) service.exportTrialBalanceDetail(
-                    cid, uid, customerIds, customerId, accountIds, normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant), file, type);
+                    cid, uid, customerIds, customerId, accountIds, offsetAccountIds, normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant), file, type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -660,6 +665,8 @@ public class ArTransHeaderApi {
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
             , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "accountIds") @RequestParam String accountIds
+            , @Parameter(description = "offsetAccountIds") @RequestParam(value = "offsetAccountIds", required = false, defaultValue = "") String offsetAccountIds
+            , @Parameter(description = "search theo documentNumber/description") @RequestParam(value = "search", required = false, defaultValue = "") String search
             , @RequestParam(value = "customerIds", required = false, defaultValue = "0") String customerIds
             , @RequestParam(value = "customerId", required = false, defaultValue = "0") Long customerId
             , @RequestParam(value = "fromDate", required = false) String fromDate
@@ -671,7 +678,7 @@ public class ArTransHeaderApi {
             Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
             Instant toDateInstant = DateTimeUtils.convertStringToInstant(toDate);
             return (ResponseEntity) service.exportAccountsReceivablePayments(
-                    cid, uid, customerIds, customerId, accountIds,
+                    cid, uid, customerIds, customerId, accountIds, offsetAccountIds, search,
                     normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant), file, type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);

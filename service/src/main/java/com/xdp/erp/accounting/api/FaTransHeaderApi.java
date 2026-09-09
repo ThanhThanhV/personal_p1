@@ -378,13 +378,15 @@ public class FaTransHeaderApi {
             , @RequestParam(value = "assetTypes", required = false, defaultValue = "0") String assetTypes
             , @RequestParam(value = "assetId", required = false) Long assetId
             , @RequestParam(value = "statusWork", defaultValue = "-1") Integer statusWork
+            , @RequestParam(value = "fromAmount", required = false) BigDecimal fromAmount
+            , @RequestParam(value = "toAmount", required = false) BigDecimal toAmount
             , Pageable pageable) {
         try {
                 Instant fromDocDateInstant = DateTimeUtils.convertStringToInstant(fromDocDate);
                 Instant toDocDateInstant = DateTimeUtils.convertStringToInstant(toDocDate);
                 Instant fromPostingDateInstant = DateTimeUtils.convertStringToInstant(fromPostingDate);
                 Instant toPostingDateInstant = DateTimeUtils.convertStringToInstant(toPostingDate);
-            return ResponseUtils.handlerSuccess(service.searchAllDocument(cid, uid, processSearchString(search), transactionTypeIds, transactionStages, fromDocDateInstant, toDocDateInstant, fromPostingDateInstant, toPostingDateInstant, assetTypes, assetId, statusWork, pageable));
+            return ResponseUtils.handlerSuccess(service.searchAllDocument(cid, uid, processSearchString(search), transactionTypeIds, transactionStages, fromDocDateInstant, toDocDateInstant, fromPostingDateInstant, toPostingDateInstant, assetTypes, assetId, statusWork, fromAmount, toAmount, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

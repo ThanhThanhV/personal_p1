@@ -104,12 +104,16 @@ public class ARTransHeaderService {
 
         String customerIds = CommonUtils.arrayToString(reportRequest.getCustomerIds().toArray(), ",");
         String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
+        String offsetAccountIds = ObjectUtils.isEmpty(reportRequest.getOffsetAccountIds())
+                ? "" : CommonUtils.arrayToString(reportRequest.getOffsetAccountIds().toArray(), ",");
 
         List<ArTrialBalanceDetailReportDTO> reportDTOs = arTransHeaderService.trialBalanceDetailReportV2(
                 cid, uid,
                 ObjectUtils.isEmpty(reportRequest.getCustomerIds()) ? "" : customerIds,
                 reportRequest.getCustomerId(),
                 ObjectUtils.isEmpty(reportRequest.getAccountIds()) ? "" : accountIds,
+                offsetAccountIds,
+                ObjectUtils.isEmpty(reportRequest.getSearch()) ? "" : reportRequest.getSearch(),
                 reportRequest.getFromDate(),
                 reportRequest.getToDate()
         );
@@ -241,12 +245,16 @@ public class ARTransHeaderService {
 
         String customerIds = CommonUtils.arrayToString(reportRequest.getCustomerIds().toArray(), ",");
         String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
+        String offsetAccountIds = ObjectUtils.isEmpty(reportRequest.getOffsetAccountIds())
+                ? "" : CommonUtils.arrayToString(reportRequest.getOffsetAccountIds().toArray(), ",");
 
         List<ArTrialBalanceDetailReportDTO> reportDTOs = arTransHeaderService.trialBalanceDetailReportV2(
                 cid, uid,
                 ObjectUtils.isEmpty(reportRequest.getCustomerIds()) ? "" : customerIds,
                 reportRequest.getCustomerId(),
                 ObjectUtils.isEmpty(reportRequest.getAccountIds()) ? "" : accountIds,
+                offsetAccountIds,
+                ObjectUtils.isEmpty(reportRequest.getSearch()) ? "" : reportRequest.getSearch(),
                 reportRequest.getFromDate(),
                 reportRequest.getToDate()
         );
@@ -412,12 +420,16 @@ public class ARTransHeaderService {
 
         String customerIds = CommonUtils.arrayToString(reportRequest.getCustomerIds().toArray(), ",");
         String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
+        String offsetAccountIds = ObjectUtils.isEmpty(reportRequest.getOffsetAccountIds())
+                ? "" : CommonUtils.arrayToString(reportRequest.getOffsetAccountIds().toArray(), ",");
 
         List<ArAccountsReceivablePaymentsReportDTO> reportDTOs = arTransHeaderService.accountsReceivablePaymentsReportVer3(
                 cid, uid,
                 customerIds,
                 reportRequest.getCustomerId(),
                 accountIds,
+                offsetAccountIds,
+                ObjectUtils.isEmpty(reportRequest.getSearch()) ? "" : reportRequest.getSearch(),
                 reportRequest.getFromDate(),
                 reportRequest.getToDate()
         );
@@ -546,12 +558,16 @@ public class ARTransHeaderService {
 
         String customerIds = CommonUtils.arrayToString(reportRequest.getCustomerIds().toArray(), ",");
         String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
+        String offsetAccountIds = ObjectUtils.isEmpty(reportRequest.getOffsetAccountIds())
+                ? "" : CommonUtils.arrayToString(reportRequest.getOffsetAccountIds().toArray(), ",");
 
         List<ArAccountsReceivablePaymentsReportDTO> reportDTOs = arTransHeaderService.accountsReceivablePaymentsReportVer3(
                 cid, uid,
                 customerIds,
                 reportRequest.getCustomerId(),
                 accountIds,
+                offsetAccountIds,
+                ObjectUtils.isEmpty(reportRequest.getSearch()) ? "" : reportRequest.getSearch(),
                 reportRequest.getFromDate(),
                 reportRequest.getToDate()
         );

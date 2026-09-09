@@ -233,6 +233,10 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
                or ath.posting_date >= cast(:fromPostingDate as date))
           and (cast(:toPostingDate as date) is null
                or ath.posting_date < cast(:toPostingDate as date))
+          and (cast(:fromAmount as numeric) is null
+               or ath.transaction_amount >= cast(:fromAmount as numeric))
+          and (cast(:toAmount as numeric) is null
+               or ath.transaction_amount <= cast(:toAmount as numeric))
           and (
                 cast(:search as text) = '#'
                 or lower(
@@ -276,7 +280,9 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             @Param("toPostingDate") Instant toPostingDate,
             @Param("assetIds") List<Long> assetIds,
             @Param("statusWork") Integer statusWork,
-            @Param("uid") String uid
+            @Param("uid") String uid,
+            @Param("fromAmount") BigDecimal fromAmount,
+            @Param("toAmount") BigDecimal toAmount
             );
 
     List<FaTransHeader> findAllByCompanyIdAndStatusAndIdIn(Long cid, Integer status, List<Long> ids);

@@ -1,5 +1,7 @@
 package com.xdp.erp.accounting.utils;
 
+import lombok.Getter;
+
 public class Constants extends com.xdp.lib.utils.Constants {
 
     public static final String APP_NAME = "erp-accounting-service-v2";
@@ -59,17 +61,39 @@ public class Constants extends com.xdp.lib.utils.Constants {
     public static final String ERR_EXISTS = "exists";
 
     public enum CLASS_NAME {
-        FA("FA"),// "nháp",
-        GL("GL"), // "chờ phê duyệt"
-        AP("AP"), //huỷ
-        AR("AR"), //phê duyệt
-        TREASURY_PAYMENT("TREASURY_PAYMENT"), //từ chối
-        TREASURY_PROFILE("TREASURY_PROFILE"), //từ chối
+        FA("FA"),
+        GL("GL"),
+        AP("AP"),
+        AR("AR"),
+        TREASURY_PAYMENT("TREASURY_PAYMENT"),
+        TREASURY_PROFILE("TREASURY_PROFILE"),
         TREASURY_TRANSACTION("TREASURY_TRANSACTION"),
         TREASURY_HEADER("TREASURY_HEADER");
         String value;
         CLASS_NAME(String v) { this.value = v; }
         public String v(){return value;}
+    }
+
+    @Getter
+    public enum Entity {
+        gl_trans_header("gl_trans_header"),
+        ap_trans_header("ap_trans_header"),
+        ar_trans_header("ar_trans_header"),
+        treasury_header("treasury_header");
+        private final String value;
+
+        Entity(String value) {
+            this.value = value;
+        }
+
+        public static Entity fromValue(String value) {
+            for (Entity entity : Entity.values()) {
+                if (entity.getValue().equalsIgnoreCase(value)) {
+                    return entity;
+                }
+            }
+            throw new IllegalArgumentException("Không tìm thấy Entity cho giá trị: " + value);
+        }
     }
 
     public enum RECON_ACCOUNT_TYPE {
