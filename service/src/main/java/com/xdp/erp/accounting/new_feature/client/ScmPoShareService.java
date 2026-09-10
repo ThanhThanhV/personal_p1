@@ -28,16 +28,16 @@ import java.util.*;
 @Slf4j
 public class ScmPoShareService {
 
-    private static final DateTimeFormatter SCM_DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+    private static final DateTimeFormatter SCM_DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ")
             .withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
 
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
 
-    @Value("${nspace.service.scm-po.url}")
+    @Value("${nspace.service.scm-po.url:${nspace.service.scm-po.URL:${ROUTE_CONTEXT:http://dev-api.xdp.vn/xdp}/scm-po}}")
     private String scmPoUrl;
 
-    @Value("${nspace.service.scm-po.key}")
+    @Value("${nspace.service.scm-po.key:${nspace.service.scm-po.KEY:${API_KEY:test}}}")
     private String scmPoKey;
 
     public List<ExternalOrderForecastDto> fetchApprovedPurchaseOrders(Long companyId, Instant startDate, Instant endDate, Set<String> excludedPoIds) {
@@ -143,6 +143,10 @@ public class ScmPoShareService {
 
                 String status = node.hasNonNull("orderStatus") ? node.get("orderStatus").asText() : "APPROVED";
                 String accountCode = node.hasNonNull("accountCode") ? node.get("accountCode").asText() : null;
+                String transCode = node.hasNonNull("transCode") && StringUtils.hasText(node.get("transCode").asText())
+                        ? node.get("transCode").asText().trim()
+                        : (node.hasNonNull("transTypeCode") && StringUtils.hasText(node.get("transTypeCode").asText())
+                                ? node.get("transTypeCode").asText().trim() : null);
 
                 result.add(ExternalOrderForecastDto.builder()
                         .orderId(id)
@@ -152,6 +156,7 @@ public class ScmPoShareService {
                         .description(description)
                         .status(status)
                         .accountCode(accountCode)
+                        .transCode(transCode)
                         .build());
             }
 
@@ -176,15 +181,24 @@ public class ScmPoShareService {
                 return Instant.parse(text);
             } catch (Exception e1) {
                 try {
-                    return Instant.ofEpochMilli(Long.parseLong(text));
+                    return SCM_DATE_FORMATTER.parse(text, Instant::from);
                 } catch (Exception e2) {
                     try {
                         return java.time.OffsetDateTime.parse(text).toInstant();
                     } catch (Exception e3) {
                         try {
-                            return java.time.LocalDate.parse(text).atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
-                        } catch (Exception ignored) {
-                            return null;
+                            return Instant.ofEpochMilli(Long.parseLong(text));
+                        } catch (Exception e4) {
+                            try {
+                                return java.time.LocalDateTime.parse(text, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
+                                        .atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant();
+                            } catch (Exception e5) {
+                                try {
+                                    return java.time.LocalDate.parse(text).atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant();
+                                } catch (Exception ignored) {
+                                    return null;
+                                }
+                            }
                         }
                     }
                 }

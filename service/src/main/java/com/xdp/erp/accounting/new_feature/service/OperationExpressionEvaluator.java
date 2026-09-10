@@ -33,7 +33,13 @@ public class OperationExpressionEvaluator {
 
             while (matcher.find()) {
                 String code = matcher.group(1);
-                BigDecimal val = indicatorValues.getOrDefault(code, BigDecimal.ZERO);
+                BigDecimal val = indicatorValues.get(code);
+                if (val == null) {
+                    val = indicatorValues.get(code.toUpperCase());
+                }
+                if (val == null) {
+                    val = BigDecimal.ZERO;
+                }
                 context.setVariable(code, val.doubleValue());
                 matcher.appendReplacement(sb, "#" + code);
             }

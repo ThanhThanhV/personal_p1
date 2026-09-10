@@ -24,6 +24,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
 import java.util.List;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 
 @RestController
 @RequestMapping("/cashflow-forecast")
@@ -172,6 +173,45 @@ public class CashflowForecastApi {
         try {
             forecastService.deleteItem(cid, uid, id, cashflowTypeCode, itemId);
             return ResponseUtils.handlerSuccess("Xóa dòng chứng từ dự báo thành công");
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/{id}/available-documents")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Tra cứu danh sách chứng từ từ các nguồn (AR, AP, PO, SO, LOAN...) khả dụng đưa vào dự báo")
+    public ResponseEntity<?> getAvailableDocuments(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid", required = false) String uid,
+            @PathVariable("id") Long id,
+            @RequestParam(name = "source", required = false) String source,
+            @RequestParam(name = "cashflowTypeCode", required = false) String cashflowTypeCode,
+            @RequestParam(name = "keyword", required = false) String keyword,
+            @RequestParam(name = "fromDate", required = false) String fromDate,
+            @RequestParam(name = "toDate", required = false) String toDate,
+            @RequestParam(name = "includeOverdue", required = false, defaultValue = "false") Boolean includeOverdue) {
+        try {
+            Instant fromDateInstant = DateTimeUtils.parseInstant(fromDate);
+            Instant toDateInstant = DateTimeUtils.parseInstant(toDate);
+            List<AvailableForecastDocumentDTO> results = forecastService.getAvailableDocuments(cid, uid, id, source, cashflowTypeCode, keyword, fromDateInstant, toDateInstant, includeOverdue);
+            return ResponseUtils.handlerSuccess(results);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/{id}/items/bulk-update")
+    @ActionMapping(action = Permission.UPDATE)
+    @Operation(summary = "Cập nhật hàng loạt chứng từ chi tiết: Thêm nhiều chứng từ, cập nhật trạng thái sử dụng, xóa chứng từ")
+    public ResponseEntity<?> bulkUpdateItems(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @PathVariable("id") Long id,
+            @RequestBody com.xdp.erp.accounting.new_feature.dto.request.BulkUpdateForecastItemsReq req) {
+        try {
+            forecastService.bulkUpdateItems(cid, uid, id, req);
+            return ResponseUtils.handlerSuccess("Cập nhật danh sách chứng từ thành công");
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

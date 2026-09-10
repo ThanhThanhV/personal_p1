@@ -14,8 +14,7 @@ import com.xdp.erp.accounting.new_feature.model.ForecastingIndicator;
 import com.xdp.erp.accounting.new_feature.repo.CashflowForecastDetailRepo;
 import com.xdp.erp.accounting.new_feature.repo.CashflowForecastHeaderRepo;
 import com.xdp.erp.accounting.new_feature.repo.ForecastingIndicatorRepo;
-import com.xdp.erp.accounting.new_feature.strategy.ApDirectDueDateForecastProvider;
-import com.xdp.erp.accounting.new_feature.strategy.ArDirectDueDateForecastProvider;
+import com.xdp.erp.accounting.new_feature.provider.*;
 import com.xdp.erp.accounting.new_feature.strategy.ForecastDataProviderStrategy;
 import com.xdp.erp.accounting.new_feature.strategy.ForecastStrategyRegistry;
 import com.xdp.erp.accounting.repo.ApTransHeaderRepo;
@@ -75,11 +74,17 @@ class CashflowForecastServiceTest {
     private GlTransDetailsRepo glTransDetailsRepo;
 
     @Mock
+    private com.xdp.erp.accounting.new_feature.repo.TreasuryPaymentRepo treasuryPaymentRepo;
+
+    @Mock
     private ErpMdModuleService erpMdModuleService;
 
 
     @Mock
     private ForecastStrategyRegistry strategyRegistry;
+
+    @Mock
+    private com.xdp.erp.accounting.new_feature.provider.ForecastDocumentSourceRegistry documentSourceRegistry;
 
     @Spy
     private OperationExpressionEvaluator operationEvaluator = new OperationExpressionEvaluator();
@@ -370,10 +375,6 @@ class CashflowForecastServiceTest {
                 .thenReturn(List.of(ind));
         when(erpMdModuleService.getTransactionTypeDTOs(companyId, userId))
                 .thenReturn(Collections.emptyList());
-        when(apTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), any()))
-                .thenReturn(Collections.emptyList());
-        when(arTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), any()))
-                .thenReturn(Collections.emptyList());
 
         CashflowForecastHeader nextHeader = CashflowForecastHeader.builder()
                 .id(2002L)
@@ -552,20 +553,12 @@ class CashflowForecastServiceTest {
 
         List<TransactionTypeDTO> allTransTypes = List.of(transAr, transAp);
 
-        // 3. Mock AP/AR Repo
-        List<ApTransHeader> apInvoices = List.of(new ApTransHeader());
-        List<ArTransHeader> arInvoices = List.of(new ArTransHeader());
-
         when(headerRepo.findByIdAndCompanyIdAndStatus(mockHeader.getId(), companyId, 1))
                 .thenReturn(Optional.of(mockHeader));
         when(erpMdModuleService.getAllCashflowTypes(companyId, userId))
                 .thenReturn(allCashflowTypes);
         when(erpMdModuleService.getTransactionTypeDTOs(companyId, userId))
                 .thenReturn(allTransTypes);
-        when(apTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), any()))
-                .thenReturn(apInvoices);
-        when(arTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), any()))
-                .thenReturn(arInvoices);
 
         // 4. Mock Strategies
         ForecastDataProviderStrategy mockArStrategy = mock(ForecastDataProviderStrategy.class);
@@ -586,10 +579,10 @@ class CashflowForecastServiceTest {
         when(strategyRegistry.getStrategy(ForecastingMethod.AP_DIRECT_DUE_DATE))
                 .thenReturn(Optional.of(mockApStrategy));
 
-        when(mockArStrategy.collectForecastItems(eq(companyId), eq(userId), any(), any(), eq(cfInflow), anyList(), anyList(), anyList()))
+        when(mockArStrategy.collectForecastItems(eq(companyId), eq(userId), any(), any(), any(), anyList()))
                 .thenReturn(new ArrayList<>(List.of(itemInflow)));
 
-        when(mockApStrategy.collectForecastItems(eq(companyId), eq(userId), any(), any(), eq(cfOutflow), anyList(), anyList(), anyList()))
+        when(mockApStrategy.collectForecastItems(eq(companyId), eq(userId), any(), any(), any(), anyList()))
                 .thenReturn(new ArrayList<>(List.of(itemOutflow)));
 
         when(detailRepo.findByForecastHeaderIdAndStatusOrderBySortAsc(mockHeader.getId(), 1))
@@ -677,12 +670,8 @@ class CashflowForecastServiceTest {
         when(indicatorRepo.findByForecastHeaderIdAndStatusOrderBySortAsc(mockHeader.getId(), 1))
                 .thenReturn(existingIndicators);
 
-        // Mock TransactionTypes & Invoices
+        // Mock TransactionTypes
         when(erpMdModuleService.getTransactionTypeDTOs(companyId, userId))
-                .thenReturn(Collections.emptyList());
-        when(apTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), any()))
-                .thenReturn(Collections.emptyList());
-        when(arTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), any()))
                 .thenReturn(Collections.emptyList());
 
         // Mock Strategies
@@ -704,9 +693,9 @@ class CashflowForecastServiceTest {
         when(strategyRegistry.getStrategy(ForecastingMethod.AP_DIRECT_DUE_DATE))
                 .thenReturn(Optional.of(mockApStrategy));
 
-        when(mockArStrategy.collectForecastItems(eq(companyId), eq(userId), any(), any(), any(), anyList(), anyList(), anyList()))
+        when(mockArStrategy.collectForecastItems(eq(companyId), eq(userId), any(), any(), any(), anyList()))
                 .thenReturn(new ArrayList<>(List.of(itemInflow)));
-        when(mockApStrategy.collectForecastItems(eq(companyId), eq(userId), any(), any(), any(), anyList(), anyList(), anyList()))
+        when(mockApStrategy.collectForecastItems(eq(companyId), eq(userId), any(), any(), any(), anyList()))
                 .thenReturn(new ArrayList<>(List.of(itemOutflow)));
 
         // Execute
@@ -759,7 +748,7 @@ class CashflowForecastServiceTest {
         assertEquals(0, BigDecimal.valueOf(2000000.0).compareTo(addedItem.getAmount()));
         assertEquals("MANUAL", addedItem.getSource());
         assertEquals(0, BigDecimal.valueOf(3000000.0).compareTo(detail.getForecastAmount()));
-        verify(detailRepo).save(detail);
+        verify(detailRepo).saveAll(anyList());
     }
 
     @Test
@@ -784,7 +773,7 @@ class CashflowForecastServiceTest {
         cashflowForecastService.deleteItem(companyId, userId, mockHeader.getId(), "THU_KHAC", 10L);
 
         assertEquals(0, BigDecimal.valueOf(2000000.0).compareTo(detail.getForecastAmount()));
-        verify(detailRepo).save(detail);
+        verify(detailRepo).saveAll(anyList());
     }
 
     @Test
@@ -815,6 +804,97 @@ class CashflowForecastServiceTest {
     }
 
     @Test
+    @DisplayName("bulkUpdateItems - Should add new items, update statuses, delete items, re-evaluate formulas, and sync indicators")
+    void testBulkUpdateItems_SuccessAndRecalculateAll() {
+        CashflowForecastDetail detailInflow = CashflowForecastDetail.builder()
+                .id(2001L)
+                .forecastHeaderId(mockHeader.getId())
+                .cashflowTypeId(301L)
+                .cashflowTypeCode("THU_TU_HDKD")
+                .cashflowTypeName("Thu từ HĐKD")
+                .nature("inflow")
+                .forecastAmount(BigDecimal.valueOf(1000.0))
+                .source("[{\"id\":10,\"amount\":1000,\"status\":1,\"documentNo\":\"DOC-01\"}]")
+                .status(1)
+                .build();
+
+        CashflowForecastDetail detailFormula = CashflowForecastDetail.builder()
+                .id(2002L)
+                .forecastHeaderId(mockHeader.getId())
+                .cashflowTypeId(302L)
+                .cashflowTypeCode("Tonghop")
+                .cashflowTypeName("Tổng hợp thu")
+                .nature("inflow")
+                .operation("[THU_TU_HDKD]")
+                .forecastAmount(BigDecimal.valueOf(1000.0))
+                .source("[]")
+                .status(1)
+                .build();
+
+        ForecastingIndicator indInflow = ForecastingIndicator.builder()
+                .id(5001L)
+                .forecastHeaderId(mockHeader.getId())
+                .code("THU_TU_HDKD")
+                .forecastAmount(BigDecimal.valueOf(1000.0))
+                .currentValue(BigDecimal.valueOf(1000.0))
+                .source("[{\"id\":10,\"amount\":1000,\"status\":1,\"documentNo\":\"DOC-01\"}]")
+                .status(1)
+                .build();
+
+        ForecastingIndicator indFormula = ForecastingIndicator.builder()
+                .id(5002L)
+                .forecastHeaderId(mockHeader.getId())
+                .code("Tonghop")
+                .forecastAmount(BigDecimal.valueOf(1000.0))
+                .currentValue(BigDecimal.valueOf(1000.0))
+                .operation("[THU_TU_HDKD]")
+                .source("[]")
+                .status(1)
+                .build();
+
+        when(headerRepo.findByIdAndCompanyIdAndStatus(mockHeader.getId(), companyId, 1))
+                .thenReturn(Optional.of(mockHeader));
+        when(detailRepo.findByForecastHeaderIdAndStatusOrderBySortAsc(mockHeader.getId(), 1))
+                .thenReturn(List.of(detailInflow, detailFormula));
+        when(indicatorRepo.findByForecastHeaderIdAndStatusOrderBySortAsc(mockHeader.getId(), 1))
+                .thenReturn(List.of(indInflow, indFormula));
+        when(operationEvaluator.evaluate(eq("[THU_TU_HDKD]"), anyMap()))
+                .thenAnswer(inv -> {
+                    Map<String, BigDecimal> map = inv.getArgument(1);
+                    return map.get("THU_TU_HDKD");
+                });
+
+        BulkUpdateForecastItemsReq req = new BulkUpdateForecastItemsReq();
+        AddForecastItemReq added = new AddForecastItemReq();
+        added.setCashflowTypeCode("THU_TU_HDKD");
+        added.setAmount(BigDecimal.valueOf(500.0));
+        added.setDocumentNo("DOC-02");
+        req.setAddedItems(List.of(added));
+
+        mockHeader.setOpeningBalance(BigDecimal.valueOf(200.0));
+
+        cashflowForecastService.bulkUpdateItems(companyId, userId, mockHeader.getId(), req);
+
+        // detailInflow should now be 1000 + 500 = 1500
+        assertEquals(0, BigDecimal.valueOf(1500.0).compareTo(detailInflow.getForecastAmount()));
+        // detailFormula should be re-evaluated to 1500 (NOT wiped to 0!)
+        assertEquals(0, BigDecimal.valueOf(1500.0).compareTo(detailFormula.getForecastAmount()));
+
+        // indInflow and indFormula should be updated to 1500
+        assertEquals(0, BigDecimal.valueOf(1500.0).compareTo(indInflow.getForecastAmount()));
+        assertEquals(0, BigDecimal.valueOf(1500.0).compareTo(indFormula.getForecastAmount()));
+
+        // header net cash flow should be 1500 (formula line is not double counted!)
+        assertEquals(0, BigDecimal.valueOf(1500.0).compareTo(mockHeader.getNetCashflow()));
+        // closing balance = 200 + 1500 = 1700
+        assertEquals(0, BigDecimal.valueOf(1700.0).compareTo(mockHeader.getClosingBalance()));
+
+        verify(detailRepo).saveAll(anyList());
+        verify(indicatorRepo).saveAll(anyList());
+        verify(headerRepo).save(mockHeader);
+    }
+
+    @Test
     @DisplayName("generateForecast - Should correctly map and calculate multi-tier invoices matching distinct TransactionTypes to distinct CashflowTypes")
     void testGenerateForecast_WithRealStrategiesAndMultiTransactionTypeMatching() {
         // Mock SCM clients for real strategies
@@ -825,11 +905,18 @@ class CashflowForecastServiceTest {
         org.mockito.Mockito.lenient().when(mockPoClient.fetchApprovedPurchaseOrders(any(), any(), any(), any(), anySet())).thenReturn(Collections.emptyList());
         org.mockito.Mockito.lenient().when(mockSoClient.fetchApprovedSalesOrders(any(), any(), any(), any(), anySet())).thenReturn(Collections.emptyList());
 
-        ApDirectDueDateForecastProvider realApProvider = new ApDirectDueDateForecastProvider(mockPoClient, mockApDetailsRepo);
-        ArDirectDueDateForecastProvider realArProvider = new ArDirectDueDateForecastProvider(mockSoClient, mockArDetailsRepo);
+        ApForecastSourceProvider apSrc = new ApForecastSourceProvider(apTransHeaderRepo, mockApDetailsRepo, erpMdModuleService);
+        ArForecastSourceProvider arSrc = new ArForecastSourceProvider(arTransHeaderRepo, mockArDetailsRepo, erpMdModuleService);
+        PoForecastSourceProvider poSrc = new PoForecastSourceProvider(mockPoClient, apTransHeaderRepo, erpMdModuleService);
+        SoForecastSourceProvider soSrc = new SoForecastSourceProvider(mockSoClient, arTransHeaderRepo, erpMdModuleService);
+        TreasuryForecastSourceProvider trSrc = new TreasuryForecastSourceProvider(treasuryPaymentRepo);
+        HistoricalForecastSourceProvider hiSrc = new HistoricalForecastSourceProvider(headerRepo, detailRepo, glTransDetailsRepo);
 
-        when(strategyRegistry.getStrategy(ForecastingMethod.AP_DIRECT_DUE_DATE)).thenReturn(Optional.of(realApProvider));
-        when(strategyRegistry.getStrategy(ForecastingMethod.AR_DIRECT_DUE_DATE)).thenReturn(Optional.of(realArProvider));
+        ForecastDocumentSourceRegistry realDocRegistry = new ForecastDocumentSourceRegistry(List.of(apSrc, arSrc, poSrc, soSrc, trSrc, hiSrc));
+        ForecastStrategyRegistry realRegistry = new ForecastStrategyRegistry(realDocRegistry);
+
+        when(strategyRegistry.getStrategy(ForecastingMethod.AP_DIRECT_DUE_DATE)).thenReturn(realRegistry.getStrategy(ForecastingMethod.AP_DIRECT_DUE_DATE));
+        when(strategyRegistry.getStrategy(ForecastingMethod.AR_DIRECT_DUE_DATE)).thenReturn(realRegistry.getStrategy(ForecastingMethod.AR_DIRECT_DUE_DATE));
 
         // 1. 4 Cashflow Types
         CashflowTypeDTO cfThuHang = CashflowTypeDTO.builder()
@@ -888,6 +975,14 @@ class CashflowForecastServiceTest {
         invArPaid.setDebitAmount(BigDecimal.valueOf(30000000.0));
         invArPaid.setPaymentAmount(BigDecimal.valueOf(30000000.0)); // Fully paid -> Ignored
 
+        ArTransHeader invArPastMonth = new ArTransHeader();
+        invArPastMonth.setId(1099L);
+        invArPastMonth.setDocumentNumber("HD-PAST-MONTH");
+        invArPastMonth.setTransactionTypeId(101L);
+        invArPastMonth.setDueDate(now.minus(60, ChronoUnit.DAYS)); // Past month!
+        invArPastMonth.setDebitAmount(BigDecimal.valueOf(99000000.0));
+        invArPastMonth.setPaymentAmount(BigDecimal.ZERO);
+
         // AP Invoices
         ApTransHeader invAp1 = new ApTransHeader();
         invAp1.setId(2001L);
@@ -908,7 +1003,7 @@ class CashflowForecastServiceTest {
         when(headerRepo.findByIdAndCompanyIdAndStatus(mockHeader.getId(), companyId, 1)).thenReturn(Optional.of(mockHeader));
         when(erpMdModuleService.getAllCashflowTypes(companyId, userId)).thenReturn(allCfTypes);
         when(erpMdModuleService.getTransactionTypeDTOs(companyId, userId)).thenReturn(allTransTypes);
-        when(arTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), any())).thenReturn(List.of(invAr1, invAr2, invArPaid));
+        when(arTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), any())).thenReturn(List.of(invAr1, invAr2, invArPaid, invArPastMonth));
         when(apTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), any())).thenReturn(List.of(invAp1, invAp2));
 
         when(detailRepo.findByForecastHeaderIdAndStatusOrderBySortAsc(mockHeader.getId(), 1)).thenReturn(Collections.emptyList());
@@ -929,6 +1024,7 @@ class CashflowForecastServiceTest {
         assertEquals(0, BigDecimal.valueOf(80000000.0).compareTo(dThuHang.getForecastAmount()));
         assertTrue(dThuHang.getSource().contains("HD-BAN-01"));
         assertFalse(dThuHang.getSource().contains("HD-DV-01"));
+        assertFalse(dThuHang.getSource().contains("HD-PAST-MONTH"));
 
         CashflowForecastDetail dThuDV = saved.stream().filter(d -> "THU_DICH_VU".equals(d.getCashflowTypeCode())).findFirst().orElseThrow();
         assertEquals(0, BigDecimal.valueOf(50000000.0).compareTo(dThuDV.getForecastAmount()));
@@ -954,4 +1050,49 @@ class CashflowForecastServiceTest {
         assertEquals(0, BigDecimal.valueOf(65000000.0).compareTo(mockHeader.getNetCashflow()));
         assertEquals(0, BigDecimal.valueOf(75000000.0).compareTo(mockHeader.getClosingBalance()));
     }
+
+    @Test
+    @DisplayName("getAvailableDocuments - Should delegate to registry and exclude existing forecast items")
+    void testGetAvailableDocuments_DelegatesToRegistry() {
+        when(headerRepo.findByIdAndCompanyIdAndStatus(mockHeader.getId(), companyId, 1))
+                .thenReturn(Optional.of(mockHeader));
+
+        CashflowForecastDetail detail = CashflowForecastDetail.builder()
+                .forecastHeaderId(mockHeader.getId())
+                .cashflowTypeCode("THU_BAN_HANG")
+                .nature("inflow")
+                .source("[{\"documentNo\":\"HD-EXISTING-01\",\"refDocumentId\":\"101\"}]")
+                .build();
+
+        when(detailRepo.findByForecastHeaderIdAndStatusOrderBySortAsc(mockHeader.getId(), 1))
+                .thenReturn(List.of(detail));
+
+        com.xdp.erp.accounting.new_feature.provider.ForecastDocumentSourceProvider mockProvider =
+                mock(com.xdp.erp.accounting.new_feature.provider.ForecastDocumentSourceProvider.class);
+
+        when(documentSourceRegistry.getProviders(eq("AR"), any()))
+                .thenReturn(List.of(mockProvider));
+
+        AvailableForecastDocumentDTO doc = AvailableForecastDocumentDTO.builder()
+                .documentNo("HD-AVAILABLE-01")
+                .refDocumentId("102")
+                .source("AR")
+                .amount(BigDecimal.valueOf(500))
+                .forecastDate(now)
+                .build();
+
+        when(mockProvider.fetchDocuments(any())).thenReturn(List.of(doc));
+
+        List<AvailableForecastDocumentDTO> results = cashflowForecastService.getAvailableDocuments(
+                companyId, userId, mockHeader.getId(), "AR", "THU_BAN_HANG", null, null, null
+        );
+
+        assertEquals(1, results.size());
+        assertEquals("HD-AVAILABLE-01", results.get(0).getDocumentNo());
+
+        ArgumentCaptor<DocumentSearchCriteria> criteriaCaptor = ArgumentCaptor.forClass(DocumentSearchCriteria.class);
+        verify(mockProvider).fetchDocuments(criteriaCaptor.capture());
+        assertFalse(criteriaCaptor.getValue().isIncludeOverdue());
+    }
 }
+

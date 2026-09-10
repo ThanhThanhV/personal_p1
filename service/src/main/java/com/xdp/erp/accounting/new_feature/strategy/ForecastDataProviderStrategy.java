@@ -20,8 +20,19 @@ public interface ForecastDataProviderStrategy {
             Instant startDate,
             Instant endDate,
             CashflowTypeDTO cashflowType,
+            List<TransactionTypeDTO> mappedTransactionTypes
+    );
+
+    default List<CashflowForecastItemDTO> collectForecastItems(
+            Long companyId,
+            String uid,
+            Instant startDate,
+            Instant endDate,
+            CashflowTypeDTO cashflowType,
             List<TransactionTypeDTO> mappedTransactionTypes,
             List<ApTransHeader> apInvoices,
             List<ArTransHeader> arInvoices
-    );
+    ) {
+        return collectForecastItems(companyId, uid, startDate, endDate, cashflowType, mappedTransactionTypes);
+    }
 }
