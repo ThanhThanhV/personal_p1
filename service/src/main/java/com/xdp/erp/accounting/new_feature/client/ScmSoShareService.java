@@ -28,7 +28,7 @@ import java.util.*;
 @Slf4j
 public class ScmSoShareService {
 
-    private static final DateTimeFormatter SCM_DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+    private static final DateTimeFormatter SCM_DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ")
             .withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
 
     private final RestTemplate restTemplate;
@@ -179,15 +179,24 @@ public class ScmSoShareService {
                 return Instant.parse(text);
             } catch (Exception e1) {
                 try {
-                    return Instant.ofEpochMilli(Long.parseLong(text));
+                    return SCM_DATE_FORMATTER.parse(text, Instant::from);
                 } catch (Exception e2) {
                     try {
                         return java.time.OffsetDateTime.parse(text).toInstant();
                     } catch (Exception e3) {
                         try {
-                            return java.time.LocalDate.parse(text).atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
-                        } catch (Exception ignored) {
-                            return null;
+                            return Instant.ofEpochMilli(Long.parseLong(text));
+                        } catch (Exception e4) {
+                            try {
+                                return java.time.LocalDateTime.parse(text, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
+                                        .atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant();
+                            } catch (Exception e5) {
+                                try {
+                                    return java.time.LocalDate.parse(text).atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant();
+                                } catch (Exception ignored) {
+                                    return null;
+                                }
+                            }
                         }
                     }
                 }
