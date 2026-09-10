@@ -380,7 +380,7 @@ class ForecastDocumentSourceProviderTest {
     @Test
     @DisplayName("ArForecastSourceProvider - Should include overdue documents and mark overdue = true")
     void testArProvider_OverdueDocuments() {
-        Instant pastDueDate = fromDate.minus(5, ChronoUnit.DAYS);
+        Instant pastDueDate = fromDate.plus(2, ChronoUnit.DAYS); // within [fromDate, toDate] but before now
 
         ArTransHeader overdueInv = new ArTransHeader();
         overdueInv.setId(502L);
@@ -389,7 +389,7 @@ class ForecastDocumentSourceProviderTest {
         overdueInv.setPaymentAmount(BigDecimal.ZERO);
         overdueInv.setDueDate(pastDueDate);
 
-        when(arTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), isNull(), eq(toDate)))
+        when(arTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), eq(fromDate), eq(toDate)))
                 .thenReturn(List.of(overdueInv));
 
         DocumentSearchCriteria criteria = DocumentSearchCriteria.builder()
@@ -403,6 +403,16 @@ class ForecastDocumentSourceProviderTest {
         assertEquals(1, docs.size());
         assertEquals("PKT-OVERDUE-01", docs.get(0).getDocumentNo());
         assertTrue(docs.get(0).getOverdue());
+
+        DocumentSearchCriteria criteriaExclude = DocumentSearchCriteria.builder()
+                .companyId(companyId)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .includeOverdue(false)
+                .build();
+
+        List<AvailableForecastDocumentDTO> docsExclude = arProvider.fetchDocuments(criteriaExclude);
+        assertEquals(0, docsExclude.size());
     }
 
     @Test

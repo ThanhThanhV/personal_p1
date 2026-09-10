@@ -41,7 +41,7 @@ public class SoForecastSourceProvider implements ForecastDocumentSourceProvider 
     @Override
     public List<AvailableForecastDocumentDTO> fetchDocuments(DocumentSearchCriteria criteria) {
         try {
-            Instant queryFromDate = criteria.isIncludeOverdue() ? null : criteria.getFromDate();
+            Instant queryFromDate = criteria.getFromDate();
 
             // 1. Thu thập các SO ID đã có hóa đơn AR hoặc đã nằm trong danh sách loại trừ
             Set<String> referencedSoIds = new HashSet<>();
@@ -137,12 +137,16 @@ public class SoForecastSourceProvider implements ForecastDocumentSourceProvider 
                     matchedTransTypeId = matched.getId();
                 }
 
-                // Kiểm tra quá hạn
-                boolean isOverdue = criteria.getFromDate() != null && so.getForecastDate() != null && so.getForecastDate().isBefore(criteria.getFromDate());
-                if (isOverdue && !criteria.isIncludeOverdue()) {
+                if (criteria.getFromDate() != null && so.getForecastDate() != null && so.getForecastDate().isBefore(criteria.getFromDate())) {
                     continue;
                 }
                 if (criteria.getToDate() != null && so.getForecastDate() != null && so.getForecastDate().isAfter(criteria.getToDate())) {
+                    continue;
+                }
+
+                Instant todayStart = java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant();
+                boolean isOverdue = so.getForecastDate() != null && so.getForecastDate().isBefore(todayStart);
+                if (isOverdue && !criteria.isIncludeOverdue()) {
                     continue;
                 }
 

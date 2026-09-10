@@ -57,7 +57,7 @@ public class ForecastStrategyRegistry {
                         .cashflowTypeCode(cashflowType != null ? cashflowType.getCashflowTypeCode() : null)
                         .transactionTypeIds(transTypeIds)
                         .forecastingMethod(method)
-                        .includeOverdue(false)
+                        .includeOverdue(true)
                         .strictTransactionType(true)
                         .build();
 

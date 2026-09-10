@@ -41,8 +41,7 @@ public class ArForecastSourceProvider implements ForecastDocumentSourceProvider 
     @Override
     public List<AvailableForecastDocumentDTO> fetchDocuments(DocumentSearchCriteria criteria) {
         try {
-            // Khi includeOverdue = true, lấy toàn bộ hóa đơn từ quá khứ đến toDate (queryFromDate = null)
-            Instant queryFromDate = criteria.isIncludeOverdue() ? null : criteria.getFromDate();
+            Instant queryFromDate = criteria.getFromDate();
             List<ArTransHeader> invoices = arTransHeaderRepo.findApprovedInvoicesForForecast(
                     criteria.getCompanyId(), queryFromDate, criteria.getToDate()
             );
@@ -125,11 +124,16 @@ public class ArForecastSourceProvider implements ForecastDocumentSourceProvider 
                 if (fDate == null) fDate = inv.getDocDate();
                 if (fDate == null) fDate = inv.getCreateDate();
 
-                boolean isOverdue = criteria.getFromDate() != null && fDate != null && fDate.isBefore(criteria.getFromDate());
-                if (isOverdue && !criteria.isIncludeOverdue()) {
+                if (criteria.getFromDate() != null && fDate != null && fDate.isBefore(criteria.getFromDate())) {
                     continue;
                 }
                 if (criteria.getToDate() != null && fDate != null && fDate.isAfter(criteria.getToDate())) {
+                    continue;
+                }
+
+                Instant todayStart = java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant();
+                boolean isOverdue = fDate != null && fDate.isBefore(todayStart);
+                if (isOverdue && !criteria.isIncludeOverdue()) {
                     continue;
                 }
 
