@@ -37,6 +37,7 @@ public class TreasuryInterest extends XDPBasePersistModel<Long> {
     // Loại lãi suất
     // FIXED / FLOATING / PENALTY
     private Long interestType;
+    private String interestTypeCode;
 
     // Lãi suất
     private BigDecimal interestRate;
@@ -47,6 +48,7 @@ public class TreasuryInterest extends XDPBasePersistModel<Long> {
     // Phương pháp tính lãi
     // SIMPLE / REDUCING / COMPOUND
     private Long interestCalculationMethod;
+    private String calcMethodCode;
 
     // Diễn giải
     private String description;
