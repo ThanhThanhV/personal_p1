@@ -5,7 +5,7 @@ import com.xdp.erp.accounting.new_feature.dto.InterestCalculationDetailDTO;
 import com.xdp.erp.accounting.new_feature.dto.InterestParameterDTO;
 import com.xdp.erp.accounting.new_feature.model.TreasuryInterest;
 import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
-import com.xdp.erp.accounting.new_feature.model.TreasuryTransaction;
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -133,76 +133,28 @@ public class TreasuryCalculator {
 
     public InterestParameterDTO resolveInterestParameter(
             TreasuryInterest config,
-            BigDecimal principal,
+            BigDecimal segmentPrincipal,
             long days,
-            Integer baseDays) {
+            Integer baseDays
+    ) {
 
-        BigDecimal rate =
-                config.getInterestRate()
-                        .divide(
-                                BigDecimal.valueOf(100),
-                                10,
-                                RoundingMode.HALF_UP
-                        );
+        BigDecimal rate = resolveInterestRate(config);
 
-        InterestParameterDTO.InterestParameterDTOBuilder builder =
-                InterestParameterDTO.builder()
-                        .method(config.getInterestCalculationMethod())
-                        .principal(principal)
-                        .rate(rate)
-                        .days(days)
-                        .baseDays(baseDays)
-                        .referenceRate(config.getReferenceRate())
-                        .marginRate(config.getMarginRate())
-                        .overdueMultiplier(config.getOverdueMultiplier())
-                        .dayCountConvention(config.getDayCountConvention())
-                        .principalBasis(config.getPrincipalBasis())
-                        .compoundFrequency(config.getCompoundFrequency());
-
-        switch (config.getInterestCalculationMethod().intValue()) {
-
-            case 1, 6, 4, 3:
-                break;
-
-            case 2:
-
-                if (config.getReferenceRate() != null
-                        && config.getMarginRate() != null) {
-
-                    rate =
-                            config.getReferenceRate()
-                                    .add(config.getMarginRate())
-                                    .divide(
-                                            BigDecimal.valueOf(100),
-                                            10,
-                                            RoundingMode.HALF_UP
-                                    );
-
-                    builder.rate(rate);
-                }
-
-                break;
-
-            case 5:
-
-                BigDecimal multiplier =
-                        Optional.ofNullable(
-                                        config.getOverdueMultiplier())
-                                .orElse(BigDecimal.valueOf(1.5));
-
-                rate = rate.multiply(multiplier);
-
-                builder.rate(rate);
-
-                break;
-
-            default:
-                throw new BusinessException(
-                        "unsupported-interest-calculation-method");
-        }
-
-        return builder.build();
+        return InterestParameterDTO.builder()
+                .method(config.getCalcMethodCode())
+                .principal(segmentPrincipal)
+                .rate(rate)
+                .days(days)
+                .baseDays(baseDays)
+                .referenceRate(config.getReferenceRate())
+                .marginRate(config.getMarginRate())
+                .dayCountConvention(config.getDayCountConvention())
+                .principalBasis(config.getPrincipalBasis())
+                .compoundFrequency(config.getCompoundFrequency())
+                .build();
     }
+
+
 
     public BigDecimal calculateOpeningPrincipal(
             TreasuryProfile profile,
@@ -276,7 +228,7 @@ public class TreasuryCalculator {
         ZoneId zoneId = ZoneId.systemDefault();
         BigDecimal totalInterest = BigDecimal.ZERO;
 
-        // những điểm cần phải cắt nhỏ kỳ tính lãi
+        // Những điểm cần cắt nhỏ kỳ tính lãi
         SortedSet<Instant> breakPoints = new TreeSet<>();
 
         breakPoints.add(periodFrom);
@@ -294,7 +246,6 @@ public class TreasuryCalculator {
             LocalDate fromDate = periodFrom.atZone(zoneId).toLocalDate();
             LocalDate toDate = periodTo.atZone(zoneId).toLocalDate();
             LocalDate effectiveDate = interest.getEffectiveDate().atZone(zoneId).toLocalDate();
-
             if (effectiveDate.isAfter(fromDate) && effectiveDate.isBefore(toDate)) {
                 breakPoints.add(effectiveDate.atStartOfDay(zoneId).toInstant());
             }
@@ -302,10 +253,10 @@ public class TreasuryCalculator {
 
         List<Instant> timeline = new ArrayList<>(breakPoints);
 
-        // Dư nợ đầu kỳ accrual
+        // Dư nợ đầu kỳ
         BigDecimal currentPrincipal = calculateOpeningPrincipal(profile, principalDates, periodFrom);
 
-        // Chạy từng segment accrual
+        // Chạy từng segment
         for (int i = 0; i < timeline.size() - 1; i++) {
 
             Instant from = timeline.get(i);
@@ -316,77 +267,152 @@ public class TreasuryCalculator {
                 continue;
             }
 
-            // Nếu segment bắt đầu đúng ngày trả gốc thì principal repayment đã có hiệu lực
+            /*
+             * Nếu segment bắt đầu đúng ngày trả gốc
+             * thì khoản gốc trả trong ngày đó không
+             * còn chịu lãi cho segment tiếp theo.
+             */
             BigDecimal segmentPrincipal = currentPrincipal;
 
             if (containsDate(principalDates, from)) {
-                BigDecimal principalDue = calculatePrincipalDue(
-                        profile,
-                        from,
-                        principalDates,
-                        currentPrincipal);
-
+                BigDecimal principalDue = calculatePrincipalDue(profile, from, principalDates, currentPrincipal);
                 segmentPrincipal = segmentPrincipal.subtract(principalDue);
             }
 
-            // Resolve interest config tại đầu segment
+            // Lấy cấu hình lãi suất tại đầu segment
             TreasuryInterest config = resolveInterestConfig(interests, from);
 
             LocalDate fromDate = from.atZone(zoneId).toLocalDate();
             LocalDate toDate = to.atZone(zoneId).toLocalDate();
             long days = ChronoUnit.DAYS.between(fromDate, toDate);
 
-            InterestParameterDTO parameter = resolveInterestParameter(
-                    config,
-                    segmentPrincipal,
-                    days,
-                    baseDays
-            );
+            InterestParameterDTO parameter = resolveInterestParameter(config, segmentPrincipal, days, baseDays);
 
             BigDecimal interest = calculateInterest(parameter);
 
             totalInterest = totalInterest.add(interest);
 
-            // Update current principal cho segment tiếp theo
+            // Dư nợ của segment tiếp theo
             currentPrincipal = segmentPrincipal;
         }
 
         return totalInterest;
     }
 
-    private BigDecimal calculateInterest(InterestParameterDTO parameter) {
-         /*FIXED = 1L;
-         FLOATING = 2L;
-         REDUCING = 3L;
-         DAILY_ACCRUAL = 4L;
-         OVERDUE = 5L;
-         COMPOUND = 6L;*/
-        if (parameter.getMethod() == 6L) {
+    private BigDecimal resolveInterestRate(TreasuryInterest config) {
+
+        String interestType = config.getInterestTypeCode();
+
+        if (interestType == null) {
+            throw new BusinessException("interest-type-required");
+        }
+
+        if (Constants.INTEREST_TYPE.fixed.v().equals(interestType)) {
+
+            if (config.getInterestRate() == null) {
+                throw new BusinessException("interest-rate-required");
+            }
+
+            return config.getInterestRate().movePointLeft(2);
+        }
+
+        if (Constants.INTEREST_TYPE.floating.v().equals(interestType)) {
+
+            if (config.getReferenceRate() == null || config.getMarginRate() == null) {
+
+                throw new BusinessException("floating-interest-rate-config-required");
+            }
+
+            return config.getReferenceRate().add(config.getMarginRate()).movePointLeft(2);
+        }
+
+        throw new BusinessException("unsupported-interest-type");
+    }
+
+    private BigDecimal calculateInterest(
+            InterestParameterDTO parameter
+    ) {
+
+        String method = parameter.getMethod();
+
+        if (method == null) {
+            throw new BusinessException("interest-calculation-method-required");
+        }
+
+        if (Constants.CAL_INTEREST_METHOD.simple.v().equals(method)) {
+
+            return calculateSimpleInterest(parameter);
+        }
+
+        if (Constants.CAL_INTEREST_METHOD.compound.v().equals(method)) {
+
             return calculateCompoundInterest(parameter);
         }
 
-        return calculateLinearInterest(
-                parameter.getPrincipal(),
-                parameter.getRate(),
-                parameter.getDays(),
-                parameter.getBaseDays()
-        );
+        throw new BusinessException("unsupported-interest-calculation-method");
     }
 
-    private BigDecimal calculateCompoundInterest(
-            InterestParameterDTO parameter) {
-
-        int frequency = Optional.ofNullable(parameter.getCompoundFrequency()).orElse(1);
-
-        BigDecimal periodicRate = parameter.getRate()
-                .multiply(BigDecimal.valueOf(frequency))
-                .divide(BigDecimal.valueOf(parameter.getBaseDays()), 10, RoundingMode.HALF_UP);
-
-        int periods = (int) Math.ceil((double) parameter.getDays() / frequency);
+    private BigDecimal calculateSimpleInterest(InterestParameterDTO parameter) {
 
         return parameter.getPrincipal()
-                .multiply(BigDecimal.ONE.add(periodicRate).pow(periods).subtract(BigDecimal.ONE))
-                .setScale(2, RoundingMode.HALF_UP);
+                .multiply(parameter.getRate())
+                .multiply(BigDecimal.valueOf(parameter.getDays()))
+                .divide(BigDecimal.valueOf(parameter.getBaseDays()), 2, RoundingMode.HALF_UP);
+    }
+
+    private BigDecimal calculateCompoundInterest(InterestParameterDTO parameter) {
+
+        int compoundDays = Optional.ofNullable(parameter.getCompoundFrequency()).orElse(30);
+
+        if (compoundDays <= 0) {
+            throw new BusinessException("invalid-compound-frequency");
+        }
+
+        /*
+         * Lãi suất của một kỳ compound
+         *
+         * ratePerPeriod =
+         *     annualRate × compoundDays / baseDays
+         */
+        BigDecimal ratePerPeriod = parameter.getRate()
+                        .multiply(BigDecimal.valueOf(compoundDays))
+                        .divide(BigDecimal.valueOf(parameter.getBaseDays()), 10, RoundingMode.HALF_UP);
+
+        /*
+         * Số kỳ compound đầy đủ
+         */
+        int fullPeriods = (int) (parameter.getDays() / compoundDays);
+
+        /*
+         * Số ngày còn dư
+         */
+        long remainingDays = parameter.getDays() % compoundDays;
+
+        /*
+         * Amount sau khi compound các kỳ đầy đủ
+         */
+        BigDecimal amount = parameter.getPrincipal().multiply(BigDecimal.ONE.add(ratePerPeriod).pow(fullPeriods));
+
+        /*
+         * Interest của các kỳ đầy đủ
+         */
+        BigDecimal interest = amount.subtract(parameter.getPrincipal());
+
+        /*
+         * Nếu còn ngày lẻ thì tính simple
+         * trên amount hiện tại.
+         */
+        if (remainingDays > 0) {
+
+            BigDecimal remainingInterest = amount
+                            .multiply(parameter.getRate())
+                            .multiply(BigDecimal.valueOf(remainingDays))
+                            .divide(BigDecimal.valueOf(parameter.getBaseDays()), 10, RoundingMode.HALF_UP);
+
+            interest = interest.add(remainingInterest);
+        }
+
+        return interest.setScale(2, RoundingMode.HALF_UP);
     }
 
     private BigDecimal calculateLinearInterest(

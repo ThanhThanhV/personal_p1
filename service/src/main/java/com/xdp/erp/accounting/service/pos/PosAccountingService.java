@@ -15,8 +15,6 @@ import com.xdp.erp.accounting.share.dto.ArTransHeaderShareDto;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.dto.erp.AccountRefDTO;
-
-import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 import com.xdp.md.sdk.dto.erp.PeriodDTO;
 import com.xdp.md.sdk.dto.erp.TransCoaDTO;
 import com.xdp.scm_inv.sdk.dto.pos.DoHeaderDTO;
@@ -34,6 +32,9 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
+
+import static com.xdp.erp.accounting.utils.Constants.STATUS_INACTIVE;
+import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 
 @Slf4j
 @Service
@@ -227,7 +228,10 @@ public class PosAccountingService {
                 .collect(Collectors.toList());
 
         if (!nonApproved.isEmpty()) {
-            arTransHeaderRepo.deleteAll(nonApproved);
+            nonApproved.forEach(arTransHeader -> {
+                arTransHeader.setStatus(STATUS_INACTIVE);
+            });
+            arTransHeaderRepo.saveAll(nonApproved);
             log.info("---> PosAccountingService.reverseByBillId() ---> deleted {} non-approved AR(s) for billId={}", nonApproved.size(), billId);
         }
 

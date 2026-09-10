@@ -5,6 +5,7 @@ import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.service.AssetTransferService;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -23,6 +24,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
+import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeFromDate;
+import static com.xdp.erp.accounting.utils.DateTimeUtils.normalizeToDateExclusive;
 import static com.xdp.erp.accounting.utils.SqlUtil.processSearchString;
 @RestController
 @RequestMapping("asset-transfer")
@@ -47,11 +50,13 @@ public class AssetTransferApi {
             , @RequestParam(value = "search", defaultValue = "#") String search
             , @RequestParam(value = "assetIds", defaultValue = "0") String assetIds
             , @RequestParam(value = "assetGroupIds", defaultValue = "0") String assetGroupIds
-            , @RequestParam(value = "fromTransferDate", required = false) Instant fromTransferDate
-            , @RequestParam(value = "toTransferDate", required = false) Instant toTransferDate
+            , @RequestParam(value = "fromTransferDate", required = false) String fromTransferDate
+            , @RequestParam(value = "toTransferDate", required = false) String toTransferDate
             , Pageable pageable) {
         try{
-            Page<Map<String, Object>> results = service.search(cid, uid, processSearchString(search), assetIds, assetGroupIds, fromTransferDate, toTransferDate, pageable);
+            Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromTransferDate);
+            Instant toDateInstant = DateTimeUtils.convertStringToInstant(toTransferDate);
+            Page<Map<String, Object>> results = service.search(cid, uid, processSearchString(search), assetIds, assetGroupIds,  normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant), pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);

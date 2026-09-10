@@ -72,6 +72,22 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
             :#{#filter.endDate == null} = true
             or lp.disbursementDate <= :#{#filter.endDate}
         )
+        
+        and (
+            :#{#filter.term == null} = true
+            or lp.term = :#{#filter.term}
+        )
+        
+        and (
+            :#{#filter.termUnit == null} = true
+            or lp.termUnit = :#{#filter.termUnit}
+        )
+        
+        and (
+            :#{#filter.objectId == null} = true
+            or lp.lenderId = :#{#filter.objectId}
+            or lp.borrowerId = :#{#filter.objectId}
+        )
 
         and (
             :#{#filter.keyword} = '#'

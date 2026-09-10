@@ -20,11 +20,15 @@ public interface AssetAccountingRepo extends BaseRepo<AssetAccounting, Long> {
 
     @Query("SELECT a FROM AssetAccounting a WHERE a.companyId = :cid AND a.status = :status " +
             "AND (a.assetStatus IN :assetStatus OR 0 IN :assetStatus) " +
-            "AND (a.assetId IN :assetIds OR 0 IN :assetIds)")
+            "AND (a.assetId IN :assetIds OR 0 IN :assetIds) " +
+            "AND (cast(:startDeprDateFrom as timestamp) is null or a.startDeprDate >= :startDeprDateFrom) " +
+            "AND (cast(:startDeprDateTo as timestamp) is null or a.startDeprDate <= :startDeprDateTo)")
     Page<AssetAccounting> search(@Param("cid") Long cid,
                                   @Param("status") Integer status,
                                   @Param("assetStatus") List<Integer> assetStatus,
                                   @Param("assetIds") List<Long> assetIds,
+                                  @Param("startDeprDateFrom") Instant startDeprDateFrom,
+                                  @Param("startDeprDateTo") Instant startDeprDateTo,
                                   Pageable pageable);
 
     List<AssetAccounting> findByCompanyIdAndAssetIdInAndStatus(Long cid, List<Long> assetIds, Integer status);

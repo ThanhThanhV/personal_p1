@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.api;
 import com.xdp.erp.accounting.dto.AssetAccountingDTO;
 import com.xdp.erp.accounting.job.service.AssetAccountingInitialValueBackfillJobService;
 import com.xdp.erp.accounting.model.AssetAccounting;
+import com.xdp.erp.accounting.request.AssetAccountingPageRequest;
 import com.xdp.erp.accounting.request.AssetAccountingReq;
 import com.xdp.erp.accounting.request.ToolAllocationReportRequest;
 import com.xdp.erp.accounting.service.AssetAccountingService;
@@ -131,10 +132,10 @@ public class AssetAccountingApi {
     }
 
 
-    @GetMapping("/page")
+    @PostMapping("/page")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Get page AssetAccounting"
-            , description = "Get paginated list of AssetAccounting, filterable by assetStatus and assetIds"
+            , description = "Get paginated list of AssetAccounting, filterable by assetStatus, assetIds and startDeprDate range"
             , tags = { "AssetAccounting" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
@@ -142,12 +143,13 @@ public class AssetAccountingApi {
     protected ResponseEntity getPage(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
             , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
-            , @RequestParam(value = "assetStatus", required = false) List<Integer> assetStatus
-            , @RequestParam(value = "assetIds", required = false) List<Long> assetIds
+            , @RequestBody(required = false) AssetAccountingPageRequest request
             , Pageable pageable
     ) {
         try {
-            Page<AssetAccountingDTO> result = service.getPage(cid, uid, assetStatus, assetIds, pageable);
+            AssetAccountingPageRequest req = request == null ? new AssetAccountingPageRequest() : request;
+            Page<AssetAccountingDTO> result = service.getPage(cid, uid, req.getAssetStatus(), req.getAssetIds(),
+                    req.getStartDeprDateFrom(), req.getStartDeprDateTo(), pageable);
             return ResponseUtils.handlerSuccess(result);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);

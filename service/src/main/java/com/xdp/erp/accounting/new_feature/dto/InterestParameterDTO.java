@@ -15,8 +15,8 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 public class InterestParameterDTO {
 
-    // Phương pháp tính lãi (mapping theo config / enum method)
-    private Long method;
+    // Phương pháp tính lãi
+    private String method;
 
     // Số tiền gốc dùng để tính lãi
     private BigDecimal principal;
@@ -49,4 +49,7 @@ public class InterestParameterDTO {
 
     // Tần suất ghép lãi (nếu compound interest)
     private Integer compoundFrequency;
+
+    // Lãi chưa trả cho compound
+    private BigDecimal unpaidInterest;
 }

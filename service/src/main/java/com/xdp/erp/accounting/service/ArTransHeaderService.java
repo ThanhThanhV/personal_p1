@@ -109,8 +109,6 @@ public class ArTransHeaderService {
 
     private final ErpMdModuleService erpMdModuleService;
 
-    private final ErpInvService erpInvService;
-
     private final CoElementRepo coElementRepo;
 
     private final InvoiceService invoiceService;
@@ -119,15 +117,11 @@ public class ArTransHeaderService {
 
     private final GlTransHeaderService glTransHeaderService;
 
-    private final GlTransDetailsService glTransDetailsService;
-
     private final AccountHistoryService accountHistoryService;
 
     private final AccountCustomerHistoryService accountCustomerHistoryService;
 
     private final AccountVendorHistoryService accountVendorHistoryService;
-
-    private final CreateInvoiceFormatService createInvoiceFormatService;
 
     private final AccountCustomerHistoryRepo accountCustomerHistoryRepo;
 
@@ -136,28 +130,22 @@ public class ArTransHeaderService {
     private final GlTransDetailsRepo glTransDetailsRepo;
 
     private final OffsettingHeaderRepo offsettingHeaderRepo;
-    private final OffsettingAccountService offsettingAccountService;
 
     private final OffsettingItemRepo offsettingItemRepo;
-    private final EInvoiceService eInvoiceService;
 
-    private final EInvoiceRepo eInvoiceRepo;
     private final ObjectMapper objectMapper;
 
 
     private final ShareTransactionAPI shareTransactionAPI;
-    private final ErpCoService erpCoService;
     private final static String SOURCE = "erp-accounting-service-v2";
     private final static String TYPE = "ERP-AR";
     private final FmServiceProperties properties;
     private final MoonStoneProperties moonStoneProperties;
 
     private final WorkflowService workflowService;
-    private final WorkflowConfigRepo workflowConfigRepo;
     private final CoElementDetailRepo coElementDetailRepo;
     private final RunningImportRepo runningImportRepo;
     private SupportService supportService;
-    private final TreasuryHeaderService treasuryHeaderService;
     private final ApplicationContext applicationContext;
     private final AccountHistoryLockService accountHistoryLockService;
     private final TreasuryPaymentService treasuryPaymentService;
@@ -188,29 +176,13 @@ public class ArTransHeaderService {
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
-        obj.setType("AR");
+        obj.setType(Constants.CLASS_NAME.AR.v());
         obj = repo.save(obj);
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
-            //var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
-            //obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
             String documentNumber = generateCode(cid, uid, obj.getPostingDate());
             obj.setDocumentNumber(documentNumber);
         }
-        /*
-        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
-        // create printFormatLog
-        if (documentTypeDTO.getPrintFormatId() != null && request.getPrintFormatNumber() == null) {
-            PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
-            printFormatLogDTO.setHeaderTransId(obj.getId());
-            printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
-            printFormatLogDTO.setPostingDate(request.getPostingDate());
 
-            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
-            obj.setPrintFormatNumber(printFormatLog.getFormat());
-        } else {
-            obj.setPrintFormatNumber(request.getPrintFormatNumber());
-        }
-        */
         PeriodDTO periodDTO = erpMdModuleService.getPeriod(cid, uid, request.getPeriodId());
         if (periodDTO == null) {
             throw new BusinessException(errorMessage("period-not-found-with-id", request.getPeriodId()));
@@ -238,9 +210,7 @@ public class ArTransHeaderService {
         for (String x : transactionStages.split(",")) {
             transactionStagesToQuery.add(Integer.parseInt(x));
         }
-//        if (toDate != null) {
-//            toDate = toDate.plus(1, ChronoUnit.DAYS);
-//        }
+
         var result = repo.search(cid, StringUtils.lowerCase(search), transactionTypeIdsToQuery, fromCurrencyIdsToQuery, transactionStagesToQuery, fromDate, toDate, pageable);
         return result;
     }
@@ -282,7 +252,6 @@ public class ArTransHeaderService {
 
 
     public ArTransHeaderDTO update(Long cid, String uid, Long id, CreateArTransHeaderDTO request) {
-//        valid(cid, request);
         erpMdModuleService.validateLeafAccounts(cid, uid, request.getItems().stream()
                 .map(ArTransDetailsDTO::getAccountId)
                 .filter(Objects::nonNull)
@@ -2410,6 +2379,9 @@ public class ArTransHeaderService {
                 if (mapDetails.containsKey(arTransHeader.getId())) {
                     List<ArTransDetails> details = mapDetails.get(arTransHeader.getId());
                     for (var paymentDetails : details) {
+                        if (paymentDetails.getRecordType() != null && paymentDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                            continue;
+                        }
 
                         if (arTransHeader.getArDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v()) || (arTransHeader.getArDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v()) && arTransHeader.getIsClearing() != null && arTransHeader.getIsClearing() == true)) {
                             var arTransHeaderRef = arTransHeaderRefsByDocNumber
@@ -6031,7 +6003,7 @@ public class ArTransHeaderService {
         ArTransHeader form = repo.findByCompanyIdAndId(cid, id)
                 .orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class, id));
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
-            workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "ap_trans_header", form.getType());
+            workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "ar_trans_header", form.getType());
             form.setTransStage(state);
             treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.AR.v(), form.getId(), Constants.TRANSACTION_HEADER_STATUS.reject.v());
             repo.save(form);
@@ -6100,14 +6072,10 @@ public class ArTransHeaderService {
         treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.AR.v(), arTransHeader.getId(), Constants.TRANSACTION_HEADER_STATUS.waiting.v());
     }
 
-    // No @Transactional here: each rootId must commit/rollback independently (see finishRequest's
-    // REQUIRES_NEW), so this method must not hold an outer transaction spanning the whole batch.
     public Map<String, Object> finishRequestMulti(Long cid, String uid, List<Long> rootIds, Integer state) {
         List<Long> successRootIds = new ArrayList<>();
         List<Map<String, Object>> failedItems = new ArrayList<>();
 
-        // Go through the Spring proxy (not a plain `this` call) so finishRequest's own
-        // @Transactional(REQUIRES_NEW) actually applies per item.
         ArTransHeaderService self = applicationContext.getBean(ArTransHeaderService.class);
 
         for (Long rootId : rootIds) {
@@ -6130,9 +6098,6 @@ public class ArTransHeaderService {
         return result;
     }
 
-    // REQUIRES_NEW: each call (single API hit or one item of finishRequestMulti) is its own atomic
-    // unit of work — GL creation and the header state change must commit or roll back together, and
-    // one item's failure must never affect another item's already-committed transaction.
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void finishRequest(Long cid, String uid, Map<String, Object> payload, Integer state) {
         Long rootId = org.apache.commons.collections.MapUtils.getLong(payload, "rootId", 0L);
@@ -6149,7 +6114,6 @@ public class ArTransHeaderService {
                 // Check credit limit
                 var listArDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(
                         cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE);
-//                validateCreditLimit(cid, uid, arTransHeader, listArDetails);
                 //check period module GL
                 var extendPeriod = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, arTransHeader.getPeriodId(), Constants.MODULE_ID.GL.v());
 
@@ -6157,8 +6121,6 @@ public class ArTransHeaderService {
 
                 var listAccountCustomer = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
 
-                // O(1) membership checks below instead of re-scanning listAccountVendor/listAccountCustomer
-                // (each an O(n) linear scan) for every ar detail line, twice per line.
                 Set<Long> vendorAccountIds = listAccountVendor.stream().map(ErpAccountDTO::getId).collect(Collectors.toSet());
                 Set<Long> customerAccountIds = listAccountCustomer.stream().map(ErpAccountDTO::getId).collect(Collectors.toSet());
 
@@ -6174,16 +6136,7 @@ public class ArTransHeaderService {
                 arTransHeader.setApprovedDate(Instant.now());
 
                 arTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-//                String customerCode = "";
-//                Long customerId = arTransHeader.getCustomerId();
-//                if (customerId != null) {
-//                    var customer = erpMdModuleService.getCustomerByIdFromCrm(cid, uid, customerId);
-//                    if (customer != null) {
-//                        customerCode = Objects.toString(customer.getAccountCode(), "")
-//                                + " - " +
-//                                Objects.toString(customer.getAccountName(), "");
-//                    }
-//                }
+
                 var transHeaderDTO = ArTransHeaderDTO.toGlTransHeaderDTO(arTransHeader.toDTO());
                 var invoiceRoot = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE)
                         .orElse(new Invoice());
@@ -6197,7 +6150,6 @@ public class ArTransHeaderService {
                 transHeaderDTO.setUrl(invoiceRoot.getUrl());
                 transHeaderDTO.setInvoiceDate(invoiceRoot.getInvoiceDate());
 
-//                transHeaderDTO.setObjectCode(customerCode);
                 transHeaderDTO.setExchangeRate(arTransHeader.getExchangeRate());
                 transHeaderDTO.setFuncId(arTransHeader.getId());
                 transHeaderDTO.setCancelStatus(arTransHeader.getCancelStatus());
@@ -6355,10 +6307,6 @@ public class ArTransHeaderService {
 
                 var glHeaderDTO = glTransHeaderService.createGeneralLedgerV2(cid, uid, transHeaderDTO);
 
-//                //Auto doi ung
-//                if (listArDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listArDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {
-//                    offsettingAccountService.autoOffsettingDocument(cid, uid, Arrays.asList(arTransHeader.getId()));
-//                }
 
                 if (Objects.equals(arTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
                     if (!gl.isNew()) {
@@ -6370,10 +6318,6 @@ public class ArTransHeaderService {
                     }
                 }
 
-                // Pre-acquire every AccountVendorHistory / AccountCustomerHistory lock this transaction
-                // will need, in one fixed ascending order, before touching any of them below. This is
-                // what prevents a deadlock between two concurrent finishRequest calls whose detail lines
-                // reference the same accounts/vendors/customers in a different order.
                 Set<Long> historyLockKeys = new TreeSet<>();
                 for (var d : listArDetails) {
                     if (customerAccountIds.contains(d.getAccountId())) {
@@ -7523,7 +7467,7 @@ public class ArTransHeaderService {
         dto.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
         dto.setModuleId(Constants.MODULE_ID.AR.v());
         dto.setTransStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
-        dto.setType("AR");
+        dto.setType(Constants.CLASS_NAME.AR.v());
         dto.setCreateBy("system");
         dto.setExchangeRate(BigDecimal.ONE);
 
