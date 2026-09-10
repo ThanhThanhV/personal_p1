@@ -33,6 +33,8 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
     private Long productTypeId;
     // Loại dòng tiền
     private Long cashFlowTypeId;
+    // Loại giao dịch
+    private Long transactionTypeId;
 
     // Số chứng từ
     private String documentNumber;

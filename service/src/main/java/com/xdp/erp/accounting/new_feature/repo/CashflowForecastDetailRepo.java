@@ -13,5 +13,9 @@ public interface CashflowForecastDetailRepo extends JpaRepository<CashflowForeca
 
     List<CashflowForecastDetail> findByForecastHeaderIdAndStatusOrderBySortAsc(Long forecastHeaderId, Integer status);
 
+    java.util.Optional<CashflowForecastDetail> findFirstByForecastHeaderIdAndCashflowTypeIdAndStatus(Long forecastHeaderId, Long cashflowTypeId, Integer status);
+
+    java.util.Optional<CashflowForecastDetail> findFirstByForecastHeaderIdAndCashflowTypeCodeAndStatus(Long forecastHeaderId, String cashflowTypeCode, Integer status);
+
     void deleteByForecastHeaderId(Long forecastHeaderId);
 }
