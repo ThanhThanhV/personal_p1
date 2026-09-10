@@ -107,7 +107,7 @@ public class ReportCashFlowService {
         }
 
         if (Objects.isNull(fromPeriodDTOThisYear) || Objects.isNull(toPeriodDTOThisYear)){
-            throw new BusinessException("Not-found-period-in-fiscal-year");
+            throw new BusinessException(Constants.ValidationCode.not_found_period_in_fiscal_year);
         }
 
         List<OffsettingAccountItem> offsettingAccountItemsThisYear = offsettingItemRepo
@@ -210,7 +210,7 @@ public class ReportCashFlowService {
                     .findFirst().orElse(new ErpAccountDTO()).getRefAccountCode();
 
             if (fromAccountCode == null) {
-                throw new BusinessException("from-account-code-required-non-null");
+                throw new BusinessException(Constants.ValidationCode.from_account_code_required_non_null);
             }
             //Get List accountIds in range from - to
             List<Long> accountIds;
@@ -609,7 +609,7 @@ public class ReportCashFlowService {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         }
         else {
-            throw  new BusinessException("type-not-found");
+            throw  new BusinessException(Constants.ValidationCode.type_not_found);
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);

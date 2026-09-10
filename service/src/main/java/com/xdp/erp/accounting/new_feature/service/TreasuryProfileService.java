@@ -8,6 +8,7 @@ import com.xdp.erp.accounting.new_feature.constant.SequenceCode;
 import com.xdp.erp.accounting.new_feature.dto.*;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryProfileFilter;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryProfileHistoryFilter;
+import com.xdp.erp.accounting.new_feature.dto.request.TreasuryProfileReportRequest;
 import com.xdp.erp.accounting.new_feature.model.TreasuryForecast;
 import com.xdp.erp.accounting.new_feature.model.TreasuryInterest;
 import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
@@ -16,7 +17,11 @@ import com.xdp.erp.accounting.new_feature.repo.TreasuryForecastRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryInterestRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileHistoryRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
+import com.xdp.erp.accounting.process.ExcelHeader;
+import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.utils.Constants;
+import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -27,11 +32,16 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.MapUtils;
+import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.*;
 import java.util.function.Function;
@@ -128,7 +138,7 @@ public class TreasuryProfileService {
                 result.setVersion(history.getVersion());
 
             } catch (Exception e) {
-                throw new BusinessException("Cannot-parse-DTO");
+                throw new BusinessException(Constants.ValidationCode.cannot_parse_dto);
             }
 
             return result;
@@ -138,14 +148,14 @@ public class TreasuryProfileService {
     public TreasuryProfileHistoryDTO getDetailHistory(Long id) {
         TreasuryProfileHistoryDTO result = new TreasuryProfileHistoryDTO();
         TreasuryProfileHistory header = treasuryProfileHistoryRepo.findById(id)
-                .orElseThrow(() -> new BusinessException("treasury-profile-header-not-found"));
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_header_not_found));
         try {
             TreasuryProfileHistorySnapshot snapshot = objectMapper.readValue(header.getSnapshotData(), TreasuryProfileHistorySnapshot.class);
             result.setSnapshot(snapshot);
             TreasuryHistoryChangeData dataChanges = objectMapper.readValue(header.getChangeData(), TreasuryHistoryChangeData.class);
             result.setDataChanges(dataChanges);
         }catch (Exception e){
-            throw new BusinessException("Cannot-parse-DTO");
+            throw new BusinessException(Constants.ValidationCode.cannot_parse_dto);
         }
         return result;
     }
@@ -155,6 +165,7 @@ public class TreasuryProfileService {
         List<TreasuryInterest> interest = getInterestsByProfileId(id);
         TreasuryProfileDTO result = TreasuryProfile.toDTO(header);
         result.setTreasuryInterests(TreasuryInterest.toDTOList(interest));
+        normalizedOutput(result);
         Map<String, Object> workflowConfig = new HashMap<>();
         workflowConfig.put("refType", Constants.CLASS_NAME.TREASURY_PROFILE.v());
         workflowConfig.put("refApp", Constants.APP_NAME);
@@ -202,7 +213,7 @@ public class TreasuryProfileService {
         Long rootId = MapUtils.getLong(payload, "rootId", 0L);
         Long processInstanceId = MapUtils.getLong(payload, "processInstanceId", 0L);
         if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
-            throw new BusinessException("invalid-workflow");
+            throw new BusinessException(Constants.ValidationCode.invalid_workflow);
         }
         TreasuryProfile form = treasuryProfileRepo
                 .findByCompanyIdAndId(cid, rootId)
@@ -221,31 +232,31 @@ public class TreasuryProfileService {
     private void validateUpdateRequest(TreasuryProfileDTO headerDTO) {
 
         if (headerDTO == null) {
-            throw new BusinessException("treasury-profile-header-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_profile_header_is_required);
         }
 
         if (headerDTO.getId() == null) {
-            throw new BusinessException("treasury-profile-header-id-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_profile_header_id_is_required);
         }
 
         if (headerDTO.getTreasuryInterests() == null || headerDTO.getTreasuryInterests().isEmpty()) {
-            throw new BusinessException("treasury-interests-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_interests_is_required);
         }
 
     }
 
     private void validateCreateRequest(TreasuryProfileDTO headerDTO) {
         if (headerDTO == null) {
-            throw new BusinessException("treasury-profile-header-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_profile_header_is_required);
         }
         if (headerDTO.getTreasuryInterests() == null || headerDTO.getTreasuryInterests().isEmpty()) {
-            throw new BusinessException("treasury-interests-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_interests_is_required);
         }
     }
 
     private TreasuryProfile getHeader(Long id, Long cid, String uid) {
         return treasuryProfileRepo.findByCompanyIdAndId(cid, id)
-                .orElseThrow(() -> new BusinessException("treasury-profile-header-not-found"));
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_header_not_found));
     }
 
     private void updateHeader(Long cid, String uid, TreasuryProfile header, TreasuryProfileDTO headerDTO) {
@@ -790,4 +801,153 @@ public class TreasuryProfileService {
         addChange(changes, "PROFILE", header.getId(), "borrowerBank", header.getBorrowerBank(), dto.getBorrowerBank());
     }
 
+    private void normalizedOutput(TreasuryProfileDTO dto) {
+        dto.setLoanAmountLcy(normalize(dto.getLoanAmountLcy()));
+        dto.setLoanAmountFcy(normalize(dto.getLoanAmountFcy()));
+
+        dto.setTotalPrincipalPaidLcy(normalize(dto.getTotalPrincipalPaidLcy()));
+        dto.setTotalPrincipalPaidFcy(normalize(dto.getTotalPrincipalPaidFcy()));
+
+        dto.setRemainingPrincipalLcy(normalize(dto.getRemainingPrincipalLcy()));
+        dto.setRemainingPrincipalFcy(normalize(dto.getRemainingPrincipalFcy()));
+
+        dto.setTotalInterestLcy(normalize(dto.getTotalInterestLcy()));
+        dto.setTotalInterestFcy(normalize(dto.getTotalInterestFcy()));
+
+        dto.setTotalInterestPaidLcy(normalize(dto.getTotalInterestPaidLcy()));
+        dto.setTotalInterestPaidFcy(normalize(dto.getTotalInterestPaidFcy()));
+
+        dto.setTotalPenaltyInterestLcy(normalize(dto.getTotalPenaltyInterestLcy()));
+        dto.setTotalPenaltyInterestFcy(normalize(dto.getTotalPenaltyInterestFcy()));
+
+        dto.setTotalPenaltyInterestPaidLcy(normalize(dto.getTotalPenaltyInterestPaidLcy()));
+        dto.setTotalPenaltyInterestPaidFcy(normalize(dto.getTotalPenaltyInterestPaidFcy()));
+    }
+
+    private BigDecimal normalize(BigDecimal value) {
+        return value == null ? null : value.setScale(0, RoundingMode.HALF_UP);
+    }
+
+    public ResponseEntity<?> exportDataTrialBalanceDetail(Long cid,
+                                                          String uid,
+                                                          MultipartFile file,
+                                                          String jsonData) throws Exception {
+
+        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
+            throw new BusinessException(Constants.ValidationCode.not_input);
+        }
+
+        TreasuryProfileReportRequest reportRequest =convertJsonToRequest(jsonData);
+
+        if (ObjectUtils.isEmpty(reportRequest.getCustomerIds())) {
+            reportRequest.setCustomerIds(Set.of(0L));
+        }
+
+        if (ObjectUtils.isEmpty(reportRequest.getAccountIds())) {
+            reportRequest.setAccountIds(Set.of(0L));
+        }
+
+        List<TreasuryProfile> data = treasuryProfileRepo.findAll();
+
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY,
+                com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+
+        List<ExcelRow> excelRows = new ArrayList<>();
+
+        int rowIndex = 1;
+
+        // body
+        for (TreasuryProfile treasuryProfile : data) {
+
+            Map<String, Object> rowData = new LinkedHashMap<>();
+            rowData.put("stt", rowIndex++);
+            rowData.put("profileName", treasuryProfile.getName());
+            rowData.put("profileCode", treasuryProfile.getCode());
+
+            ExcelRow excelRow = new ExcelRow();
+            excelRow.setStyle(styleAlignLeft);
+            excelRow.setData(rowData);
+            excelRows.add(excelRow);
+        }
+
+        Map<String, Object> styleWidthRow = new LinkedHashMap<>();
+        styleWidthRow.put("stt", 5D);
+        styleWidthRow.put("profileName", 40D);
+        styleWidthRow.put("profileCode", 35D);
+
+
+        List<ExcelHeader> excelHeaders = renderExcelHeader(styleWidthRow);
+
+        String companyName = "";
+        String address = "";
+
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        listDataFieldsTemplate.put("reportTitle", String.valueOf("Báo cáo hồ sơ vay Tiền gửi").toUpperCase());
+        listDataFieldsTemplate.put("companyName", companyName.toUpperCase());
+        listDataFieldsTemplate.put("fromDate", ExcelUtils.formatDate(Instant.now()));
+        listDataFieldsTemplate.put("toDate", ExcelUtils.formatDate(Instant.now()));
+        listDataFieldsTemplate.put("address", address);
+
+        return ExcelUtils.processExportDataV2(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
+
+    }
+
+    private TreasuryProfileReportRequest convertJsonToRequest(String jsonData) {
+        TreasuryProfileReportRequest reportRequest;
+        try {
+            tools.jackson.databind.ObjectMapper objectMapper = new tools.jackson.databind.ObjectMapper();
+            jsonData = jsonData.replace("\n", StringUtils.EMPTY).replace(" ", StringUtils.EMPTY);
+            reportRequest = objectMapper.readValue(jsonData, TreasuryProfileReportRequest.class);
+        } catch (Exception e) {
+            log.error(e.getMessage());
+            throw new BusinessException(Constants.ValidationCode.error_convert_json);
+        }
+
+        if (ObjectUtils.isEmpty(reportRequest.getExportType()) || reportRequest.getExportType().equals(StringUtils.EMPTY)) {
+            throw new BusinessException(Constants.ValidationCode.common_export_not_found_file);
+        }
+
+        return reportRequest;
+    }
+
+    private List<ExcelHeader> renderExcelHeader(Map<String, Object> styleWidthRow) {
+        Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+
+        // Custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+
+        // Style cho cột STT (có width)
+        Map<String, Object> styleStt = new HashMap<>(styleAlignLeft);
+        if (styleWidthRow.containsKey("stt")) {
+            styleStt.put("widthRow", Map.of("stt", styleWidthRow.get("stt")));
+        }
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", styleStt));
+
+        // Style cho cột Mã hồ sơ vay/tiền gửi
+        Map<String, Object> styleProfileCode = new HashMap<>(styleAlignLeft);
+        if (styleWidthRow.containsKey("profileCode")) {
+            styleProfileCode.put("widthRow", Map.of("profileCode", styleWidthRow.get("profileCode")));
+        }
+        renderHeaderExcel.put("profileCode", new ExcelHeaderDTO("Mã hồ sơ vay/tiền gửi", styleProfileCode));
+
+        // Style cho cột Tên hồ sơ vay/tiền gửi
+        Map<String, Object> styleProfileName = new HashMap<>(styleAlignLeft);
+        if (styleWidthRow.containsKey("profileName")) {
+            styleProfileName.put("widthRow", Map.of("profileCode", styleWidthRow.get("profileName")));
+        }
+        renderHeaderExcel.put("profileName", new ExcelHeaderDTO("Tên hồ sơ vay/tiền gửi", styleProfileName));
+
+        // Style cho cột Tên hồ sơ vay/tiền gửi
+        Map<String, Object> styleProductType = new HashMap<>(styleAlignLeft);
+        if (styleWidthRow.containsKey("profileName")) {
+            styleProductType.put("widthRow", Map.of("profileCode", styleWidthRow.get("profileName")));
+        }
+        renderHeaderExcel.put("profileName", new ExcelHeaderDTO("Loại sản phẩm", styleProductType));
+
+
+
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
+    }
 }

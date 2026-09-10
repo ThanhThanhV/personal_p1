@@ -21,6 +21,21 @@ public interface CashflowForecastHeaderRepo extends JpaRepository<CashflowForeca
     Optional<CashflowForecastHeader> findFirstByCompanyIdAndStatusAndStartDateLessThanOrderByStartDateDesc(Long companyId, Integer status, Instant startDate);
 
     Optional<CashflowForecastHeader> findFirstByCompanyIdAndStatusAndStartDateGreaterThanOrderByStartDateAsc(Long companyId, Integer status, Instant startDate);
+
+    @org.springframework.data.jpa.repository.Query("SELECT h FROM CashflowForecastHeader h WHERE h.companyId = :companyId AND h.status = 1 " +
+           "AND h.startDate < :startDate ORDER BY h.startDate DESC")
+    java.util.List<CashflowForecastHeader> findAllBeforeStartDate(
+            @org.springframework.data.repository.query.Param("companyId") Long companyId,
+            @org.springframework.data.repository.query.Param("startDate") Instant startDate
+    );
+
+    @org.springframework.data.jpa.repository.Query("SELECT h FROM CashflowForecastHeader h WHERE h.companyId = :companyId AND h.status = 1 " +
+           "AND h.startDate >= :fromDate AND h.startDate <= :toDate ORDER BY h.startDate DESC")
+    java.util.List<CashflowForecastHeader> findHeadersInDateRange(
+            @org.springframework.data.repository.query.Param("companyId") Long companyId,
+            @org.springframework.data.repository.query.Param("fromDate") Instant fromDate,
+            @org.springframework.data.repository.query.Param("toDate") Instant toDate
+    );
 }
 
 

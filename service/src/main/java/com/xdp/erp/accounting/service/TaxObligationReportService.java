@@ -96,10 +96,10 @@ public class TaxObligationReportService {
 
         // ── 3. Period info ────────────────────────────────────────────────────
         ExtendPeriodDTO fromPeriod = findPeriodByDate(cid, uid, fromDate);
-        if (fromPeriod == null) throw new BusinessException("period-not-found-for-from-date");
+        if (fromPeriod == null) throw new BusinessException(Constants.ValidationCode.period_not_found_for_from_date);
 
         ExtendPeriodDTO toPeriod = findPeriodByDate(cid, uid, toDate);
-        if (toPeriod == null) throw new BusinessException("period-not-found-for-to-date");
+        if (toPeriod == null) throw new BusinessException(Constants.ValidationCode.period_not_found_for_to_date);
 
         // YTD start = ngày đầu của kỳ đầu tiên trong năm tài chính chứa fromDate
         Instant ytdStart = getYtdStartDate(cid, uid, fromPeriod.getFiscalYearId());
@@ -387,11 +387,11 @@ public class TaxObligationReportService {
     // ── Helper: lấy ngày đầu năm tài chính ───────────────────────────────────
     private Instant getYtdStartDate(Long cid, String uid, Long fiscalYearId) {
         List<ExtendPeriodDTO> fiscalPeriods = erpMdModuleService.getPeriodByFiscalYearId(cid, uid, fiscalYearId);
-        if (CollectionUtils.isEmpty(fiscalPeriods)) throw new BusinessException("Not-found-period-in-fiscal-year");
+        if (CollectionUtils.isEmpty(fiscalPeriods)) throw new BusinessException(Constants.ValidationCode.not_found_period_in_fiscal_year);
         return fiscalPeriods.stream()
                 .min(Comparator.comparing(ExtendPeriodDTO::getStartDate))
                 .map(ExtendPeriodDTO::getStartDate)
-                .orElseThrow(() -> new BusinessException("first-period-of-fiscal-year-not-found"));
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.first_period_of_fiscal_year_not_found));
     }
 
     // ── Helper: tìm period chứa date ─────────────────────────────────────────

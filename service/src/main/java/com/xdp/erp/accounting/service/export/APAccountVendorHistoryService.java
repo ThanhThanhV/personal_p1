@@ -53,7 +53,7 @@ public class APAccountVendorHistoryService {
 
     public ResponseEntity<?> exportDataTrialBalance(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
-            throw new BusinessException("not-input");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
 
         APReportRequest reportRequest = convertJsonToRequest(jsonData);
@@ -78,7 +78,7 @@ public class APAccountVendorHistoryService {
         );
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("common.export.not_found.data");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_data);
         }
 
         // Lay du lieu Tai khoan Map theo ID
@@ -268,7 +268,7 @@ public class APAccountVendorHistoryService {
     public ResponseEntity<?> exportDataDetail(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         APReportRequest req = convertJsonToRequest(jsonData);
         if (req == null) {
-            throw new BusinessException("not-input");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
 
         Set<Long> accountIdsSet = req.getAccountIds() != null ? req.getAccountIds() : Set.of(0L);
@@ -285,7 +285,7 @@ public class APAccountVendorHistoryService {
         );
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("common.export.not_found.data");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_data);
         }
 
         Map<Long, ErpAccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
@@ -489,11 +489,11 @@ public class APAccountVendorHistoryService {
             reportRequest = objectMapper.readValue(jsonData, APReportRequest.class);
         } catch (Exception e) {
             LOGGER.error(e.getMessage());
-            throw new BusinessException("error-convert-json");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.error_convert_json);
         }
 
         if (ObjectUtils.isEmpty(reportRequest.getExportType()) || reportRequest.getExportType().equals(StringUtils.EMPTY)) {
-            throw new BusinessException("common.export.not_found.file");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_file);
         }
 
         return reportRequest;

@@ -16,8 +16,13 @@ public class AddForecastItemReq {
     private Long cashflowTypeId;
     private String cashflowTypeCode;
     private Long transactionTypeId;
+    private String transactionTypeCode;
+    private String transactionTypeName;
+    private String forecastingMethod;
     private Instant forecastDate;
     private String documentNo;
+    private String source;
+    private String refDocumentId;
     private BigDecimal amount;
     private String description;
 }

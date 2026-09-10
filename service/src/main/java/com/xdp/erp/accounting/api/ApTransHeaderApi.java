@@ -30,8 +30,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -72,7 +70,7 @@ public class ApTransHeaderApi {
             Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
             Instant toDateInstant = DateTimeUtils.convertStringToInstant(toDate);
             Page<Map<String, Object>> results = service.search(
-                    cid, uid, processSearchString(search.trim()), transactionTypeIds, fromCurrencyIds, transactionStages,
+                    cid, processSearchString(search.trim()), transactionTypeIds, fromCurrencyIds, transactionStages,
                     normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant), vendorId, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
@@ -144,7 +142,7 @@ public class ApTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "VendorId") @RequestParam(value = "vendorId", defaultValue = "0") Long vendorId) {
         try {
-            List<Map<String, Object>> results = service.list(cid, uid, vendorId);
+            List<Map<String, Object>> results = service.list(cid, vendorId);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -472,7 +470,7 @@ public class ApTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id) {
         try {
-            return ResponseUtils.handlerSuccess(service.findByCompanyIdAndId(cid, uid, id));
+            return ResponseUtils.handlerSuccess(service.findByCompanyIdAndId(cid, id));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

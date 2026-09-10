@@ -61,7 +61,6 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
-import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.ByteArrayInputStream;
@@ -74,7 +73,6 @@ import java.text.DecimalFormatSymbols;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
@@ -91,7 +89,6 @@ public class GlTransHeaderService {
 
     public static final Integer CANCELED = 2;
     public static final Integer CANCEL = 1;
-    public static final Integer NORMAL = 0;
 
     private final GlTransHeaderRepo repo;
 
@@ -110,7 +107,6 @@ public class GlTransHeaderService {
 
     private final CreateInvoiceFormatService createInvoiceFormatService;
 
-    private final PrePaymentHisRepo prePaymentHisRepo;
 
     private final ApTransHeaderRepo apTransHeaderRepo;
 
@@ -128,14 +124,12 @@ public class GlTransHeaderService {
 
     private final OffsettingItemRepo offsettingItemRepo;
     private final CarryForwardRepo carryForwardRepo;
-    private final ErpCoService erpCoService;
 
     private final ShareTransactionAPI shareTransactionAPI;
     private final static String SOURCE = "erp-accounting-service-v2";
     private final static String TYPE = "ERP-GL";
     private final WorkflowService workflowService;
     private final CoElementDetailRepo coElementDetailRepo;
-    private final WorkflowConfigRepo workflowConfigRepo;
     private final RunningImportRepo runningImportRepo;
     private SupportService supportService;
     private static final String ALL = "#";
@@ -146,9 +140,6 @@ public class GlTransHeaderService {
     private final TreasuryPaymentService treasuryPaymentService;
     @Autowired
     EventPublish eventPublish;
-
-    @Autowired
-    private ObjectMapper objectMapper;
 
     /**
      * create Account
@@ -314,13 +305,13 @@ public class GlTransHeaderService {
         GlTransHeader canceled = repo.getByCancelFromIdAndTransactionStage(cid, Constants.ENTITY_ACTIVE, id, Constants.TRANSACTION_HEADER_STATUS.reject.v());
         var listAdjustment = repo.findAllByCompanyIdAndStatusAndEditFromId(cid, Constants.ENTITY_ACTIVE, id);
         if (canceled != null) {
-            throw new BusinessException(errorMessage("cancellation-record-already-exists"));
+            throw new BusinessException(Constants.ValidationCode.cancellation_record_already_exists);
         }
 
         if (!listAdjustment.isEmpty()) {
             for (var item : listAdjustment) {
                 if (!item.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v()) && !Objects.equals(item.getCancelStatus(), CANCELED)) {
-                    throw new BusinessException(errorMessage("delete-adjustment-records-before-cancel"));
+                    throw new BusinessException(Constants.ValidationCode.delete_adjustment_records_before_cancel);
                 }
             }
         }
@@ -336,7 +327,7 @@ public class GlTransHeaderService {
 
     @Transactional
     public GlTransHeader cancel(Long cid, String uid, Long id, Integer postingType, Integer stageId) {
-        GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         var cloneGlTransHeader = new GlTransHeader();
         MapperUtils.copy(obj, cloneGlTransHeader, "createBy", "createDate", "version", "status", "companyId", "id", "postingType", "transactionStage", "documentNumber", "printFormatNumber", "editFromId", "documentNumberRoot");
         cloneGlTransHeader.setCreateBy(uid);
@@ -687,7 +678,7 @@ public class GlTransHeaderService {
             budgetTransactions.add(budgetTransaction);
         }
         if (budgetTransactions.isEmpty()) {
-            throw new BusinessException("account-or-activity-center-required");
+            throw new BusinessException(Constants.ValidationCode.account_or_activity_center_required);
         }
         request.setBudgetTransactionDTOs(budgetTransactions);
 
@@ -785,7 +776,7 @@ public class GlTransHeaderService {
             budgetTransactions.add(budgetTransaction);
         }
         if (budgetTransactions.isEmpty()) {
-            throw new BusinessException("account-or-activity-center-required");
+            throw new BusinessException(Constants.ValidationCode.account_or_activity_center_required);
         }
         request.setBudgetTransactionDTOs(budgetTransactions);
 
@@ -795,7 +786,7 @@ public class GlTransHeaderService {
 
     public GlTransHeaderDTO update(Long cid, String uid, Long id, CreateGlTransHeader request) {
         validateCreateGlTransRequest(cid, uid, request);
-        GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         var listItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderId(cid, obj.getId());
 
         // Bút toán ngoại bảng: bỏ qua check Nợ = Có bên dưới (giống validateCreateGlTransRequest ở
@@ -822,7 +813,7 @@ public class GlTransHeaderService {
         }
 
         if (!isOffBalanceEntry && debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
-            throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
+            throw new BusinessException(Constants.ValidationCode.debit_and_credit_not_equal);
         }
 
         List<GlTransDetailsDTO> currentItems = new ArrayList<>();
@@ -1243,7 +1234,7 @@ public class GlTransHeaderService {
 
     @Transactional
     public GlTransHeaderDTO markDelete(Long cid, String uid, Long id) {
-        GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -1867,7 +1858,7 @@ public class GlTransHeaderService {
             glTransDetails.setReferenceItemId(glTransDetails.getId());
         } else {
             if (item.getReferenceItemId() == null) {
-                throw new BusinessException(errorMessage("edit_from_id_is_null"));
+                throw new BusinessException(Constants.ValidationCode.edit_from_id_is_null);
             } else {
                 glTransDetails.setReferenceItemId(item.getReferenceItemId());
             }
@@ -1925,7 +1916,7 @@ public class GlTransHeaderService {
             glTransDetails.setReferenceItemId(glTransDetails.getId());
         } else {
             if (item.getReferenceItemId() == null) {
-                throw new BusinessException(errorMessage("edit_from_id_is_null"));
+                throw new BusinessException(Constants.ValidationCode.edit_from_id_is_null);
             } else {
                 glTransDetails.setReferenceItemId(item.getReferenceItemId());
             }
@@ -2077,62 +2068,62 @@ public class GlTransHeaderService {
 
     private void validateCreateGlTransRequest(Long cid, String uid, CreateGlTransHeader request) {
         if (Objects.isNull(request.getTransactionTypeId())) {
-            throw new BusinessException(errorMessage("transaction_type_id_is_null"));
+            throw new BusinessException(Constants.ValidationCode.transaction_type_id_is_null);
         }
         if (Objects.isNull(request.getCurrencyId())) {
-            throw new BusinessException(errorMessage("currency_id_is_null"));
+            throw new BusinessException(Constants.ValidationCode.currency_id_is_null);
         }
         if (Objects.isNull(request.getPostingDate())) {
-            throw new BusinessException(errorMessage("posting_date_is_null"));
+            throw new BusinessException(Constants.ValidationCode.posting_date_is_null);
         }
         if (Objects.isNull(request.getDocDate())) {
-            throw new BusinessException(errorMessage("doc_date_is_null"));
+            throw new BusinessException(Constants.ValidationCode.doc_date_is_null);
         }
         if (Objects.isNull(request.getSobId())) {
-            throw new BusinessException(errorMessage("sob_id_is_null"));
+            throw new BusinessException(Constants.ValidationCode.sob_id_is_null);
         }
         if (Objects.isNull(request.getPeriodId())) {
-            throw new BusinessException(errorMessage("period_id_is_null"));
+            throw new BusinessException(Constants.ValidationCode.period_id_is_null);
         }
         if (request.getExchangeRate() == null) {
-            throw new BusinessException(errorMessage("exchange_rate_is_null"));
+            throw new BusinessException(Constants.ValidationCode.exchange_rate_is_null);
         }
         //funcTypeId
         if (Objects.isNull(request.getFuncType())) {
-            throw new BusinessException(errorMessage("func_type_id_is_null"));
+            throw new BusinessException(Constants.ValidationCode.func_type_id_is_null);
         }
         // Bút toán ngoại bảng: FE tự gửi funcType = off_balance thẳng lên (không qua field riêng nào
         // khác) — funcType này tự self-reference funcId = transHeaderId giống gl (xem
         // createGeneralLedgerWithoutValid và các anh em), nên loại trừ khỏi check funcId bắt buộc dưới.
         boolean isOffBalanceEntry = Constants.FUNC_TYPE.off_balance.v().equals(request.getFuncType());
         if (!isOffBalanceEntry && !request.getFuncType().equals(Constants.FUNC_TYPE.gl.v()) && Objects.isNull(request.getFuncId())) {
-            throw new BusinessException(errorMessage("func_id_is_not_null"));
+            throw new BusinessException(Constants.ValidationCode.func_id_is_not_null);
         }
         //moduleId
         if (Objects.isNull(request.getModuleId())) {
-            throw new BusinessException(errorMessage("module_id_is_null"));
+            throw new BusinessException(Constants.ValidationCode.module_id_is_null);
         }
         //postingType
         if (Objects.isNull(request.getPostingType())) {
-            throw new BusinessException(errorMessage("posting_type_is_null"));
+            throw new BusinessException(Constants.ValidationCode.posting_type_is_null);
         } else {
             List<ExtendPeriodDTO> periodDTO = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, request.getPeriodId(), request.getModuleId());
 
             for (var item : periodDTO) {
                 if (!item.getIsOpen()) {
-                    throw new BusinessException(errorMessage("period_is_not_open"));
+                    throw new BusinessException(Constants.ValidationCode.period_is_not_open);
                 }
             }
         }
         //DocumentNumberRoot
         if (Objects.nonNull(request.getDocumentNumberRoot())) {
             if (Objects.isNull(request.getEditFromId())) {
-                throw new BusinessException(errorMessage("edit_from_id_is_null"));
+                throw new BusinessException(Constants.ValidationCode.edit_from_id_is_null);
             }
         }
         if (request.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
             if (Objects.isNull(request.getFiscalYearId())) {
-                throw new BusinessException(errorMessage("fiscal_year_is_null"));
+                throw new BusinessException(Constants.ValidationCode.fiscal_year_is_null);
             }
         }
 
@@ -2144,7 +2135,7 @@ public class GlTransHeaderService {
             if (item.getAccountId() != null) {
                 listAccountIds.add(item.getAccountId());
             } else {
-                throw new BusinessException(errorMessage("account_id_is_null"));
+                throw new BusinessException(Constants.ValidationCode.account_id_is_null);
             }
         }
         erpMdModuleService.validateLeafAccounts(cid, uid, listAccountIds);
@@ -2156,7 +2147,7 @@ public class GlTransHeaderService {
 
         for (var accountId : accountIds) {
             if (accountId.getReconAccountType() != null && request.getFuncType() == 0) {
-                throw new BusinessException(errorMessage("recon-account-is-not-posting"));
+                throw new BusinessException(Constants.ValidationCode.recon_account_is_not_posting);
             }
 
             if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())) {
@@ -2165,7 +2156,7 @@ public class GlTransHeaderService {
                 if (accountId.getCurrencyId().equals(request.getCurrencyId())) {
                     continue;
                 } else {
-                    throw new BusinessException(errorMessage("currency-account-not-equals-currency-transaction"));
+                    throw new BusinessException(Constants.ValidationCode.currency_account_not_equals_currency_transaction);
                 }
             }
         }
@@ -2175,7 +2166,7 @@ public class GlTransHeaderService {
         // thật, bỏ qua check tổng Nợ = tổng Có (xem dưới). Nguồn xác định DUY NHẤT: funcType (đọc ở
         // trên) — KHÔNG check account.nonReport.
         if (isOffBalanceEntry && request.getItems().isEmpty()) {
-            throw new BusinessException(errorMessage("off_balance_entry_must_have_at_least_one_detail"));
+            throw new BusinessException(Constants.ValidationCode.off_balance_entry_must_have_at_least_one_detail);
         }
 
         BigDecimal debit = BigDecimal.ZERO;
@@ -2183,7 +2174,7 @@ public class GlTransHeaderService {
         for (GlTransDetailsDTO glItem : request.getItems()) {
             if (Objects.isNull(glItem.getReferenceItemId())) {
                 if (request.getModuleId() != Constants.MODULE_ID.GL.v()) {
-                    throw new BusinessException(errorMessage("reference_item_id_is_null"));
+                    throw new BusinessException(Constants.ValidationCode.reference_item_id_is_null);
                 }
             }
 
@@ -2199,59 +2190,59 @@ public class GlTransHeaderService {
             }
         }
         if (!isOffBalanceEntry && debit.abs().subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {
-            throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
+            throw new BusinessException(Constants.ValidationCode.debit_and_credit_not_equal);
         }
     }
 
     private void validateCreateGlTransRequestV2(Long cid, String uid, GLtransHeaderShareDto request) {
         if (Objects.isNull(request.getTransactionTypeId())) {
-            throw new BusinessException(errorMessage("transaction_type_id_is_null"));
+            throw new BusinessException(Constants.ValidationCode.transaction_type_id_is_null);
         }
         if (Objects.isNull(request.getCurrencyId())) {
-            throw new BusinessException(errorMessage("currency_id_is_null"));
+            throw new BusinessException(Constants.ValidationCode.currency_id_is_null);
         }
         if (Objects.isNull(request.getPostingDate())) {
-            throw new BusinessException(errorMessage("posting_date_is_null"));
+            throw new BusinessException(Constants.ValidationCode.posting_date_is_null);
         }
         if (Objects.isNull(request.getDocDate())) {
-            throw new BusinessException(errorMessage("doc_date_is_null"));
+            throw new BusinessException(Constants.ValidationCode.doc_date_is_null);
         }
         if (Objects.isNull(request.getSobId())) {
-            throw new BusinessException(errorMessage("sob_id_is_null"));
+            throw new BusinessException(Constants.ValidationCode.sob_id_is_null);
         }
         if (Objects.isNull(request.getPeriodId())) {
-            throw new BusinessException(errorMessage("period_id_is_null"));
+            throw new BusinessException(Constants.ValidationCode.period_id_is_null);
         }
         if (request.getExchangeRate() == null) {
-            throw new BusinessException(errorMessage("exchange_rate_is_null"));
+            throw new BusinessException(Constants.ValidationCode.exchange_rate_is_null);
         }
         //funcTypeId
         if (Objects.isNull(request.getFuncType())) {
-            throw new BusinessException(errorMessage("func_type_id_is_null"));
+            throw new BusinessException(Constants.ValidationCode.func_type_id_is_null);
         } else {
             if (!request.getFuncType().equals(Constants.FUNC_TYPE.gl.v()) && Objects.isNull(request.getFuncId())) {
-                throw new BusinessException(errorMessage("func_id_is_not_null"));
+                throw new BusinessException(Constants.ValidationCode.func_id_is_not_null);
             }
         }
         //moduleId
         if (Objects.isNull(request.getModuleId())) {
-            throw new BusinessException(errorMessage("module_id_is_null"));
+            throw new BusinessException(Constants.ValidationCode.module_id_is_null);
         }
         //postingType
         if (Objects.isNull(request.getPostingType())) {
-            throw new BusinessException(errorMessage("posting_type_is_null"));
+            throw new BusinessException(Constants.ValidationCode.posting_type_is_null);
         } else {
             List<ExtendPeriodDTO> periodDTO = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, request.getPeriodId(), request.getModuleId());
 
             for (var item : periodDTO) {
                 if (!item.getIsOpen()) {
-                    throw new BusinessException(errorMessage("period_is_not_open"));
+                    throw new BusinessException(Constants.ValidationCode.period_is_not_open);
                 }
             }
         }
         if (request.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
             if (Objects.isNull(request.getFiscalYearId())) {
-                throw new BusinessException(errorMessage("fiscal_year_is_null"));
+                throw new BusinessException(Constants.ValidationCode.fiscal_year_is_null);
             }
         }
 
@@ -2410,7 +2401,7 @@ public class GlTransHeaderService {
 
             for (var accountId : accountIds) {
                 if (accountId.getReconAccountType() != null && request.getFuncType() == 0) {
-                    throw new BusinessException(errorMessage("recon-account-is-not-posting"));
+                    throw new BusinessException(Constants.ValidationCode.recon_account_is_not_posting);
                 }
 
                 if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())) {
@@ -2478,7 +2469,7 @@ public class GlTransHeaderService {
     public List<CreateGlTransHeader> importGl(Long cid, String uid, List<CreateGlTransHeader> requests) {
         ImportModelResponse<CreateGlTransHeader> result = validateImport(cid, uid, requests);
         if (result.getListInvalid() != null && !result.getListInvalid().isEmpty()) {
-            throw new BusinessException("data-invalid");
+            throw new BusinessException(Constants.ValidationCode.data_invalid);
         }
         List<GlTransHeaderDTO> results = new ArrayList<>();
         List<GlTransHeader> savedHeaders = new ArrayList<>();
@@ -2536,7 +2527,7 @@ public class GlTransHeaderService {
         var transactionHeader = repo.findByCompanyIdAndId(cid, request.getEditFromId()).orElse(new GlTransHeader());
         validEditFromTransHeader(cid, uid, request, transactionHeader);
         if (transactionHeader.getEditFromId() != null) {
-            throw new BusinessException("cant-edit-from-this-transaction");
+            throw new BusinessException(Constants.ValidationCode.cant_edit_from_this_transaction);
         }
 
         var result = create(cid, uid, request);
@@ -2560,10 +2551,10 @@ public class GlTransHeaderService {
             }
         }
         if (localAmountEdit.compareTo(localAmount) != 0) {
-            throw new BusinessException(errorMessage("local-amount-edit-not-equal-local-amount"));
+            throw new BusinessException(Constants.ValidationCode.local_amount_edit_not_equal_local_amount);
         }
         if (!request.getCurrencyId().equals(transactionHeader.getCurrencyId())) {
-            throw new BusinessException(errorMessage("from-currency-id-not-equal-from-currency-id"));
+            throw new BusinessException(Constants.ValidationCode.from_currency_id_not_equal_from_currency_id);
         }
     }
 
@@ -2584,7 +2575,7 @@ public class GlTransHeaderService {
             try {
                 erpMdModuleService.getSalePersonByUid(cid, uid);
             } catch (Exception e) {
-                throw new BusinessException(errorMessage("sale-person-user-id-not-existed"));
+                throw new BusinessException(Constants.ValidationCode.sale_person_user_id_not_existed);
             }
         }
 
@@ -2616,7 +2607,7 @@ public class GlTransHeaderService {
                         // sang Bị hủy (CANCELED) khi chứng từ hủy (transactionHeader) được duyệt.
                         offsettingHistoryJobService.rollbackHistoryForTransHeader(cid, uid, th.getId());
                     } else {
-                        throw new BusinessException("cancelled-record-not-found");
+                        throw new BusinessException(Constants.ValidationCode.cancelled_record_not_found);
                     }
                 }
 
@@ -2682,7 +2673,7 @@ public class GlTransHeaderService {
                         IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, transactionHeader, listTransactionItem, new HashSet<>());
                         BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
                         if (valid == null || valid.getCountError() > 0) {
-                            throw new BusinessException("fm-data-processing-error");
+                            throw new BusinessException(Constants.ValidationCode.fm_data_processing_error);
                         }
                         shareTransactionAPI.create(RequestContext.of(cid, uid), integratedTransactionRequest);
                     }
@@ -2757,7 +2748,7 @@ public class GlTransHeaderService {
 
     public TransHeaderPrintDTO transPrintFormat(Long cid, String uid, Long glTransHeaderId) {
         GlTransHeader glTransHeader = repo.findByCompanyIdAndId(cid, glTransHeaderId)
-                .orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
 
         if (glTransHeader.getFuncId() != null && glTransHeader.getModuleId() != null) {
             TransHeaderPrintDTO response;
@@ -2774,7 +2765,7 @@ public class GlTransHeaderService {
             response.setPrintFormat(glTransHeader.getPrintFormatNumber());
             return response;
         } else {
-            throw new BusinessException("func_id_can_not_null");
+            throw new BusinessException(Constants.ValidationCode.func_id_can_not_null);
         }
     }
 
@@ -2787,7 +2778,7 @@ public class GlTransHeaderService {
     public TransHeaderPrintDTO transPrintFormatAP(Long cid, String uid, Long transHeaderId) {
         Optional<ApTransHeader> apTransHeaderOptional = apTransHeaderRepo.findByCompanyIdAndId(cid, transHeaderId);
         if (apTransHeaderOptional.isEmpty()) {
-            throw new BusinessException(errorMessage("Item-not-found"));
+            throw new BusinessException(Constants.ValidationCode.data_not_found);
         }
         ApTransHeader apTransHeader = apTransHeaderOptional.get();
 
@@ -2890,7 +2881,7 @@ public class GlTransHeaderService {
     public TransHeaderPrintDTO transPrintFormatAR(Long cid, String uid, Long transHeaderId) {
         Optional<ArTransHeader> arTransHeaderOptional = arTransHeaderRepo.findByCompanyIdAndId(cid, transHeaderId);
         if (arTransHeaderOptional.isEmpty()) {
-            throw new BusinessException(errorMessage("Item-not-found"));
+            throw new BusinessException(Constants.ValidationCode.data_not_found);
         }
         ArTransHeader arTransHeader = arTransHeaderOptional.get();
 
@@ -2982,7 +2973,7 @@ public class GlTransHeaderService {
     public TransHeaderPrintDTO transPrintFormatGL(Long cid, String uid, Long transHeaderId) {
         Optional<GlTransHeader> glTransHeaderOptional = repo.findByCompanyIdAndId(cid, transHeaderId);
         if (glTransHeaderOptional.isEmpty()) {
-            throw new BusinessException(errorMessage("Item-not-found"));
+            throw new BusinessException(Constants.ValidationCode.data_not_found);
         }
         GlTransHeader glTransHeader = glTransHeaderOptional.get();
 
@@ -3194,6 +3185,15 @@ public class GlTransHeaderService {
                 .filter(Objects::nonNull)
                 .toList();
 
+        // invoiceNumber hiển thị trên từng dòng lấy từ bảng invoice, join theo trans_header_id = id của
+        // gl_trans_header hiện tại. Bỏ qua bản ghi thiếu transHeaderId hoặc invoiceNumber (Collectors.toMap
+        // ném NullPointerException nếu value null); trùng transHeaderId thì lấy bản ghi đầu tiên.
+        Map<Long, String> mapInvoiceNumberByTransHeaderId = invoiceRepo
+                .findByCompanyIdAndTransHeaderIdInAndStatus(cid, glTransHeaderIds, Constants.ENTITY_ACTIVE)
+                .stream()
+                .filter(invoice -> invoice.getTransHeaderId() != null && invoice.getInvoiceNumber() != null)
+                .collect(Collectors.toMap(Invoice::getTransHeaderId, Invoice::getInvoiceNumber, (a, b) -> a));
+
         Set<String> documentNumbers = listGlTransHeader.stream()
                 .map(GlTransHeader::getDocumentNumber)
                 .filter(Objects::nonNull)
@@ -3381,7 +3381,8 @@ public class GlTransHeaderService {
                         detailAccountDTO,
                         mapDocTypeName,
                         mapVendorByObjectId,
-                        mapCustomerByObjectId
+                        mapCustomerByObjectId,
+                        mapInvoiceNumberByTransHeaderId
                 );
 
                 // ===== Debit record =====
@@ -3471,13 +3472,13 @@ public class GlTransHeaderService {
 
     private void validateGLGeneralLedgerReq(GLGeneralLedgerReq req) {
         if (req.getFromDate() == null) {
-            throw new BusinessException("from-date-is-empty");
+            throw new BusinessException(Constants.ValidationCode.from_date_is_empty);
         }
         if (req.getToDate() == null) {
-            throw new BusinessException("to-date-is-empty");
+            throw new BusinessException(Constants.ValidationCode.to_date_is_empty);
         }
         if (req.getSobId() == null) {
-            throw new BusinessException("sob_id_is_null");
+            throw new BusinessException(Constants.ValidationCode.sob_id_is_null);
         }
     }
 
@@ -3570,11 +3571,13 @@ public class GlTransHeaderService {
             DetailAccountDTO detailAccountDTO,
             Map<Long, String> mapDocTypeName,
             Map<Long, VendorDTO> mapVendorByObjectId,
-            Map<Long, CustomerDTO> mapCustomerByObjectId
+            Map<Long, CustomerDTO> mapCustomerByObjectId,
+            Map<Long, String> mapInvoiceNumberByTransHeaderId
     ) {
         Map<String, Object> mapDetail = new LinkedHashMap<>();
         mapDetail.put("valid", glTransHeader.getValid());
         mapDetail.put("transHeaderId", glTransHeader.getId());
+        mapDetail.put("invoiceNumber", mapInvoiceNumberByTransHeaderId.get(glTransHeader.getId()));
         mapDetail.put("referenceDocument", glTransHeader.getReferenceDocument());
         mapDetail.put("ledgerRecorded", "x");
         mapDetail.put("accountingDate", detailAccountDTO.getPostingDate());
@@ -3885,7 +3888,7 @@ public class GlTransHeaderService {
         } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         } else {
-            throw new BusinessException("type-not-found");
+            throw new BusinessException(Constants.ValidationCode.type_not_found);
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
@@ -4051,7 +4054,7 @@ public class GlTransHeaderService {
         } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         } else {
-            throw new BusinessException("type-not-found");
+            throw new BusinessException(Constants.ValidationCode.type_not_found);
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
@@ -4200,7 +4203,7 @@ public class GlTransHeaderService {
         } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         } else {
-            throw new BusinessException("type-not-found");
+            throw new BusinessException(Constants.ValidationCode.type_not_found);
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
@@ -4394,7 +4397,7 @@ public class GlTransHeaderService {
         } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         } else {
-            throw new BusinessException("type-not-found");
+            throw new BusinessException(Constants.ValidationCode.type_not_found);
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
@@ -4432,7 +4435,7 @@ public class GlTransHeaderService {
 
     public GLtransHeaderShareDto syncCancel(Long cid, String uid, GLtransHeaderShareDto payload) {
         GlTransHeader glTransHeader = repo.findById(payload.getId())
-                .orElseThrow(() -> new BusinessException("gl-id-not-found"));
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.gl_id_not_found));
         glTransHeader.setCancelStatus(2);
         repo.save(glTransHeader);
         return MapperUtils.map(glTransHeader, GLtransHeaderShareDto.class);
@@ -4513,7 +4516,7 @@ public class GlTransHeaderService {
 
     public GlTransHeaderDTO changeStatus(Long cid, String uid, Long id, String state) {
         GlTransHeader courseHeader = repo.findById(id)
-                .orElseThrow(() -> new BusinessException("transaction-header-not-found"));
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.transaction_header_not_found));
         courseHeader.setState(state);
         courseHeader.setUpdateBy(uid);
         return GlTransHeader.toDTO(repo.save(courseHeader));
@@ -4528,7 +4531,7 @@ public class GlTransHeaderService {
                 IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, form, listTransactionItem, new HashSet<>());
                 BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
                 if (valid == null || valid.getCountError() > 0) {
-                    throw new BusinessException("fm-data-processing-error");
+                    throw new BusinessException(Constants.ValidationCode.fm_data_processing_error);
                 }
                 shareTransactionAPI.create(RequestContext.of(cid, uid), integratedTransactionRequest);
             }
@@ -4568,7 +4571,7 @@ public class GlTransHeaderService {
                             IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, form, listTransactionItem, new HashSet<>());
                             BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
                             if (valid == null || valid.getCountError() > 0) {
-                                throw new BusinessException("fm-data-processing-error");
+                                throw new BusinessException(Constants.ValidationCode.fm_data_processing_error);
                             }
                             shareTransactionAPI.create(RequestContext.of(cid, uid), integratedTransactionRequest);
                         }
@@ -4630,7 +4633,7 @@ public class GlTransHeaderService {
         Long rootId = MapUtils.getLong(payload, "rootId", 0L);
         Long processInstanceId = MapUtils.getLong(payload, "processInstanceId", 0L);
         if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
-            throw new BusinessException("invalid-workflow");
+            throw new BusinessException(Constants.ValidationCode.invalid_workflow);
         }
         GlTransHeader form = repo.findByCompanyIdAndId(cid, rootId).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, rootId));
         form.setTransactionStage(state);
@@ -4743,7 +4746,7 @@ public class GlTransHeaderService {
         Map<String, Object> result = repo.findPrintDebit(cid, id);
 
         if (ObjectUtils.isEmpty(result)) {
-            throw new BusinessException("common.data.not_found");
+            throw new BusinessException(Constants.ValidationCode.data_not_found);
         }
 
         result = MapperUtils.underscoreToCamelcase(result);

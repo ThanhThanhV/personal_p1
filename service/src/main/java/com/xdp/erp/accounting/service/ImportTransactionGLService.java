@@ -552,7 +552,7 @@ public class ImportTransactionGLService {
 
     public List<Object> importData(Long cid, String uid, MultipartFile file, Map<Object, Object> objectMap) throws IOException {
         if (file.isEmpty()) {
-            throw new BusinessException("file-can-not-be-empty");
+            throw new BusinessException(Constants.ValidationCode.file_can_not_be_empty);
         }
         Class<?> modelClass = (Class<?>) objectMap.keySet().iterator().next();
         Class<?> dtoClass = (Class<?>) objectMap.get(modelClass);

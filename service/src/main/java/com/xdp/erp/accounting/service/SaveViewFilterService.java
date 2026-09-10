@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import com.xdp.erp.accounting.utils.Constants;
 
 @Service
 @Transactional
@@ -26,7 +27,7 @@ public class SaveViewFilterService {
     public SaveViewFilter update(Long cid, String uid, SaveViewFilterDTO dto) {
         var saveView = saveViewFilterRepo.findByCompanyIdAndId(cid, dto.getId()).orElse(new SaveViewFilter());
         if(saveView.isNew()){
-            throw new BusinessException("save-view-not-found");
+            throw new BusinessException(Constants.ValidationCode.save_view_not_found);
         }
         MapperUtils.map(dto, saveView);
         saveView.setCompanyId(cid);
@@ -38,7 +39,7 @@ public class SaveViewFilterService {
     public void delete(Long cid, String uid, Long id) {
         var saveView = saveViewFilterRepo.findByCompanyIdAndId(cid, id).orElse(new SaveViewFilter());
         if(saveView.isNew()){
-            throw new BusinessException("save-view-not-found");
+            throw new BusinessException(Constants.ValidationCode.save_view_not_found);
         }
         saveViewFilterRepo.delete(saveView);
     }
@@ -46,7 +47,7 @@ public class SaveViewFilterService {
     public SaveViewFilter getById(Long cid, String uid, Long id) {
         var saveView = saveViewFilterRepo.findByCompanyIdAndId(cid, id).orElse(new SaveViewFilter());
         if(saveView.isNew()){
-            throw new BusinessException("save-view-not-found");
+            throw new BusinessException(Constants.ValidationCode.save_view_not_found);
         }
         return saveView;
     }

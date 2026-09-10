@@ -156,7 +156,7 @@ public class TreasuryHeaderService {
         Long rootId = MapUtils.getLong(payload, "rootId", 0L);
         Long processInstanceId = MapUtils.getLong(payload, "processInstanceId", 0L);
         if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
-            throw new BusinessException("invalid-workflow");
+            throw new BusinessException(Constants.ValidationCode.invalid_workflow);
         }
         TreasuryHeader form = treasuryHeaderRepo.findByCompanyIdAndId(cid, rootId).orElseThrow(() -> new EntityNotFoundException(TreasuryHeader.class, rootId));
         form.setTransactionStage(state);
@@ -174,33 +174,33 @@ public class TreasuryHeaderService {
 
     private void validateCreateRequest(TreasuryHeaderDTO createRequest) {
         if (createRequest == null) {
-            throw new BusinessException("treasury-header-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_header_is_required);
         }
 
         if (createRequest.getTreasuryDetails() == null || createRequest.getTreasuryDetails().isEmpty()) {
-            throw new BusinessException("treasury-details-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_details_is_required);
         }
 
         if (createRequest.getTreasuryTransactionDTOS() == null || createRequest.getTreasuryTransactionDTOS().isEmpty()){
-            throw new BusinessException("treasury-transaction-dto-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_transaction_dto_is_required);
         }
 
         treasuryProfileRepo.findByIdAndStatus(createRequest.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
-                .orElseThrow(() -> new BusinessException("treasury-profile-not-found"));
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_not_found));
 
     }
 
     private void validateUpdateRequest(TreasuryHeaderDTO updateRequest) {
         if (updateRequest == null) {
-            throw new BusinessException("treasury-header-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_header_is_required);
         }
 
         if (updateRequest.getTreasuryDetails() == null || updateRequest.getTreasuryDetails().isEmpty()) {
-            throw new BusinessException("treasury-details-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_details_is_required);
         }
 
         if (updateRequest.getTreasuryTransactionDTOS() == null || updateRequest.getTreasuryTransactionDTOS().isEmpty()){
-            throw new BusinessException("treasury-transaction-dtos-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_transaction_dtos_is_required);
         }
     }
 
@@ -230,14 +230,14 @@ public class TreasuryHeaderService {
     private TreasuryHeader getHeader(Long id) {
         return treasuryHeaderRepo.findById(id)
                 .orElseThrow(() ->
-                        new BusinessException("treasury-header-not-found")
+                        new BusinessException(Constants.ValidationCode.treasury_header_not_found)
                 );
     }
 
     private List<TreasuryDetails> getDetails(Long treasuryHeaderId) {
         List<TreasuryDetails> details = treasuryDetailsRepo.findAllByTreasuryHeaderId(treasuryHeaderId);
         if (details == null || details.isEmpty()) {
-            throw new BusinessException("treasury-details-not-found");
+            throw new BusinessException(Constants.ValidationCode.treasury_details_not_found);
         }
         return details;
     }
@@ -424,11 +424,11 @@ public class TreasuryHeaderService {
             List<TreasuryDetails> treasuryDetails
     ) {
         if (treasuryHeader == null) {
-            throw new BusinessException("Treasury Header not found");
+            throw new BusinessException(Constants.ValidationCode.treasury_header_obj_not_found);
         }
 
         if (treasuryDetails == null || treasuryDetails.isEmpty()) {
-            throw new BusinessException("Treasury Details not found");
+            throw new BusinessException(Constants.ValidationCode.treasury_details_obj_not_found);
         }
 
         CreateGlTransHeader request = buildCreateGlRequest(cid, treasuryHeader, treasuryDetails);

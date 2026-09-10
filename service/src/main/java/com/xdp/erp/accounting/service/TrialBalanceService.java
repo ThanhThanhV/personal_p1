@@ -304,7 +304,7 @@ public class TrialBalanceService {
         PeriodDTO toPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, toDate);
 
         if (fromPeriodDTO == null || toPeriodDTO == null) {
-            throw new BusinessException("Not-found-period");
+            throw new BusinessException(Constants.ValidationCode.not_found_period);
         }
 
         // 3. Period trước
@@ -499,7 +499,7 @@ public class TrialBalanceService {
 
         ExtendPeriodDTO toPeriodDTO = periodDTOS.stream().filter(p -> p.getId().equals(toPeriod)).findFirst().orElse(null);
         if (Objects.isNull(fromPeriodDTO) || Objects.isNull(toPeriodDTO)) {
-            throw new BusinessException("Not-found-period-in-fiscal-year");
+            throw new BusinessException(Constants.ValidationCode.not_found_period_in_fiscal_year);
         }
 
         List<PeriodDTO> listBeforeFromPeriod = erpMdModuleService.getBeforePeriod(cid, uid, fromPeriodDTO.getId());
@@ -1091,7 +1091,7 @@ public class TrialBalanceService {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         }
         else {
-            throw  new BusinessException("type-not-found");
+            throw  new BusinessException(Constants.ValidationCode.type_not_found);
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);

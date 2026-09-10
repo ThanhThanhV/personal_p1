@@ -75,10 +75,10 @@ public class AccountVendorHistoryService {
     public void valid(AccountVendorHistoryDTO request) {
 
         if (request.getPeriodId() == null || request.getPeriodId() == 0L) {
-            throw new BusinessException("invalid-period-id");
+            throw new BusinessException(Constants.ValidationCode.invalid_period_id);
         }
         if (request.getAccountId() == null || request.getAccountId() == 0L) {
-            throw new BusinessException("invalid-account-id");
+            throw new BusinessException(Constants.ValidationCode.invalid_account_id);
         }
     }
 
@@ -219,7 +219,7 @@ public class AccountVendorHistoryService {
      **/
 
     public AccountVendorHistoryDTO markDelete(Long cid, String uid, Long id) {
-        AccountVendorHistory obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        AccountVendorHistory obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);

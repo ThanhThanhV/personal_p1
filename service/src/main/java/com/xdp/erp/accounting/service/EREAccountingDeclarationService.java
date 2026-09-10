@@ -64,7 +64,7 @@ public class EREAccountingDeclarationService {
         Boolean existed = repo.findByCompanyIdAndAccDeclarationCodeIgnoreCaseAndStatus(cid, request.getAccDeclarationCode(), Constants.ENTITY_ACTIVE).isPresent();
 
         if (existed) {
-            throw new BusinessException("duplicate-data-with-this-code");
+            throw new BusinessException(Constants.ValidationCode.duplicate_data_with_this_code);
         }
 
         //validate account
@@ -74,7 +74,7 @@ public class EREAccountingDeclarationService {
         }
         var validEREAccount = ereAccountRepo.validCreateEREAccount(cid, listRequestAccount);
         if (validEREAccount.size() > 0) {
-            throw new BusinessException("ere-account-is-existed");
+            throw new BusinessException(Constants.ValidationCode.ere_account_is_existed);
         }
 
         obj.setCompanyId(cid);
@@ -109,17 +109,17 @@ public class EREAccountingDeclarationService {
 
         Optional<EREAccountingDeclaration> optional = repo.findByCompanyIdAndAccDeclarationCodeIgnoreCaseAndStatus(cid, request.getAccDeclarationCode(), Constants.ENTITY_ACTIVE);
         if (optional.isPresent() && !Objects.equals(id, optional.get().getId())) {
-            throw new BusinessException("duplicate-data-with-this-code");
+            throw new BusinessException(Constants.ValidationCode.duplicate_data_with_this_code);
         }
 
 
-        EREAccountingDeclaration obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        EREAccountingDeclaration obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         MapperUtils.copyWithoutAudit(request, obj);
 
         if (request.getStatus().equals(Constants.ENTITY_INACTIVE)) {
             var validUsingExRateEvaluate = repo.validUsingExRateEvaluate(cid, id);
             if (validUsingExRateEvaluate.size() > 0) {
-                throw new BusinessException("ere-accounting-declaration-is-using");
+                throw new BusinessException(Constants.ValidationCode.ere_accounting_declaration_is_using);
             }
         }
 
@@ -130,7 +130,7 @@ public class EREAccountingDeclarationService {
         }
         var validEREAccount = ereAccountRepo.validUpdateEREAccount(cid, id, listUpdateAccount);
         if (validEREAccount.size() > 0) {
-            throw new BusinessException("ere-account-is-existed");
+            throw new BusinessException(Constants.ValidationCode.ere_account_is_existed);
         }
 
         var result = CreateEREAccountingDeclarationDTO.ofFromEREAccountingDeclarationDTO(obj.toDTO());
@@ -222,7 +222,7 @@ public class EREAccountingDeclarationService {
         EREAccountingDeclaration obj = repo.findByCompanyIdAndId(cid, id).orElse(new EREAccountingDeclaration());
 
         if (obj.isNew()) {
-            throw new BusinessException("Item-not-found");
+            throw new BusinessException(Constants.ValidationCode.data_not_found);
 
         }
 
@@ -443,7 +443,7 @@ public class EREAccountingDeclarationService {
         } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         } else {
-            throw new BusinessException("type-not-found");
+            throw new BusinessException(Constants.ValidationCode.type_not_found);
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);

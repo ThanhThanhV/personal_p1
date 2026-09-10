@@ -349,13 +349,13 @@ public class PosAccountingService {
 
     private void validatePosData(DoHeaderDTO doHeader) {
         if (doHeader.getCustomerId() == null) {
-            throw new BusinessException("customer-code-is-required");
+            throw new BusinessException(Constants.ValidationCode.customer_code_is_required);
         }
         if (doHeader.getDeliDate() == null) {
-            throw new BusinessException("posting_date_is_null");
+            throw new BusinessException(Constants.ValidationCode.posting_date_is_null);
         }
         if (ObjectUtils.isEmpty(doHeader.getPayment())) {
-            throw new BusinessException("payment-list-is-required");
+            throw new BusinessException(Constants.ValidationCode.payment_list_is_required);
         }
     }
 }

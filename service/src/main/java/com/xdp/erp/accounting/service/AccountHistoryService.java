@@ -61,10 +61,10 @@ public class AccountHistoryService {
     public void valid(AccountHistoryDTO request) {
 
         if (request.getPeriodId() == null || request.getPeriodId() == 0l) {
-            throw new BusinessException("invalid-period-id");
+            throw new BusinessException(Constants.ValidationCode.invalid_period_id);
         }
         if (request.getAccountId() == null || request.getAccountId() == 0l) {
-            throw new BusinessException("invalid-account-id");
+            throw new BusinessException(Constants.ValidationCode.invalid_account_id);
         }
     }
 
@@ -194,7 +194,7 @@ public class AccountHistoryService {
      **/
 
     public AccountHistoryDTO markDelete(Long cid, String uid, Long id) {
-        AccountHistory obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        AccountHistory obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -211,7 +211,7 @@ public class AccountHistoryService {
 
     public AccountHistory findByCompanyIdAndId(Long cid, Long id) {
 
-        return repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        return repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
 
     }
 
@@ -238,7 +238,7 @@ public class AccountHistoryService {
 
     public List<AccountHistoryDTO> getEndBalance(Long cid, String accountIds, Long carryForwardId) {
 
-        var carryForward = carryForwardRepo.findByCompanyIdAndIdAndStatus(cid, carryForwardId, Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        var carryForward = carryForwardRepo.findByCompanyIdAndIdAndStatus(cid, carryForwardId, Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
 
         var result = new ArrayList<AccountHistoryDTO>();
 

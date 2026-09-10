@@ -59,7 +59,7 @@ public class ExcelCommon {
 
     public static void checkHeader(Sheet sheet, String[] HEADERS){
         if (sheet == null) {
-            throw new BusinessException("sheet-name-is-wrong");
+            throw new BusinessException(Constants.ValidationCode.sheet_name_is_wrong);
         }
         for (int col = 0; col < sheet.getRow(0).getPhysicalNumberOfCells(); col++) {
             if (!HEADERS[col].equals(sheet.getRow(0).getCell(col).toString())) {

@@ -117,7 +117,7 @@ public class ClearingHeaderService {
             request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         }
         if (salePersonDTO.getCompanyCodeStatus().equals(Constants.ENTITY_INACTIVE)) {
-            throw new BusinessException("company-code-is-inactive");
+            throw new BusinessException(Constants.ValidationCode.company_code_is_inactive);
         }
         obj.setSalePersonId(salePersonDTO.getId());
         obj.setCompanyId(cid);
@@ -224,7 +224,7 @@ public class ClearingHeaderService {
      **/
 
     public ClearingHeaderDTO markDelete(Long cid, String uid, Long id) {
-        ClearingHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        ClearingHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -1052,7 +1052,7 @@ if (fromDate == null) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         }
         else {
-            throw  new BusinessException("type-not-found");
+            throw  new BusinessException(Constants.ValidationCode.type_not_found);
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);

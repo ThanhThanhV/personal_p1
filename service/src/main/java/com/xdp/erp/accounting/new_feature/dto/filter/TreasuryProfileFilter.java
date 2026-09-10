@@ -14,30 +14,19 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class TreasuryProfileFilter {
-    // Mã hồ sơ vay/tiền gửi
-    private String code;
-    // Mã hợp đồng vay/tiền gửi
-    private String contractCode;
-    // Loại sản phẩm tài chính
-    private Long productTypeId;
-    // Loại dòng tiền
-    private Long cashFlowTypeId;
-    // Trạng thái hồ sơ
-    private String loanProfileStatus;
-    // Loại lãi suất
-    private Long interestType;
-    // Loại tiền
-    private List<Long> currencyIds;
-    // Phương thức giải ngân
-    private Long disbursementMethod;
     // Ngày giải ngân
     private Instant startDate;
     private Instant endDate;
     //Mô tả
     private String description;
-
     private Integer status;
     private List<String> states;
+    // Doi tuong
+    private Long objectId;
+    // Thời hạn vay
+    private Integer term;
+    // Đơn vị thời gian
+    private String termUnit;
 
     private Long cid;
     private String uid;
@@ -47,6 +36,10 @@ public class TreasuryProfileFilter {
 
         if (keyword== null || keyword.isEmpty()) {
             keyword = "#";
+        }
+
+        if (termUnit != null && termUnit.isEmpty()){
+            termUnit = null;
         }
     }
 

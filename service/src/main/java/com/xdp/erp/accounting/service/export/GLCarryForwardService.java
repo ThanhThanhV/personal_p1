@@ -41,7 +41,7 @@ public class GLCarryForwardService {
      */
     public ResponseEntity<?> exportDataCarryForward(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
-            throw new BusinessException("not-input");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
 
         GLReportRequest reportRequest = convertJsonToDTO(jsonData);
@@ -50,7 +50,7 @@ public class GLCarryForwardService {
                 .orElse(Collections.emptyList());
 
         if (ObjectUtils.isEmpty(listEntities)) {
-            throw new BusinessException("common.export.not_found.data");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_data);
         }
 
         // Sap xep theo thu tu So truoc Chu sau, theo dinh dang giam dan
@@ -128,7 +128,7 @@ public class GLCarryForwardService {
         GLReportRequest reportRequest = ExcelUtils.convertJsonToDTO(jsonData, GLReportRequest.class);
 
         if (ObjectUtils.isEmpty(reportRequest.getExportType()) || reportRequest.getExportType().equals(StringUtils.EMPTY)) {
-            throw new BusinessException("common.export.not_found.file");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_file);
         }
 
         return reportRequest;
