@@ -16,46 +16,20 @@ import java.util.List;
 public class TreasuryTransactionFilter {
 
     private String keyword;
-
-    private Long forecastId;
-
-    private String treasuryProfileCode;
-
-    private Long productTypeId;
-
-    private Long cashFlowTypeId;
-
-    private List<Long> currencyIds;
-
-    private List<Integer> treasuryTypes;
-
+    // state phe duyet
+    private List<Integer> treasuryTransactionStates;
+    // state biz
     private List<String> states;
-
-    private Long paymentMethod;
-
-    private Long transactionTypeId;
-
-    private Instant postingDateFrom;
-
-    private Instant postingDateTo;
-
-    private Instant docDateFrom;
-
-    private Instant docDateTo;
-
+    // Loai vay
+    private String type;
+    // Doi tuong
+    private Long objectId;
+    // Ky thanh toan
     private Instant periodFrom;
-
     private Instant periodTo;
 
-    private String documentNumber;
-
-    private String description;
-
     private Long cid;
-
     private String uid;
-
-    private List<Integer> treasuryTransactionStates;
 
     public void normalize() {
 
@@ -69,6 +43,18 @@ public class TreasuryTransactionFilter {
                     Constants.WORKFLOW_STATUS.approved.v(),
                     Constants.WORKFLOW_STATUS.reject.v());
 
+        }
+
+        if(states == null || states.isEmpty()){
+            states = List.of(Constants.TREASURY_TRANSACTION_STATE.pending.v(),
+                    Constants.TREASURY_TRANSACTION_STATE.paid.v(),
+                    Constants.TREASURY_TRANSACTION_STATE.partial.v(),
+                    Constants.TREASURY_TRANSACTION_STATE.overdue.v(),
+                    Constants.TREASURY_TRANSACTION_STATE.cancelled.v());
+        }
+
+        if(type != null && type.isEmpty()) {
+            type = null;
         }
     }
 }

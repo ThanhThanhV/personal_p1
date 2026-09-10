@@ -96,7 +96,15 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
             OR t.periodTo <= :#{#filter.periodTo}
         )
         
+        and (
+            :#{#filter.objectId == null} = true
+            or p.lenderId = :#{#filter.objectId}
+            or p.borrowerId = :#{#filter.objectId}
+        )
+        
         AND t.treasuryTransactionState IN :#{#filter.treasuryTransactionStates}
+
+        AND t.state IN :#{#filter.states}
         
         order by t.createDate desc
         
