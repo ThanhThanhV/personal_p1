@@ -330,7 +330,7 @@ public class AssetDeprHeaderService {
     }
 
     public AssetDeprHeaderDTO update(Long cid, String uid, Long id, AssetDeprHeaderDTO request) throws Exception {
-        AssetDeprHeader obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        AssetDeprHeader obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         if (!obj.isNew()) {
             obj.setDocDate(request.getDocDate());
             obj.setDescription(request.getDescription());
@@ -579,9 +579,9 @@ public class AssetDeprHeaderService {
     public String checkCancel(Long cid, Long id , String uid) {
         AssetDeprHeader canceled = repo.getByCancelFromIdAndTransactionStage(cid, Constants.ENTITY_ACTIVE, id);
         if (canceled != null) {
-            throw new BusinessException(errorMessage("cancellation-record-already-exists"));
+            throw new BusinessException(Constants.ValidationCode.cancellation_record_already_exists);
         } else {
-            AssetDeprHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
+            AssetDeprHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
 
             var detail = assetDeprDetailRepo.findByCompanyIdAndAssetDeprHeaderIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
             var assetIds = detail.stream().map(o -> o.getAssetId()).collect(Collectors.toList());
@@ -589,7 +589,7 @@ public class AssetDeprHeaderService {
 
             for(var aa : assetAccounting){
                 if(Objects.equals(aa.getAssetStatus(), Constants.ASSET_STATUS.retired.v())){
-                    throw new BusinessException(errorMessage("adjustment-document-includes-retired-asset"));
+                    throw new BusinessException(Constants.ValidationCode.adjustment_document_includes_retired_asset);
                 }
             }
 
@@ -622,7 +622,7 @@ public class AssetDeprHeaderService {
                                 if (item.getSequence() > 1) {
                                     var header = repo.findByCompanyIdAndId(cid, item.getAssetDeprHeaderId()).orElse(null);
                                     if(Objects.equals(header.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)){
-                                        throw new BusinessException(errorMessage("asset-has-depreciation-adjustment-in-period"));
+                                        throw new BusinessException(Constants.ValidationCode.asset_has_depreciation_adjustment_in_period);
                                     }
                                 }
                             }
@@ -644,7 +644,7 @@ public class AssetDeprHeaderService {
                 for (var item : itemDuplicate) {
                     var header = repo.findByCompanyIdAndId(cid, item.getAssetDeprHeaderId()).orElse(null);
                         if(Objects.equals(header.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)){
-                            throw new BusinessException(errorMessage("asset-already-depreciated-in-later-period"));
+                            throw new BusinessException(Constants.ValidationCode.asset_already_depreciated_in_later_period);
                         }
                 }
             }
@@ -656,7 +656,7 @@ public class AssetDeprHeaderService {
 
 
     public AssetDeprHeader cancel(Long cid, String uid, Long id, Integer postingType , Long invoiceFormatId) {
-        AssetDeprHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        AssetDeprHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
 
         var cloneAssetDeprHeader = new AssetDeprHeader();
         MapperUtils.copy(obj, cloneAssetDeprHeader, "createBy", "createDate", "version", "status", "companyId", "id" , "documentNumber" , "printFormatNumber");
@@ -775,7 +775,7 @@ public class AssetDeprHeaderService {
                 .findFirst();
 
         PeriodDTO currentPeriod = currentPeriodOpt
-                .orElseThrow(() -> new BusinessException(errorMessage("asset_depr_header.validate_input.current_period.not_found")));
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.asset_depr_header_validate_input_current_period_not_found));
         int monthOfCurrentPeriod = DateTimeUtils.getMonthValueFromDate(currentPeriod.getStartDate());
 
         // Lay ra du lieu ky hach toan truoc
@@ -788,7 +788,7 @@ public class AssetDeprHeaderService {
                         return Optional.empty();
                     }
                 })
-                .orElseThrow(() -> new BusinessException(errorMessage("asset_depr_header.validate_input.prev_period.not_found")));
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.asset_depr_header_validate_input_prev_period_not_found));
 
         List<AssetDeprHeader> assetDeprHeaders = repo
                 .findAllByCompanyIdAndPeriodIdAndStatus(cid, prevPeriod.getId(), Constants.ENTITY_ACTIVE)
@@ -859,7 +859,7 @@ public class AssetDeprHeaderService {
                 .collect(Collectors.toList());
 
         if (!invalidAssetIds.isEmpty()) {
-            throw new BusinessException(errorMessage("asset_depr_header.validate_input.prev_period.not_check"));
+            throw new BusinessException(Constants.ValidationCode.asset_depr_header_validate_input_prev_period_not_check);
         }
 
     }

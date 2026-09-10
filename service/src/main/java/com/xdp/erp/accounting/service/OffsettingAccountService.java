@@ -93,7 +93,7 @@ public class OffsettingAccountService {
         DocumentOffsettingDTO documentOffsettingDTO = offsettingHeaderRepo
                 .getDocumentOffsettingDetail(cid, transHeaderId, Constants.TRANSACTION_HEADER_STATUS.approved.v());
         if (documentOffsettingDTO == null) {
-            throw new BusinessException("offsetting_not_found");
+            throw new BusinessException(Constants.ValidationCode.offsetting_not_found);
         }
         if (offsettingHeaderRepo.existByTransHeaderIdAndOffsetStatus(documentOffsettingDTO.getTransHeaderId(), Constants.ENTITY_ACTIVE)) {
             documentOffsettingDTO.setStatusOffsetting(1);
@@ -132,10 +132,10 @@ public class OffsettingAccountService {
     @Transactional
     public DocumentOffsettingDTO offsettingDocument(Long cid, String uid, OffsettingDocumentRequest offsettingRequest) {
         GlTransHeader glTransHeader = transHeaderRepo.findByCompanyIdAndId(cid, offsettingRequest.getTransHeaderId())
-                .orElseThrow(() -> new BusinessException("transaction-header-not-found"));
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.transaction_header_not_found));
 
         if (offsettingHeaderRepo.existByTransHeaderIdAndOffsetStatus(offsettingRequest.getTransHeaderId(), 1)) {
-            throw new BusinessException(errorMessage("offsetting_already_existed"));
+            throw new BusinessException(Constants.ValidationCode.offsetting_already_existed);
         }
         List<GlTransDetails> transDetailsDTOList = transDetailsRepo
                 .findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, glTransHeader.getId(), Constants.ENTITY_ACTIVE);
@@ -154,11 +154,11 @@ public class OffsettingAccountService {
 
         offsettingAccountItems.forEach(o -> {
             if (!creditAccounts.contains(o.getCreditAcct()) || !debitAccounts.contains(o.getDebitAcct())) {
-                throw new BusinessException("invalid-offsetting-account");
+                throw new BusinessException(Constants.ValidationCode.invalid_offsetting_account);
             }
         });
         if (glTransHeader.getPostingType() == null) {
-            throw new BusinessException("invalid-posting-type");
+            throw new BusinessException(Constants.ValidationCode.invalid_posting_type);
         }
         validateTotalAmount(transDetailsDTOList, offsettingAccountItems, glTransHeader.getPostingType());
 
@@ -216,7 +216,7 @@ public class OffsettingAccountService {
         int localAmountScale = Math.max(totalDebit.scale(), totalDebitRequest.scale());
         if (totalDebitRequest.setScale(localAmountScale, java.math.RoundingMode.HALF_UP)
                 .compareTo(totalDebit.setScale(localAmountScale, java.math.RoundingMode.HALF_UP)) != 0) {
-            throw new BusinessException(errorMessage("invalid_offsetting_total_local_amount"));
+            throw new BusinessException(Constants.ValidationCode.invalid_offsetting_total_local_amount);
         }
 
         BigDecimal totalTransAmount = transDetailsDTOList.stream()
@@ -232,7 +232,7 @@ public class OffsettingAccountService {
         int transAmountScale = Math.max(totalTransAmount.scale(), totalTransAmountRequest.scale());
         if (totalTransAmount.setScale(transAmountScale, java.math.RoundingMode.HALF_UP)
                 .compareTo(totalTransAmountRequest.setScale(transAmountScale, java.math.RoundingMode.HALF_UP)) != 0) {
-            throw new BusinessException(errorMessage("invalid_offsetting_total_transaction_amount"));
+            throw new BusinessException(Constants.ValidationCode.invalid_offsetting_total_transaction_amount);
         }
     }
 
@@ -277,7 +277,7 @@ public class OffsettingAccountService {
 
         for (Long accountId : accountIds) {
             if (amountTransDetailPerAccount.get(accountId).compareTo(amountRequestPerAccount.get(accountId)) != 0) {
-                throw new BusinessException(errorMessage("invalid_offsetting_account_amount"));
+                throw new BusinessException(Constants.ValidationCode.invalid_offsetting_account_amount);
             }
         }
     }
@@ -286,7 +286,7 @@ public class OffsettingAccountService {
     public void updateOffsetStatus(Long cid, String uid, Long transHeaderId) {
         OffsettingAccountHeader offsettingAccountHeader = offsettingHeaderRepo.findByCompanyIdAndTransHeaderId(cid, transHeaderId);
         if (offsettingAccountHeader == null) {
-            throw new BusinessException("offsetting_not_found");
+            throw new BusinessException(Constants.ValidationCode.offsetting_not_found);
         }
         // Chỉ rollback khi đang chuyển từ 1 → 0 (guard double-rollback)
         boolean wasOffset = Integer.valueOf(1).equals(offsettingAccountHeader.getOffsetStatus());
@@ -310,7 +310,7 @@ public class OffsettingAccountService {
                     .findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, glTransHeader.getId(), Constants.ENTITY_ACTIVE);
             glTransDetails.forEach(td -> {
                 if (td.getReferenceItemId() == null)
-                    throw new BusinessException("reference_item_id_not_found");
+                    throw new BusinessException(Constants.ValidationCode.reference_item_id_not_found);
             });
 
             // Ngoại bảng hay không được xác định 1 LẦN cho CẢ header qua GlTransHeader.funcType (không
@@ -362,7 +362,7 @@ public class OffsettingAccountService {
                             // tránh sinh sai dữ liệu TK đối ứng.
                             log.warn("[OFFSET_AUTO] singleton referenceItemId group on a non off-balance header: referenceItemId={}, glTransHeaderId={}",
                                     referenceItemId, glTransHeader.getId());
-                            throw new BusinessException("offset_for_multiple_debit_and_credit_is_not_implemented_yet");
+                            throw new BusinessException(Constants.ValidationCode.offset_for_multiple_debit_and_credit_is_not_implemented_yet);
                         } else if (debitDetails.size() == 1 && creditDetails.size() == 1) {
                             String message = validGlTransDetail(debitDetails, creditDetails);
                             if (!ObjectUtils.isEmpty(message)) throw new BusinessException(errorMessage(message));
@@ -386,7 +386,7 @@ public class OffsettingAccountService {
                                 if (matched == null) {
                                     log.warn("[OFFSET_AUTO] N-N no matching credit for debit: referenceItemId={}, glTransHeaderId={}, debitId={}, amount={}",
                                             referenceItemId, glTransHeader.getId(), debit.getId(), debitAmt);
-                                    throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
+                                    throw new BusinessException(Constants.ValidationCode.debit_and_credit_not_equal);
                                 }
                                 unmatchedCredits.remove(matched);
                                 allItems.addAll(buildOffsetItems(cid, uid, savedOffsetHeader.getId(), glTransHeader, List.of(debit), matched));
@@ -394,7 +394,7 @@ public class OffsettingAccountService {
                         } else {
                             log.warn("[OFFSET_AUTO] N-debit + M-credit not supported: referenceItemId={}, glTransHeaderId={}, debitCount={}, creditCount={}",
                                     referenceItemId, glTransHeader.getId(), debitDetails.size(), creditDetails.size());
-                            throw new BusinessException("offset_for_multiple_debit_and_credit_is_not_implemented_yet");
+                            throw new BusinessException(Constants.ValidationCode.offset_for_multiple_debit_and_credit_is_not_implemented_yet);
                         }
                     }
                 }
@@ -421,7 +421,7 @@ public class OffsettingAccountService {
                     .findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, glTransHeader.getId(), Constants.ENTITY_ACTIVE);
             glTransDetails.forEach(td -> {
                 if (td.getReferenceItemId() == null)
-                    throw new BusinessException("reference_item_id_not_found");
+                    throw new BusinessException(Constants.ValidationCode.reference_item_id_not_found);
             });
 
             List<GlTransDetails> debitDetails = glTransDetails.stream().filter(d -> Objects.equals(d.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList());

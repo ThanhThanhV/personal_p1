@@ -447,7 +447,7 @@ public class ReportAssetDeprService {
                 .map(AssetGroupDTO::getValueAccount)
                 .filter(Objects::nonNull)
                 .toList();
-        if (assetDTO.getId() == null)  throw new BusinessException(errorMessage("asset_id_is_null"));
+        if (assetDTO.getId() == null)  throw new BusinessException(Constants.ValidationCode.asset_id_is_null);
 
         if (req.get("funcTypes") != null) {
             try {
@@ -538,7 +538,7 @@ public class ReportAssetDeprService {
     public ReportAssetCardDTO getAssetCardReport(Long cid, String uid, Long assetId, List<Integer> funcTypes) {
         AssetDTO assetDTO = mdService.getAssetById(cid, uid, assetId);
         if (assetDTO == null || assetDTO.getId() == null) {
-            throw new BusinessException(errorMessage("asset_id_is_null"));
+            throw new BusinessException(Constants.ValidationCode.asset_id_is_null);
         }
 
         String unitName = null;

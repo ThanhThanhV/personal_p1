@@ -86,10 +86,10 @@ public class AccountCustomerHistoryService {
     public void valid(AccountCustomerHistoryDTO request) {
 
         if (request.getPeriodId() == null || request.getPeriodId() == 0l) {
-            throw new BusinessException("invalid-period-id");
+            throw new BusinessException(Constants.ValidationCode.invalid_period_id);
         }
         if (request.getAccountId() == null || request.getAccountId() == 0l) {
-            throw new BusinessException("invalid-account-id");
+            throw new BusinessException(Constants.ValidationCode.invalid_account_id);
         }
     }
 
@@ -230,7 +230,7 @@ public class AccountCustomerHistoryService {
      **/
 
     public AccountCustomerHistoryDTO markDelete(Long cid, String uid, Long id) {
-        AccountCustomerHistory obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        AccountCustomerHistory obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -1561,7 +1561,7 @@ public class AccountCustomerHistoryService {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         }
         else {
-            throw  new BusinessException("type-not-found");
+            throw  new BusinessException(Constants.ValidationCode.type_not_found);
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);

@@ -138,7 +138,7 @@ public class TreasuryProfileService {
                 result.setVersion(history.getVersion());
 
             } catch (Exception e) {
-                throw new BusinessException("Cannot-parse-DTO");
+                throw new BusinessException(Constants.ValidationCode.cannot_parse_dto);
             }
 
             return result;
@@ -148,14 +148,14 @@ public class TreasuryProfileService {
     public TreasuryProfileHistoryDTO getDetailHistory(Long id) {
         TreasuryProfileHistoryDTO result = new TreasuryProfileHistoryDTO();
         TreasuryProfileHistory header = treasuryProfileHistoryRepo.findById(id)
-                .orElseThrow(() -> new BusinessException("treasury-profile-header-not-found"));
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_header_not_found));
         try {
             TreasuryProfileHistorySnapshot snapshot = objectMapper.readValue(header.getSnapshotData(), TreasuryProfileHistorySnapshot.class);
             result.setSnapshot(snapshot);
             TreasuryHistoryChangeData dataChanges = objectMapper.readValue(header.getChangeData(), TreasuryHistoryChangeData.class);
             result.setDataChanges(dataChanges);
         }catch (Exception e){
-            throw new BusinessException("Cannot-parse-DTO");
+            throw new BusinessException(Constants.ValidationCode.cannot_parse_dto);
         }
         return result;
     }
@@ -213,7 +213,7 @@ public class TreasuryProfileService {
         Long rootId = MapUtils.getLong(payload, "rootId", 0L);
         Long processInstanceId = MapUtils.getLong(payload, "processInstanceId", 0L);
         if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
-            throw new BusinessException("invalid-workflow");
+            throw new BusinessException(Constants.ValidationCode.invalid_workflow);
         }
         TreasuryProfile form = treasuryProfileRepo
                 .findByCompanyIdAndId(cid, rootId)
@@ -232,31 +232,31 @@ public class TreasuryProfileService {
     private void validateUpdateRequest(TreasuryProfileDTO headerDTO) {
 
         if (headerDTO == null) {
-            throw new BusinessException("treasury-profile-header-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_profile_header_is_required);
         }
 
         if (headerDTO.getId() == null) {
-            throw new BusinessException("treasury-profile-header-id-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_profile_header_id_is_required);
         }
 
         if (headerDTO.getTreasuryInterests() == null || headerDTO.getTreasuryInterests().isEmpty()) {
-            throw new BusinessException("treasury-interests-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_interests_is_required);
         }
 
     }
 
     private void validateCreateRequest(TreasuryProfileDTO headerDTO) {
         if (headerDTO == null) {
-            throw new BusinessException("treasury-profile-header-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_profile_header_is_required);
         }
         if (headerDTO.getTreasuryInterests() == null || headerDTO.getTreasuryInterests().isEmpty()) {
-            throw new BusinessException("treasury-interests-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_interests_is_required);
         }
     }
 
     private TreasuryProfile getHeader(Long id, Long cid, String uid) {
         return treasuryProfileRepo.findByCompanyIdAndId(cid, id)
-                .orElseThrow(() -> new BusinessException("treasury-profile-header-not-found"));
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_header_not_found));
     }
 
     private void updateHeader(Long cid, String uid, TreasuryProfile header, TreasuryProfileDTO headerDTO) {
@@ -834,7 +834,7 @@ public class TreasuryProfileService {
                                                           String jsonData) throws Exception {
 
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
-            throw new BusinessException("not-input");
+            throw new BusinessException(Constants.ValidationCode.not_input);
         }
 
         TreasuryProfileReportRequest reportRequest =convertJsonToRequest(jsonData);
@@ -901,11 +901,11 @@ public class TreasuryProfileService {
             reportRequest = objectMapper.readValue(jsonData, TreasuryProfileReportRequest.class);
         } catch (Exception e) {
             log.error(e.getMessage());
-            throw new BusinessException("error-convert-json");
+            throw new BusinessException(Constants.ValidationCode.error_convert_json);
         }
 
         if (ObjectUtils.isEmpty(reportRequest.getExportType()) || reportRequest.getExportType().equals(StringUtils.EMPTY)) {
-            throw new BusinessException("common.export.not_found.file");
+            throw new BusinessException(Constants.ValidationCode.common_export_not_found_file);
         }
 
         return reportRequest;

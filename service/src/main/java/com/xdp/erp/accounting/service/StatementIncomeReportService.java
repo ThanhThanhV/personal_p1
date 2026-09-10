@@ -94,7 +94,7 @@ public class StatementIncomeReportService {
         ExtendPeriodDTO toPeriodDTOPrevYear = periodsPrevYear.stream().filter(p -> p.getId().equals(toPeriodPrevYear)).findFirst().orElse(null);
 
         if (Objects.isNull(fromPeriodDTOThisYear) || Objects.isNull(toPeriodDTOThisYear)) {
-            throw new BusinessException("Not-found-period-in-fiscal-year");
+            throw new BusinessException(Constants.ValidationCode.not_found_period_in_fiscal_year);
         }
         List<Long> periodIdsThisYear = periodsThisYear.stream()
                 .filter(p -> !p.getStartDate().isBefore(fromPeriodDTOThisYear.getStartDate()) && !p.getEndDate().isAfter(toPeriodDTOThisYear.getEndDate()))
@@ -282,7 +282,7 @@ public class StatementIncomeReportService {
                             && acc.getId().equals(accountCriteriaDTO.getFromAccountId()))
                     .findFirst().orElse(new ErpAccountDTO()).getRefAccountCode();
             if (fromAccountCode == null) {
-                throw new BusinessException("Not-found-from-account-code");
+                throw new BusinessException(Constants.ValidationCode.not_found_from_account_code);
             }
             Long toAccountCode = ErpAccountDTOS.stream()
                     .filter(acc -> Objects.nonNull(accountCriteriaDTO.getToAccountId())
@@ -323,7 +323,7 @@ public class StatementIncomeReportService {
                 .map(ErpAccountDTO::getRefAccountCode)
                 .findFirst()
                 .orElseThrow(() ->
-                        new BusinessException("Not-found-from-account-code"));
+                        new BusinessException(Constants.ValidationCode.not_found_from_account_code));
 
         Long toCode = null;
         if (toId != null) {
@@ -601,7 +601,7 @@ private static void flattenStatementIncomeDTO(StatementIncomeDTO dto, List<State
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         }
         else {
-            throw  new BusinessException("type-not-found");
+            throw  new BusinessException(Constants.ValidationCode.type_not_found);
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);

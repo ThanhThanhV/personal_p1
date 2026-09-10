@@ -90,7 +90,7 @@ public class GlTransDetailsService {
 
     public GlTransDetailsDTO update(Long cid, String uid, Long id, GlTransDetailsDTO request) {
 //        valid(cid, request);
-        GlTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        GlTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         MapperUtils.copyWithoutAudit(request, obj);
         obj.setCompanyId(cid);
         obj.setUpdateBy(uid);
@@ -107,7 +107,7 @@ public class GlTransDetailsService {
      * **/
 
     public GlTransDetailsDTO markDelete(Long cid, String uid, Long id) {
-        GlTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        GlTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -322,7 +322,7 @@ public class GlTransDetailsService {
         } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         } else {
-            throw new BusinessException("type-not-found");
+            throw new BusinessException(Constants.ValidationCode.type_not_found);
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);

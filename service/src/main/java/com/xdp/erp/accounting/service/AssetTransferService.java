@@ -116,7 +116,7 @@ public class AssetTransferService {
     }
 
     public AssetTransferDTO update(Long cid, String uid, Long id, AssetTransferDTO request) {
-        AssetTransfer obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        AssetTransfer obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         MapperUtils.copyWithoutAudit(request, obj);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
@@ -141,7 +141,7 @@ public class AssetTransferService {
     }
 
     public AssetTransferDTO markDelete(Long cid, String uid, Long id) {
-        AssetTransfer obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        AssetTransfer obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -162,7 +162,7 @@ public class AssetTransferService {
     public AssetTransferDTO changeStage(Long cid, String uid, ApproveTransactionRequest request) {
         Optional<AssetTransfer> obj = repo.findByIdAndCompanyIdAndStatus(request.getTransactionHeaderId(),cid,Constants.ENTITY_ACTIVE);
         if(obj.isEmpty()){
-            throw new BusinessException("asset-transfer-not-found");
+            throw new BusinessException(Constants.ValidationCode.asset_transfer_not_found);
         }
 
         obj.get().setTransactionHeaderStage(request.getTransactionHeaderStage());
@@ -170,7 +170,7 @@ public class AssetTransferService {
 
         if(request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())){
             if(obj.get().getAssetId() == null){
-                throw new BusinessException(errorMessage("asset-not-existed"));
+                throw new BusinessException(Constants.ValidationCode.asset_not_existed);
             }
 
             var asset = erpMdModuleService.getAssetById(cid, uid, obj.get().getAssetId());

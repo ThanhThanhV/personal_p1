@@ -58,7 +58,7 @@ public class ReportDetailAccountService {
         ReportDetailAccountDTO reportDetailAccountDTO = new ReportDetailAccountDTO();
         PeriodDTO fromPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
         if (fromPeriodDTO == null) {
-            throw new BusinessException("period-not-found");
+            throw new BusinessException(Constants.ValidationCode.period_not_found);
         }
 
         if (accountIdOffset == null) {

@@ -224,7 +224,7 @@ public class ArTransHeaderService {
         List<Long> customerIds = request.getCustomerIds().isEmpty() ? null : request.getCustomerIds();
         List<ArTransHeader> arTransHeaders = repo.listApproveByCustomerIdsAndDateRange(cid, customerIds, request.getFromDate(), request.getToDate());
         if (arTransHeaders.isEmpty()) {
-            throw new BusinessException("ar-trans-headers-not-found");
+            throw new BusinessException(Constants.ValidationCode.ar_trans_headers_not_found);
         }
         List<Long> arTransHeaderIds = arTransHeaders.stream().map(ArTransHeader::getId).collect(Collectors.toList());
         List<ArTransDetails> arTransDetails = new ArrayList<>();
@@ -256,7 +256,7 @@ public class ArTransHeaderService {
                 .map(ArTransDetailsDTO::getAccountId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet()));
-        ArTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        ArTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         var listItem = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdOrderByDescriptionAscRecordTypeAsc(cid, obj.getId());
 
         /**
@@ -311,10 +311,10 @@ public class ArTransHeaderService {
         debit = debit.setScale(0, RoundingMode.HALF_UP);
         credit = credit.setScale(0, RoundingMode.HALF_UP);
         if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
-            throw new BusinessException("debit_or_credit_is_zero");
+            throw new BusinessException(Constants.ValidationCode.debit_or_credit_is_zero);
         }
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
-            throw new BusinessException("debit_and_credit_not_equal");
+            throw new BusinessException(Constants.ValidationCode.debit_and_credit_not_equal);
         }
 
         List<ArTransDetailsDTO> currentItems = new ArrayList<>();
@@ -579,7 +579,7 @@ public class ArTransHeaderService {
 
     @Transactional
     public ArTransHeaderDTO markDelete(Long cid, String uid, Long id) {
-        ArTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        ArTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
 
         // Chứng từ bị xóa có thể đã từng khóa (BLOCK_STATUS_CLOSE) dòng AR/AP mà nó tham chiếu tới
         // (referenceItemId) khi được duyệt trước đó. Xóa mà không mở lại sẽ làm dòng đó kẹt CLOSE
@@ -673,13 +673,13 @@ public class ArTransHeaderService {
                 .collect(Collectors.toList());
         List<Long> longList = repo.checkCreateAPByAccountId(accountIds);
         if (longList == null || longList.isEmpty()) {
-            throw new BusinessException(errorMessage("a-transaction-must-include-at-least-one-customer-account-object"));
+            throw new BusinessException(Constants.ValidationCode.a_transaction_must_include_at_least_one_customer_account_object);
         }
         validateTransactionRequestV2(cid, uid, request);
 
         var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
         if (salePersonDTO.getCompanyCodeStatus().equals(Constants.ENTITY_INACTIVE)) {
-            throw new BusinessException("company-code-is-inactive");
+            throw new BusinessException(Constants.ValidationCode.company_code_is_inactive);
         }
 
 
@@ -814,7 +814,7 @@ public class ArTransHeaderService {
         List<Long> accountIds = request.getItems().stream().map(ArTransDetailsDTO::getAccountId).collect(Collectors.toList());
         List<Long> longList = repo.checkCreateAPByAccountId(accountIds);
         if (longList == null || longList.isEmpty()) {
-            throw new BusinessException(errorMessage("a-transaction-must-include-at-least-one-customer-account-object"));
+            throw new BusinessException(Constants.ValidationCode.a_transaction_must_include_at_least_one_customer_account_object);
         }
         validateTransactionRequest(cid, uid, request);
         ArTransHeaderDTO arTransHeaderDTO = ArTransHeader.toDTOFromArTransHeader(cid, uid, request);
@@ -1426,62 +1426,62 @@ public class ArTransHeaderService {
 
     private void validateTransactionRequest(Long cid, String uid, CreateArTransHeaderDTO request) {
         if (Objects.isNull(request.getTransactionTypeId())) {
-            throw new BusinessException("transaction_type_id_is_null");
+            throw new BusinessException(Constants.ValidationCode.transaction_type_id_is_null);
         }
         if (Objects.isNull(request.getFromCurrencyId())) {
-            throw new BusinessException("currency_is_null");
+            throw new BusinessException(Constants.ValidationCode.currency_is_null);
         }
         if (Objects.isNull(request.getPostingDate())) {
-            throw new BusinessException("posting_date_is_null");
+            throw new BusinessException(Constants.ValidationCode.posting_date_is_null);
         }
         if (Objects.isNull(request.getDocDate())) {
-            throw new BusinessException("doc_date_is_null");
+            throw new BusinessException(Constants.ValidationCode.doc_date_is_null);
         }
         if (Objects.isNull(request.getSobId())) {
-            throw new BusinessException("sob_id_is_null");
+            throw new BusinessException(Constants.ValidationCode.sob_id_is_null);
         }
         if (Objects.isNull(request.getPeriodId())) {
-            throw new BusinessException("period_id_is_null");
+            throw new BusinessException(Constants.ValidationCode.period_id_is_null);
         }
         if (request.getExchangeRate() == null) {
-            throw new BusinessException("exchange_rate_is_null");
+            throw new BusinessException(Constants.ValidationCode.exchange_rate_is_null);
         }
         //moduleId
         if (Objects.isNull(request.getModuleId())) {
-            throw new BusinessException("module_id_is_null");
+            throw new BusinessException(Constants.ValidationCode.module_id_is_null);
         }
         if (Objects.isNull(request.getCustomerId())) {
-            throw new BusinessException("customer_id_is_null");
+            throw new BusinessException(Constants.ValidationCode.customer_id_is_null);
         }
         if (Objects.isNull(request.getArDocType())) {
-            throw new BusinessException("doc_type_is_null");
+            throw new BusinessException(Constants.ValidationCode.doc_type_is_null);
         }
         if (Objects.isNull(request.getCancelStatus())) {
-            throw new BusinessException("cancel_status_is_null");
+            throw new BusinessException(Constants.ValidationCode.cancel_status_is_null);
         }
         //postingType
         if (Objects.isNull(request.getPostingType())) {
-            throw new BusinessException("posting_type_is_null");
+            throw new BusinessException(Constants.ValidationCode.posting_type_is_null);
         } else {
             List<ExtendPeriodDTO> periodDTO = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, request.getPeriodId(), request.getModuleId());
 
             for (var item : periodDTO) {
                 if (!item.getIsOpen()) {
-                    throw new BusinessException("period_is_not_open");
+                    throw new BusinessException(Constants.ValidationCode.period_is_not_open);
                 }
             }
         }
         //validate account
         TransCoaDTO transCoaDTO = erpMdModuleService.getTransCoaBySobIdAndTransactionTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
         if (transCoaDTO == null) {
-            throw new BusinessException("TransCoa-not-found-with-sobId-and-transTypeId");
+            throw new BusinessException(Constants.ValidationCode.transcoa_not_found_with_sobid_and_transtypeid);
         }
         if (transCoaDTO.getGetAllAccount() != 1) {
             List<ErpAccountDTO> ErpAccountDTO = erpMdModuleService.getAccountBySobIdAndTransTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
             List<Long> accountIds = ErpAccountDTO.stream().map(com.xdp.md.sdk.dto.erp.ErpAccountDTO::getId).collect(Collectors.toList());
             request.getItems().forEach(t -> {
                 if (Objects.isNull(t.getAccountId())) {
-                    throw new BusinessException("account_id_is_null");
+                    throw new BusinessException(Constants.ValidationCode.account_id_is_null);
                 }
 //                if (!accountIds.contains(t.getAccountId())) {
 //                    throw new BusinessException(errorMessage("account_id_is_not_exist_in_sob_and_transaction_type"));
@@ -1500,7 +1500,7 @@ public class ArTransHeaderService {
             if (item.getAccountId() != null) {
                 listAccountIds.add(item.getAccountId());
             } else {
-                throw new BusinessException("account_id_is_null");
+                throw new BusinessException(Constants.ValidationCode.account_id_is_null);
             }
 
             // clearingStatus/blockStatus có thể không được FE truyền — mặc định 1 khi thiếu.
@@ -1522,7 +1522,7 @@ public class ArTransHeaderService {
                 if (accountId.getCurrencyId().equals(request.getFromCurrencyId())) {
                     continue;
                 } else {
-                    throw new BusinessException("currency-account-not-equals-currency-transaction");
+                    throw new BusinessException(Constants.ValidationCode.currency_account_not_equals_currency_transaction);
                 }
             }
         }
@@ -1543,60 +1543,60 @@ public class ArTransHeaderService {
                 }
             }
         } else {
-            throw new BusinessException("items-can-not-be-empty");
+            throw new BusinessException(Constants.ValidationCode.items_can_not_be_empty);
         }
 
         debit = debit.setScale(0, RoundingMode.HALF_UP);
         credit = credit.setScale(0, RoundingMode.HALF_UP);
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
-            throw new BusinessException("debit_and_credit_not_equal");
+            throw new BusinessException(Constants.ValidationCode.debit_and_credit_not_equal);
         }
     }
 
     private void validateTransactionRequestV2(Long cid, String uid, ArTransHeaderShareDto request) {
         if (Objects.isNull(request.getTransactionTypeId())) {
-            throw new BusinessException("transaction_type_id_is_null");
+            throw new BusinessException(Constants.ValidationCode.transaction_type_id_is_null);
         }
         if (Objects.isNull(request.getFromCurrencyId())) {
-            throw new BusinessException("currency_is_null");
+            throw new BusinessException(Constants.ValidationCode.currency_is_null);
         }
         if (Objects.isNull(request.getPostingDate())) {
-            throw new BusinessException("posting_date_is_null");
+            throw new BusinessException(Constants.ValidationCode.posting_date_is_null);
         }
         if (Objects.isNull(request.getDocDate())) {
-            throw new BusinessException("doc_date_is_null");
+            throw new BusinessException(Constants.ValidationCode.doc_date_is_null);
         }
         if (Objects.isNull(request.getSobId())) {
-            throw new BusinessException("sob_id_is_null");
+            throw new BusinessException(Constants.ValidationCode.sob_id_is_null);
         }
         if (Objects.isNull(request.getPeriodId())) {
-            throw new BusinessException("period_id_is_null");
+            throw new BusinessException(Constants.ValidationCode.period_id_is_null);
         }
         if (request.getExchangeRate() == null) {
-            throw new BusinessException("exchange_rate_is_null");
+            throw new BusinessException(Constants.ValidationCode.exchange_rate_is_null);
         }
         //moduleId
         if (Objects.isNull(request.getModuleId())) {
-            throw new BusinessException("module_id_is_null");
+            throw new BusinessException(Constants.ValidationCode.module_id_is_null);
         }
         if (Objects.isNull(request.getCustomerId())) {
-            throw new BusinessException("customer_id_is_null");
+            throw new BusinessException(Constants.ValidationCode.customer_id_is_null);
         }
         if (Objects.isNull(request.getArDocType())) {
-            throw new BusinessException("doc_type_is_null");
+            throw new BusinessException(Constants.ValidationCode.doc_type_is_null);
         }
         if (Objects.isNull(request.getCancelStatus())) {
-            throw new BusinessException("cancel_status_is_null");
+            throw new BusinessException(Constants.ValidationCode.cancel_status_is_null);
         }
         //postingType
         if (Objects.isNull(request.getPostingType())) {
-            throw new BusinessException("posting_type_is_null");
+            throw new BusinessException(Constants.ValidationCode.posting_type_is_null);
         } else {
             List<ExtendPeriodDTO> periodDTO = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, request.getPeriodId(), request.getModuleId());
 
             for (var item : periodDTO) {
                 if (!item.getIsOpen()) {
-                    throw new BusinessException("period_is_not_open");
+                    throw new BusinessException(Constants.ValidationCode.period_is_not_open);
                 }
             }
         }
@@ -1617,7 +1617,7 @@ public class ArTransHeaderService {
             if (item.getAccountId() != null) {
                 listAccountIds.add(item.getAccountId());
             } else {
-                throw new BusinessException("account_id_is_null");
+                throw new BusinessException(Constants.ValidationCode.account_id_is_null);
             }
 
             // clearingStatus/blockStatus có thể không được FE truyền — mặc định 1 khi thiếu.
@@ -1639,7 +1639,7 @@ public class ArTransHeaderService {
                 if (accountId.getCurrencyId().equals(request.getFromCurrencyId())) {
                     continue;
                 } else {
-                    throw new BusinessException("currency-account-not-equals-currency-transaction");
+                    throw new BusinessException(Constants.ValidationCode.currency_account_not_equals_currency_transaction);
                 }
             }
         }
@@ -1660,13 +1660,13 @@ public class ArTransHeaderService {
                 }
             }
         } else {
-            throw new BusinessException("items-can-not-be-empty");
+            throw new BusinessException(Constants.ValidationCode.items_can_not_be_empty);
         }
 
         debit = debit.setScale(0, RoundingMode.HALF_UP);
         credit = credit.setScale(0, RoundingMode.HALF_UP);
         if (debit.add(credit).compareTo(BigDecimal.ZERO) != 0) {
-            throw new BusinessException("debit_and_credit_not_equal");
+            throw new BusinessException(Constants.ValidationCode.debit_and_credit_not_equal);
         }
     }
 
@@ -1761,11 +1761,11 @@ public class ArTransHeaderService {
                 var extendPeriod = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, arTransHeader.getPeriodId(), Constants.MODULE_ID.GL.v());
 
                 if (extendPeriod.size() > 1) {
-                    throw new BusinessException("period-is-invalid");
+                    throw new BusinessException(Constants.ValidationCode.period_is_invalid);
                 }
 
                 if (!extendPeriod.get(0).getIsOpen()) {
-                    throw new BusinessException("please-open-period");
+                    throw new BusinessException(Constants.ValidationCode.please_open_period);
                 }
 
                 arTransHeader.setApprovedBy(uid);
@@ -2085,7 +2085,7 @@ public class ArTransHeaderService {
                         IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, arTransHeader, listTransactionItem, new HashSet<>());
                         BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
                         if (valid == null || valid.getCountError() > 0) {
-                            throw new BusinessException("fm-data-processing-error");
+                            throw new BusinessException(Constants.ValidationCode.fm_data_processing_error);
                         }
                         shareTransactionAPI.create(RequestContext.of(cid, uid), integratedTransactionRequest);
                     }
@@ -2860,7 +2860,7 @@ public class ArTransHeaderService {
         var listDocumentInvoice = invoiceRepo.listByArListOfDocumentReport(cid, fromDate, toDate, fromDateInvoice, toDateInvoice, srcApp);
 
         if (listDocumentInvoice.size() == 0) {
-            throw new BusinessException("no_data_in_period");
+            throw new BusinessException(Constants.ValidationCode.no_data_in_period);
         }
 
         List<Long> tranHeaderIdOfAR = listDocumentInvoice.stream().filter(l -> l.getSrcApp().equals(Constants.MODULE_ID.AR.v())).map(Invoice::getTransHeaderId).collect(Collectors.toList());
@@ -3132,7 +3132,7 @@ public class ArTransHeaderService {
         var listDocument = repo.SalesInvoiceListReport(cid, fromDate, toDate, listTaxIds);
 
         if (listDocument.size() == 0) {
-            throw new BusinessException("no_data_in_period");
+            throw new BusinessException(Constants.ValidationCode.no_data_in_period);
         }
 
         for (var taxId : listTaxIds) {
@@ -5200,7 +5200,7 @@ public class ArTransHeaderService {
         } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         } else {
-            throw new BusinessException("type-not-found");
+            throw new BusinessException(Constants.ValidationCode.type_not_found);
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
@@ -5416,7 +5416,7 @@ public class ArTransHeaderService {
         } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         } else {
-            throw new BusinessException("type-not-found");
+            throw new BusinessException(Constants.ValidationCode.type_not_found);
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
@@ -5590,7 +5590,7 @@ public class ArTransHeaderService {
         } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         } else {
-            throw new BusinessException("type-not-found");
+            throw new BusinessException(Constants.ValidationCode.type_not_found);
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
@@ -5813,7 +5813,7 @@ public class ArTransHeaderService {
         } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         } else {
-            throw new BusinessException("type-not-found");
+            throw new BusinessException(Constants.ValidationCode.type_not_found);
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
@@ -5845,7 +5845,7 @@ public class ArTransHeaderService {
         List<Long> ids = Arrays.stream(parts).map(Long::parseLong).collect(Collectors.toList());
 
         if (ids == null || ids.isEmpty()) {
-            throw new BusinessException("id-not-found");
+            throw new BusinessException(Constants.ValidationCode.id_not_found);
         }
         var customerDTOS = erpMdModuleService.listCustomerByIds(cid, uid, new HashSet<>(ids));
 
@@ -5978,7 +5978,7 @@ public class ArTransHeaderService {
         } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         } else {
-            throw new BusinessException("type-not-found");
+            throw new BusinessException(Constants.ValidationCode.type_not_found);
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
@@ -5993,7 +5993,7 @@ public class ArTransHeaderService {
 
     public ArTransHeaderDTO changeStatus(Long cid, String uid, Long id, String state) {
         ArTransHeader courseHeader = repo.findByCompanyIdAndId(cid, id)
-                .orElseThrow(() -> new BusinessException("transaction-header-not-found"));
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.transaction_header_not_found));
         courseHeader.setState(state);
         courseHeader.setUpdateBy(uid);
         return ArTransHeader.toDTO(repo.save(courseHeader));
@@ -6018,7 +6018,7 @@ public class ArTransHeaderService {
                 IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, form, listTransactionItem, new HashSet<>());
                 BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
                 if (valid == null || valid.getCountError() > 0) {
-                    throw new BusinessException("fm-data-processing-error");
+                    throw new BusinessException(Constants.ValidationCode.fm_data_processing_error);
                 }
                 shareTransactionAPI.create(RequestContext.of(cid, uid), integratedTransactionRequest);
             }
@@ -6050,7 +6050,7 @@ public class ArTransHeaderService {
                             IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, form, listTransactionItem, new HashSet<>());
                             BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
                             if (valid == null || valid.getCountError() > 0) {
-                                throw new BusinessException("fm-data-processing-error");
+                                throw new BusinessException(Constants.ValidationCode.fm_data_processing_error);
                             }
                             shareTransactionAPI.create(RequestContext.of(cid, uid), integratedTransactionRequest);
                         }
@@ -6103,7 +6103,7 @@ public class ArTransHeaderService {
         Long rootId = org.apache.commons.collections.MapUtils.getLong(payload, "rootId", 0L);
         Long processInstanceId = org.apache.commons.collections.MapUtils.getLong(payload, "processInstanceId", 0L);
         if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
-            throw new BusinessException("invalid-workflow");
+            throw new BusinessException(Constants.ValidationCode.invalid_workflow);
         }
         ArTransHeader arTransHeader = repo.findByCompanyIdAndId(cid, rootId)
                 .orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, rootId));
@@ -6125,11 +6125,11 @@ public class ArTransHeaderService {
                 Set<Long> customerAccountIds = listAccountCustomer.stream().map(ErpAccountDTO::getId).collect(Collectors.toSet());
 
                 if (extendPeriod.size() > 1) {
-                    throw new BusinessException("period-is-invalid");
+                    throw new BusinessException(Constants.ValidationCode.period_is_invalid);
                 }
 
                 if (!extendPeriod.get(0).getIsOpen()) {
-                    throw new BusinessException("please-open-period");
+                    throw new BusinessException(Constants.ValidationCode.please_open_period);
                 }
 
                 arTransHeader.setApprovedBy(uid);
@@ -6801,7 +6801,7 @@ public class ArTransHeaderService {
         if (futureExposure.compareTo(creditLimit) > 0) {
             // Policy 1: Block transaction
             if (customer.getCreditLine() == 1) {
-                throw new BusinessException("credit-limit-exceeded");
+                throw new BusinessException(Constants.ValidationCode.credit_limit_exceeded);
             }
 
             if (customer.getCreditLine() == 2) {
@@ -7138,7 +7138,7 @@ public class ArTransHeaderService {
     public List<CreateArTransHeader> importAr(Long cid, String uid, List<CreateArTransHeader> requests) {
         ImportModelResponse<CreateArTransHeader> result = validateImport(cid, uid, requests);
         if (result.getListInvalid() != null && !result.getListInvalid().isEmpty()) {
-            throw new BusinessException("data-invalid");
+            throw new BusinessException(Constants.ValidationCode.data_invalid);
         }
         List<ArTransHeaderDTO> results = new ArrayList<>();
         List<ArTransHeader> savedHeaders = new ArrayList<>();
@@ -7409,7 +7409,7 @@ public class ArTransHeaderService {
             arTransDetails.setReferenceItemId(arTransDetails.getId());
         } else {
             if (item.getReferenceItemId() == null) {
-                throw new BusinessException("edit_from_id_is_null");
+                throw new BusinessException(Constants.ValidationCode.edit_from_id_is_null);
             } else {
                 arTransDetails.setReferenceItemId(item.getReferenceItemId());
             }

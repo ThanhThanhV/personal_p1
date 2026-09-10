@@ -143,7 +143,7 @@ public class CoElementService {
 
     public CoElementDTO update(Long cid, String uid, Long id, CoElementDTO request) {
 //        valid(cid, request);
-        CoElement obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        CoElement obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
 
 
         MapperUtils.copyWithoutAudit(request, obj);
@@ -166,7 +166,7 @@ public class CoElementService {
      * **/
 
     public CoElementDTO markDelete(Long cid, String uid, Long id) {
-        CoElement obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        CoElement obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);

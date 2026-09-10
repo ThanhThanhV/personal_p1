@@ -124,7 +124,7 @@ public class ExRateEvaluateService {
         if (obj.getExRateEvaluateStage() == Constants.EX_RATE_EVALUATE_STAGE.draft.v()) {
             var validERECreate = repo.validERECreate(cid, obj.getFiscalYearId(), obj.getAccountingDeclarationId(), obj.getPeriodId());
             if(!validERECreate.isEmpty()){
-                throw new BusinessException("ERE_existed");
+                throw new BusinessException(Constants.ValidationCode.ere_existed);
             }
         }
 
@@ -173,7 +173,7 @@ public class ExRateEvaluateService {
                 createPosting(cid, uid, result , EREItems);
             }
         }else{
-            throw new BusinessException("ERE_account-not-found");
+            throw new BusinessException(Constants.ValidationCode.ere_account_not_found);
         }
 
         return result;
@@ -227,7 +227,7 @@ public class ExRateEvaluateService {
             }
         }
         if (itemsData.isEmpty()) {
-            throw new BusinessException("no-transactions-found");
+            throw new BusinessException(Constants.ValidationCode.no_transactions_found);
         }else {
             for (var item : itemsData) {
                 var ereItem = new EREItem();
@@ -379,7 +379,7 @@ public class ExRateEvaluateService {
             }
 
             if (accountingDeclaration.get().getReEvaluateAccountId() == null) {
-                throw new BusinessException("re-evaluate-account-found");
+                throw new BusinessException(Constants.ValidationCode.re_evaluate_account_found);
             }
 
             posting.setExchangeRateEvaluateId(EREHeader.getId());
@@ -512,7 +512,7 @@ public class ExRateEvaluateService {
         ExRateEvaluate obj = repo.findByCompanyIdAndId(cid, id).orElse(new ExRateEvaluate());
 
         if (obj.isNew()) {
-            new BusinessException("Item-not-found");
+            throw new BusinessException(Constants.ValidationCode.data_not_found);
         }
 
         var listEreCurrency = new ArrayList<ERERateDTO>();
@@ -536,7 +536,7 @@ public class ExRateEvaluateService {
         var ere = repo.findByCompanyIdAndId(cid, id).orElse(new ExRateEvaluate());
 
         if (ere.isNew()) {
-            new BusinessException("Item-not-found");
+            throw new BusinessException(Constants.ValidationCode.data_not_found);
         }
 
         var ereItemList = ereItemRepo.findByCompanyIdAndExchangeRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
@@ -552,7 +552,7 @@ public class ExRateEvaluateService {
         var ere = repo.findByCompanyIdAndId(cid, id).orElse(new ExRateEvaluate());
 
         if (ere.isNew()) {
-            new BusinessException("Item-not-found");
+            throw new BusinessException(Constants.ValidationCode.data_not_found);
         }
 
         var erePostingList = erePostingRepo.findByCompanyIdAndExchangeRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
@@ -588,7 +588,7 @@ public class ExRateEvaluateService {
         obj.setUpdateBy(uid);
 
         if (obj.isNew()) {
-            new BusinessException("Item-not-found");
+            throw new BusinessException(Constants.ValidationCode.data_not_found);
         }
 
         var listEreCurrency = new ArrayList<ERERateDTO>();
@@ -631,7 +631,7 @@ public class ExRateEvaluateService {
 
     public CreateExRateEvaluate update(Long cid, String uid, Long id, CreateExRateEvaluate request) {
 
-        ExRateEvaluate obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        ExRateEvaluate obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
 
 
         MapperUtils.copyWithoutAudit(request, obj);
@@ -703,7 +703,7 @@ public class ExRateEvaluateService {
                 createPosting(cid, uid, result , updateItems);
             }
         }else{
-            throw new BusinessException("ERE_account-not-found");
+            throw new BusinessException(Constants.ValidationCode.ere_account_not_found);
         }
 
         return result;
@@ -777,7 +777,7 @@ public class ExRateEvaluateService {
                                 createGlTransHeader.setPeriodId(futurePeriod.getId());
                                 createGlTransHeader.setDescription(EREHeader.getDescription());
                             }else {
-                                throw new BusinessException("future-period-not-found");
+                                throw new BusinessException(Constants.ValidationCode.future_period_not_found);
                             }
                         }
                         createGlTransHeader.setSobId(EREHeader.getSobId());
@@ -993,7 +993,7 @@ public class ExRateEvaluateService {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         }
         else {
-            throw  new BusinessException("type-not-found");
+            throw  new BusinessException(Constants.ValidationCode.type_not_found);
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);

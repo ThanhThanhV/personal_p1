@@ -69,7 +69,7 @@ public class FinancialStatementReportService {
         ExtendPeriodDTO firstPeriodCurrentYear = allPeriods.stream()
                 .filter(p -> currentFiscalYearId.equals(p.getFiscalYearId()))
                 .min(Comparator.comparing(ExtendPeriodDTO::getStartDate))
-                .orElseThrow(() -> new BusinessException("first-period-of-fiscal-year-not-found"));
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.first_period_of_fiscal_year_not_found));
 
         Long prevFiscalYearId = allPeriods.stream()
                 .filter(p -> p.getEndDate() != null

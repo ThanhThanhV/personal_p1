@@ -4,6 +4,7 @@ import com.xdp.erp.accounting.dto.AssetIncompleteDTO;
 import com.xdp.erp.accounting.dto.AssetIncompleteFilterDTO;
 import com.xdp.erp.accounting.model.AssetIncomplete;
 import com.xdp.erp.accounting.repo.AssetIncompleteRepo;
+import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import org.springframework.stereotype.Service;
 
@@ -55,7 +56,7 @@ public class AssetIncompleteService {
 
     public String delete(Long companyId, String uid, Long id){
         AssetIncomplete assetIncomplete = repo.findByIdAndCompanyId(id, companyId)
-                .orElseThrow(() -> new BusinessException("record-not-found"));
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         assetIncomplete.setStatus(0);
         assetIncomplete.setUpdateBy(uid);
         repo.save(assetIncomplete);
