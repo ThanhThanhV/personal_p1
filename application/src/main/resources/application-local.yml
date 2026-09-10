@@ -126,6 +126,10 @@ nspace:
       cid: 137
       private-key-path: ./keys/private_key.asc
       public-key-path: ./keys/public_key.asc
+  sync-handler:
+    topic-sync:
+      pos:
+        do: 'erp.pos.do.event'
   service:
     task:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"0"}'

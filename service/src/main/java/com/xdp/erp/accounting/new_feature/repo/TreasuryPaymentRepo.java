@@ -35,7 +35,10 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
             "th.docDate as docDate, " +
             "th.treasuryType as treasuryType, " +
             "th.paymentMethod as paymentMethod, " +
-            "th.modifiedDate as modifiedDate " +
+            "th.modifiedDate as modifiedDate, " +
+            "th.transactionStage as transactionStage, " +
+            "th.referenceTransactionId as referenceTransactionId, " +
+            "th.referenceTransaction as referenceTransaction " +
             "FROM TreasuryPayment th " +
             "WHERE th.companyId = :companyId " +
             "AND (CAST(:search AS string) IS NULL OR :search = '' OR :search = '#' OR " +
@@ -62,7 +65,8 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
             "                                         and wi.role = 'responsible'" +
             "                                         and function('array_position', wg.involveIds, :uid) is not null" +
             "                                         and ((:statusWork = 1 AND wt.status = 0) " +
-            "                                             OR (:statusWork = 2 AND wt.status IN (1, 3))))   )) ")
+            "                                             OR (:statusWork = 2 AND wt.status IN (1, 3))))   )) " +
+            "ORDER BY th.docDate DESC")
     Page<Map<String, Object>> search(@Param("companyId") Long companyId, @Param("uid") String uid, @Param("search") String search, @Param("transactionTypeIds") List<Long> transactionTypeIds, @Param("currencyIds") List<Long> currencyIds, @Param("statusWork") Integer statusWork, @Param("typeCreate") Integer typeCreate, Pageable pageable);
 
     @Query("SELECT th.id as id, " +
@@ -96,6 +100,9 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
 
     Optional<TreasuryPayment> findByCompanyIdAndId(Long cid, Long id);
     Optional<TreasuryPayment> findByCompanyIdAndReferenceTransactionId(Long companyId, Long referenceTransactionId);
+
+    Optional<TreasuryPayment> findByCompanyIdAndReferenceTransactionAndReferenceTransactionId(
+            Long companyId, String referenceTransaction, Long referenceTransactionId);
 
 //    @Query("select p " +
 //            " from TreasuryPayment p" +

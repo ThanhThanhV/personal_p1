@@ -128,10 +128,10 @@ public class AssetAccountingService {
         return null;
     }
 
-    public Page<AssetAccountingDTO> getPage(Long cid, String uid, List<Integer> assetStatus, List<Long> assetIds, Pageable pageable) {
+    public Page<AssetAccountingDTO> getPage(Long cid, String uid, List<Integer> assetStatus, List<Long> assetIds, Instant startDeprDateFrom, Instant startDeprDateTo, Pageable pageable) {
         List<Integer> assetStatusToQuery = (assetStatus == null || assetStatus.isEmpty()) ? List.of(0) : assetStatus;
         List<Long> assetIdsToQuery = (assetIds == null || assetIds.isEmpty()) ? List.of(0L) : assetIds;
-        Page<AssetAccounting> page = repo.search(cid, Constants.ENTITY_ACTIVE, assetStatusToQuery, assetIdsToQuery, pageable);
+        Page<AssetAccounting> page = repo.search(cid, Constants.ENTITY_ACTIVE, assetStatusToQuery, assetIdsToQuery, startDeprDateFrom, startDeprDateTo, pageable);
         return page.map(a -> a.toDTO());
     }
 
@@ -634,7 +634,10 @@ public class AssetAccountingService {
                 Map<String, AssetDeprDetailDTO> mapDeprDetailDTO = mapAssetDepr.get(a.getAssetId());
                 if (mapDeprDetailDTO == null) mapDeprDetailDTO = new HashMap<>();
                 BigDecimal beginingValue = mapDeprDetailDTO.values().stream().filter(p -> fromDateLocal.isAfter(p.getPostingDateTrunc())).map(AssetDeprDetailDTO::getDeprAmount).reduce(a.getAccumulatedDepr(), BigDecimal::add);
-                if (!request.getFullyAllocated() && a.getCurrentValue().subtract(beginingValue).compareTo(BigDecimal.ZERO) <= 0)
+                // Boolean.TRUE.equals(...) thay vì unbox trực tiếp getFullyAllocated() — null-safe bất kể
+                // Jackson map JSON thiếu field "fullyAllocated" thành null qua đường nào (constructor
+                // creator hay setter/field), xem chú thích ở ToolAllocationReportRequest#fullyAllocated.
+                if (!Boolean.TRUE.equals(request.getFullyAllocated()) && a.getCurrentValue().subtract(beginingValue).compareTo(BigDecimal.ZERO) <= 0)
                     continue;
                 Map<String, Object> map = new LinkedHashMap<>();
                 if (assetGroupDTO != null) {

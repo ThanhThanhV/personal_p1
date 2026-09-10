@@ -9,6 +9,7 @@ import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.handler.IntegrationService;
 import com.xdp.erp.accounting.job.service.OffsettingAccountHistoryJobService;
 import com.xdp.erp.accounting.model.*;
+import com.xdp.erp.accounting.new_feature.service.TreasuryPaymentService;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
@@ -141,6 +142,8 @@ public class GlTransHeaderService {
     private final OffsettingAccountHistoryJobService offsettingHistoryJobService;
 
     private final FmServiceProperties properties;
+
+    private final TreasuryPaymentService treasuryPaymentService;
     @Autowired
     EventPublish eventPublish;
 
@@ -4535,6 +4538,7 @@ public class GlTransHeaderService {
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
             workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "gl_trans_header", form.getType());
             form.setTransactionStage(state);
+            treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.GL.v(), form.getId(), Constants.TRANSACTION_HEADER_STATUS.reject.v());
             repo.save(form);
             return form;
         }
@@ -4552,6 +4556,7 @@ public class GlTransHeaderService {
                     if (Objects.equals(dto.getState(), Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
                         workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "gl_trans_header", form.getType());
                         form.setTransactionStage(dto.getState());
+                        treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.GL.v(), form.getId(), Constants.TRANSACTION_HEADER_STATUS.reject.v());
                         return form;
                     }
                     startProcess(cid, uid, form, locale);
@@ -4583,6 +4588,7 @@ public class GlTransHeaderService {
         RequestContext requestContext = RequestContext.of(cid, uid);
         Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(glTransHeader).getMap());
         workflowService.startRequest(requestContext, glTransHeader.getId(), "gl_trans_header", glTransHeader.getType(), Constants.CLASS_NAME.GL.v(), variables);
+        treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.GL.v(), glTransHeader.getId(), Constants.TRANSACTION_HEADER_STATUS.waiting.v());
     }
 
     // No @Transactional here: each rootId must commit/rollback independently (see finishRequest's
@@ -4705,6 +4711,7 @@ public class GlTransHeaderService {
         log.info("---> GL.finishRequest() ---> state: {}", state);
         log.info("---> GL.finishRequest() ---> form: {}", form);
         repo.save(form);
+        treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.GL.v(), form.getId(), form.getTransactionStage());
         IntegrationService integrationService = StaticContextAccessor.getBean(IntegrationService.class);
         integrationService.syncCo(RequestContext.of(cid, uid), "CO", form);
     }
