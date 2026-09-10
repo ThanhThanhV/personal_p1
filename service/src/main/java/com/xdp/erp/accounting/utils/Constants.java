@@ -578,4 +578,37 @@ public class Constants extends com.xdp.lib.utils.Constants {
         public String v(){return value;}
     }
 
+    public enum CAL_INTEREST_METHOD {
+        simple("SIMPLE") // Lai don
+        , compound ("COMPOUND"); // Lai kep
+        String value;
+        CAL_INTEREST_METHOD(String v){
+            this.value = v;
+        }
+        public String v(){return value;}
+    }
+
+    public enum INTEREST_TYPE {
+        fixed("FIXED")
+        , floating ("FLOATING");
+        String value;
+        INTEREST_TYPE(String v){
+            this.value = v;
+        }
+        public String v(){return value;}
+    }
+
+    public enum TREASURY_TRANSACTION_STATE {
+        pending("PENDING")
+        , paid ("PAID")
+        , partial("PARTIAL")
+        , overdue("OVERDUE")
+        , cancelled("CANCELLED");
+        String value;
+        TREASURY_TRANSACTION_STATE(String v){
+            this.value = v;
+        }
+        public String v(){return value;}
+    }
+
 }

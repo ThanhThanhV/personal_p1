@@ -863,6 +863,7 @@ public class TreasuryForecastService {
                 .sobId(profile.getSobId())
                 .postingType(profile.getPostingType())
                 .postingDate(Instant.now())
+                .docDate(Instant.now())
 
                 .treasuryTransactionState(Constants.WORKFLOW_STATUS.draft.v())
                 .paidAmount(BigDecimal.ZERO)
