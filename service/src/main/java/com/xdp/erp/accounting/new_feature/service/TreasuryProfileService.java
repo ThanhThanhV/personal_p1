@@ -165,8 +165,8 @@ public class TreasuryProfileService {
         return result;
     }
 
-    public TreasuryProfileDTO getDetail(Long id, Long cid, String uid) {
-        TreasuryProfile header = getHeader(id, cid, uid);
+    public TreasuryProfileDTO getDetail(Long id, Long cid) {
+        TreasuryProfile header = getHeader(id, cid);
         List<TreasuryInterest> interest = getInterestsByProfileId(id);
         TreasuryProfileDTO result = TreasuryProfile.toDTO(header);
         result.setTreasuryInterests(TreasuryInterest.toDTOList(interest));
@@ -184,15 +184,14 @@ public class TreasuryProfileService {
     public TreasuryProfileDTO delete(Long cid, String uid, Long id) {
         log.info("delete treasury profile header cid={}, uid={}", cid, uid);
         // delete header
-        TreasuryProfile header = getHeader(id, cid, uid);
+        TreasuryProfile header = getHeader(id, cid);
         softDelete(uid, header);
         TreasuryProfile savedHeader = treasuryProfileRepo.save(header);
         return TreasuryProfile.toDTO(savedHeader);
     }
 
     @Transactional
-    public TreasuryProfile sendRequest(Long cid, Long id, String uid, Integer state,
-                                       TreasuryProfileDTO req, Set<String> include) {
+    public TreasuryProfile sendRequest(Long cid, Long id, String uid, Integer state) {
         // ? include TODO
         TreasuryProfile form = treasuryProfileRepo.findByCompanyIdAndId(cid, id).
                 orElseThrow(() -> new EntityNotFoundException(TreasuryProfile.class, id));
@@ -202,7 +201,7 @@ public class TreasuryProfileService {
             treasuryProfileRepo.save(form);
             return form;
         }
-        startProcess(cid, uid, form, req.getLocale());
+        startProcess(cid, uid, form);
         form.setTreasuryProfileState(state);
         treasuryProfileRepo.save(form);
         return form;
