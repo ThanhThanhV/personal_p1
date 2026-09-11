@@ -67,7 +67,7 @@ public class GLAccountBalanceService {
      */
     public ResponseEntity<?> exportDataReportAccountBalance(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
-            throw new BusinessException("not-input");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
 
         GLReportRequest reportRequest = convertJsonToDTO(jsonData);
@@ -85,7 +85,7 @@ public class GLAccountBalanceService {
         );
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("common.export.not_found.data");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_data);
         }
 
         // Sap xep theo cay phan cap tai khoan (cha truoc, con sau theo level); fallback ve accountCode neu khong co du lieu level
@@ -263,7 +263,7 @@ public class GLAccountBalanceService {
      */
     public ResponseEntity<?> exportDataReportAccountBalanceDetail(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
-            throw new BusinessException("not-input");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
 
         GLReportRequest reportRequest = convertJsonToDTO(jsonData);
@@ -280,7 +280,7 @@ public class GLAccountBalanceService {
         List<DetailAccountDTO> reportDTOs = reportDetailDTO.getDetailAccountDTOs();
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("common.export.not_found.data");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_data);
         }
 
         // Lay du lieu Tai khoan Map theo ID
@@ -719,7 +719,7 @@ public class GLAccountBalanceService {
         GLReportRequest reportRequest = ExcelUtils.convertJsonToDTO(jsonData, GLReportRequest.class);
 
         if (ObjectUtils.isEmpty(reportRequest.getExportType()) || reportRequest.getExportType().equals(StringUtils.EMPTY)) {
-            throw new BusinessException("common.export.not_found.file");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_file);
         }
 
         return reportRequest;

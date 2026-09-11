@@ -66,7 +66,7 @@ public class TransHeaderPrintService {
         if (type.equalsIgnoreCase(TYPE_AR)) {
             ArTransHeader arTransHeader = arTransHeaderRepo.findByCompanyIdAndId(cid, id).orElse(null);
             if (ObjectUtils.isEmpty(arTransHeader)) {
-                throw new BusinessException(errorMessage("common.data.not_found"));
+                throw new BusinessException(Constants.ValidationCode.data_not_found);
             }
 
             currencyId = arTransHeader.getFromCurrencyId();
@@ -91,7 +91,7 @@ public class TransHeaderPrintService {
         } else if (type.equalsIgnoreCase(TYPE_AP)) {
             ApTransHeader apTransHeader = apTransHeaderRepo.findByCompanyIdAndId(cid, id).orElse(null);
             if (ObjectUtils.isEmpty(apTransHeader)) {
-                throw new BusinessException(errorMessage("common.data.not_found"));
+                throw new BusinessException(Constants.ValidationCode.data_not_found);
             }
 
             currencyId = apTransHeader.getFromCurrencyId();
@@ -114,7 +114,7 @@ public class TransHeaderPrintService {
             List<ApTransDetailDTO> apTransDetailsDTOs = ApTransDetails.toDTOs(apTransDetails);
             printDataDTO.setApTransDetailDTOs(apTransDetailsDTOs);
         } else {
-            throw new BusinessException("common.data.not_found");
+            throw new BusinessException(Constants.ValidationCode.data_not_found);
         }
 
         printDataDTO.setPayerName(payerName);
@@ -251,7 +251,7 @@ public class TransHeaderPrintService {
         if (type.equalsIgnoreCase(TYPE_AR)) {
             ArTransHeader arTransHeader = arTransHeaderRepo.findByCompanyIdAndId(cid, id).orElse(null);
             if (ObjectUtils.isEmpty(arTransHeader)) {
-                throw new BusinessException(errorMessage("common.data.not_found"));
+                throw new BusinessException(Constants.ValidationCode.data_not_found);
             }
 
             if (arTransHeader.getModuleId() == 2L) {
@@ -260,14 +260,14 @@ public class TransHeaderPrintService {
         } else if (type.equalsIgnoreCase(TYPE_AP)) {
             ApTransHeader apTransHeader = apTransHeaderRepo.findByCompanyIdAndId(cid, id).orElse(null);
             if (ObjectUtils.isEmpty(apTransHeader)) {
-                throw new BusinessException(errorMessage("common.data.not_found"));
+                throw new BusinessException(Constants.ValidationCode.data_not_found);
             }
 
             if (apTransHeader.getModuleId() == 5L) {
                 transHeaderPrintDTO = printTransAP(cid, uid, apTransHeader);
             }
         } else {
-            throw new BusinessException("common.data.not_found");
+            throw new BusinessException(Constants.ValidationCode.data_not_found);
         }
 
         if (ObjectUtils.isNotEmpty(transHeaderPrintDTO.getCurrencyId())) {

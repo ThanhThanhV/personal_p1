@@ -57,7 +57,7 @@ public class ClearingDetailsService {
 
     public ClearingDetailsDTO update(Long cid, String uid, Long id, ClearingDetailsDTO request) {
 //        valid(cid, request);
-        ClearingDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        ClearingDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         MapperUtils.copyWithoutAudit(request, obj);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
@@ -73,7 +73,7 @@ public class ClearingDetailsService {
      * **/
 
     public ClearingDetailsDTO markDelete(Long cid, String uid, Long id) {
-        ClearingDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        ClearingDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);

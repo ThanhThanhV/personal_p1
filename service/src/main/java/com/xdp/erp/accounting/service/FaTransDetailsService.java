@@ -68,7 +68,7 @@ public class FaTransDetailsService {
 
     public FaTransDetailsDTO update(Long cid, String uid, Long id, FaTransDetailsDTO request) {
 //        valid(cid, request);
-        FaTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        FaTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         MapperUtils.copyWithoutAudit(request, obj);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
@@ -84,7 +84,7 @@ public class FaTransDetailsService {
      * **/
 
     public FaTransDetailsDTO markDelete(Long cid, String uid, Long id) {
-        FaTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        FaTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);

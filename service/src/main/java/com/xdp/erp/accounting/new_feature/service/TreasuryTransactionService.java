@@ -135,7 +135,7 @@ public class TreasuryTransactionService {
         Long rootId = MapUtils.getLong(payload, "rootId", 0L);
         Long processInstanceId = MapUtils.getLong(payload, "processInstanceId", 0L);
         if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
-            throw new BusinessException("invalid-workflow");
+            throw new BusinessException(Constants.ValidationCode.invalid_workflow);
         }
         TreasuryTransaction form = transactionRepo
                 .findByCompanyIdAndId(cid, rootId)
@@ -317,35 +317,35 @@ public class TreasuryTransactionService {
     private void validateUpdateRequest(TreasuryTransactionDTO dto) {
 
         if (dto == null) {
-            throw new BusinessException("treasury-transaction-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_transaction_is_required);
         }
 
         profileRepo.findByIdAndStatus(dto.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
-                .orElseThrow(() -> new BusinessException("Treasury Profile not found"));
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_obj_not_found));
     }
 
     private void validateCreateRequest(TreasuryTransactionDTO dto) {
 
         if (dto == null) {
-            throw new BusinessException("treasury-transaction-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_transaction_is_required);
         }
 
         if (dto.getPeriodFrom() == null && dto.getPeriodTo() == null && dto.getRefForecastId() == null) {
-            throw new BusinessException("period_id_is_null");
+            throw new BusinessException(Constants.ValidationCode.period_id_is_null);
         }
 
         if (Objects.requireNonNull(dto.getPeriodFrom()).isAfter(dto.getPeriodTo())) {
-            throw new BusinessException("period-from-must-be-before-period-to");
+            throw new BusinessException(Constants.ValidationCode.period_from_must_be_before_period_to);
         }
 
         if (dto.getType() == null){
-            throw new BusinessException("Invalid treasury transaction type");
+            throw new BusinessException(Constants.ValidationCode.invalid_treasury_transaction_type);
         }
     }
 
     private void normalizedCreate(Long cid, String uid, TreasuryTransactionDTO dto) {
         TreasuryProfile profile = profileRepo.findByIdAndStatus(dto.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
-                .orElseThrow(() -> new BusinessException("Treasury Profile not found"));
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_obj_not_found));
         dto.setState("PENDING");
         dto.setForecastId(null);
         dto.setTreasuryPaymentId(null);
@@ -379,7 +379,7 @@ public class TreasuryTransactionService {
 
     private void updateHeader(Long cid, String uid, TreasuryTransaction header, TreasuryTransactionDTO dto) {
         if (!Objects.equals("PENDING", dto.getState())) {
-            throw new BusinessException("invalid-state-expected-pending");
+            throw new BusinessException(Constants.ValidationCode.invalid_state_expected_pending);
         }
         header.updateFromDTO(cid, uid, dto);
         header.setFiscalYearId(getFiscalYearId(cid, uid, dto.getPeriodId()));
@@ -414,7 +414,7 @@ public class TreasuryTransactionService {
             return;
         }
         TreasuryForecast forecast = forecastRepo.findByIdForUpdate(dto.getRefForecastId())
-                .orElseThrow(() -> new BusinessException("forecast-not-found"));
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.forecast_not_found));
         header.setPeriodFrom(forecast.getPeriodFrom());
         header.setPeriodTo(forecast.getPeriodTo());
     }
@@ -422,7 +422,7 @@ public class TreasuryTransactionService {
     private TreasuryTransaction getById(Long id) {
         TreasuryTransaction transaction = transactionRepo.findByIdAndStatus(id, Constants.ENTITY_ACTIVE);
         if (transaction == null) {
-            throw new BusinessException("treasury-transaction-not-found");
+            throw new BusinessException(Constants.ValidationCode.treasury_transaction_not_found);
         }
         return transaction;
     }
@@ -430,7 +430,7 @@ public class TreasuryTransactionService {
     private List<TreasuryTransactionDetail> getDetailsById(Long id) {
         List<TreasuryTransactionDetail> details = treasuryTransactionDetailRepo.findByTreasuryTransactionId(id);
         if (details.isEmpty()) {
-            throw new BusinessException("treasury-transaction-detail-not-found");
+            throw new BusinessException(Constants.ValidationCode.treasury_transaction_detail_not_found);
         }
         return details;
     }
@@ -512,7 +512,7 @@ public class TreasuryTransactionService {
 
     private TreasuryProfile getActiveProfile(Long treasuryProfileId) {
         return profileRepo.findByIdAndStatus(treasuryProfileId, Constants.ENTITY_ACTIVE)
-                .orElseThrow(() -> new BusinessException("Treasury Profile not found"));
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_obj_not_found));
     }
 
     private List<Long> getTransactionIds(List<TreasuryTransactionDTO> dtos) {
@@ -775,11 +775,11 @@ public class TreasuryTransactionService {
             List<TreasuryTransactionDetail> treasuryTransactionDetails
     ) {
         if (transactionHeader == null) {
-            throw new BusinessException("Treasury transaction Header not found");
+            throw new BusinessException(Constants.ValidationCode.treasury_transaction_header_not_found);
         }
 
         if (treasuryTransactionDetails == null || treasuryTransactionDetails.isEmpty()) {
-            throw new BusinessException("Treasury transaction Details not found");
+            throw new BusinessException(Constants.ValidationCode.treasury_transaction_details_not_found);
         }
 
         CreateGlTransHeader request = buildCreateGlRequest(cid, transactionHeader, treasuryTransactionDetails);

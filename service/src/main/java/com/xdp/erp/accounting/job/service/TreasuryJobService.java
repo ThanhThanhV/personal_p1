@@ -103,7 +103,7 @@ public class TreasuryJobService {
         TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(
                 forecast.getTreasuryProfileId(),
                 Constants.ENTITY_ACTIVE
-        ).orElseThrow(() -> new BusinessException("treasury-profile-not-found"));
+        ).orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_not_found));
 
         List<TreasuryInterest> interests = treasuryInterestRepo.findByTreasuryProfileIdAndStateOrderByEffectiveDateAsc(
                 profile.getId(),

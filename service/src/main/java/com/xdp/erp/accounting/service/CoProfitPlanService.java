@@ -45,7 +45,7 @@ public class CoProfitPlanService {
 
     public void valid(CoProfitPlanDTO request) {
         if (StringUtils.isEmpty(request.getPlanCode())) {
-            throw new BusinessException("invalid-code");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.invalid_code);
         }
     }
 
@@ -56,7 +56,7 @@ public class CoProfitPlanService {
 
             Integer countCode = repo.findByCompanyIdAndCodeAndStatus(cid, request.getPlanCode(), STATUS_ACTIVE);
             if (countCode > 0) {
-                throw new BusinessException("coProfitPlan-code-existed");
+                throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.coprofitplan_code_existed);
             }
             boolean exists = repo.existsByCompanyIdAndSegmentValueIdAndPeriodIdAndReportIdAndStatus(
                     cid,
@@ -67,7 +67,7 @@ public class CoProfitPlanService {
             );
 
             if (exists && (request.getId() == null)) {
-                throw new BusinessException("coProfitPlan-object-existed");
+                throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.coprofitplan_object_existed);
             }
 
             CoProfitPlan coProfitPlan = MapperUtils.map(request, CoProfitPlan.class);
@@ -95,7 +95,7 @@ public class CoProfitPlanService {
         CoProfitPlan coProfitPlan = repo.findByCompanyIdAndId(cid, id);
         Integer countCoProfitPlanCode = repo.findByCompanyIdAndCodeAndStatus(cid, request.getPlanCode(), Constants.ENTITY_ACTIVE);
         if (!request.getPlanCode().equals(coProfitPlan.getPlanCode()) && countCoProfitPlanCode > 0) {
-            throw new BusinessException("coProfitPlan-code-not-existed");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.coprofitplan_code_not_existed);
         }
         boolean isDuplicate = repo.existsByCompanyIdAndSegmentValueIdAndPeriodIdAndReportIdAndStatusAndIdNot(
                 cid,
@@ -107,7 +107,7 @@ public class CoProfitPlanService {
         );
 
         if (isDuplicate) {
-            throw new BusinessException("coProfitPlan-object-existed");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.coprofitplan_object_existed);
         }
         BeanUtils.copyProperties(request, coProfitPlan, "companyId", "createBy", "createDate", "modifiedDate", "version", "id");
         coProfitPlan.setUpdateBy(uid);
@@ -132,7 +132,7 @@ public class CoProfitPlanService {
         }
         Page<CoProfitPlan> page = repo.search(cid, search, status, pageable);
         if (page == null) {
-            throw new BusinessException("coProfitPlan-not-existed");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.coprofitplan_not_existed);
         }
         List<CoProfitPlanDTO> result = new ArrayList<>();
         if (page.getContent() != null && !page.getContent().isEmpty()) {
@@ -149,7 +149,7 @@ public class CoProfitPlanService {
     public CoProfitPlanDTO getDetail(Long cid, String uid, Long id) {
         CoProfitPlan coProfitPlan = repo.findByCompanyIdAndId(cid, id);
         if (coProfitPlan == null) {
-            throw new BusinessException("coProfitPlan-not-existed");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.coprofitplan_not_existed);
         }
         CoProfitPlanDTO coProfitPlanDTO = MapperUtils.map(coProfitPlan, CoProfitPlanDTO.class);
         List<CoProfitPlanDetail> coProfitPlanDetails = detailRepo.listByCoProfitPlanIdAndCompanyId(cid, id, Constants.ENTITY_ACTIVE);
@@ -163,7 +163,7 @@ public class CoProfitPlanService {
     public List<CoProfitPlanDTO> list(Long cid) {
         List<CoProfitPlan> coProfitPlans = repo.getAll(cid);
         if (coProfitPlans == null) {
-            throw new BusinessException("coProfitPlan-not-existed");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.coprofitplan_not_existed);
         }
         List<CoProfitPlanDTO> coProfitPlanDTOS = MapperUtils.map(coProfitPlans, CoProfitPlanDTO.class);
 

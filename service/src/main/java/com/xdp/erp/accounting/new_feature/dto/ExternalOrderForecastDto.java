@@ -20,4 +20,6 @@ public class ExternalOrderForecastDto {
     private String accountCode;
     private String description;
     private String status;
+    private String transCode;
+    private Long transactionTypeId;
 }

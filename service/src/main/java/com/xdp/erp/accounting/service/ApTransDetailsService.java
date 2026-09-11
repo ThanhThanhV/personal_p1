@@ -63,7 +63,7 @@ public class ApTransDetailsService {
      * request: payload update
      * **/
     public ApTransDetailDTO update(Long cid, String uid,  Long id,ApTransDetailDTO request) {
-        ApTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        ApTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         MapperUtils.copyWithoutAudit(request, obj);
         obj.setCompanyId(cid);
         obj.setUpdateBy(uid);
@@ -80,7 +80,7 @@ public class ApTransDetailsService {
      * request: payload update
      * **/
     public ApTransDetails markDelete(Long cid, String uid, Long id) {
-        ApTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        ApTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         obj.setUpdateBy(uid);
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj = repo.save(obj);

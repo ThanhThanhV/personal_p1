@@ -211,7 +211,7 @@ public class TaxReportConfigService {
         for (TaxConfigItemDTO item : items) {
             // itemName bắt buộc (thay itemCode)
             if (item.getItemName() == null || item.getItemName().isBlank())
-                throw new BusinessException("item-name-is-required");
+                throw new BusinessException(Constants.ValidationCode.item_name_is_required);
 
             // itemCode có thể null — chỉ check trùng khi có giá trị
             if (!ObjectUtils.isEmpty(item.getItemCode())) {

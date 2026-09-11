@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -103,6 +104,19 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
 
     Optional<TreasuryPayment> findByCompanyIdAndReferenceTransactionAndReferenceTransactionId(
             Long companyId, String referenceTransaction, Long referenceTransactionId);
+
+    List<TreasuryPayment> findByCompanyIdAndStatus(Long companyId, Integer status);
+
+    @Query("SELECT tp FROM TreasuryPayment tp WHERE tp.companyId = :companyId " +
+           "AND tp.status = 1 " +
+           "AND (cast(:fromDate as timestamp) IS NULL OR COALESCE(tp.docDate, tp.postingDate, tp.createDate) >= :fromDate) " +
+           "AND (cast(:toDate as timestamp) IS NULL OR COALESCE(tp.docDate, tp.postingDate, tp.createDate) <= :toDate) " +
+           "ORDER BY COALESCE(tp.docDate, tp.postingDate, tp.createDate) ASC")
+    List<TreasuryPayment> findApprovedPaymentsForForecast(
+            @Param("companyId") Long companyId,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate
+    );
 
 //    @Query("select p " +
 //            " from TreasuryPayment p" +

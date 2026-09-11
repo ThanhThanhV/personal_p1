@@ -161,5 +161,21 @@ WHERE h.companyId = :cid
             @Param("accountIds") List<Long> accountIds,
             @Param("date") Instant date
     );
+
+    @Query("SELECT COALESCE(SUM(d.localAmount), 0) FROM GlTransDetails d " +
+           "WHERE d.companyId = :companyId AND d.status = 1 " +
+           "AND EXISTS (" +
+           "   SELECT h.id FROM GlTransHeader h " +
+           "   WHERE h.id = d.glTransHeaderId AND h.companyId = :companyId " +
+           "   AND h.status = 1 AND h.transactionStage = 3 " +
+           "   AND (:transactionTypeIds IS NULL OR h.transactionTypeId IN :transactionTypeIds) " +
+           "   AND h.postingDate >= :fromDate AND h.postingDate <= :toDate" +
+           ")")
+    BigDecimal sumActualAmountByTransactionTypes(
+            @Param("companyId") Long companyId,
+            @Param("transactionTypeIds") Collection<Long> transactionTypeIds,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate
+    );
 }
 

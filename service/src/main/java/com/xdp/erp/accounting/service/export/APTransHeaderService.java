@@ -88,7 +88,7 @@ public class APTransHeaderService {
      */
     public ResponseEntity<?> exportDataTrialBalanceDetail(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
-            throw new BusinessException("not-input");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
         APReportRequest reportRequest = convertJsonToRequest(jsonData);
         reportRequest.setVendorId(Optional.ofNullable(reportRequest.getVendorId()).orElse(0L));
@@ -108,7 +108,7 @@ public class APTransHeaderService {
         );
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("common.export.not_found.data");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_data);
         }
 
         // Lay du lieu Tai khoan Map theo ID
@@ -228,7 +228,7 @@ public class APTransHeaderService {
 
     public ResponseEntity<?> exportDataTrialBalanceGrouped(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
-            throw new BusinessException("not-input");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
         APReportRequest reportRequest = convertJsonToRequest(jsonData);
         reportRequest.setVendorId(Optional.ofNullable(reportRequest.getVendorId()).orElse(0L));
@@ -248,7 +248,7 @@ public class APTransHeaderService {
         );
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("common.export.not_found.data");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_data);
         }
 
         Map<Long, ErpAccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
@@ -398,7 +398,7 @@ public class APTransHeaderService {
      */
     public ResponseEntity<?> exportDataAccountPayablePaymentReport(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
-            throw new BusinessException("not-input");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
 
         APReportRequest reportRequest = convertJsonToRequest(jsonData);
@@ -430,7 +430,7 @@ public class APTransHeaderService {
         );
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("common.export.not_found.data");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_data);
         }
 
         // Lay du lieu Tai khoan Map theo ID
@@ -538,7 +538,7 @@ public class APTransHeaderService {
 
     public ResponseEntity<?> exportDataAccountPayablePaymentReportDetail(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
-            throw new BusinessException("not-input");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
 
         APReportRequest reportRequest = convertJsonToRequest(jsonData);
@@ -570,7 +570,7 @@ public class APTransHeaderService {
         );
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("common.export.not_found.data");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_data);
         }
 
         Map<Long, ErpAccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
@@ -660,7 +660,7 @@ public class APTransHeaderService {
      */
     public ResponseEntity<?> exportDataInvoiceDocuments(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
-            throw new BusinessException("not-input");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
         APReportRequest reportRequest = convertJsonToRequest(jsonData);
         List<ListOfInvoiceDocumentsReportDTO> reportDTOs = apTransHeaderService.listOfInvoiceDocumentsReport(
@@ -672,7 +672,7 @@ public class APTransHeaderService {
         );
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("common.export.not_found.data");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_data);
         }
         // Lay du lieu Nha cung cap Map theo ID
         Map<Long, VendorDTO> vendorDTOByMap = CommonDataUtils.getVendorDTOByMap(cid, uid);
@@ -783,7 +783,7 @@ public class APTransHeaderService {
 
     public ResponseEntity<?> exportDataInvoiceDocumentsDetail(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
-            throw new BusinessException("not-input");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
         APReportRequest reportRequest = convertJsonToRequest(jsonData);
         List<ListOfInvoiceDocumentsReportDTO> reportDTOs = apTransHeaderService.listOfInvoiceDocumentsReport(
@@ -795,7 +795,7 @@ public class APTransHeaderService {
         );
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("common.export.not_found.data");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_data);
         }
 
         List<Map<String, Object>> listResult = new ArrayList<>();
@@ -884,7 +884,7 @@ public class APTransHeaderService {
      */
     public ResponseEntity<?> exportDataAgedTrialBalance(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
-            throw new BusinessException("not-input");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
         APReportRequest reportRequest = convertJsonToRequest(jsonData);
         if (ObjectUtils.isEmpty(reportRequest.getVendorIds())) {
@@ -902,7 +902,7 @@ public class APTransHeaderService {
                 reportRequest.getToDate()
         );
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("common.export.not_found.data");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_data);
         }
         Map<Long, List<ApAgedTrialBalanceReportDTO>> groupedReportDTOs = reportDTOs.stream()
                 .collect(Collectors.groupingBy(
@@ -1025,7 +1025,7 @@ public class APTransHeaderService {
 
     public ResponseEntity<?> exportDataAgedTrialBalanceDetail(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
-            throw new BusinessException("not-input");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
         APReportRequest reportRequest = convertJsonToRequest(jsonData);
         if (ObjectUtils.isEmpty(reportRequest.getVendorIds())) {
@@ -1043,7 +1043,7 @@ public class APTransHeaderService {
                 reportRequest.getToDate()
         );
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("common.export.not_found.data");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_data);
         }
 
         Map<Long, VendorDTO> vendorDTOByMap = CommonDataUtils.getVendorDTOByMap(cid, uid);
@@ -1146,7 +1146,7 @@ public class APTransHeaderService {
     public ResponseEntity<?> exportDataVendors(Long cid, String uid, MultipartFile file, String jsonData,
                                                String search, Pageable pageable) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
-            throw new BusinessException("not-input");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
 
         APReportRequest reportRequest = convertJsonToRequest(jsonData);
@@ -1166,7 +1166,7 @@ public class APTransHeaderService {
         List<ApVendorDTO> reportDTOs = vendorDTOPage.getContent();
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("common.export.not_found.data");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_data);
         }
 
         // Lay du lieu Nha cung cap Map theo ID
@@ -1212,7 +1212,7 @@ public class APTransHeaderService {
     public ResponseEntity<?> exportDataVendorDetail(Long cid, String uid, MultipartFile file, String jsonData,
                                                     String search, Pageable pageable) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
-            throw new BusinessException("not-input");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
 
         APReportRequest reportRequest = convertJsonToRequest(jsonData);
@@ -1245,7 +1245,7 @@ public class APTransHeaderService {
         }
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("common.export.not_found.data");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_data);
         }
 
         // Lay du lieu Nha cung cap Map theo ID
@@ -1305,7 +1305,7 @@ public class APTransHeaderService {
      */
     public ResponseEntity<?> exportDataDocument(Long cid, String uid, MultipartFile file, String jsonData, Pageable pageable) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
-            throw new BusinessException("not-input");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
 
         ApTransHeaderFilterReq request = convertJsonToRequest2(jsonData);
@@ -1319,7 +1319,7 @@ public class APTransHeaderService {
         }
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("common.export.not_found.data");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_data);
         }
 
         // Lay du lieu Nha cung cap Map theo ID
@@ -1539,7 +1539,7 @@ public class APTransHeaderService {
                 );
                 break;
             default:
-                throw new BusinessException("report-not-found");
+                throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.report_not_found);
         }
         List<ExcelSheet> excelSheets = List.of(excelSheet);
         // Goi ham xu ly export
@@ -1611,7 +1611,7 @@ public class APTransHeaderService {
                 headers.setContentDispositionFormData("attachment", "example.xlsx");
                 break;
             default:
-                throw new BusinessException("type-not-found");
+                throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.type_not_found);
         }
 
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
@@ -1857,7 +1857,7 @@ public class APTransHeaderService {
                 );
                 break;
             default:
-                throw new BusinessException("report-not-found");
+                throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.report_not_found);
         }
 
         List<ExcelSheet> excelSheets = List.of(excelSheet);
@@ -1879,7 +1879,7 @@ public class APTransHeaderService {
                 headers.setContentDispositionFormData("attachment", "example.xlsx");
                 break;
             default:
-                throw new BusinessException("type-not-found");
+                throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.type_not_found);
         }
 
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
@@ -2394,11 +2394,11 @@ public class APTransHeaderService {
             reportRequest = objectMapper.readValue(jsonData, APReportRequest.class);
         } catch (Exception e) {
             LOGGER.error(e.getMessage());
-            throw new BusinessException("error-convert-json");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.error_convert_json);
         }
 
         if (ObjectUtils.isEmpty(reportRequest.getExportType()) || reportRequest.getExportType().equals(StringUtils.EMPTY)) {
-            throw new BusinessException("common.export.not_found.file");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_file);
         }
 
         return reportRequest;
@@ -2411,11 +2411,11 @@ public class APTransHeaderService {
             request = objectMapper.readValue(jsonData, ApTransHeaderFilterReq.class);
         } catch (Exception e) {
             LOGGER.error(e.getMessage());
-            throw new BusinessException("error-convert-json");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.error_convert_json);
         }
 
         if (ObjectUtils.isEmpty(request.getExportType()) || request.getExportType().equals(StringUtils.EMPTY)) {
-            throw new BusinessException("common.export.not_found.file");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_file);
         }
 
         return request;
