@@ -456,7 +456,7 @@ public class ExcelAccountingProcessor {
             rangeMerge.setName("group_" + currentCell.getName());
             Cell firstCell = cells.get(currentCell.getRow(), startColumn);
             firstCell.putValue(dataCell);
-            styleCell.setHorizontalAlignment(TextAlignmentType.LEFT);
+           // styleCell.setHorizontalAlignment(TextAlignmentType.LEFT);
             styleCell.setVerticalAlignment(TextAlignmentType.CENTER);
             rangeMerge.applyStyle(styleCell, styleCellFlag);
         }

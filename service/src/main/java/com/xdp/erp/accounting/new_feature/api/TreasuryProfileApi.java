@@ -2,14 +2,15 @@ package com.xdp.erp.accounting.new_feature.api;
 
 import com.xdp.erp.accounting.new_feature.dto.TreasuryProfileDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryProfileHistoryDTO;
+import com.xdp.erp.accounting.new_feature.dto.TreasuryProfileReportDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryProfileFilter;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryProfileHistoryFilter;
+import com.xdp.erp.accounting.new_feature.dto.request.TreasuryProfileReportRequest;
 import com.xdp.erp.accounting.new_feature.service.TreasuryProfileService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
-import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -87,7 +88,7 @@ public class TreasuryProfileApi {
                                        @RequestHeader(name = "uid") String uid,
                                        @PathVariable("id") Long id) {
         try {
-            TreasuryProfileDTO result = treasuryProfileService.getDetail(id, cid, uid);
+            TreasuryProfileDTO result = treasuryProfileService.getDetail(id, cid);
             return ResponseUtils.handlerSuccess(result);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -129,7 +130,7 @@ public class TreasuryProfileApi {
                                          @RequestBody TreasuryProfileDTO req) {
         try {
             req.setLocale(locale);
-            return ResponseUtils.handlerSuccess(treasuryProfileService.sendRequest(cid, id, uid, state, req, include));
+            return ResponseUtils.handlerSuccess(treasuryProfileService.sendRequest(cid, id, uid, state));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -176,23 +177,35 @@ public class TreasuryProfileApi {
         }
     }
 
-    @PostMapping("/export")
+    @PostMapping("/summary-report")
     @ActionMapping(action = Permission.VIEW)
-    @Parameter(
-            in = ParameterIn.HEADER,
-            description = "Addition Key to bypass authen",
-            name = "key",
-            schema = @Schema(implementation = String.class)
-    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key",
+            schema = @Schema(implementation = String.class))
     ResponseEntity<?> exportData(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {
-            return treasuryProfileService.exportDataTrialBalanceDetail(cid, uid, file, jsonData);
+            return treasuryProfileService.exportReportTreasuryProfile(cid, file, jsonData);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/summary")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> summary(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @RequestBody TreasuryProfileReportRequest filter,
+            Pageable pageable) {
+        try {
+
+            Page<TreasuryProfileReportDTO> results = treasuryProfileService.summary(filter, cid, pageable);
+            return ResponseUtils.handlerSuccess(results);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
         }
     }
 
