@@ -396,11 +396,35 @@ public class GlTransHeaderService {
             var cloneCoElement = new CoElement();
             MapperUtils.copy(coElement, cloneCoElement, "createBy", "createDate", "version", "status", "companyId", "id");
             cloneCoElement.setTransactionItemId(item.getId());
+            cloneCoElement.setTransactionHeaderId(glth.getId());
             cloneCoElement.setCompanyId(cid);
             cloneCoElement.setUpdateBy(uid);
             cloneCoElement.setCreateBy(uid);
             cloneCoElement.setStatus(Constants.ENTITY_ACTIVE);
-            coElementRepo.save(cloneCoElement);
+            cloneCoElement = coElementRepo.save(cloneCoElement);
+
+            // clone luôn vùng quản trị (co_element_detail) của coElement gốc sang coElement mới
+            List<CoElementDetail> oldCoElementDetails = coElementDetailRepo
+                    .findByCompanyIdAndCoElementIdAndTypeAndStatus(cid, coElement.getId(),
+                            ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v(), Constants.ENTITY_ACTIVE)
+                    .orElse(new ArrayList<>());
+            if (!oldCoElementDetails.isEmpty()) {
+                List<CoElementDetail> cloneCoElementDetails = new ArrayList<>();
+                for (var oldDetail : oldCoElementDetails) {
+                    var cloneDetail = new CoElementDetail();
+                    MapperUtils.copy(oldDetail, cloneDetail, "createBy", "createDate", "version", "status",
+                            "companyId", "id", "coElementId", "transactionItemId", "transactionHeaderId");
+                    cloneDetail.setCoElementId(cloneCoElement.getId());
+                    cloneDetail.setTransactionItemId(item.getId());
+                    cloneDetail.setTransactionHeaderId(glth.getId());
+                    cloneDetail.setCompanyId(cid);
+                    cloneDetail.setCreateBy(uid);
+                    cloneDetail.setUpdateBy(uid);
+                    cloneDetail.setStatus(Constants.ENTITY_ACTIVE);
+                    cloneCoElementDetails.add(cloneDetail);
+                }
+                coElementDetailRepo.saveAll(cloneCoElementDetails);
+            }
         }
         item.setReferenceItemId(item.getId());
         glTransDetailsRepo.save(item);
