@@ -244,6 +244,10 @@ public class TreasuryHeaderService {
             throw new BusinessException(Constants.ValidationCode.treasury_transaction_dto_is_required);
         }
 
+        if (createRequest.getTransDocType() == null){
+            throw new BusinessException(Constants.ValidationCode.treasury_transaction_dto_is_required);
+        }
+
         treasuryProfileRepo.findByIdAndStatus(createRequest.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
                 .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_not_found));
 

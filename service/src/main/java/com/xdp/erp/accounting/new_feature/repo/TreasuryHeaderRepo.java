@@ -126,6 +126,11 @@ public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
         :#{#filter.endDate == null} = true
         or th.docDate <= :#{#filter.endDate}
     )
+    
+    and (
+        :#{#filter.transDocTypes == null} = true
+        or th.transDocType IN :#{#filter.transDocTypes}
+    )
 
     and (
         coalesce(:#{#filter.keyword}, '#') = '#'

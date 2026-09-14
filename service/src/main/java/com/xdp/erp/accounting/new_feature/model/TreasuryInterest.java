@@ -88,6 +88,8 @@ public class TreasuryInterest extends XDPBasePersistModel<Long> {
                 .interestCalculationMethod(request.getInterestCalculationMethod())
                 .description(request.getDescription())
                 .state(request.getState())
+                .interestTypeCode(request.getInterestTypeCode())
+                .calcMethodCode(request.getCalcMethodCode())
 
                 // bổ sung
                 .referenceRate(request.getReferenceRate())
@@ -113,6 +115,8 @@ public class TreasuryInterest extends XDPBasePersistModel<Long> {
                 .interestCalculationMethod(entity.getInterestCalculationMethod())
                 .description(entity.getDescription())
                 .state(entity.getState())
+                .interestTypeCode(entity.getInterestTypeCode())
+                .calcMethodCode(entity.getCalcMethodCode())
 
                 // bổ sung
                 .referenceRate(entity.getReferenceRate())
@@ -135,6 +139,8 @@ public class TreasuryInterest extends XDPBasePersistModel<Long> {
         this.setInterestCalculationMethod(dto.getInterestCalculationMethod());
         this.setDescription(dto.getDescription());
         this.setState(dto.getState());
+        this.setInterestTypeCode(dto.getInterestTypeCode());
+        this.setCalcMethodCode(dto.getCalcMethodCode());
 
         // bổ sung
         this.setReferenceRate(dto.getReferenceRate());
