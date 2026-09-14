@@ -336,6 +336,12 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             "and g.sobId = :sobId " +
             "and (lower(concat(coalesce(g.documentNumber, ''), ' ', coalesce(g.description, ''), ' ')) " +
             "like lower(concat('%', :search, '%')) " +
+            // search theo cả số hoá đơn (bảng invoice, join theo trans_header_id = g.id) - dùng EXISTS
+            // (không phải join trực tiếp vào g) để không nhân bản dòng g nếu 1 trans_header_id có nhiều
+            // hơn 1 invoice active; record không có invoice vẫn không bị loại vì đây chỉ là điều kiện
+            // OR bổ sung cho search, không phải điều kiện bắt buộc.
+            "or exists (select 1 from Invoice inv where inv.transHeaderId = g.id and inv.status = 1 " +
+            "and lower(coalesce(inv.invoiceNumber, '')) like lower(concat('%', :search, '%'))) " +
             "or COALESCE(:search, '#') = '#') " +
             "and g.postingDate >= :fromDate " +
             "and g.postingDate <= :toDate " +

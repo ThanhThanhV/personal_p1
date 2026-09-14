@@ -125,7 +125,7 @@ public class TreasuryPaymentService {
         Long rootId = MapUtils.getLong(payload, "rootId", 0L);
         Long processInstanceId = MapUtils.getLong(payload, "processInstanceId", 0L);
         if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
-            throw new BusinessException("invalid-workflow");
+            throw new BusinessException(Constants.ValidationCode.invalid_workflow);
         }
         TreasuryPayment form = treasuryPaymentRepo.findByCompanyIdAndId(cid, rootId).orElseThrow(() -> new EntityNotFoundException(TreasuryPayment.class, rootId));
         form.setTransactionStage(state);
@@ -143,13 +143,13 @@ public class TreasuryPaymentService {
 
     private void validateCreateRequest(TreasuryPaymentDTO createRequest) {
         if (createRequest == null) {
-            throw new BusinessException("treasury-payment-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_payment_is_required);
         }
     }
 
     private void validateUpdateRequest(TreasuryPaymentDTO updateRequest) {
         if (updateRequest == null) {
-            throw new BusinessException("treasury-payment-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_payment_is_required);
         }
     }
 
@@ -162,7 +162,7 @@ public class TreasuryPaymentService {
     private TreasuryPayment getHeader(Long id) {
         return treasuryPaymentRepo.findById(id)
                 .orElseThrow(() ->
-                        new BusinessException("treasury-payment-not-found")
+                        new BusinessException(Constants.ValidationCode.treasury_payment_not_found)
                 );
     }
 

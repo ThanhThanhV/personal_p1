@@ -83,7 +83,7 @@ public class BalanceSheetReportService {
         ExtendPeriodDTO fromPeriodDTO = periodDTOS.stream().filter(p -> p.getId().equals(fromPeriod)).findFirst().orElse(null);
         ExtendPeriodDTO toPeriodDTO = periodDTOS.stream().filter(p -> p.getId().equals(toPeriod)).findFirst().orElse(null);
         if (Objects.isNull(fromPeriodDTO) || Objects.isNull(toPeriodDTO)) {
-            throw new BusinessException("Not-found-period-in-fiscal-year");
+            throw new BusinessException(Constants.ValidationCode.not_found_period_in_fiscal_year);
         }
 
         List<PeriodDTO> listBeforeToPeriod = erpMdModuleService.getBeforePeriod(cid, uid, toPeriodDTO.getId());
@@ -228,7 +228,7 @@ public class BalanceSheetReportService {
                 .findFirst().orElse(new ErpAccountDTO()).getRefAccountCode();
 
         if (Objects.isNull(fromAccountCode)) {
-            throw new BusinessException("Not-found-from-account-code-in-criteria");
+            throw new BusinessException(Constants.ValidationCode.not_found_from_account_code_in_criteria);
         }
         Long toAccountCode = ErpAccountDTOS.stream()
                 .filter(acc -> Objects.nonNull(accountCriteriaDTO.getToAccountId())
@@ -479,7 +479,7 @@ public class BalanceSheetReportService {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         }
         else {
-            throw  new BusinessException("type-not-found");
+            throw  new BusinessException(Constants.ValidationCode.type_not_found);
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);

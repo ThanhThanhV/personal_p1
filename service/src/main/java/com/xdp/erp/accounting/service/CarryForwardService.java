@@ -101,7 +101,7 @@ public class CarryForwardService {
         if (obj.getCarryForwardStage() == Constants.TRANSACTION_HEADER_STATUS.draft.v()) {
             var carryForwardValid = repo.validCFCreate(cid, obj.getFiscalYearId(), obj.getPeriodId(), obj.getSobId());
             if (!carryForwardValid.isEmpty()) {
-                throw new BusinessException("carry-forward-exist");
+                throw new BusinessException(Constants.ValidationCode.carry_forward_exist);
             }
         }
 
@@ -142,7 +142,7 @@ public class CarryForwardService {
     private void validCarryForward(Long cid, String uid, CarryForwardDTO request) {
         List<TransactionTypeDTO> transactionTypeDTOS = erpMdModuleService.getAllTransactionType(cid, uid);
         if (transactionTypeDTOS.stream().noneMatch(t -> t.getId().equals(request.getTransactionTypeId()))) {
-            throw new BusinessException("transaction-type-not-found-in-sob");
+            throw new BusinessException(Constants.ValidationCode.transaction_type_not_found_in_sob);
         }
     }
 
@@ -164,7 +164,7 @@ public class CarryForwardService {
         var result = carryForward.toCreateCarryForward();
 
         if (carryForward.isNew()) {
-            throw new BusinessException("Item-not-found");
+            throw new BusinessException(Constants.ValidationCode.data_not_found);
 
         }
 
@@ -197,7 +197,7 @@ public class CarryForwardService {
         var result = carryForward.toCreateCarryForward();
 
         if (carryForward.isNew()) {
-            throw new BusinessException("Item-not-found");
+            throw new BusinessException(Constants.ValidationCode.data_not_found);
         }
 
         //get accF theo sob -> coa
@@ -215,13 +215,13 @@ public class CarryForwardService {
             var accountReceiver = listAccountRef.stream().filter(x -> x.getAccountType().equals(Constants.ACC_FORWARD_TYPE_RECEIVER)).findAny().orElse(null);
 
             if (accountReceiver == null) {
-                throw new BusinessException("account-receiver-not-found");
+                throw new BusinessException(Constants.ValidationCode.account_receiver_not_found);
             }
 
             var accountSender = listAccountRef.stream().filter(x -> x.getAccountType().equals(Constants.ACC_FORWARD_TYPE_SENDER)).collect(Collectors.toList());
 
             if (accountSender.size() == 0) {
-                throw new BusinessException("account-sender-not-found");
+                throw new BusinessException(Constants.ValidationCode.account_sender_not_found);
             }
 
             for (var accSender : accountSender) {
@@ -251,7 +251,7 @@ public class CarryForwardService {
      **/
 
     public CarryForwardDTO markDelete(Long cid, String uid, Long id) {
-        CarryForward obj = repo.findByCompanyIdAndIdAndStatus(cid, id, Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("Item-not-found"));
+        CarryForward obj = repo.findByCompanyIdAndIdAndStatus(cid, id, Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -271,7 +271,7 @@ public class CarryForwardService {
     }
 
     public CarryForwardDTO update(Long cid, String uid, Long id, CarryForwardDTO request) {
-        CarryForward obj = repo.findByCompanyIdAndIdAndStatus(cid, id, Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("Item-not-found"));
+        CarryForward obj = repo.findByCompanyIdAndIdAndStatus(cid, id, Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         validCarryForward(cid, uid, request);
         if (obj.getCarryForwardStage().equals(Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
             obj.setSobId(request.getSobId());
@@ -307,7 +307,7 @@ public class CarryForwardService {
         var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
 
         CarryForward carryForward = repo.findByCompanyIdAndIdAndStatus(cid, request.getHeaderId(), Constants.ENTITY_ACTIVE)
-                .orElseThrow(() -> new BusinessException("Item-not-found"));
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
 
         if (!request.getStage().equals(carryForward.getCarryForwardStage())) {
 
@@ -324,7 +324,7 @@ public class CarryForwardService {
                         listSequenceSet.add(item.getSequence());
                     }
                 } else {
-                    throw new BusinessException("carryforward-item-not-found");
+                    throw new BusinessException(Constants.ValidationCode.carryforward_item_not_found);
                 }
                 List<Integer> listSequence = new ArrayList<Integer>(listSequenceSet);
                 Collections.sort(listSequence);
@@ -342,7 +342,7 @@ public class CarryForwardService {
 
                         }
                     } else {
-                        throw new BusinessException("item-not-found");
+                        throw new BusinessException(Constants.ValidationCode.data_not_found);
                     }
 
                     if (totalLocalAmount.compareTo(BigDecimal.ZERO) == 0) {
@@ -435,7 +435,7 @@ public class CarryForwardService {
             } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
                 var listItems = carryForwardItemRepo.findByCompanyIdAndCarryForwardIdAndStatus(cid, carryForward.getId(), Constants.ENTITY_ACTIVE);
                 if (listItems.isEmpty()) {
-                    throw new BusinessException("carryforward-item-not-found");
+                    throw new BusinessException(Constants.ValidationCode.carryforward_item_not_found);
                 }
                 carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
             }
@@ -457,7 +457,7 @@ public class CarryForwardService {
         var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
 
         CarryForward carryForward = repo.findByCompanyIdAndIdAndStatus(cid, request.getHeaderId(), Constants.ENTITY_ACTIVE)
-                .orElseThrow(() -> new BusinessException("Item-not-found"));
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
 
         if (!request.getStage().equals(carryForward.getCarryForwardStage())) {
 
@@ -560,14 +560,14 @@ public class CarryForwardService {
                         }
 
                 } else {
-                    throw new BusinessException("carryforward-item-not-found");
+                    throw new BusinessException(Constants.ValidationCode.carryforward_item_not_found);
                 }
             } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
                 carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
             } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
                 var listItems = carryForwardItemRepo.findByCompanyIdAndCarryForwardIdAndStatus(cid, carryForward.getId(), Constants.ENTITY_ACTIVE);
                 if (listItems.isEmpty()) {
-                    throw new BusinessException("carryforward-item-not-found");
+                    throw new BusinessException(Constants.ValidationCode.carryforward_item_not_found);
                 }
                 carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
             }
@@ -781,7 +781,7 @@ public class CarryForwardService {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         }
         else {
-            throw  new BusinessException("type-not-found");
+            throw  new BusinessException(Constants.ValidationCode.type_not_found);
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);

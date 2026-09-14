@@ -67,7 +67,7 @@ public class ArTransDetailsService {
 
     public ArTransDetailsDTO update(Long cid, String uid, Long id, ArTransDetailsDTO request) {
 //        valid(cid, request);
-        ArTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        ArTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         MapperUtils.copyWithoutAudit(request, obj);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
@@ -83,7 +83,7 @@ public class ArTransDetailsService {
      * **/
 
     public ArTransDetailsDTO markDelete(Long cid, String uid, Long id) {
-        ArTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        ArTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);

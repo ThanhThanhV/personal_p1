@@ -304,13 +304,13 @@ public class TreasuryCalculator {
         String interestType = config.getInterestTypeCode();
 
         if (interestType == null) {
-            throw new BusinessException("interest-type-required");
+            throw new BusinessException(Constants.ValidationCode.interest_type_required);
         }
 
         if (Constants.INTEREST_TYPE.fixed.v().equals(interestType)) {
 
             if (config.getInterestRate() == null) {
-                throw new BusinessException("interest-rate-required");
+                throw new BusinessException(Constants.ValidationCode.interest_rate_required);
             }
 
             return config.getInterestRate().movePointLeft(2);
@@ -320,13 +320,13 @@ public class TreasuryCalculator {
 
             if (config.getReferenceRate() == null || config.getMarginRate() == null) {
 
-                throw new BusinessException("floating-interest-rate-config-required");
+                throw new BusinessException(Constants.ValidationCode.floating_interest_rate_config_required);
             }
 
             return config.getReferenceRate().add(config.getMarginRate()).movePointLeft(2);
         }
 
-        throw new BusinessException("unsupported-interest-type");
+        throw new BusinessException(Constants.ValidationCode.unsupported_interest_type);
     }
 
     private BigDecimal calculateInterest(
@@ -336,7 +336,7 @@ public class TreasuryCalculator {
         String method = parameter.getMethod();
 
         if (method == null) {
-            throw new BusinessException("interest-calculation-method-required");
+            throw new BusinessException(Constants.ValidationCode.interest_calculation_method_required);
         }
 
         if (Constants.CAL_INTEREST_METHOD.simple.v().equals(method)) {
@@ -349,7 +349,7 @@ public class TreasuryCalculator {
             return calculateCompoundInterest(parameter);
         }
 
-        throw new BusinessException("unsupported-interest-calculation-method");
+        throw new BusinessException(Constants.ValidationCode.unsupported_interest_calculation_method);
     }
 
     private BigDecimal calculateSimpleInterest(InterestParameterDTO parameter) {
@@ -365,7 +365,7 @@ public class TreasuryCalculator {
         int compoundDays = Optional.ofNullable(parameter.getCompoundFrequency()).orElse(30);
 
         if (compoundDays <= 0) {
-            throw new BusinessException("invalid-compound-frequency");
+            throw new BusinessException(Constants.ValidationCode.invalid_compound_frequency);
         }
 
         /*
@@ -490,7 +490,7 @@ public class TreasuryCalculator {
             return objectMapper.writeValueAsString(details);
 
         } catch (Exception ex) {
-            throw new BusinessException("cannot-build-interest-calculation-detail");
+            throw new BusinessException(Constants.ValidationCode.cannot_build_interest_calculation_detail);
         }
     }
 }

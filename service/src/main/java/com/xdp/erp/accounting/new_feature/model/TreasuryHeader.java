@@ -81,6 +81,8 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
 
     private Integer transactionStage;
 
+    private Integer transDocType; // 1:GD thanh toan, 2: GD giai ngan
+
     private Long taxId;
     
     private String type;
@@ -120,6 +122,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
                 .treasuryType(request.getTreasuryType())
                 .paymentMethod(request.getPaymentMethod())
                 .billType(request.getBillType())
+                .transDocType(request.getTransDocType())
                 
                 .state(request.getState())
                 .type(request.getType())
@@ -223,6 +226,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
                 .appRoot(entity.getAppRoot())
                 .taxId(entity.getTaxId())
                 .postingType(entity.getPostingType())
+                .transDocType(entity.getTransDocType())
 
                 .build();
     }
@@ -254,6 +258,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
         this.setExchangeRateId(dto.getExchangeRateId());
         this.setBill(dto.getBill());
         this.setTreasuryProfileId(dto.getTreasuryProfileId());
+        this.setPostingType(dto.getPostingType());
     }
 
     public static TreasuryHeaderDTO toTreasuryHeaderDTO(ApTransHeaderDTO request) {

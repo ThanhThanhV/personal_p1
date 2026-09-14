@@ -72,7 +72,7 @@ public class GLTransHeaderService {
      */
     public ResponseEntity<?> exportDataReportGeneralLedger(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
-            throw new BusinessException("not-input");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
         List<SegmentDTO> listSegment = erpMdModuleService.getSegmentByControlling(cid, uid);
         Map<Long, String> mapSegment = listSegment.stream()
@@ -83,7 +83,7 @@ public class GLTransHeaderService {
         List<Map<String, Object>> reportDTOs = glTransHeaderService.GLGeneralLedger(cid, uid, reportRequest);
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("common.export.not_found.data");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_data);
         }
 
         // Danh sách dữ liệu đầu ra
@@ -168,7 +168,7 @@ public class GLTransHeaderService {
      */
     public ResponseEntity<?> exportDataTransactionHeader(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
-            throw new BusinessException("not-input");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
 
         GLReportRequest reportRequest = convertJsonToDTO(jsonData);
@@ -176,7 +176,7 @@ public class GLTransHeaderService {
         List<Map<String, Object>> reportDTOs = repo.exportTransHeaderGL(cid, reportRequest.getGlTransHeaderIds());
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("common.export.not_found.data");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_data);
         }
 
         // Sap xep theo thu tu So truoc Chu sau, theo dinh dang giam dan
@@ -251,7 +251,7 @@ public class GLTransHeaderService {
      */
     public ResponseEntity<?> exportDataTransactionHeaderV2(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
-            throw new BusinessException("not-input");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
 
         GLReportRequest reportRequest = convertJsonToDTO(jsonData);
@@ -265,7 +265,7 @@ public class GLTransHeaderService {
         }
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("common.export.not_found.data");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_data);
         }
 
         // Sap xep theo thu tu So truoc Chu sau, theo dinh dang giam dan
@@ -340,7 +340,7 @@ public class GLTransHeaderService {
      */
     public ResponseEntity<?> exportDataDocumentOffsetting(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
-            throw new BusinessException("not-input");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
 
         GLReportRequest reportRequest = convertJsonToDTO(jsonData);
@@ -349,7 +349,7 @@ public class GLTransHeaderService {
                 .orElse(Collections.emptyList());
 
         if (ObjectUtils.isEmpty(listDTOs)) {
-            throw new BusinessException("common.export.not_found.data");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_data);
         }
 
         // Lay du lieu Loai tien Map theo ID
@@ -510,7 +510,7 @@ public class GLTransHeaderService {
         GLGeneralLedgerReq reportRequest = ExcelUtils.convertJsonToDTO(jsonData, GLGeneralLedgerReq.class);
 
         if (ObjectUtils.isEmpty(reportRequest.getExportType()) || reportRequest.getExportType().equals(StringUtils.EMPTY)) {
-            throw new BusinessException("common.export.not_found.file");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_file);
         }
 
         return reportRequest;
@@ -520,7 +520,7 @@ public class GLTransHeaderService {
         GLReportRequest reportRequest = ExcelUtils.convertJsonToDTO(jsonData, GLReportRequest.class);
 
         if (ObjectUtils.isEmpty(reportRequest.getExportType()) || reportRequest.getExportType().equals(StringUtils.EMPTY)) {
-            throw new BusinessException("common.export.not_found.file");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_file);
         }
 
         return reportRequest;
@@ -611,7 +611,7 @@ public class GLTransHeaderService {
                 );
                 break;
             default:
-                throw new BusinessException("report-not-found");
+                throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.report_not_found);
         }
         List<ExcelSheet> excelSheets = List.of(excelSheet);
         // Goi ham xu ly export
@@ -660,7 +660,7 @@ public class GLTransHeaderService {
                 headers.setContentDispositionFormData("attachment", "example.xlsx");
                 break;
             default:
-                throw new BusinessException("type-not-found");
+                throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.type_not_found);
         }
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
@@ -687,6 +687,7 @@ public class GLTransHeaderService {
         renderHeaderExcel.put("objectType", new ExcelHeaderDTO("Loại đối tượng", styleAlignLeft));
         renderHeaderExcel.put("objectCode", new ExcelHeaderDTO("Mã đối tượng", styleAlignLeft));
         renderHeaderExcel.put("objectName", new ExcelHeaderDTO("Tên đối tượng", styleAlignLeft));
+        renderHeaderExcel.put("invoiceNumber", new ExcelHeaderDTO("Số hoá đơn", styleAlignLeft));
         renderHeaderExcel.put("account", new ExcelHeaderDTO("Tài khoản", styleAlignLeft));
         renderHeaderExcel.put("offsetAccount", new ExcelHeaderDTO("Tài khoản đối ứng", styleAlignLeft));
         renderHeaderExcel.put("amountOwed", new ExcelHeaderDTO("Số tiền nợ", styleAlignRightNumber));

@@ -62,6 +62,7 @@ public class TreasuryProfileService {
     private final TreasuryForecastService treasuryForecastService;
     private final SequenceService sequenceService;
     private final ObjectMapper objectMapper;
+    private final TreasuryTransactionService treasuryTransactionService;
 
 
     @Transactional
@@ -77,7 +78,7 @@ public class TreasuryProfileService {
     @Transactional
     public TreasuryProfileDTO update(Long cid, String uid, TreasuryProfileDTO headerDTO) {
         validateUpdateRequest(headerDTO);
-        TreasuryProfile header = getHeader(headerDTO.getId(), cid, uid);
+        TreasuryProfile header = getHeader(headerDTO.getId(), cid);
         List<TreasuryHistoryChangeDTO> changes = new ArrayList<>();
 
         // Detect Profile changes
@@ -109,6 +110,11 @@ public class TreasuryProfileService {
         return treasuryProfileRepo.search(filter, pageable);
     }
 
+    public Page<TreasuryProfileReportDTO> summary(TreasuryProfileReportRequest filter, Long cid, Pageable pageable){
+        filter.normalized();
+        return treasuryProfileRepo.getTreasuryProfileSummary(filter, cid, pageable);
+    }
+
     public Page<TreasuryProfileHistoryDTO> searchHistory(
             TreasuryProfileHistoryFilter filter,
             Long cid,
@@ -138,7 +144,7 @@ public class TreasuryProfileService {
                 result.setVersion(history.getVersion());
 
             } catch (Exception e) {
-                throw new BusinessException("Cannot-parse-DTO");
+                throw new BusinessException(Constants.ValidationCode.cannot_parse_dto);
             }
 
             return result;
@@ -148,20 +154,20 @@ public class TreasuryProfileService {
     public TreasuryProfileHistoryDTO getDetailHistory(Long id) {
         TreasuryProfileHistoryDTO result = new TreasuryProfileHistoryDTO();
         TreasuryProfileHistory header = treasuryProfileHistoryRepo.findById(id)
-                .orElseThrow(() -> new BusinessException("treasury-profile-header-not-found"));
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_header_not_found));
         try {
             TreasuryProfileHistorySnapshot snapshot = objectMapper.readValue(header.getSnapshotData(), TreasuryProfileHistorySnapshot.class);
             result.setSnapshot(snapshot);
             TreasuryHistoryChangeData dataChanges = objectMapper.readValue(header.getChangeData(), TreasuryHistoryChangeData.class);
             result.setDataChanges(dataChanges);
         }catch (Exception e){
-            throw new BusinessException("Cannot-parse-DTO");
+            throw new BusinessException(Constants.ValidationCode.cannot_parse_dto);
         }
         return result;
     }
 
-    public TreasuryProfileDTO getDetail(Long id, Long cid, String uid) {
-        TreasuryProfile header = getHeader(id, cid, uid);
+    public TreasuryProfileDTO getDetail(Long id, Long cid) {
+        TreasuryProfile header = getHeader(id, cid);
         List<TreasuryInterest> interest = getInterestsByProfileId(id);
         TreasuryProfileDTO result = TreasuryProfile.toDTO(header);
         result.setTreasuryInterests(TreasuryInterest.toDTOList(interest));
@@ -179,15 +185,14 @@ public class TreasuryProfileService {
     public TreasuryProfileDTO delete(Long cid, String uid, Long id) {
         log.info("delete treasury profile header cid={}, uid={}", cid, uid);
         // delete header
-        TreasuryProfile header = getHeader(id, cid, uid);
+        TreasuryProfile header = getHeader(id, cid);
         softDelete(uid, header);
         TreasuryProfile savedHeader = treasuryProfileRepo.save(header);
         return TreasuryProfile.toDTO(savedHeader);
     }
 
     @Transactional
-    public TreasuryProfile sendRequest(Long cid, Long id, String uid, Integer state,
-                                       TreasuryProfileDTO req, Set<String> include) {
+    public TreasuryProfile sendRequest(Long cid, Long id, String uid, Integer state) {
         // ? include TODO
         TreasuryProfile form = treasuryProfileRepo.findByCompanyIdAndId(cid, id).
                 orElseThrow(() -> new EntityNotFoundException(TreasuryProfile.class, id));
@@ -197,7 +202,7 @@ public class TreasuryProfileService {
             treasuryProfileRepo.save(form);
             return form;
         }
-        startProcess(cid, uid, form, req.getLocale());
+        startProcess(cid, uid, form);
         form.setTreasuryProfileState(state);
         treasuryProfileRepo.save(form);
         return form;
@@ -213,7 +218,7 @@ public class TreasuryProfileService {
         Long rootId = MapUtils.getLong(payload, "rootId", 0L);
         Long processInstanceId = MapUtils.getLong(payload, "processInstanceId", 0L);
         if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
-            throw new BusinessException("invalid-workflow");
+            throw new BusinessException(Constants.ValidationCode.invalid_workflow);
         }
         TreasuryProfile form = treasuryProfileRepo
                 .findByCompanyIdAndId(cid, rootId)
@@ -227,36 +232,61 @@ public class TreasuryProfileService {
         }else {
             treasuryForecastService.reGenerate(cid, uid, form.getId());
         }
+        // create disbursement
+        treasuryTransactionService.createDisbursement(cid, uid, form.getId());
+    }
+
+    public ResponseEntity<?> exportReportTreasuryProfile(Long cid, MultipartFile file, String jsonData)
+            throws Exception {
+
+        validateExportInput(file, jsonData);
+        TreasuryProfileReportRequest reportRequest = convertJsonToRequest(jsonData);
+        // data body
+        List<TreasuryProfileReportDTO> data = getDataReport(reportRequest, cid);
+
+        List<ExcelRow> excelRows = new ArrayList<>();
+        // create body
+        appendBodyRows(data, excelRows);
+        // create total
+        appendSumRow(data, excelRows);
+
+        Map<String, Object> styleWidthRow = createStyleWidthRow();
+        // create header
+        List<ExcelHeader> excelHeaders = renderExcelHeader(styleWidthRow);
+
+        Map<String, Object> template = createReportTemplate(reportRequest, data, cid);
+
+        return ExcelUtils.processExportDataV2(file, template, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
     private void validateUpdateRequest(TreasuryProfileDTO headerDTO) {
 
         if (headerDTO == null) {
-            throw new BusinessException("treasury-profile-header-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_profile_header_is_required);
         }
 
         if (headerDTO.getId() == null) {
-            throw new BusinessException("treasury-profile-header-id-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_profile_header_id_is_required);
         }
 
         if (headerDTO.getTreasuryInterests() == null || headerDTO.getTreasuryInterests().isEmpty()) {
-            throw new BusinessException("treasury-interests-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_interests_is_required);
         }
 
     }
 
     private void validateCreateRequest(TreasuryProfileDTO headerDTO) {
         if (headerDTO == null) {
-            throw new BusinessException("treasury-profile-header-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_profile_header_is_required);
         }
         if (headerDTO.getTreasuryInterests() == null || headerDTO.getTreasuryInterests().isEmpty()) {
-            throw new BusinessException("treasury-interests-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_interests_is_required);
         }
     }
 
-    private TreasuryProfile getHeader(Long id, Long cid, String uid) {
+    private TreasuryProfile getHeader(Long id, Long cid) {
         return treasuryProfileRepo.findByCompanyIdAndId(cid, id)
-                .orElseThrow(() -> new BusinessException("treasury-profile-header-not-found"));
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_header_not_found));
     }
 
     private void updateHeader(Long cid, String uid, TreasuryProfile header, TreasuryProfileDTO headerDTO) {
@@ -427,53 +457,17 @@ public class TreasuryProfileService {
 
             //UPDATE
 
-            addInterestFieldChange(
-                    changes,
-                    id,
-                    "effectiveDate",
-                    oldInterest.getEffectiveDate(),
-                    newInterest.getEffectiveDate()
-            );
+            addChange(changes, "INTEREST", id, "effectiveDate", oldInterest.getEffectiveDate(), newInterest.getEffectiveDate());
 
-            addInterestFieldChange(
-                    changes,
-                    id,
-                    "rate",
-                    oldInterest.getInterestRate(),
-                    newInterest.getInterestRate()
-            );
+            addChange(changes, "INTEREST", id, "rate", oldInterest.getInterestRate(), newInterest.getInterestRate());
 
-            addInterestFieldChange(
-                    changes,
-                    id,
-                    "overdueRate",
-                    oldInterest.getOverdueInterestRate(),
-                    newInterest.getOverdueInterestRate()
-            );
+            addChange(changes, "INTEREST", id, "overdueRate", oldInterest.getOverdueInterestRate(), newInterest.getOverdueInterestRate());
 
-            addInterestFieldChange(
-                    changes,
-                    id,
-                    "state",
-                    oldInterest.getState(),
-                    newInterest.getState()
-            );
+            addChange(changes, "INTEREST", id, "state", oldInterest.getState(), newInterest.getState());
 
-            addInterestFieldChange(
-                    changes,
-                    id,
-                    "interestType",
-                    oldInterest.getInterestType(),
-                    newInterest.getInterestType()
-            );
+            addChange(changes, "INTEREST", id, "interestType", oldInterest.getInterestType(), newInterest.getInterestType());
 
-            addInterestFieldChange(
-                    changes,
-                    id,
-                    "interestCalculationMethod",
-                    oldInterest.getInterestCalculationMethod(),
-                    newInterest.getInterestCalculationMethod()
-            );
+            addChange(changes, "INTEREST", id, "interestCalculationMethod", oldInterest.getInterestCalculationMethod(), newInterest.getInterestCalculationMethod());
         }
 
         // REMOVE
@@ -495,37 +489,6 @@ public class TreasuryProfileService {
         }
 
         return changes;
-    }
-
-    private void addInterestFieldChange(
-            List<TreasuryHistoryChangeDTO> changes,
-            Long id,
-            String field,
-            Object oldValue,
-            Object newValue
-    ) {
-
-        boolean same;
-
-        if (oldValue instanceof BigDecimal oldDecimal && newValue instanceof BigDecimal newDecimal) {
-            same = oldDecimal.compareTo(newDecimal) == 0;
-        } else {
-            same = Objects.equals(oldValue, newValue);
-        }
-
-        if (same) {
-            return;
-        }
-
-        changes.add(TreasuryHistoryChangeDTO.builder()
-                        .type(Constants.HISTORY_CHANGE_TYPE.update.v())
-                        .entity("INTEREST")
-                        .id(id)
-                        .field(field)
-                        .oldValue(oldValue)
-                        .newValue(newValue)
-                        .build()
-        );
     }
 
     private InterestSnapshot toInterestSnapshot(
@@ -581,10 +544,10 @@ public class TreasuryProfileService {
             Object oldValue,
             Object newValue
     ) {
-
         boolean same;
 
-        if (oldValue instanceof BigDecimal oldDecimal && newValue instanceof BigDecimal newDecimal) {
+        if (oldValue instanceof BigDecimal oldDecimal
+                && newValue instanceof BigDecimal newDecimal) {
             same = oldDecimal.compareTo(newDecimal) == 0;
         } else {
             same = Objects.equals(oldValue, newValue);
@@ -595,13 +558,13 @@ public class TreasuryProfileService {
         }
 
         changes.add(TreasuryHistoryChangeDTO.builder()
-                        .type(Constants.HISTORY_CHANGE_TYPE.update.v())
-                        .entity(entity)
-                        .id(id)
-                        .field(field)
-                        .oldValue(oldValue)
-                        .newValue(newValue)
-                        .build()
+                .type(Constants.HISTORY_CHANGE_TYPE.update.v())
+                .entity(entity)
+                .id(id)
+                .field(field)
+                .oldValue(oldValue)
+                .newValue(newValue)
+                .build()
         );
     }
 
@@ -751,7 +714,7 @@ public class TreasuryProfileService {
     }
 
 
-    private void startProcess(Long cid, String uid, TreasuryProfile treasuryProfile, String locale) {
+    private void startProcess(Long cid, String uid, TreasuryProfile treasuryProfile) {
         String entityName = Pattern.compile("(?=\\p{Upper})")
                 .splitAsStream(TreasuryProfile.class.getSimpleName())
                 .map(String::toLowerCase)
@@ -828,69 +791,10 @@ public class TreasuryProfileService {
         return value == null ? null : value.setScale(0, RoundingMode.HALF_UP);
     }
 
-    public ResponseEntity<?> exportDataTrialBalanceDetail(Long cid,
-                                                          String uid,
-                                                          MultipartFile file,
-                                                          String jsonData) throws Exception {
-
-        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
-            throw new BusinessException("not-input");
-        }
-
-        TreasuryProfileReportRequest reportRequest =convertJsonToRequest(jsonData);
-
-        if (ObjectUtils.isEmpty(reportRequest.getCustomerIds())) {
-            reportRequest.setCustomerIds(Set.of(0L));
-        }
-
-        if (ObjectUtils.isEmpty(reportRequest.getAccountIds())) {
-            reportRequest.setAccountIds(Set.of(0L));
-        }
-
-        List<TreasuryProfile> data = treasuryProfileRepo.findAll();
-
-        Map<String, Object> styleAlignLeft = new HashMap<>();
-        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY,
-                com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
-
-        List<ExcelRow> excelRows = new ArrayList<>();
-
-        int rowIndex = 1;
-
-        // body
-        for (TreasuryProfile treasuryProfile : data) {
-
-            Map<String, Object> rowData = new LinkedHashMap<>();
-            rowData.put("stt", rowIndex++);
-            rowData.put("profileName", treasuryProfile.getName());
-            rowData.put("profileCode", treasuryProfile.getCode());
-
-            ExcelRow excelRow = new ExcelRow();
-            excelRow.setStyle(styleAlignLeft);
-            excelRow.setData(rowData);
-            excelRows.add(excelRow);
-        }
-
-        Map<String, Object> styleWidthRow = new LinkedHashMap<>();
-        styleWidthRow.put("stt", 5D);
-        styleWidthRow.put("profileName", 40D);
-        styleWidthRow.put("profileCode", 35D);
-
-
-        List<ExcelHeader> excelHeaders = renderExcelHeader(styleWidthRow);
-
-        String companyName = "";
-        String address = "";
-
-        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
-        listDataFieldsTemplate.put("reportTitle", String.valueOf("Báo cáo hồ sơ vay Tiền gửi").toUpperCase());
-        listDataFieldsTemplate.put("companyName", companyName.toUpperCase());
-        listDataFieldsTemplate.put("fromDate", ExcelUtils.formatDate(Instant.now()));
-        listDataFieldsTemplate.put("toDate", ExcelUtils.formatDate(Instant.now()));
-        listDataFieldsTemplate.put("address", address);
-
-        return ExcelUtils.processExportDataV2(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
-
+    private List<TreasuryProfileReportDTO> getDataReport(TreasuryProfileReportRequest reportRequest, Long cid){
+        reportRequest.normalized();
+        return treasuryProfileRepo.getTreasuryProfileSummary(reportRequest, cid, Pageable.unpaged()).getContent();
+        // enrich data TODO
     }
 
     private TreasuryProfileReportRequest convertJsonToRequest(String jsonData) {
@@ -901,11 +805,11 @@ public class TreasuryProfileService {
             reportRequest = objectMapper.readValue(jsonData, TreasuryProfileReportRequest.class);
         } catch (Exception e) {
             log.error(e.getMessage());
-            throw new BusinessException("error-convert-json");
+            throw new BusinessException(Constants.ValidationCode.error_convert_json);
         }
 
         if (ObjectUtils.isEmpty(reportRequest.getExportType()) || reportRequest.getExportType().equals(StringUtils.EMPTY)) {
-            throw new BusinessException("common.export.not_found.file");
+            throw new BusinessException(Constants.ValidationCode.common_export_not_found_file);
         }
 
         return reportRequest;
@@ -914,40 +818,212 @@ public class TreasuryProfileService {
     private List<ExcelHeader> renderExcelHeader(Map<String, Object> styleWidthRow) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
 
-        // Custom style align trai
-        Map<String, Object> styleAlignLeft = new HashMap<>();
-        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+        Map<String, Object> styleAlignLeft = Map.of(
+                com.xdp.document.utils.Constants.ALIGN_KEY,
+                com.xdp.document.utils.Constants.ALIGN_LEFT_KEY
+        );
 
-        // Style cho cột STT (có width)
-        Map<String, Object> styleStt = new HashMap<>(styleAlignLeft);
-        if (styleWidthRow.containsKey("stt")) {
-            styleStt.put("widthRow", Map.of("stt", styleWidthRow.get("stt")));
-        }
-        renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", styleStt));
+        Map<String, Object> styleWidthAlignRight = Map.of(
+                com.xdp.document.utils.Constants.ALIGN_KEY,
+                com.xdp.document.utils.Constants.ALIGN_RIGHT_KEY,
+                "format", "#,##0",
+                "isWrapText", false,
+                "width", 20d
+        );
 
-        // Style cho cột Mã hồ sơ vay/tiền gửi
-        Map<String, Object> styleProfileCode = new HashMap<>(styleAlignLeft);
-        if (styleWidthRow.containsKey("profileCode")) {
-            styleProfileCode.put("widthRow", Map.of("profileCode", styleWidthRow.get("profileCode")));
-        }
-        renderHeaderExcel.put("profileCode", new ExcelHeaderDTO("Mã hồ sơ vay/tiền gửi", styleProfileCode));
+        addHeader(renderHeaderExcel, "stt", "index", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "profileName", "Tên hồ sơ vay/tiền gửi", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "profileCode", "Mã hồ sơ vay/tiền gửi", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "productType", "Loại sản phẩm", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "disbursementDate", "Ngày giải ngân", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "maturityDate", "Ngày đáo hạn", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "currency", "Loại tiền", styleAlignLeft, styleWidthRow);
 
-        // Style cho cột Tên hồ sơ vay/tiền gửi
-        Map<String, Object> styleProfileName = new HashMap<>(styleAlignLeft);
-        if (styleWidthRow.containsKey("profileName")) {
-            styleProfileName.put("widthRow", Map.of("profileCode", styleWidthRow.get("profileName")));
-        }
-        renderHeaderExcel.put("profileName", new ExcelHeaderDTO("Tên hồ sơ vay/tiền gửi", styleProfileName));
+        addHeader(renderHeaderExcel, "exchangeRate", "Tỷ giá", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "loanAmountLcy", "Giá trị khoản vay (bản tệ)", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "loanAmountFcy", "Giá trị khoản vay (nguyên tệ)", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "totalPrincipalPaidLcy", "Tổng tiền gốc đã trả (bản tệ)", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "totalPrincipalPaidFcy", "Tổng tiền gốc đã trả (nguyên tệ)", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "totalInterestLcy", "Tổng tiền lãi (bản tệ)", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "totalInterestFcy", "Tổng tiền lãi (nguyên tệ)", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "totalInterestPaidLcy", "Tổng tiền lãi đã trả (bản tệ)", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "totalInterestPaidFcy", "Tổng tiền lãi đã trả (nguyên tệ)", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "remainingPrincipalLcy", "Số dư nợ gốc còn lại (bản tệ)", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "remainingPrincipalFcy", "Số dư nợ gốc còn lại (nguyên tệ)", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "interestRate", "Lãi suất (%)", styleWidthAlignRight, styleWidthRow);
 
-        // Style cho cột Tên hồ sơ vay/tiền gửi
-        Map<String, Object> styleProductType = new HashMap<>(styleAlignLeft);
-        if (styleWidthRow.containsKey("profileName")) {
-            styleProductType.put("widthRow", Map.of("profileCode", styleWidthRow.get("profileName")));
-        }
-        renderHeaderExcel.put("profileName", new ExcelHeaderDTO("Loại sản phẩm", styleProductType));
-
-
+        addHeader(renderHeaderExcel, "borrower", "Bên đi vay", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "lender", "Bên cho vay", styleAlignLeft, styleWidthRow);
 
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
+    }
+
+    private Map<String, Object> createColumnStyle(
+            Map<String, Object> baseStyle,
+            String key,
+            Map<String, Object> styleWidthRow
+    ) {
+        Map<String, Object> style = new HashMap<>(baseStyle);
+
+        if (styleWidthRow.containsKey(key)) {
+            style.put("widthRow", Map.of(key, styleWidthRow.get(key)));
+        }
+
+        return style;
+    }
+
+    private void addHeader(
+            Map<String, ExcelHeaderDTO> headers,
+            String key,
+            String title,
+            Map<String, Object> baseStyle,
+            Map<String, Object> styleWidthRow
+    ) {
+        headers.put(key, new ExcelHeaderDTO(title, createColumnStyle(baseStyle, key, styleWidthRow)));
+    }
+
+    private void validateExportInput(MultipartFile file, String jsonData) {
+        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
+            throw new BusinessException("treasury-profile-not-input");
+        }
+    }
+
+    private void appendBodyRows(
+            List<TreasuryProfileReportDTO> data,
+            List<ExcelRow> excelRows
+    ) {
+        Map<String, Object> styleAlignLeft = createStyleAlignLeft();
+
+        int rowIndex = 1;
+
+        for (TreasuryProfileReportDTO treasuryProfile : data) {
+            Map<String, Object> rowData = new LinkedHashMap<>();
+
+            rowData.put("stt", rowIndex++);
+            rowData.put("profileName", treasuryProfile.getName());
+            rowData.put("profileCode", treasuryProfile.getCode());
+            rowData.put("productType", treasuryProfile.getProductType());
+            rowData.put("disbursementDate", treasuryProfile.getDisbursementDate());
+            rowData.put("maturityDate", treasuryProfile.getMaturityDate());
+            rowData.put("currency", treasuryProfile.getCurrency());
+            rowData.put("exchangeRate", treasuryProfile.getExchangeRate());
+            rowData.put("loanAmountLcy", treasuryProfile.getLoanAmountLcy());
+            rowData.put("loanAmountFcy", treasuryProfile.getLoanAmountFcy());
+            rowData.put("totalPrincipalPaidLcy", treasuryProfile.getTotalPrincipalPaidLcy());
+            rowData.put("totalPrincipalPaidFcy", treasuryProfile.getTotalPrincipalPaidFcy());
+            rowData.put("totalInterestLcy", treasuryProfile.getTotalInterestLcy());
+            rowData.put("totalInterestFcy", treasuryProfile.getTotalInterestFcy());
+            rowData.put("totalInterestPaidLcy", treasuryProfile.getTotalInterestPaidLcy());
+            rowData.put("totalInterestPaidFcy", treasuryProfile.getTotalInterestPaidFcy());
+            rowData.put("remainingPrincipalLcy", treasuryProfile.getRemainingPrincipalLcy());
+            rowData.put("remainingPrincipalFcy", treasuryProfile.getRemainingPrincipalFcy());
+            rowData.put("interestRate", treasuryProfile.getInterestRate());
+            rowData.put("lender", treasuryProfile.getLender());
+            rowData.put("borrower", treasuryProfile.getBorrower());
+
+            ExcelRow excelRow = new ExcelRow();
+            excelRow.setStyle(styleAlignLeft);
+            excelRow.setData(rowData);
+
+            excelRows.add(excelRow);
+        }
+    }
+
+    private void appendSumRow(List<TreasuryProfileReportDTO> data, List<ExcelRow> excelRows) {
+
+        BigDecimal totalLoanAmountFcy = sum(data, TreasuryProfileReportDTO::getLoanAmountFcy);
+        BigDecimal totalPrincipalPaidFcy = sum(data, TreasuryProfileReportDTO::getTotalPrincipalPaidFcy);
+        BigDecimal totalInterestFcy = sum(data, TreasuryProfileReportDTO::getTotalInterestFcy);
+        BigDecimal totalInterestPaidFcy = sum(data, TreasuryProfileReportDTO::getTotalInterestPaidFcy);
+        BigDecimal remainingPrincipalFcy = sum(data, TreasuryProfileReportDTO::getRemainingPrincipalFcy);
+
+        Map<String, Object> sumRow = new LinkedHashMap<>();
+
+        sumRow.put("stt", "Tổng cộng");
+        sumRow.put("loanAmountFcy", totalLoanAmountFcy);
+        sumRow.put("totalPrincipalPaidFcy", totalPrincipalPaidFcy);
+        sumRow.put("totalInterestFcy", totalInterestFcy);
+        sumRow.put("totalInterestPaidFcy", totalInterestPaidFcy);
+        sumRow.put("remainingPrincipalFcy", remainingPrincipalFcy);
+
+        // Style Column Row Sum
+        Map<String, Object> style = Map.of(
+                "mergeColumn", 6,
+                com.xdp.document.utils.Constants.FONT_STYLE_KEY, List.of("B"),
+                com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY
+        );
+
+        ExcelRow excelRow = new ExcelRow();
+        excelRow.setData(sumRow);
+        excelRow.setStyle(Map.of("stt", style));
+
+        excelRows.add(excelRow);
+    }
+
+    private BigDecimal sum(List<TreasuryProfileReportDTO> data, Function<TreasuryProfileReportDTO, BigDecimal> mapper) {
+        return data.stream()
+                .map(mapper)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private Map<String, Object> createStyleAlignLeft() {
+        return Map.of(
+                com.xdp.document.utils.Constants.ALIGN_KEY,
+                com.xdp.document.utils.Constants.ALIGN_LEFT_KEY
+        );
+    }
+
+    private Map<String, Object> createReportTemplate(TreasuryProfileReportRequest reportRequest, List<TreasuryProfileReportDTO> data, Long cid) {
+        List<Object[]> resultList = treasuryProfileRepo.getCompanyInfo(cid);
+
+        String companyName = "";
+        String address = "";
+
+        if (!resultList.isEmpty()) {
+            Object[] row = resultList.getFirst();
+
+            companyName = row.length > 0 && row[0] != null
+                    ? (String) row[0]
+                    : "";
+
+            address = row.length > 1 && row[1] != null
+                    ? (String) row[1]
+                    : "";
+        }
+
+        Instant fromDate = reportRequest.getDisbursementDateFrom();
+        Instant toDate = reportRequest.getDisbursementDateTo();
+
+        if (fromDate == null && data != null && !data.isEmpty()) {
+            fromDate = data.getFirst().getDisbursementDate();
+        }
+
+        if (toDate == null && data != null && !data.isEmpty()) {
+            toDate = data.getLast().getDisbursementDate();
+        }
+
+        Map<String, Object> template = new HashMap<>();
+
+        template.put("reportTitle", "Báo cáo hồ sơ vay Tiền gửi".toUpperCase());
+        template.put("companyName", companyName.toUpperCase());
+        template.put("fromDate", ExcelUtils.formatDate(fromDate));
+        template.put("toDate", ExcelUtils.formatDate(toDate));
+        template.put("address", address);
+
+        return template;
+    }
+
+    private Map<String, Object> createStyleWidthRow() {
+        Map<String, Object> styleWidthRow = new LinkedHashMap<>();
+
+        styleWidthRow.put("stt", 5D);
+        styleWidthRow.put("profileName", 40D);
+        styleWidthRow.put("profileCode", 20D);
+        styleWidthRow.put("productType", 40D);
+        styleWidthRow.put("lender", 40D);
+        styleWidthRow.put("borrower", 40D);
+
+        return styleWidthRow;
     }
 }

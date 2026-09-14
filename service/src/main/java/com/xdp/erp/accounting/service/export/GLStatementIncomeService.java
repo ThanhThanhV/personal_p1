@@ -51,7 +51,7 @@ public class GLStatementIncomeService {
      */
     public ResponseEntity<?> exportDataReportStatementIncome(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
-            throw new BusinessException("not-input");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
 
         GLReportRequest reportRequest = convertJsonToDTO(jsonData);
@@ -67,7 +67,7 @@ public class GLStatementIncomeService {
         );
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("common.export.not_found.data");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_data);
         }
 
         List<StatementIncomeDTO> newReportDTOs = new ArrayList<>();
@@ -262,7 +262,7 @@ public class GLStatementIncomeService {
         GLReportRequest reportRequest = ExcelUtils.convertJsonToDTO(jsonData, GLReportRequest.class);
 
         if (ObjectUtils.isEmpty(reportRequest.getExportType()) || reportRequest.getExportType().equals(StringUtils.EMPTY)) {
-            throw new BusinessException("common.export.not_found.file");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_file);
         }
 
         return reportRequest;

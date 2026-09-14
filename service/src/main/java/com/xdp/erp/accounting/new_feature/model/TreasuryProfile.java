@@ -73,6 +73,9 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
 
     private Long taxId;
 
+    // Loai giao dich
+    private Long transactionTypeId;
+
     // --------------Thong tin thanh toan-----------
     // Chu ky tra goc
     private Long principalRepaymentCycle;
@@ -89,7 +92,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
 
     // 360/365
     private Integer baseDays;
-    // Loại vay/cho vay (vay:0 / cho vay:1)
+    // Loại vay/cho vay (di vay:0 / cho vay:1)
     private Integer treasuryType;
 
     // Trạng thái
@@ -177,6 +180,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
 
                 .baseDays(dto.getBaseDays())
                 .treasuryType(dto.getTreasuryType())
+                .transactionTypeId(dto.getTransactionTypeId())
 
                 .state(dto.getState())
                 .type(dto.getType())
@@ -308,6 +312,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
 
                 .baseDays(entity.getBaseDays())
                 .treasuryType(entity.getTreasuryType())
+                .transactionTypeId(entity.getTransactionTypeId())
 
                 .state(entity.getState())
                 .type(entity.getType())
@@ -395,17 +400,16 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
         BigDecimal amount = Optional.ofNullable(dto.getAmount()).orElse(BigDecimal.ZERO);
         BigDecimal exchangeRate = Optional.ofNullable(dto.getExchangeRate()).orElse(BigDecimal.ONE);
         BigDecimal loanAmountLcy = amount.multiply(exchangeRate);
-        BigDecimal loanAmountFcy = amount;
 
         this.setLoanAmountLcy(loanAmountLcy);
-        this.setLoanAmountFcy(loanAmountFcy);
+        this.setLoanAmountFcy(amount);
 
         // Calculate remaining principal
         BigDecimal totalPrincipalPaidLcy = Optional.ofNullable(this.getTotalPrincipalPaidLcy()).orElse(BigDecimal.ZERO);
         BigDecimal totalPrincipalPaidFcy = Optional.ofNullable(this.getTotalPrincipalPaidFcy()).orElse(BigDecimal.ZERO);
 
         this.setRemainingPrincipalLcy(loanAmountLcy.subtract(totalPrincipalPaidLcy));
-        this.setRemainingPrincipalFcy(loanAmountFcy.subtract(totalPrincipalPaidFcy));
+        this.setRemainingPrincipalFcy(amount.subtract(totalPrincipalPaidFcy));
 
         this.setCompanyId(cid);
         this.setUpdateBy(uid);

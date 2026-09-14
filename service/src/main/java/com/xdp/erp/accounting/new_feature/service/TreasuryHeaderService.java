@@ -68,7 +68,7 @@ public class TreasuryHeaderService {
         // create header
         validateCreateRequest(request);
         TreasuryHeader header = createHeader(cid, uid, request);
-        normalizedDetail(request.getTreasuryDetails());
+        applyPostingType(request.getTreasuryDetails(), header.getPostingType());
         // create details
         List<TreasuryDetails> details = createDetails(cid, uid, header, request);
         // save segments
@@ -81,7 +81,8 @@ public class TreasuryHeaderService {
                 uid,
                 request.getTreasuryTransactionDTOS(),
                 header.getTreasuryProfileId(),
-                header.getId());
+                header.getId(),
+                header.getTransDocType());
 
         return result;
     }
@@ -98,7 +99,7 @@ public class TreasuryHeaderService {
                 coElementRepo.deleteByTransactionItemId(item.getId());
             }
         }
-        normalizedDetail(headerDTO.getTreasuryDetails());
+        applyPostingType(headerDTO.getTreasuryDetails(), newHeader.getPostingType());
         // Update details
         List<TreasuryDetails> newDetails = processDetails(cid, uid, newHeader, headerDTO);
         processSegments(cid, uid, headerDTO.getTreasuryDetails(), newDetails);
@@ -108,7 +109,8 @@ public class TreasuryHeaderService {
                 uid,
                 headerDTO.getTreasuryTransactionDTOS(),
                 headerDTO.getTreasuryProfileId(),
-                headerDTO.getId());
+                headerDTO.getId(),
+                headerDTO.getTransDocType());
         result.setTreasuryDetails(TreasuryDetails.toDTOList(newDetails));
 
         return result;
@@ -156,7 +158,7 @@ public class TreasuryHeaderService {
         Long rootId = MapUtils.getLong(payload, "rootId", 0L);
         Long processInstanceId = MapUtils.getLong(payload, "processInstanceId", 0L);
         if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
-            throw new BusinessException("invalid-workflow");
+            throw new BusinessException(Constants.ValidationCode.invalid_workflow);
         }
         TreasuryHeader form = treasuryHeaderRepo.findByCompanyIdAndId(cid, rootId).orElseThrow(() -> new EntityNotFoundException(TreasuryHeader.class, rootId));
         form.setTransactionStage(state);
@@ -174,37 +176,41 @@ public class TreasuryHeaderService {
 
     private void validateCreateRequest(TreasuryHeaderDTO createRequest) {
         if (createRequest == null) {
-            throw new BusinessException("treasury-header-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_header_is_required);
         }
 
         if (createRequest.getTreasuryDetails() == null || createRequest.getTreasuryDetails().isEmpty()) {
-            throw new BusinessException("treasury-details-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_details_is_required);
         }
 
         if (createRequest.getTreasuryTransactionDTOS() == null || createRequest.getTreasuryTransactionDTOS().isEmpty()){
-            throw new BusinessException("treasury-transaction-dto-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_transaction_dto_is_required);
         }
 
         treasuryProfileRepo.findByIdAndStatus(createRequest.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
-                .orElseThrow(() -> new BusinessException("treasury-profile-not-found"));
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_not_found));
 
     }
 
     private void validateUpdateRequest(TreasuryHeaderDTO updateRequest) {
         if (updateRequest == null) {
-            throw new BusinessException("treasury-header-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_header_is_required);
         }
 
         if (updateRequest.getTreasuryDetails() == null || updateRequest.getTreasuryDetails().isEmpty()) {
-            throw new BusinessException("treasury-details-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_details_is_required);
         }
 
         if (updateRequest.getTreasuryTransactionDTOS() == null || updateRequest.getTreasuryTransactionDTOS().isEmpty()){
-            throw new BusinessException("treasury-transaction-dtos-is-required");
+            throw new BusinessException(Constants.ValidationCode.treasury_transaction_dtos_is_required);
         }
     }
 
     private TreasuryHeader createHeader(Long cid, String uid, TreasuryHeaderDTO headerDTO) {
+        if (headerDTO.getPostingType() == null) {
+            // Chứng từ bình thường -> lưu rõ postingType = common (1), không để null
+            headerDTO.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
+        }
         TreasuryHeader header = TreasuryHeader.of(cid, uid, headerDTO);
         header.setType("TREASURY_HEADER");
         header.setTransactionStage(Constants.WORKFLOW_STATUS.draft.v());
@@ -230,14 +236,14 @@ public class TreasuryHeaderService {
     private TreasuryHeader getHeader(Long id) {
         return treasuryHeaderRepo.findById(id)
                 .orElseThrow(() ->
-                        new BusinessException("treasury-header-not-found")
+                        new BusinessException(Constants.ValidationCode.treasury_header_not_found)
                 );
     }
 
     private List<TreasuryDetails> getDetails(Long treasuryHeaderId) {
         List<TreasuryDetails> details = treasuryDetailsRepo.findAllByTreasuryHeaderId(treasuryHeaderId);
         if (details == null || details.isEmpty()) {
-            throw new BusinessException("treasury-details-not-found");
+            throw new BusinessException(Constants.ValidationCode.treasury_details_not_found);
         }
         return details;
     }
@@ -254,7 +260,48 @@ public class TreasuryHeaderService {
         }
     }
 
+
+    private void applyPostingType(List<TreasuryDetailsDTO> dtos, Integer postingType) {
+        if (dtos == null || dtos.isEmpty()) {
+            return;
+        }
+        for (TreasuryDetailsDTO dto : dtos) {
+            if (postingType == null || postingType.equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
+                if (Constants.TRANSACTION_RECORD_TYPE_CREDIT.equals(dto.getRecordType())) {
+                    negateAmounts(dto);
+                }
+            } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
+                if (Constants.TRANSACTION_RECORD_TYPE_DEBIT.equals(dto.getRecordType())) {
+                    dto.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
+                    negateAmounts(dto);
+                } else if (Constants.TRANSACTION_RECORD_TYPE_CREDIT.equals(dto.getRecordType())) {
+                    dto.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
+                }
+            } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
+                if (Constants.TRANSACTION_RECORD_TYPE_DEBIT.equals(dto.getRecordType())) {
+                    negateAmounts(dto);
+                }
+            }
+        }
+    }
+
+    private void negateAmounts(TreasuryDetailsDTO dto) {
+        if (dto.getLocalAmount() != null) {
+            dto.setLocalAmount(dto.getLocalAmount().negate());
+        }
+        if (dto.getBaseAmount() != null) {
+            dto.setBaseAmount(dto.getBaseAmount().negate());
+        }
+        if (dto.getTransactionAmount() != null) {
+            dto.setTransactionAmount(dto.getTransactionAmount().negate());
+        }
+    }
+
     private TreasuryHeader updateHeader(Long cid, String uid, TreasuryHeader header, TreasuryHeaderDTO headerDTO) {
+        if (headerDTO.getPostingType() == null) {
+            // Chứng từ bình thường -> lưu rõ postingType = common (1), không để null
+            headerDTO.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
+        }
         header.updateFromDTO(cid, uid, headerDTO);
         header.setFiscalYearId(getFiscalYearId(cid, uid, header.getPeriodId()));
         updateTotalAmount(header, headerDTO);
@@ -424,11 +471,11 @@ public class TreasuryHeaderService {
             List<TreasuryDetails> treasuryDetails
     ) {
         if (treasuryHeader == null) {
-            throw new BusinessException("Treasury Header not found");
+            throw new BusinessException(Constants.ValidationCode.treasury_header_obj_not_found);
         }
 
         if (treasuryDetails == null || treasuryDetails.isEmpty()) {
-            throw new BusinessException("Treasury Details not found");
+            throw new BusinessException(Constants.ValidationCode.treasury_details_obj_not_found);
         }
 
         CreateGlTransHeader request = buildCreateGlRequest(cid, treasuryHeader, treasuryDetails);

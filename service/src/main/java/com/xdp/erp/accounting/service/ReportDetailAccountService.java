@@ -58,7 +58,7 @@ public class ReportDetailAccountService {
         ReportDetailAccountDTO reportDetailAccountDTO = new ReportDetailAccountDTO();
         PeriodDTO fromPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
         if (fromPeriodDTO == null) {
-            throw new BusinessException("period-not-found");
+            throw new BusinessException(Constants.ValidationCode.period_not_found);
         }
 
         if (accountIdOffset == null) {
@@ -309,6 +309,28 @@ public class ReportDetailAccountService {
                     dto -> dto.getDocumentNumber().toLowerCase().contains(searchKey)
                             || dto.getDescription().toLowerCase().contains(searchKey)
             ).toList();
+
+            // search thu hẹp tập chứng từ hiển thị -> tính lại tổng phát sinh Nợ/Có theo đúng
+            // tập đã lọc (thay vì giữ nguyên tổng phát sinh của toàn bộ tài khoản trong kỳ),
+            // để ptdEndAmount bên dưới phản ánh đúng số dư theo kết quả search.
+            totalDebitAmount = detailAccountResponse.stream()
+                    .map(DetailAccountDTO::getDebitAmount)
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            totalCreditAmount = detailAccountResponse.stream()
+                    .map(DetailAccountDTO::getCreditAmount)
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            // Tính lại số dư lũy kế (outstandingBalance) của từng dòng theo đúng thứ tự các dòng
+            // còn lại sau search — coi như các dòng bị lọc bỏ không tồn tại, cộng dồn debit/credit
+            // (creditAmount vốn đã mang dấu âm) tuần tự từ số dư đầu kỳ, tương đương công thức đang
+            // dùng trong vòng lặp phía trên.
+            BigDecimal runningBalance = reportDetailAccountDTO.getPtdOpenAmount();
+            for (DetailAccountDTO dto : detailAccountResponse) {
+                runningBalance = runningBalance.add(nullSafe(dto.getDebitAmount())).add(nullSafe(dto.getCreditAmount()));
+                dto.setOutstandingBalance(runningBalance);
+            }
         }
 
         balance = balance.subtract(totalCreditAmount.multiply(new BigDecimal(-1))).add(totalDebitAmount);

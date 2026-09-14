@@ -420,7 +420,7 @@ public class PrePaymentService {
             request.setPrepaymentCode(code);
         }
         if (prePaymentRepo.existsByCode(cid, request.getPrepaymentCode())) {
-            throw new BusinessException(errorMessage("Prepayment-code-already-exists"));
+            throw new BusinessException(Constants.ValidationCode.prepayment_code_already_exists);
         }
         List<CoElementDetail> coElementDetails = new ArrayList<>();
         validatePrepayment(cid, request);
@@ -497,7 +497,7 @@ public class PrePaymentService {
 
     private void validatePrepayment(Long cid, PrePaymentRequest request) {
         if (request.getPrepaymentObject() == null) {
-            throw new BusinessException(errorMessage("Prepayment-object-is-required"));
+            throw new BusinessException(Constants.ValidationCode.prepayment_object_is_required);
         }
 
         BigDecimal amtPerSetting = BigDecimal.ZERO;
@@ -505,7 +505,7 @@ public class PrePaymentService {
         amtPerSetting = request.getSettingsRequest().stream()
                 .map(PrePaymentSettingRequest::getAmtReceived).reduce(amtPerSetting, BigDecimal::add);
         if (amtPerSetting.compareTo(sumRequest) > 0) {
-            throw new BusinessException(errorMessage("Total-amount-per-setting-must-be-less-than-sum-prepayment"));
+            throw new BusinessException(Constants.ValidationCode.total_amount_per_setting_must_be_less_than_sum_prepayment);
         }
     }
 
@@ -550,7 +550,7 @@ public class PrePaymentService {
         Set<Long> prepaymentIds = new HashSet<>(request.getPrepaymentIds());
         List<ExtendPeriodDTO> allPeriod = mdModuleService.getAllPeriod(cid, uid, Constants.MODULE_ID.GL.v());
         PeriodDTO periodDTOChoose = allPeriod.stream().filter(p -> p.getId().equals(request.getPeriodId())).findFirst().orElse(null);
-        if (periodDTOChoose == null) throw new BusinessException("period_is_not_open");
+        if (periodDTOChoose == null) throw new BusinessException(Constants.ValidationCode.period_is_not_open);
         List<PrePayment> prePayments = prePaymentRepo.viewAllocationByStartDateAndCreateDate(cid, prepaymentIds, periodDTOChoose.getStartDate(), periodDTOChoose.getEndDate());
         if (prePayments.isEmpty()) {
             return allocationPeriodDTOS;
@@ -580,7 +580,7 @@ public class PrePaymentService {
 
             List listHis = prePaymentHisRepo.findByPrepaymentIdAndPeriodIdIn(prePayment.getId(), beforeRequestPeriod.stream().map(p -> p.getId()).collect(Collectors.toList()));
             if (beforeRequestPeriod.size() != listHis.size())
-                throw new BusinessException(errorMessage("before_periods_have_not_allocated_yet"));
+                throw new BusinessException(Constants.ValidationCode.before_periods_have_not_allocated_yet);
             //use for start date -> update later
             Instant startDate = periodDTO.getStartDate();
 
@@ -686,7 +686,7 @@ public class PrePaymentService {
         BigDecimal amtReceived = prePaymentSetting.getAmtReceived();
 
         if (numPeriodAllo == null || numPeriodAllo <= 0) {
-            throw new BusinessException("num_period_allo_invalid");
+            throw new BusinessException(Constants.ValidationCode.num_period_allo_invalid);
         }
 
         boolean isFirstPeriod = Objects.equals(currentPeriod.getId(), firstPeriod.getId());
@@ -737,7 +737,7 @@ public class PrePaymentService {
         BigDecimal amtReceived = prePaymentSetting.getAmtReceived();
 
         if (numPeriodAllo == null || numPeriodAllo <= 0) {
-            throw new BusinessException("num_period_allo_invalid");
+            throw new BusinessException(Constants.ValidationCode.num_period_allo_invalid);
         }
 
         if (amtReceived == null) {
@@ -777,7 +777,7 @@ public class PrePaymentService {
                     .filter(v -> v.isAccountPrepayment() && v.getPrePaymentId().equals(prePayment.getId()))
                     .findFirst().orElse(null);
             if (accountPrepayment == null) {
-                throw new BusinessException("unexpected-error");
+                throw new BusinessException(Constants.ValidationCode.unexpected_error);
             }
             if (accountPrepayment.getStatus() == 1) {
                 continue;
@@ -1012,7 +1012,7 @@ public class PrePaymentService {
                         .filter(settingDTO -> settingDTO.getPrePaymentId().equals(prePayment.getId()))
                         .map(PrePaymentSettingDTO::getAmtReceived).reduce(amtSetting, BigDecimal::add);
                 if (amtSetting.compareTo(allocatedRemain) > 0) {
-                    throw new BusinessException(errorMessage("Total-amount-per-setting-must-be-less-than-remaining-prepayment-sum"));
+                    throw new BusinessException(Constants.ValidationCode.total_amount_per_setting_must_be_less_than_remaining_prepayment_sum);
                 }
                 prePaymentsValid.add(prePayment);
             }
@@ -1067,9 +1067,9 @@ public class PrePaymentService {
     }
     @Transactional
     public void deletePrepayment(Long cid, String uid, Long prepaymentId) {
-        PrePayment prePayment = prePaymentRepo.findByIdAndStatus(cid, prepaymentId).orElseThrow(() -> new BusinessException("prepayment-not-found"));
+        PrePayment prePayment = prePaymentRepo.findByIdAndStatus(cid, prepaymentId).orElseThrow(() -> new BusinessException(Constants.ValidationCode.prepayment_not_found));
         if (prePaymentHisRepo.existByPrepaymentId(prepaymentId)) {
-            throw new BusinessException(errorMessage("Cannot-delete-because-prepayment-has-been-allocated"));
+            throw new BusinessException(Constants.ValidationCode.cannot_delete_because_prepayment_has_been_allocated);
         }
         prePayment.setStatus(Constants.ENTITY_INACTIVE);
         prePaymentRepo.save(prePayment);
@@ -1081,7 +1081,7 @@ public class PrePaymentService {
     }
 
     public void changeAllowStatus(Long cid, String uid, Long prepaymentId, Integer status) {
-        PrePayment prePayment = prePaymentRepo.findByIdAndStatus(cid, prepaymentId).orElseThrow(() -> new BusinessException("prepayment-not-found"));
+        PrePayment prePayment = prePaymentRepo.findByIdAndStatus(cid, prepaymentId).orElseThrow(() -> new BusinessException(Constants.ValidationCode.prepayment_not_found));
         prePayment.setAllowStatus(status);
         prePaymentRepo.save(prePayment);
     }
@@ -1089,14 +1089,14 @@ public class PrePaymentService {
     @Transactional
     public PrePaymentDTO updatePrepayment(Long cid, String uid, PrePaymentRequest request) {
         PrePayment prePayment = prePaymentRepo.findByIdAndStatus(cid, request.getId())
-                .orElseThrow(() -> new BusinessException("prepayment-not-found"));
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.prepayment_not_found));
         if (prePaymentHisRepo.existByPrepaymentId(request.getId())) {
             prePayment.setPrepaymentName(request.getPrepaymentName());
         } else {
             validatePrepayment(cid, request);
             if (!request.getPrepaymentCode().equals(prePayment.getPrepaymentCode())) {
                 if (prePaymentRepo.existsByCode(cid, request.getPrepaymentCode())) {
-                    throw new BusinessException(errorMessage("Prepayment-code-already-exists"));
+                    throw new BusinessException(Constants.ValidationCode.prepayment_code_already_exists);
                 }
             }
             MapperUtils.copyWithoutAudit(request.getPrepaymentObject(), prePayment);
@@ -1133,7 +1133,7 @@ public class PrePaymentService {
                         coElementDetail = coElementDetails.stream()
                                 .filter(c -> c.getId().equals(coElementDetailDTO.getId()))
                                 .findFirst()
-                                .orElseThrow(() -> new BusinessException("co-element-detail-not-found"));
+                                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.co_element_detail_not_found));
                         MapperUtils.copyWithoutAudit(coElementDetailDTO, coElementDetail);
                         coElementDetailDTO.setCompanyId(cid);
                         saved.add(coElementDetail);
@@ -1153,7 +1153,7 @@ public class PrePaymentService {
                         prePaymentSetting.setCompanyId(cid);
                     } else {
                         prePaymentSetting = prePaymentSettingRepo.findByIdAndCid(settingRequest.getId(), cid)
-                                .orElseThrow(() -> new BusinessException("prepayment-setting-not-found"));
+                                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.prepayment_setting_not_found));
                         oldSettingIds.remove(prePaymentSetting.getId());
                     }
                     prePaymentSetting.setPrepaymentId(savedPrePayment.getId());
@@ -1190,7 +1190,7 @@ public class PrePaymentService {
                             prePaymentAllo.setCompanyId(cid);
                         } else {
                             prePaymentAllo = prePaymentAlloRepo.findByIdAndCid(alloRequest.getId(), cid)
-                                    .orElseThrow(() -> new BusinessException("prepayment-allocation-not-found"));
+                                    .orElseThrow(() -> new BusinessException(Constants.ValidationCode.prepayment_allocation_not_found));
                             prePaymentAllo.setPrepaymentSettingId(savedSetting.getId());
                             prePaymentAllo.setUpdateBy(uid);
                             List<CoElementDetail> coElementDetailList = coElementDetailRepo.findByCompanyIdAndCoElementIdAndTypeAndStatus(
@@ -1239,7 +1239,7 @@ public class PrePaymentService {
     public PrepaymentDetailDTO getDetail(Long cid, String uid, Long prepaymentId) {
         PrepaymentDetailDTO prepaymentDetailDTO;
         PrePayment prePayment = prePaymentRepo.findByIdAndStatus(cid, prepaymentId)
-                .orElseThrow(() -> new BusinessException("prepayment-not-found"));
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.prepayment_not_found));
         List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdAndTypeAndStatus(
                 cid, prepaymentId, ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT.v(), Constants.STATUS_ACTIVE
         ).orElse(new ArrayList<>());
@@ -1313,9 +1313,9 @@ public class PrePaymentService {
         }
 
         PeriodDTO fromDatePeriodDTO = mdModuleService.getPeriodByDate(cid, uid, request.getFromDate());
-        if (fromDatePeriodDTO.getId() == null) throw new BusinessException("from-date-period-id-not-found");
+        if (fromDatePeriodDTO.getId() == null) throw new BusinessException(Constants.ValidationCode.from_date_period_id_not_found);
         PeriodDTO toDatePeriodDTO = mdModuleService.getPeriodByDate(cid, uid, request.getToDate());
-        if (toDatePeriodDTO.getId() == null) throw new BusinessException("to-date-period-id-not-found");
+        if (toDatePeriodDTO.getId() == null) throw new BusinessException(Constants.ValidationCode.to_date_period_id_not_found);
         List<PeriodDTO> listPeriod = mdModuleService.getBeforePeriod(cid, uid, toDatePeriodDTO.getId());
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM/yyyy").withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
         Map<String, Long> mapFormatIdPeriod = new HashMap<>();
@@ -1442,9 +1442,9 @@ public class PrePaymentService {
     }
 
     private void validReport(PrepaidExpenseAllocationReportRequest request) {
-        if (request.getFromDate() == null) throw new BusinessException("from-date-is-null");
-        if (request.getToDate() == null) throw new BusinessException("to-date-is-null");
-        if (request.getSobId() == null) throw new BusinessException("sob_id_is_null");
+        if (request.getFromDate() == null) throw new BusinessException(Constants.ValidationCode.from_date_is_null);
+        if (request.getToDate() == null) throw new BusinessException(Constants.ValidationCode.to_date_is_null);
+        if (request.getSobId() == null) throw new BusinessException(Constants.ValidationCode.sob_id_is_null);
     }
 
     public static List<String> getMonthsBetweenDates(Instant startDate, Instant endDate) {
@@ -1660,7 +1660,7 @@ public class PrePaymentService {
         } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
         } else {
-            throw new BusinessException("type-not-found");
+            throw new BusinessException(Constants.ValidationCode.type_not_found);
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);

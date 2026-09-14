@@ -104,16 +104,16 @@ public class ReportDetailAccountServiceV2 {
         List<ReportDetailAccountDTO> reportDetailAccountDTOs = new ArrayList<>();
 
         if (ObjectUtils.isEmpty(request)) {
-            throw new BusinessException("common.input.validate.not_blank.request");
+            throw new BusinessException(Constants.ValidationCode.common_input_validate_not_blank_request);
         }
 
         if (ObjectUtils.isEmpty(request.getAccountIds())) {
-            throw new BusinessException("common.input.validate.not_blank.account_id");
+            throw new BusinessException(Constants.ValidationCode.common_input_validate_not_blank_account_id);
         }
 
         if (ObjectUtils.isEmpty(request.getFromDate())
                 || ObjectUtils.isEmpty(request.getToDate())) {
-            throw new BusinessException("common.input.validate.not_blank.from_to_date");
+            throw new BusinessException(Constants.ValidationCode.common_input_validate_not_blank_from_to_date);
         }
 
         if (ObjectUtils.isEmpty(request.getIsCache())) {
@@ -125,7 +125,7 @@ public class ReportDetailAccountServiceV2 {
         // Lay thong tin Tu ky
         PeriodDTO fromPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, request.getFromDate());
         if (ObjectUtils.isEmpty(fromPeriodDTO)) {
-            throw new BusinessException("period-not-found");
+            throw new BusinessException(Constants.ValidationCode.period_not_found);
         }
 
         // Lay thong tin Danh sach Ky hach toan truoc
@@ -474,7 +474,7 @@ public class ReportDetailAccountServiceV2 {
      */
     public ResponseEntity<?> exportDataReportDetailAccounts(Long cid, String uid, MultipartFile file, String jsonData) {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
-            throw new BusinessException("not-input");
+            throw new BusinessException(Constants.ValidationCode.not_input);
         }
 
         GLReportRequest reportRequest = convertJsonToDTO(jsonData);
@@ -482,7 +482,7 @@ public class ReportDetailAccountServiceV2 {
         List<ReportDetailAccountDTO> reportDTOs = reportDetailAccounts(cid, uid, reportRequest);
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("common.export.not_found.data");
+            throw new BusinessException(Constants.ValidationCode.common_export_not_found_data);
         }
 
         // Custom style align trai
@@ -686,7 +686,7 @@ public class ReportDetailAccountServiceV2 {
         GLReportRequest reportRequest = ExcelUtils.convertJsonToDTO(jsonData, GLReportRequest.class);
 
         if (ObjectUtils.isEmpty(reportRequest.getExportType()) || reportRequest.getExportType().equals(StringUtils.EMPTY)) {
-            throw new BusinessException("common.export.not_found.file");
+            throw new BusinessException(Constants.ValidationCode.common_export_not_found_file);
         }
 
         return reportRequest;

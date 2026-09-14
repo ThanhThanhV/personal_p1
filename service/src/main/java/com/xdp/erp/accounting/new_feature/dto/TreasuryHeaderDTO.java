@@ -67,6 +67,8 @@ public class TreasuryHeaderDTO extends XDPBaseDTO {
 
     private Integer transactionStage;
 
+    private Integer transDocType; // 1:GD thanh toan, 2: GD giai ngan
+
     private Long taxId;
     
     private String type;

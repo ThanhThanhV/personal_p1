@@ -52,13 +52,13 @@ public class EInvoiceService {
         if(action.equals(Constants.CMD_CREATE)) {
             List<EInvoice> eInvoices = repo.findByCompanyIdAndRefIdIn(cid, dtos.stream().map(EInvoiceDTO::getRefId).collect(Collectors.toList()));
             if(!eInvoices.isEmpty()) {
-                throw new BusinessException("e-invoice-has-been-already-existed-with-ref-id");
+                throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.e_invoice_has_been_already_existed_with_ref_id);
 
             }
         } else if (action.equals(Constants.CMD_UPDATE)) {
             List<EInvoice> eInvoices = repo.findByCompanyIdAndIdIn(cid, dtos.stream().map(EInvoiceDTO::getId).collect(Collectors.toList()));
             if(eInvoices.isEmpty()) {
-                throw new BusinessException("e-invoice-not-found");
+                throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.e_invoice_not_found);
             }
         }
     }
@@ -294,16 +294,16 @@ public class EInvoiceService {
     public EInvoiceDTO[] signEInvoice(Long cid, Map<String, Object> payload) {
         String msg = null;
         if(payload.get("invoiceGUIDs") == null) {
-            throw new BusinessException("e-invoice-not-found");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.e_invoice_not_found);
         }
         List<Map<String, Object>> invoices = (List<Map<String, Object>>) payload.get("invoiceGUIDs");
         if(invoices.isEmpty()) {
-            throw new BusinessException("e-invoice-not-found");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.e_invoice_not_found);
         }
         List<String> invoiceGUIDs = invoices.stream().map(x -> (String) x.get("InvoiceGUID")).collect(Collectors.toList());
         List<EInvoice> eInvoices = repo.findByCompanyIdAndInvoiceGuidIn(cid, invoiceGUIDs);
         if(eInvoices.isEmpty()) {
-            throw new BusinessException("e-invoice-not-found");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.e_invoice_not_found);
         }
 
         RefData refResult = new RefData();
@@ -350,7 +350,7 @@ public class EInvoiceService {
     public EInvoiceDTO[] cancelEInvoice(Long cid, Map<String, Object> payload) {
         String msg = null;
         if(payload.get("invoices") == null) {
-            throw new BusinessException("e-invoice-not-found");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.e_invoice_not_found);
         }
         List<Map<String, Object>> invoices = (List<Map<String, Object>>) payload.get("invoices");
         List<String> listInvoiceGuids = new ArrayList<>();
@@ -359,12 +359,12 @@ public class EInvoiceService {
             listInvoiceGuids.add((String) invoiceData.get("InvoiceGUID"));
         }
         if(invoices.isEmpty()) {
-            throw new BusinessException("e-invoice-not-found");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.e_invoice_not_found);
         }
 
         List<EInvoice> eInvoices = repo.findByCompanyIdAndInvoiceGuidIn(cid, listInvoiceGuids);
         if(eInvoices.isEmpty()) {
-            throw new BusinessException("e-invoice-not-found");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.e_invoice_not_found);
         }
 
         RefData refResult = new RefData();
@@ -422,7 +422,7 @@ public class EInvoiceService {
         Long id = payload.getId();
         EInvoice eInvoice = repo.findByCompanyIdAndId(cid, id);
         if(eInvoice == null) {
-            throw new BusinessException("e-invoice-not-found");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.e_invoice_not_found);
         }
 
         RefData refResult = new RefData();
@@ -463,7 +463,7 @@ public class EInvoiceService {
         String msg = null;
         EInvoice eInvoice = repo.findByCompanyIdAndInvoiceGuid(cid, invoiceGUID);
         if(eInvoice == null) {
-            throw new BusinessException("e-invoice-not-found");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.e_invoice_not_found);
         }
 
         RefData refResult = new RefData();
@@ -483,7 +483,7 @@ public class EInvoiceService {
         List<Long> partnerInvoiceIDs = invoiceReq.stream().map(x -> x.get("PartnerInvoiceID")).map(x -> Long.parseLong(x.toString())).collect(Collectors.toList());
         List<EInvoice> eInvoices = repo.findByCompanyIdAndPartnerInvoiceIDIn(cid, partnerInvoiceIDs);
         if(eInvoices == null || eInvoices.isEmpty()) {
-            throw new BusinessException("e-invoice-not-found");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.e_invoice_not_found);
         }
 
         RefData refResult = new RefData();
@@ -510,7 +510,7 @@ public class EInvoiceService {
         Long id = payload.getId();
         EInvoice eInvoice = repo.findByCompanyIdAndId(cid, id);
         if(eInvoice == null) {
-            throw new BusinessException("e-invoice-not-found");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.e_invoice_not_found);
         }
 
         RefData refResult = new RefData();
@@ -536,7 +536,7 @@ public class EInvoiceService {
         List<Long> ids = payload.stream().map(EInvoiceDTO::getId).collect(Collectors.toList());
         List<EInvoice> eInvoices = repo.findByCompanyIdAndIdIn(cid, ids);
         if(eInvoices.isEmpty()) {
-            throw new BusinessException("e-invoice-not-found");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.e_invoice_not_found);
         }
 
         RefData refResult = new RefData();
@@ -605,7 +605,7 @@ public class EInvoiceService {
         });
         List<EInvoice> currentEInvoices = repo.findByCompanyIdAndInvoiceGuidIn(cid, ids);
         if(currentEInvoices.isEmpty()){
-            throw new BusinessException("e-invoice-not-found");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.e_invoice_not_found);
         }
         List<EInvoice> updateEInvoices = new ArrayList<>();
         List<EInvoice> tempUpdateEInvoices = updateEInvoices;
@@ -631,7 +631,7 @@ public class EInvoiceService {
         Map<String, Object> invoicePayload = (Map<String, Object>) payload.get("Invoice");
         EInvoice eInvoice = repo.findByCompanyIdAndInvoiceGuid(cid, (String) invoicePayload.get("InvoiceGUID"));
         if(eInvoice == null) {
-            throw new BusinessException("e-invoice-not-found");
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.e_invoice_not_found);
         }
 
         RefData refResult = new RefData();

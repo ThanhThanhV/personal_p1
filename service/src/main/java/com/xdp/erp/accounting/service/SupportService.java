@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
+import com.xdp.erp.accounting.utils.Constants;
 
 @Slf4j
 @Service
@@ -49,7 +50,7 @@ public class SupportService {
         try {
             String code = mdServiceShare.genCodeByRef(cid, uid, payload, true);
             if (StringUtils.isBlank(code)) {
-                throw new BusinessException("not_found_config_generate_code");
+                throw new BusinessException(Constants.ValidationCode.not_found_config_generate_code);
             }
             return code;
         } catch (Exception e) {

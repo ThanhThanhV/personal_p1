@@ -136,16 +136,16 @@ public class AssetAccountingService {
     }
 
     public AssetAccountingDTO getById(Long cid, String uid, Long id) {
-        AssetAccounting obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        AssetAccounting obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         return obj.toDTO();
     }
 
     public AssetAccountingDTO create(Long cid, String uid, AssetAccountingDTO request) {
         if (request.getAssetId() == null) {
-            throw new BusinessException("asset-id-is-required");
+            throw new BusinessException(Constants.ValidationCode.asset_id_is_required);
         }
         repo.findByCompanyIdAndAssetId(cid, request.getAssetId()).ifPresent(o -> {
-            throw new BusinessException("asset-accounting-already-existed");
+            throw new BusinessException(Constants.ValidationCode.asset_accounting_already_existed);
         });
         AssetAccounting obj = AssetAccounting.of(cid, uid, request);
         obj.setId(null);
@@ -158,7 +158,7 @@ public class AssetAccountingService {
     }
 
     public AssetAccountingDTO update(Long cid, String uid, Long id, AssetAccountingDTO request) {
-        AssetAccounting obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        AssetAccounting obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         MapperUtils.copyWithoutAudit(request, obj);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
@@ -168,7 +168,7 @@ public class AssetAccountingService {
     }
 
     public AssetAccountingDTO markDelete(Long cid, String uid, Long id) {
-        AssetAccounting obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException("Item-not-found"));
+        AssetAccounting obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);

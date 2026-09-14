@@ -4,7 +4,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.apache.commons.collections.CollectionUtils;
 
 import java.time.Instant;
 import java.util.List;
@@ -14,13 +13,11 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class TreasuryProfileFilter {
+    // trang thai phe duyet
+    private List<Integer> treasuryProfileStates;
     // Ngày giải ngân
     private Instant startDate;
     private Instant endDate;
-    //Mô tả
-    private String description;
-    private Integer status;
-    private List<String> states;
     // Doi tuong
     private Long objectId;
     // Thời hạn vay
@@ -40,6 +37,10 @@ public class TreasuryProfileFilter {
 
         if (termUnit != null && termUnit.isEmpty()){
             termUnit = null;
+        }
+
+        if(treasuryProfileStates != null && treasuryProfileStates.isEmpty()){
+            treasuryProfileStates = null;
         }
     }
 
