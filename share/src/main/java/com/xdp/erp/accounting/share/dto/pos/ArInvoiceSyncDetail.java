@@ -14,6 +14,7 @@ import java.util.Map;
 @AllArgsConstructor
 public class ArInvoiceSyncDetail {
     private Long transactionId;
+    private Long cashflowTypeId;
     private Long taxId;
     private Double quantity;
     private String glAccount;

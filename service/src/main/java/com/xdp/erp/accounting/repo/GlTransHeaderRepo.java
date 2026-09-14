@@ -92,6 +92,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             ", i.partnerIssueId as partnerIssueId " +
             ", th.namePartner as namePartner " +
             ", th.address as address " +
+            ", th.cashflowTypeId as cashflowTypeId " +
             ", th.cancelStatus as cancelStatus" +
             ",  sum(abs(ti.transactionAmount)) as totalTransactionAmount " +
             ",  sum(abs(ti.localAmount)) as totalLocalAmount " +
@@ -133,7 +134,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             "                                             OR (:statusWork = 2 AND wt.status IN (1, 3))))   ))" +
             " group by th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.description, th.exchangeRateId," +
             " th.transactionStage, th.createBy, th.createDate, th.updateBy, th.modifiedDate, th.salePersonId, th.editFromId," +
-            " thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType, i.invoiceFormat, i.invoiceNumber, i.invoiceSign, i.partnerIssueId, i.taxCategory, i.transHeaderId , thc.documentNumber " +
+            " thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType, th.cashflowTypeId, i.invoiceFormat, i.invoiceNumber, i.invoiceSign, i.partnerIssueId, i.taxCategory, i.transHeaderId , thc.documentNumber " +
             " having (:fromAmount is null or sum(abs(ti.localAmount)) >= :fromAmount)" +
             " and (:toAmount is null or sum(abs(ti.localAmount)) <= :toAmount)" +
             " order by th.postingDate desc "
@@ -185,6 +186,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             ", th.taxCal as taxCal " +
             ", th.namePartner as namePartner " +
             ", th.address as address " +
+            ", th.cashflowTypeId as cashflowTypeId " +
             ", th.cancelStatus as cancelStatus" +
             ",  sum(abs(ti.transactionAmount)) as totalTransactionAmount " +
             ",  sum(abs(ti.localAmount)) as totalLocalAmount " +
@@ -196,7 +198,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             " like lower(concat('%',:search,'%')) or (coalesce(:search, '#') = '#') )" +
             " group by th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.description, th.exchangeRateId," +
             " th.transactionStage, th.createBy, th.createDate, th.updateBy, th.modifiedDate, th.salePersonId, th.editFromId," +
-            " th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType "
+            " th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType, th.cashflowTypeId "
     )
     List<Map<String, Object>> searchByTransDetail(
             @Param("companyId") Long cid
@@ -225,6 +227,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             ", th.docDate as docDate " +
             ", th.exchangeRate as exchangeRate " +
             ", th.postingType as postingType " +
+            ", th.cashflowTypeId as cashflowTypeId " +
             ", th.approvedBy as approvedBy " +
             ", th.approvedDate as approvedDate " +
             ",  sum(abs(ti.transactionAmount)) as totalTransactionAmount " +
@@ -243,7 +246,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             " and (lower(concat(coalesce(th.documentNumber, ''), coalesce(thp.documentNumber, '')))" +
             " like lower(concat('%',:search,'%'))) " +
             " or (coalesce(:search, '#') = '#') "
-            + " group by th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.description, th.exchangeRateId, th.transactionStage, th.createBy, th.createDate, th.updateBy, th.modifiedDate, th.salePersonId, th.editFromId, thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType "
+            + " group by th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.description, th.exchangeRateId, th.transactionStage, th.createBy, th.createDate, th.updateBy, th.modifiedDate, th.salePersonId, th.editFromId, thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType, th.cashflowTypeId "
     )
     Page<Map<String, Object>> searchByType(
             @Param("companyId") Long cid

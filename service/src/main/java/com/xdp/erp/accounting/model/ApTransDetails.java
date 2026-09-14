@@ -38,6 +38,9 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
     @Column
     private Long apTransHeaderId;
 
+    @Column(name = "cashflow_type_id")
+    private Long cashflowTypeId;
+
     @Column
     private Long accountId;
 
@@ -119,6 +122,7 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
 
     public static ApTransDetails of(Long cid, String uid, ApTransDetailDTO request) {
         return ApTransDetails.builder()
+                .cashflowTypeId(request.getCashflowTypeId())
                 .assetId(request.getAssetId())
                 .apTransHeaderId(request.getApTransHeaderId())
                 .accountId(request.getAccountId())
@@ -153,6 +157,7 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
     public static ApTransDetailDTO toDTO(ApTransDetails request) {
         return ApTransDetailDTO.builder()
                 .id(request.getId())
+                .cashflowTypeId(request.getCashflowTypeId())
                 .status(request.getStatus())
                 .createBy(request.getCreateBy())
                 .updateBy(request.getUpdateBy())
@@ -201,6 +206,7 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
 
     public static ApTransDetailDTO toDTOSyncSCM(ApTransDetails request) {
         return ApTransDetailDTO.builder()
+                .cashflowTypeId(request.getCashflowTypeId())
                 .status(request.getStatus())
                 .createBy(request.getCreateBy())
                 .updateBy(request.getUpdateBy())

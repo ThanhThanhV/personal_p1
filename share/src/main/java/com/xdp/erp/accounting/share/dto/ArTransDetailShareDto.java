@@ -17,6 +17,8 @@ public class ArTransDetailShareDto  {
 
     private Long arTransHeaderId;
 
+    private Long cashflowTypeId;
+
     private Long accountId;
 
     private Integer recordType;

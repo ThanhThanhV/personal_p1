@@ -14,6 +14,7 @@ import java.util.List;
 @AllArgsConstructor
 public class ArInvoiceSyncMessage {
     private Long invoiceId;
+    private Long cashflowTypeId;
     private String docNo;
     private Instant docDate;
     private Instant postingDate;
