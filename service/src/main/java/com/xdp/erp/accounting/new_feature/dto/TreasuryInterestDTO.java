@@ -27,6 +27,7 @@ public class TreasuryInterestDTO extends XDPBaseDTO {
     private Instant effectiveDate;
 
     private Long interestType;
+    private String interestTypeCode;
 
     // Lãi suất
     private BigDecimal interestRate;
@@ -36,6 +37,8 @@ public class TreasuryInterestDTO extends XDPBaseDTO {
     // Phương pháp tính lãi
     // SIMPLE / REDUCING / COMPOUND
     private Long interestCalculationMethod;
+    private String calcMethodCode;
+
 
     private String description;
 

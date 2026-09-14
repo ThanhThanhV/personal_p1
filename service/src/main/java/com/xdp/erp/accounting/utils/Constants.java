@@ -318,7 +318,8 @@ public class Constants extends com.xdp.lib.utils.Constants {
         cannot_delete_because_prepayment_has_been_allocated("2217", "cannot_delete_because_prepayment_has_been_allocated", "Cannot-delete-because-prepayment-has-been-allocated"),
 
         // TreasuryForecastService (1)
-        treasury_profile_not_approved("2218", "treasury_profile_not_approved", "treasury-profile-not-approved");
+        treasury_profile_not_approved("2218", "treasury_profile_not_approved", "treasury-profile-not-approved"),
+        trans_doc_type_is_required("2219", "trans_doc_type_is_required", "trans-doc-type-is-required");
 
         final String code;
         final String title;
@@ -339,6 +340,7 @@ public class Constants extends com.xdp.lib.utils.Constants {
     public static final Integer ACCOUNT_TYPE_BALANCE_SHEET = 2;
     public static final Integer ACCOUNT_TYPE_REVENUE_COST = 1;
     public static final Integer ACCOUNT_TYPE_EXPENSE_ITEM = 3;
+    public static final Integer ACCOUNT_TYPE_CASH = 4; // TK loại tiền (111/112...) - dùng lọc treasury_profile_balance_history
 
     public static final Integer ACC_FORWARD_TYPE_SENDER = 1;
     public static final Integer ACC_FORWARD_TYPE_RECEIVER = 2;
