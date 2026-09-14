@@ -340,6 +340,7 @@ public class Constants extends com.xdp.lib.utils.Constants {
     public static final Integer ACCOUNT_TYPE_BALANCE_SHEET = 2;
     public static final Integer ACCOUNT_TYPE_REVENUE_COST = 1;
     public static final Integer ACCOUNT_TYPE_EXPENSE_ITEM = 3;
+    public static final Integer ACCOUNT_TYPE_CASH = 4; // TK loại tiền (111/112...) - dùng lọc treasury_profile_balance_history
 
     public static final Integer ACC_FORWARD_TYPE_SENDER = 1;
     public static final Integer ACC_FORWARD_TYPE_RECEIVER = 2;

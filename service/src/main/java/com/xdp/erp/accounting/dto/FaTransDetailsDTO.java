@@ -119,7 +119,7 @@ public class FaTransDetailsDTO extends XDPBaseDTO {
         return result;
 
     }
-    public static FaTransDetailsDTO ofAssetDeprHeader(Long accountId, Integer recordType, BigDecimal localAmount, BigDecimal transactionAmount, Integer indexItem, AssetDTO asset){
+    public static FaTransDetailsDTO ofAssetDeprHeader(Long accountId, Integer recordType, BigDecimal localAmount, BigDecimal transactionAmount, Integer indexItem, AssetDTO asset, String description){
 
         return FaTransDetailsDTO.builder()
                 .accountId(accountId)
@@ -129,6 +129,7 @@ public class FaTransDetailsDTO extends XDPBaseDTO {
                 .isAuto(true)
                 .indexItem(indexItem)
                 .assetId(asset.getId())
+                .description(description)
 
                 .segment01(asset.getSegment01())
                 .segment02(asset.getSegment02())

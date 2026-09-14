@@ -26,6 +26,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
+import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
 import com.xdp.md.sdk.dto.erp.PeriodDTO;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import io.vertx.core.json.JsonObject;
@@ -62,6 +63,7 @@ public class TreasuryHeaderService {
     private final ErpMdModuleService erpMdModuleService;
     private final TreasuryProfileRepo treasuryProfileRepo;
     private final TreasuryPaymentService treasuryPaymentService;
+    private final AccountTreasuryHistoryService accountTreasuryHistoryService;
 
     @Transactional
     public TreasuryHeaderDTO create(Long cid, String uid, TreasuryHeaderDTO request) {
@@ -166,7 +168,62 @@ public class TreasuryHeaderService {
         List<TreasuryDetails> details = getDetails(form.getId());
         GlTransHeaderDTO syncGl = createTreasuryGeneralLedger(cid, uid, form, details);
         log.info("---> TH.finishRequest() ---> syncGl");
+
+        // Chỉ cập nhật số dư đầu kỳ/cuối kỳ theo hồ sơ vay (AccountTreasuryHistory) khi chứng từ
+        // THỰC SỰ được duyệt. Nếu bị từ chối/huỷ giữa chừng (state != approved) thì không có phát sinh
+        // thật nào trên tài khoản tiền -> bỏ qua, không được cộng vào lịch sử. Mirror đúng cách
+        // GlTransHeaderService.finishRequest() chỉ gọi accountHistoryService.create() khi approved.
+        // Trường hợp "huỷ chứng từ đã duyệt" trong hệ thống này là tạo một TreasuryHeader ghi đảo/ghi âm
+        // (postingType invert/negative - xem applyPostingType()) rồi duyệt như chứng từ bình thường; khi
+        // đó nó cũng đi qua nhánh approved này và tự triệt tiêu số dư đã cộng trước đó, không cần xử lý riêng.
+        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+            updateAccountTreasuryHistory(cid, uid, form, details);
+        }
+
         treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.TREASURY_HEADER.v(), form.getId(), form.getTransactionStage());
+    }
+
+    /**
+     * Cộng phát sinh Nợ/Có của các dòng TreasuryDetails thuộc tài khoản "tiền" (accountType = 4) vào
+     * AccountTreasuryHistory của hồ sơ vay/tiền gửi tương ứng, phục vụ báo cáo chi tiết thanh
+     * toán vay/tiền gửi (Số dư đầu kỳ/cuối kỳ). Gom theo accountId trước khi upsert để 1 chứng từ có
+     * nhiều dòng trên cùng 1 TK tiền chỉ tạo/cập nhật đúng 1 lần thay vì lặp theo từng dòng.
+     */
+    private void updateAccountTreasuryHistory(Long cid, String uid, TreasuryHeader form, List<TreasuryDetails> details) {
+        if (form.getTreasuryProfileId() == null) {
+            return;
+        }
+
+        Set<Long> cashAccountIds = erpMdModuleService
+                .listAccountIds(cid, uid, String.valueOf(Constants.ACCOUNT_TYPE_CASH))
+                .stream()
+                .map(ErpAccountDTO::getId)
+                .collect(Collectors.toSet());
+        if (cashAccountIds.isEmpty()) {
+            return;
+        }
+
+        // accountId -> {debitDelta, creditDelta}, cả hai không âm - đúng contract của
+        // AccountTreasuryHistoryService#upsert (tự quy ước dấu khi lưu).
+        Map<Long, BigDecimal[]> deltaByAccount = new HashMap<>();
+        for (TreasuryDetails detail : details) {
+            if (!cashAccountIds.contains(detail.getAccountId())) {
+                continue;
+            }
+            BigDecimal[] delta = deltaByAccount.computeIfAbsent(detail.getAccountId(), k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+            BigDecimal amount = detail.getLocalAmount() == null ? BigDecimal.ZERO : detail.getLocalAmount().abs();
+            if (Constants.TRANSACTION_RECORD_TYPE_DEBIT.equals(detail.getRecordType())) {
+                delta[0] = delta[0].add(amount);
+            } else {
+                delta[1] = delta[1].add(amount);
+            }
+        }
+
+        for (var entry : deltaByAccount.entrySet()) {
+            accountTreasuryHistoryService.upsert(
+                    cid, uid, form.getTreasuryProfileId(), entry.getKey(),
+                    form.getPostingDate(), entry.getValue()[0], entry.getValue()[1]);
+        }
     }
 
 

@@ -377,9 +377,9 @@ public class AssetDeprHeaderService {
             var requestItem = requestItems.stream().filter(o -> o.getAssetId().equals(item.getAssetId())).findFirst().orElse(null);
             if (requestItem != null) {
                 var asset = assets.stream().filter(o -> o.getId().equals(item.getAssetId())).findFirst().orElse(new AssetDTO());
-                var faTransItem1 = FaTransDetailsDTO.ofAssetDeprHeader(requestItem.getExpenseAccount(), Constants.TRANSACTION_RECORD_TYPE_DEBIT, item.getDeprAmount(), item.getDeprAmount(), 1, asset);
+                var faTransItem1 = FaTransDetailsDTO.ofAssetDeprHeader(requestItem.getExpenseAccount(), Constants.TRANSACTION_RECORD_TYPE_DEBIT, item.getDeprAmount(), item.getDeprAmount(), 1, asset, obj.getDescription());
                 Long accountId = obj.getDeprType().equals(Constants.ASSET_TYPE.tool.v()) ? requestItem.getValueAccount() : requestItem.getDeprAccount();
-                var faTransItem2 = FaTransDetailsDTO.ofAssetDeprHeader(accountId, Constants.TRANSACTION_RECORD_TYPE_CREDIT, item.getDeprAmount(), item.getDeprAmount(), 1, asset);
+                var faTransItem2 = FaTransDetailsDTO.ofAssetDeprHeader(accountId, Constants.TRANSACTION_RECORD_TYPE_CREDIT, item.getDeprAmount(), item.getDeprAmount(), 1, asset, obj.getDescription());
 
                 faItems.add(faTransItem1);
                 faItems.add(faTransItem2);
