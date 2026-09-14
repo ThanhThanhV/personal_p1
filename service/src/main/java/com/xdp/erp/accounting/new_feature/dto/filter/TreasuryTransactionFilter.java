@@ -21,7 +21,7 @@ public class TreasuryTransactionFilter {
     // state biz
     private List<String> states;
     // Loai vay
-    private String type;
+    private List<String> types;
     // Doi tuong
     private Long objectId;
     // Ky thanh toan
@@ -53,8 +53,11 @@ public class TreasuryTransactionFilter {
                     Constants.TREASURY_TRANSACTION_STATE.cancelled.v());
         }
 
-        if(type != null && type.isEmpty()) {
-            type = null;
+        if(types == null || types.isEmpty()) {
+            types = List.of(Constants.TREASURY_TRANSACTION_TYPE.principal.v(),
+                    Constants.TREASURY_TRANSACTION_TYPE.interest.v(),
+                    Constants.TREASURY_TRANSACTION_TYPE.penalty.v(),
+                    Constants.TREASURY_TRANSACTION_TYPE.fee.v());
         }
     }
 }

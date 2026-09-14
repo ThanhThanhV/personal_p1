@@ -346,11 +346,9 @@ public class TreasuryProfileService {
                         ));
 
         // UPDATE / ADD
-        List<TreasuryInterest> detailsListSave =
-                new ArrayList<>();
+        List<TreasuryInterest> detailsListSave = new ArrayList<>();
 
-        Set<Long> requestIds =
-                new HashSet<>();
+        Set<Long> requestIds = new HashSet<>();
 
         for (TreasuryInterestDTO interestDTO : newInterests) {
 
@@ -365,20 +363,12 @@ public class TreasuryProfileService {
 
                 interest = oldInterestMap.get(id);
 
-                interest.updateFromDTO(
-                        cid,
-                        uid,
-                        interestDTO
-                );
+                interest.updateFromDTO(cid, uid, interestDTO);
 
             } else {
 
                 // ADD
-                interest = TreasuryInterest.of(
-                        cid,
-                        uid,
-                        interestDTO
-                );
+                interest = TreasuryInterest.of(cid, uid, interestDTO);
 
                 interest.setTreasuryProfileId(
                         headerDTO.getId()
@@ -762,6 +752,7 @@ public class TreasuryProfileService {
         addChange(changes, "PROFILE", header.getId(), "borrowerId", header.getBorrowerId(), dto.getBorrowerId());
         addChange(changes, "PROFILE", header.getId(), "borrowerBankAccount", header.getBorrowerBankAccount(), dto.getBorrowerBankAccount());
         addChange(changes, "PROFILE", header.getId(), "borrowerBank", header.getBorrowerBank(), dto.getBorrowerBank());
+        addChange(changes, "PROFILE", header.getId(), "transactionTypeId", header.getTransactionTypeId(), dto.getTransactionTypeId());
     }
 
     private void normalizedOutput(TreasuryProfileDTO dto) {
