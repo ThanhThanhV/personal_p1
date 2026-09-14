@@ -186,4 +186,6 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
                 WHERE prd.companyId = :cid and prd.status = 1
             """)
     TaskCountResponse countTaskSummary(@Param("cid") Long cid, @Param("uid") String uid);
+
+    List<TreasuryPayment> findByCompanyIdAndDocumentNumberInAndStatus(Long companyId, java.util.Collection<String> documentNumbers, Integer status);
 }
