@@ -1847,9 +1847,9 @@ public class GlTransHeaderService {
         } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
             //RecordType 1 -> - || RecordType 2 -> +
             if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                if (glTransDetails.getLocalAmount().compareTo(BigDecimal.ZERO) > 0)
+                if (glTransDetails.getLocalAmount() != null && glTransDetails.getLocalAmount().compareTo(BigDecimal.ZERO) > 0)
                     glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
-                if (glTransDetails.getTransactionAmount().compareTo(BigDecimal.ZERO) > 0)
+                if (glTransDetails.getTransactionAmount() != null && glTransDetails.getTransactionAmount().compareTo(BigDecimal.ZERO) > 0)
                     glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
             }
 
@@ -1923,9 +1923,9 @@ public class GlTransHeaderService {
         } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
             //RecordType 1 -> - || RecordType 2 -> +
             if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                if (glTransDetails.getLocalAmount().compareTo(BigDecimal.ZERO) > 0)
+                if (glTransDetails.getLocalAmount() != null && glTransDetails.getLocalAmount().compareTo(BigDecimal.ZERO) > 0)
                     glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
-                if (glTransDetails.getTransactionAmount().compareTo(BigDecimal.ZERO) > 0)
+                if (glTransDetails.getTransactionAmount() != null && glTransDetails.getTransactionAmount().compareTo(BigDecimal.ZERO) > 0)
                     glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
             }
 
@@ -3440,7 +3440,8 @@ public class GlTransHeaderService {
                                 debitMap,
                                 coElementDebit,
                                 mapCoElementDetails,
-                                mapIdNameSegment
+                                mapIdNameSegment,
+                                Constants.TRANSACTION_RECORD_TYPE_DEBIT
                         );
                     }
 
@@ -3478,9 +3479,10 @@ public class GlTransHeaderService {
                     if (coElementCredit != null) {
                         putManagementEntityFields(
                                 creditMap,
-                                coElementDebit,
+                                coElementCredit,
                                 mapCoElementDetails,
-                                mapIdNameSegment
+                                mapIdNameSegment,
+                                Constants.TRANSACTION_RECORD_TYPE_CREDIT
                         );
                     }
 
@@ -3702,13 +3704,19 @@ public class GlTransHeaderService {
             Map<String, Object> resultMap,
             CoElement coElement,
             Map<Long, List<CoElementDetail>> mapCoElementDetails,
-            Map<Long, SegmentValueDTO> mapIdNameSegment
+            Map<Long, SegmentValueDTO> mapIdNameSegment,
+            Integer type
     ) {
         if (resultMap == null || coElement == null || coElement.getId() == null) {
             return;
         }
 
-        List<CoElementDetail> details = mapCoElementDetails.get(coElement.getId());
+        List<CoElementDetail> details = new ArrayList<>();
+        if (type != null && Constants.TRANSACTION_RECORD_TYPE_DEBIT.equals(type)) {
+            details = mapCoElementDetails.get(coElement.getId());
+        } else if (type != null && Constants.TRANSACTION_RECORD_TYPE_CREDIT.equals(type)) {
+            details = mapCoElementDetails.get(coElement.getId());
+        }
         if (details == null || details.isEmpty()) {
             return;
         }

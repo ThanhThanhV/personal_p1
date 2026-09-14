@@ -254,6 +254,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
         this.setExchangeRateId(dto.getExchangeRateId());
         this.setBill(dto.getBill());
         this.setTreasuryProfileId(dto.getTreasuryProfileId());
+        this.setPostingType(dto.getPostingType());
     }
 
     public static TreasuryHeaderDTO toTreasuryHeaderDTO(ApTransHeaderDTO request) {
