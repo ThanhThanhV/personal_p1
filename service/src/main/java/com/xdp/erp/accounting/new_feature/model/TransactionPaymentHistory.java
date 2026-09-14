@@ -33,6 +33,8 @@ public class TransactionPaymentHistory extends XDPBasePersistModel<Long> {
 
     private Long treasuryHeaderId;
 
+    private Integer transDocType;
+
     private Instant paymentDate;
 
     private BigDecimal amount;
@@ -44,12 +46,14 @@ public class TransactionPaymentHistory extends XDPBasePersistModel<Long> {
                                                 Long treasuryTransactionId,
                                                 Long treasuryHeaderId,
                                                 BigDecimal amount,
+                                                Integer transDocType,
                                                 String state) {
         return TransactionPaymentHistory.builder()
                 .treasuryTransactionId(treasuryTransactionId)
                 .treasuryHeaderId(treasuryHeaderId)
                 .paymentDate(Instant.now())
                 .amount(amount)
+                .transDocType(transDocType)
                 .companyId(cid)
                 .createBy(uid)
                 .state(state)

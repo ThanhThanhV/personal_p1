@@ -81,7 +81,8 @@ public class TreasuryHeaderService {
                 uid,
                 request.getTreasuryTransactionDTOS(),
                 header.getTreasuryProfileId(),
-                header.getId());
+                header.getId(),
+                header.getTransDocType());
 
         return result;
     }
@@ -108,7 +109,8 @@ public class TreasuryHeaderService {
                 uid,
                 headerDTO.getTreasuryTransactionDTOS(),
                 headerDTO.getTreasuryProfileId(),
-                headerDTO.getId());
+                headerDTO.getId(),
+                headerDTO.getTransDocType());
         result.setTreasuryDetails(TreasuryDetails.toDTOList(newDetails));
 
         return result;

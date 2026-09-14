@@ -2,7 +2,6 @@ package com.xdp.erp.accounting.new_feature.dto.request;
 
 import com.xdp.erp.accounting.request.export.ReportRequest;
 import com.xdp.erp.accounting.utils.Constants;
-import com.xdp.scm_inv.sdk.utils.ApplicationConstants;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

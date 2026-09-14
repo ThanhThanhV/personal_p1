@@ -1,7 +1,11 @@
 package com.xdp.erp.accounting.new_feature.repo;
 
 import com.xdp.erp.accounting.dto.TaskCountResponse;
+import com.xdp.erp.accounting.new_feature.dto.TreasuryProfileReportDTO;
+import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionReportDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryTransactionFilter;
+import com.xdp.erp.accounting.new_feature.dto.request.TreasuryProfileReportRequest;
+import com.xdp.erp.accounting.new_feature.dto.request.TreasuryTransactionReportRequest;
 import com.xdp.erp.accounting.new_feature.model.TreasuryTransaction;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
@@ -17,14 +21,16 @@ import java.util.*;
 @Repository
 public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, Long> {
 
+    Optional<TreasuryTransaction> findByCompanyIdAndType(Long companyId, String type);
+
     Optional<TreasuryTransaction> findByCompanyIdAndId(Long companyId, Long id);
 
     List<TreasuryTransaction> findByForecastId(Long forecastId);
 
     Optional<TreasuryTransaction> findByCompanyIdAndForecastId(Long companyId, Long forecastId);
 
-    List<TreasuryTransaction> findByTreasuryTransactionStateAndTreasuryProfileIdInAndCompanyIdAndStateInOrderByPeriodFromAsc(
-            Integer state, List<Long> treasuryProfileIds, Long companyId, List<String> states);
+    List<TreasuryTransaction> findByTreasuryTransactionStateAndTreasuryProfileIdInAndCompanyIdAndStateInAndTypeInOrderByPeriodFromAsc(
+            Integer state, List<Long> treasuryProfileIds, Long companyId, List<String> states, List<String> types);
 
     Optional<List<TreasuryTransaction>> findByIdInAndCompanyId(List<Long> ids, Long companyId);
 
@@ -208,4 +214,19 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
 
     List<TreasuryTransaction> findByCompanyIdAndForecastIdIn(Long companyId, List<Long> forecastIds);
 
+    @Query("""
+    SELECT DISTINCT t
+    FROM TreasuryTransaction t
+    JOIN TransactionPaymentHistory h
+        ON t.id = h.treasuryTransactionId
+    WHERE h.treasuryHeaderId IN :treasuryPaymentIds
+    """)
+    Page<TreasuryTransactionReportDTO> getTreasuryTransactionSummary(
+            @Param("request") TreasuryTransactionReportRequest request,
+            @Param("cid") Long cid,
+            Pageable pageable
+    );
+
+    @Query(value = "select company_name, address from md_service.erp_company_code where company_id = :cid limit 1", nativeQuery = true)
+    List<Object[]> getCompanyInfo(@Param("cid") Long cid);
 }

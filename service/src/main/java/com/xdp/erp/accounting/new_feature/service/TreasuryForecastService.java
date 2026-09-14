@@ -10,7 +10,6 @@ import com.xdp.erp.accounting.new_feature.dto.response.TreasuryRepaymentSchedule
 import com.xdp.erp.accounting.new_feature.model.*;
 import com.xdp.erp.accounting.new_feature.repo.*;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
-import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.lib.exceptions.BusinessException;
@@ -20,7 +19,6 @@ import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 
 import com.xdp.md.sdk.dto.erp.PeriodDTO;
 import com.xdp.md.sdk.dto.erp.TransCoaDTO;
-import com.xdp.md.sdk.dto.erp.TransactionTypeDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.CollectionUtils;
@@ -54,7 +52,6 @@ public class TreasuryForecastService {
     private final SequenceService sequenceService;
     private final ErpMdModuleService erpMdModuleService;
     private final TreasuryCalculator calculator;
-    private static final String DEFAULT_TRANSACTION_TYPE = "Giao dịch vay";
     private final TreasuryTransactionService treasuryTransactionService;
 
     public Page<Map<String, Object>> search(TreasuryForecastFilter filter, Pageable pageable) {
@@ -169,7 +166,7 @@ public class TreasuryForecastService {
             BigDecimal interestDue = BigDecimal.ZERO;
 
             // Interest rate
-            TreasuryInterest appliedInterest = calculator.resolveInterestConfig(interests, paymentDate);
+            //TreasuryInterest appliedInterest = calculator.resolveInterestConfig(interests, paymentDate);
             int interestDays = 0;
             String interestCalculationDetail = null;
 
@@ -432,7 +429,7 @@ public class TreasuryForecastService {
             }
 
             // Applied interest config
-            TreasuryInterest appliedInterest = calculator.resolveInterestConfig(interests, paymentDate);
+            //TreasuryInterest appliedInterest = calculator.resolveInterestConfig(interests, paymentDate);
 
             // Interest due
             BigDecimal interestDue = BigDecimal.ZERO;
@@ -849,6 +846,7 @@ public class TreasuryForecastService {
                 .productTypeId(profile.getProductTypeId())
                 .cashFlowTypeId(profile.getCashFlowTypeId())
                 .currencyId(profile.getCurrencyId())
+                .transactionTypeId(profile.getTransactionTypeId())
 
                 .exchangeRateType(profile.getExchangeRateType())
                 .exchangeRate(profile.getExchangeRate())
@@ -874,15 +872,8 @@ public class TreasuryForecastService {
                 .updateBy(uid)
                 .build();
 
-        Map<Long, TransactionTypeDTO> transactionTypeDTOByMap = CommonDataUtils.getTransactionTypeDTOByMap(cid, uid);
-        TransactionTypeDTO loanType = transactionTypeDTOByMap.values().stream()
-                .filter(typeDTO ->
-                        DEFAULT_TRANSACTION_TYPE.equals(typeDTO.getName())
-                                || DEFAULT_TRANSACTION_TYPE.equals(typeDTO.getTransactionTypeName())
-                )
-                .findFirst()
-                .orElseThrow(() -> new BusinessException(errorMessage("transaction-type-default-not-found", DEFAULT_TRANSACTION_TYPE)));
-        transaction.setTransactionTypeId(loanType.getId());
+        //TransactionTypeDTO loanType = getTransactionType(cid, uid);
+        //transaction.setTransactionTypeId(loanType.getId());
 
         PeriodDTO period = erpMdModuleService.getPeriodByDate(cid, uid, transaction.getPostingDate());
         if(period == null){ throw new BusinessException(Constants.ValidationCode.period_default_not_found);}
