@@ -57,6 +57,11 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
                     continue;
                 }
 
+                // 1b. Chỉ lấy chứng từ đã được phê duyệt (transactionStage = 3)
+                if (tp.getTransactionStage() != null && !Integer.valueOf(3).equals(tp.getTransactionStage())) {
+                    continue;
+                }
+
                 // 2. Lọc theo tính chất dòng tiền nếu có chỉ định (1: Thu/Inflow, 2: Chi/Outflow)
                 if (StringUtils.hasText(criteria.getNature())) {
                     if ("inflow".equalsIgnoreCase(criteria.getNature().trim()) && tp.getTreasuryType() != null && tp.getTreasuryType() != 1) {

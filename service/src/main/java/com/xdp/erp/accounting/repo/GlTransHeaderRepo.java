@@ -650,4 +650,17 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             @Param("cid") Long cid,
             @Param("uid") String uid
     );
+
+    @Query("SELECT gl FROM GlTransHeader gl WHERE gl.companyId = :companyId " +
+           "AND gl.status = 1 " +
+           "AND gl.transactionStage = 3 " +
+           "AND (gl.cancelStatus IS NULL OR gl.cancelStatus = 0) " +
+           "AND (cast(:fromDate as timestamp) IS NULL OR COALESCE(gl.docDate, gl.postingDate, gl.createDate) >= :fromDate) " +
+           "AND (cast(:toDate as timestamp) IS NULL OR COALESCE(gl.docDate, gl.postingDate, gl.createDate) <= :toDate) " +
+           "ORDER BY COALESCE(gl.docDate, gl.postingDate, gl.createDate) ASC, gl.id ASC")
+    List<GlTransHeader> findApprovedGlTransactionsForForecast(
+            @Param("companyId") Long companyId,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate
+    );
 }

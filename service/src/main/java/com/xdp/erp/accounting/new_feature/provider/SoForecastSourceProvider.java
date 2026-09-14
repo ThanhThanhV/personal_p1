@@ -107,6 +107,11 @@ public class SoForecastSourceProvider implements ForecastDocumentSourceProvider 
                     continue;
                 }
 
+                // Chỉ lấy chứng từ đã phê duyệt, loại bỏ các đơn bị hủy/từ chối/nháp
+                if (so.getStatus() != null && ("CANCELLED".equalsIgnoreCase(so.getStatus()) || "REJECTED".equalsIgnoreCase(so.getStatus()) || "DRAFT".equalsIgnoreCase(so.getStatus()))) {
+                    continue;
+                }
+
                 // Lọc theo Loại giao dịch nếu có yêu cầu strict
                 Long matchedTransTypeId = so.getTransactionTypeId();
                 TransactionTypeDTO matched = null;
@@ -123,13 +128,6 @@ public class SoForecastSourceProvider implements ForecastDocumentSourceProvider 
                     }
                 }
 
-                if (criteria.isStrictTransactionType()) {
-                    if (CollectionUtils.isEmpty(criteria.getTransactionTypeIds())
-                            || matched == null
-                            || !criteria.getTransactionTypeIds().contains(matched.getId())) {
-                        continue;
-                    }
-                }
 
                 String matchedTransTypeCode = matched != null ? matched.getTransactionTypeCode() : null;
                 String matchedTransTypeName = matched != null ? matched.getTransactionTypeName() : null;

@@ -715,6 +715,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
 
     @Query("SELECT ap FROM ApTransHeader ap WHERE ap.companyId = :companyId " +
            "AND ap.status = 1 " +
+           "AND ap.transStage = 3 " +
            "AND (ap.cancelStatus IS NULL OR ap.cancelStatus = 0) " +
            "AND (cast(:fromDate as timestamp) IS NULL OR COALESCE(ap.dueDate, ap.baseLineDate, ap.postingDate, ap.docDate) >= :fromDate) " +
            "AND (cast(:toDate as timestamp) IS NULL OR COALESCE(ap.dueDate, ap.baseLineDate, ap.postingDate, ap.docDate) <= :toDate) " +

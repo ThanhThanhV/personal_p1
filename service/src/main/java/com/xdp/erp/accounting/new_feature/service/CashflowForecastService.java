@@ -213,15 +213,6 @@ public class CashflowForecastService {
                 ? DateTimeUtils.getEndOfDate(header.getEndDate())
                 : null;
 
-        // 1. Lấy toàn bộ danh mục Loại giao dịch (TransactionType) từ md-service
-        List<TransactionTypeDTO> allTransactionTypes = erpMdModuleService.getTransactionTypeDTOs(cid, uid);
-        Map<Long, List<TransactionTypeDTO>> transTypesByCashflowId = new HashMap<>();
-        if (!CollectionUtils.isEmpty(allTransactionTypes)) {
-            transTypesByCashflowId = allTransactionTypes.stream()
-                    .filter(t -> t.getCashflowTypeId() != null)
-                    .collect(Collectors.groupingBy(TransactionTypeDTO::getCashflowTypeId));
-        }
-
         // 2. Dọn dẹp chi tiết cũ
         detailRepo.deleteByForecastHeaderId(headerId);
 
@@ -229,12 +220,16 @@ public class CashflowForecastService {
 
         // 3. Khởi tạo hoặc lấy danh sách ForecastingIndicator cho kỳ này
         List<ForecastingIndicator> indicators = indicatorRepo.findByForecastHeaderIdAndStatusOrderBySortAsc(headerId, 1);
+        Map<Long, CashflowTypeDTO> cashflowTypeMap = Collections.emptyMap();
         if (CollectionUtils.isEmpty(indicators)) {
             // Lần đầu quét -> Lấy theo Master Data CashflowType và tạo snapshot ForecastingIndicator
             List<CashflowTypeDTO> allCashflowTypes = erpMdModuleService.getAllCashflowTypes(cid, uid);
             if (CollectionUtils.isEmpty(allCashflowTypes)) {
                 throw new BusinessException(ValidationCode.cashflow_forecast_detail_type_not_found);
             }
+            cashflowTypeMap = allCashflowTypes.stream()
+                    .filter(c -> c.getId() != null)
+                    .collect(Collectors.toMap(CashflowTypeDTO::getId, c -> c, (a, b) -> a));
 
             List<CashflowTypeDTO> sortedCashflowTypes = new ArrayList<>(allCashflowTypes);
             sortedCashflowTypes.sort(Comparator.comparing(c -> c.getSort() != null ? c.getSort() : 999));
@@ -269,6 +264,17 @@ public class CashflowForecastService {
                     .modifiedDate(Instant.now())
                     .build()
             ).collect(Collectors.toList());
+        } else {
+            try {
+                List<CashflowTypeDTO> allCashflowTypes = erpMdModuleService.getAllCashflowTypes(cid, uid);
+                if (!CollectionUtils.isEmpty(allCashflowTypes)) {
+                    cashflowTypeMap = allCashflowTypes.stream()
+                            .filter(c -> c.getId() != null)
+                            .collect(Collectors.toMap(CashflowTypeDTO::getId, c -> c, (a, b) -> a));
+                }
+            } catch (Exception ex) {
+                log.debug("Get cashflow types for existing indicators error: {}", ex.getMessage());
+            }
         }
 
         // 4. Quét và thu thập dữ liệu dự báo cho từng chỉ tiêu
@@ -281,6 +287,18 @@ public class CashflowForecastService {
             if (method != null) {
                 Optional<ForecastDataProviderStrategy> strategyOpt = strategyRegistry.getStrategy(method);
                 if (strategyOpt.isPresent()) {
+                    CashflowTypeDTO liveCf = null;
+                    if (indicator.getCashflowTypeId() != null) {
+                        liveCf = cashflowTypeMap.get(indicator.getCashflowTypeId());
+                    }
+                    if (liveCf == null && StringUtils.hasText(indicator.getCode())) {
+                        liveCf = cashflowTypeMap.values().stream()
+                                .filter(c -> indicator.getCode().equalsIgnoreCase(c.getCashflowTypeCode()))
+                                .findFirst()
+                                .orElse(null);
+                    }
+                    List<String> forecastSources = liveCf != null ? liveCf.getForecastSources() : null;
+
                     CashflowTypeDTO cfProxy = CashflowTypeDTO.builder()
                             .id(indicator.getCashflowTypeId())
                             .cashflowTypeCode(indicator.getCode())
@@ -295,15 +313,12 @@ public class CashflowForecastService {
                             .forecastingMethod(indicator.getForecastingMethod())
                             .sort(indicator.getSort())
                             .isBold(indicator.getIsBold())
+                            .forecastSources(forecastSources)
                             .build();
-
-                    List<TransactionTypeDTO> mappedTrans = indicator.getCashflowTypeId() != null
-                            ? transTypesByCashflowId.getOrDefault(indicator.getCashflowTypeId(), Collections.emptyList())
-                            : Collections.emptyList();
 
                     itemDtos = strategyOpt.get().collectForecastItems(
                             cid, uid, header.getStartDate(), effectiveEndDate,
-                            cfProxy, mappedTrans
+                            cfProxy, Collections.emptyList()
                     );
                 }
 
@@ -650,8 +665,9 @@ public class CashflowForecastService {
         Instant effectiveEndDate = toDate != null ? DateTimeUtils.getEndOfDate(toDate) : (header.getEndDate() != null ? DateTimeUtils.getEndOfDate(header.getEndDate()) : null);
 
         String targetNature = null;
-        Set<Long> targetTransTypeIds = null;
         ForecastingMethod targetMethod = null;
+        Long targetCashflowTypeId = null;
+        CashflowTypeDTO matchedCf = null;
         if (StringUtils.hasText(cashflowTypeCode)) {
             CashflowForecastDetail targetDetail = details.stream()
                     .filter(d -> d.getCashflowTypeCode() != null && d.getCashflowTypeCode().equalsIgnoreCase(cashflowTypeCode.trim()))
@@ -661,16 +677,32 @@ public class CashflowForecastService {
             if (targetDetail != null) {
                 targetNature = targetDetail.getNature();
                 targetMethod = targetDetail.getForecastingMethod();
-                if (targetDetail.getCashflowTypeId() != null) {
-                    List<TransactionTypeDTO> allTrans = erpMdModuleService.getTransactionTypeDTOs(cid, uid);
-                    if (!CollectionUtils.isEmpty(allTrans)) {
-                        targetTransTypeIds = allTrans.stream()
-                                .filter(t -> Objects.equals(t.getCashflowTypeId(), targetDetail.getCashflowTypeId()))
-                                .map(TransactionTypeDTO::getId)
-                                .filter(Objects::nonNull)
-                                .collect(Collectors.toSet());
+                targetCashflowTypeId = targetDetail.getCashflowTypeId();
+            }
+
+            try {
+                List<CashflowTypeDTO> allCfTypes = erpMdModuleService.getAllCashflowTypes(cid, uid);
+                if (!CollectionUtils.isEmpty(allCfTypes)) {
+                    final Long cfIdToMatch = targetCashflowTypeId;
+                    matchedCf = allCfTypes.stream()
+                            .filter(c -> (cfIdToMatch != null && Objects.equals(c.getId(), cfIdToMatch))
+                                    || (cashflowTypeCode.equalsIgnoreCase(c.getCashflowTypeCode())))
+                            .findFirst()
+                            .orElse(null);
+                    if (matchedCf != null) {
+                        if (targetCashflowTypeId == null) {
+                            targetCashflowTypeId = matchedCf.getId();
+                        }
+                        if (targetNature == null) {
+                            targetNature = matchedCf.getNature();
+                        }
+                        if (targetMethod == null) {
+                            targetMethod = matchedCf.getForecastingMethod();
+                        }
                     }
                 }
+            } catch (Exception ex) {
+                log.debug("Get cashflow type by code error: {}", ex.getMessage());
             }
         }
 
@@ -682,12 +714,12 @@ public class CashflowForecastService {
                 .toDate(effectiveEndDate)
                 .source(source)
                 .nature(targetNature)
+                .cashflowTypeId(targetCashflowTypeId)
                 .cashflowTypeCode(cashflowTypeCode)
-                .transactionTypeIds(targetTransTypeIds)
+                .forecastingMethod(targetMethod)
                 .excludedDocNos(existingDocNos)
                 .excludedRefIds(existingRefIds)
                 .keyword(keyword)
-                .strictTransactionType(false)
                 .includeOverdue(effectiveIncludeOverdue)
                 .build();
 
@@ -702,6 +734,22 @@ public class CashflowForecastService {
             activeProviders = documentSourceRegistry.getProviders(null, targetNature).stream()
                     .filter(p -> !"HISTORICAL".equalsIgnoreCase(p.getSource()))
                     .collect(Collectors.toList());
+        }
+
+        // Lọc theo forecastSources được cấu hình nếu không chỉ định param source
+        if (!StringUtils.hasText(source) && matchedCf != null && !CollectionUtils.isEmpty(matchedCf.getForecastSources())) {
+            Set<String> allowedSources = matchedCf.getForecastSources().stream()
+                    .filter(StringUtils::hasText)
+                    .flatMap(s -> Arrays.stream(s.split(",")))
+                    .map(String::trim)
+                    .map(String::toUpperCase)
+                    .filter(StringUtils::hasText)
+                    .collect(Collectors.toSet());
+            if (!allowedSources.isEmpty()) {
+                activeProviders = activeProviders.stream()
+                        .filter(p -> allowedSources.contains(p.getSource().toUpperCase()))
+                        .collect(Collectors.toList());
+            }
         }
 
         List<AvailableForecastDocumentDTO> results = new ArrayList<>();

@@ -36,11 +36,11 @@ public class ForecastDocumentSourceRegistry {
         switch (method) {
             case AP_DIRECT_DUE_DATE:
                 return providers.stream()
-                        .filter(p -> "AP".equalsIgnoreCase(p.getSource()) || "PO".equalsIgnoreCase(p.getSource()))
+                        .filter(p -> "AP".equalsIgnoreCase(p.getSource()) || "PO".equalsIgnoreCase(p.getSource()) || "GL".equalsIgnoreCase(p.getSource()))
                         .collect(Collectors.toList());
             case AR_DIRECT_DUE_DATE:
                 return providers.stream()
-                        .filter(p -> "AR".equalsIgnoreCase(p.getSource()) || "SO".equalsIgnoreCase(p.getSource()))
+                        .filter(p -> "AR".equalsIgnoreCase(p.getSource()) || "SO".equalsIgnoreCase(p.getSource()) || "GL".equalsIgnoreCase(p.getSource()))
                         .collect(Collectors.toList());
             case LOAN_AMORTIZATION_SCHEDULE:
             case LENDING_AMORTIZATION_SCHEDULE:
