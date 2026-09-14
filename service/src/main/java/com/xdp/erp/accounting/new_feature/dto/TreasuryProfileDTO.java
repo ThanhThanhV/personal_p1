@@ -65,6 +65,9 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
 
     private Long taxId;
 
+    // Loai giao dich
+    private Long transactionTypeId;
+
     // --------------Thong tin thanh toan-----------
     // Chu ky tra goc
     private Long principalRepaymentCycle;

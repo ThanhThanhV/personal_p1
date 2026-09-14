@@ -221,4 +221,33 @@ public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
     );
 
     Optional<TreasuryHeader> findByBillAndCompanyId(String invoiceNumber, Long companyId);
+
+    // Dòng phẳng TreasuryHeader x TreasuryDetails (chỉ chứng từ đã duyệt) dùng làm nguồn "đúng" để
+    // rebuild/reconcile AccountTreasuryHistory. Mirror ApTransHeaderRepo#listByApUpdateHistory.
+    @Query(value = "select new com.xdp.erp.accounting.new_feature.dto.TreasuryUpdateAccountHistoryDTO(" +
+            "th.id" +
+            ", th.companyId" +
+            ", th.createBy" +
+            ", th.treasuryProfileId" +
+            ", th.postingDate" +
+            ", th.periodId" +
+            ", td.id" +
+            ", td.recordType" +
+            ", td.accountId" +
+            ", td.localAmount) " +
+            " from TreasuryHeader th " +
+            " inner join TreasuryDetails td on td.treasuryHeaderId = th.id and td.status = 1 " +
+            " where th.companyId = :companyId " +
+            " and (th.treasuryProfileId in :treasuryProfileIds or 0 in :treasuryProfileIds) " +
+            " and (th.periodId in :periodIds or 0 in :periodIds) " +
+            " and (td.accountId in :accountIds or 0 in :accountIds) " +
+            " and th.status = 1" +
+            " and th.transactionStage = 3"
+    )
+    List<com.xdp.erp.accounting.new_feature.dto.TreasuryUpdateAccountHistoryDTO> listByTreasuryUpdateHistory(
+            @Param("companyId") Long companyId,
+            @Param("treasuryProfileIds") List<Long> treasuryProfileIds,
+            @Param("periodIds") List<Long> periodIds,
+            @Param("accountIds") List<Long> accountIds
+    );
 }

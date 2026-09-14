@@ -15,4 +15,5 @@ public class TreasuryTransactionRequest {
     private List<Long> paymentIds;
     private List<Long> profileIds;
     private List<String> states;
+    private List<String> types;
 }
