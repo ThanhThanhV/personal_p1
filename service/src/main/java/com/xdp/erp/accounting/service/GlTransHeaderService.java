@@ -396,11 +396,35 @@ public class GlTransHeaderService {
             var cloneCoElement = new CoElement();
             MapperUtils.copy(coElement, cloneCoElement, "createBy", "createDate", "version", "status", "companyId", "id");
             cloneCoElement.setTransactionItemId(item.getId());
+            cloneCoElement.setTransactionHeaderId(glth.getId());
             cloneCoElement.setCompanyId(cid);
             cloneCoElement.setUpdateBy(uid);
             cloneCoElement.setCreateBy(uid);
             cloneCoElement.setStatus(Constants.ENTITY_ACTIVE);
-            coElementRepo.save(cloneCoElement);
+            cloneCoElement = coElementRepo.save(cloneCoElement);
+
+            // clone luôn vùng quản trị (co_element_detail) của coElement gốc sang coElement mới
+            List<CoElementDetail> oldCoElementDetails = coElementDetailRepo
+                    .findByCompanyIdAndCoElementIdAndTypeAndStatus(cid, coElement.getId(),
+                            ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v(), Constants.ENTITY_ACTIVE)
+                    .orElse(new ArrayList<>());
+            if (!oldCoElementDetails.isEmpty()) {
+                List<CoElementDetail> cloneCoElementDetails = new ArrayList<>();
+                for (var oldDetail : oldCoElementDetails) {
+                    var cloneDetail = new CoElementDetail();
+                    MapperUtils.copy(oldDetail, cloneDetail, "createBy", "createDate", "version", "status",
+                            "companyId", "id", "coElementId", "transactionItemId", "transactionHeaderId");
+                    cloneDetail.setCoElementId(cloneCoElement.getId());
+                    cloneDetail.setTransactionItemId(item.getId());
+                    cloneDetail.setTransactionHeaderId(glth.getId());
+                    cloneDetail.setCompanyId(cid);
+                    cloneDetail.setCreateBy(uid);
+                    cloneDetail.setUpdateBy(uid);
+                    cloneDetail.setStatus(Constants.ENTITY_ACTIVE);
+                    cloneCoElementDetails.add(cloneDetail);
+                }
+                coElementDetailRepo.saveAll(cloneCoElementDetails);
+            }
         }
         item.setReferenceItemId(item.getId());
         glTransDetailsRepo.save(item);
@@ -1823,9 +1847,9 @@ public class GlTransHeaderService {
         } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
             //RecordType 1 -> - || RecordType 2 -> +
             if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                if (glTransDetails.getLocalAmount().compareTo(BigDecimal.ZERO) > 0)
+                if (glTransDetails.getLocalAmount() != null && glTransDetails.getLocalAmount().compareTo(BigDecimal.ZERO) > 0)
                     glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
-                if (glTransDetails.getTransactionAmount().compareTo(BigDecimal.ZERO) > 0)
+                if (glTransDetails.getTransactionAmount() != null && glTransDetails.getTransactionAmount().compareTo(BigDecimal.ZERO) > 0)
                     glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
             }
 
@@ -1899,9 +1923,9 @@ public class GlTransHeaderService {
         } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
             //RecordType 1 -> - || RecordType 2 -> +
             if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                if (glTransDetails.getLocalAmount().compareTo(BigDecimal.ZERO) > 0)
+                if (glTransDetails.getLocalAmount() != null && glTransDetails.getLocalAmount().compareTo(BigDecimal.ZERO) > 0)
                     glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
-                if (glTransDetails.getTransactionAmount().compareTo(BigDecimal.ZERO) > 0)
+                if (glTransDetails.getTransactionAmount() != null && glTransDetails.getTransactionAmount().compareTo(BigDecimal.ZERO) > 0)
                     glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
             }
 
@@ -3416,7 +3440,8 @@ public class GlTransHeaderService {
                                 debitMap,
                                 coElementDebit,
                                 mapCoElementDetails,
-                                mapIdNameSegment
+                                mapIdNameSegment,
+                                Constants.TRANSACTION_RECORD_TYPE_DEBIT
                         );
                     }
 
@@ -3454,9 +3479,10 @@ public class GlTransHeaderService {
                     if (coElementCredit != null) {
                         putManagementEntityFields(
                                 creditMap,
-                                coElementDebit,
+                                coElementCredit,
                                 mapCoElementDetails,
-                                mapIdNameSegment
+                                mapIdNameSegment,
+                                Constants.TRANSACTION_RECORD_TYPE_CREDIT
                         );
                     }
 
@@ -3678,13 +3704,19 @@ public class GlTransHeaderService {
             Map<String, Object> resultMap,
             CoElement coElement,
             Map<Long, List<CoElementDetail>> mapCoElementDetails,
-            Map<Long, SegmentValueDTO> mapIdNameSegment
+            Map<Long, SegmentValueDTO> mapIdNameSegment,
+            Integer type
     ) {
         if (resultMap == null || coElement == null || coElement.getId() == null) {
             return;
         }
 
-        List<CoElementDetail> details = mapCoElementDetails.get(coElement.getId());
+        List<CoElementDetail> details = new ArrayList<>();
+        if (type != null && Constants.TRANSACTION_RECORD_TYPE_DEBIT.equals(type)) {
+            details = mapCoElementDetails.get(coElement.getId());
+        } else if (type != null && Constants.TRANSACTION_RECORD_TYPE_CREDIT.equals(type)) {
+            details = mapCoElementDetails.get(coElement.getId());
+        }
         if (details == null || details.isEmpty()) {
             return;
         }

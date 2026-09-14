@@ -68,7 +68,7 @@ public class TreasuryHeaderService {
         // create header
         validateCreateRequest(request);
         TreasuryHeader header = createHeader(cid, uid, request);
-        normalizedDetail(request.getTreasuryDetails());
+        applyPostingType(request.getTreasuryDetails(), header.getPostingType());
         // create details
         List<TreasuryDetails> details = createDetails(cid, uid, header, request);
         // save segments
@@ -99,7 +99,7 @@ public class TreasuryHeaderService {
                 coElementRepo.deleteByTransactionItemId(item.getId());
             }
         }
-        normalizedDetail(headerDTO.getTreasuryDetails());
+        applyPostingType(headerDTO.getTreasuryDetails(), newHeader.getPostingType());
         // Update details
         List<TreasuryDetails> newDetails = processDetails(cid, uid, newHeader, headerDTO);
         processSegments(cid, uid, headerDTO.getTreasuryDetails(), newDetails);
@@ -207,6 +207,10 @@ public class TreasuryHeaderService {
     }
 
     private TreasuryHeader createHeader(Long cid, String uid, TreasuryHeaderDTO headerDTO) {
+        if (headerDTO.getPostingType() == null) {
+            // Chứng từ bình thường -> lưu rõ postingType = common (1), không để null
+            headerDTO.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
+        }
         TreasuryHeader header = TreasuryHeader.of(cid, uid, headerDTO);
         header.setType("TREASURY_HEADER");
         header.setTransactionStage(Constants.WORKFLOW_STATUS.draft.v());
@@ -256,7 +260,48 @@ public class TreasuryHeaderService {
         }
     }
 
+
+    private void applyPostingType(List<TreasuryDetailsDTO> dtos, Integer postingType) {
+        if (dtos == null || dtos.isEmpty()) {
+            return;
+        }
+        for (TreasuryDetailsDTO dto : dtos) {
+            if (postingType == null || postingType.equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
+                if (Constants.TRANSACTION_RECORD_TYPE_CREDIT.equals(dto.getRecordType())) {
+                    negateAmounts(dto);
+                }
+            } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
+                if (Constants.TRANSACTION_RECORD_TYPE_DEBIT.equals(dto.getRecordType())) {
+                    dto.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
+                    negateAmounts(dto);
+                } else if (Constants.TRANSACTION_RECORD_TYPE_CREDIT.equals(dto.getRecordType())) {
+                    dto.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
+                }
+            } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
+                if (Constants.TRANSACTION_RECORD_TYPE_DEBIT.equals(dto.getRecordType())) {
+                    negateAmounts(dto);
+                }
+            }
+        }
+    }
+
+    private void negateAmounts(TreasuryDetailsDTO dto) {
+        if (dto.getLocalAmount() != null) {
+            dto.setLocalAmount(dto.getLocalAmount().negate());
+        }
+        if (dto.getBaseAmount() != null) {
+            dto.setBaseAmount(dto.getBaseAmount().negate());
+        }
+        if (dto.getTransactionAmount() != null) {
+            dto.setTransactionAmount(dto.getTransactionAmount().negate());
+        }
+    }
+
     private TreasuryHeader updateHeader(Long cid, String uid, TreasuryHeader header, TreasuryHeaderDTO headerDTO) {
+        if (headerDTO.getPostingType() == null) {
+            // Chứng từ bình thường -> lưu rõ postingType = common (1), không để null
+            headerDTO.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
+        }
         header.updateFromDTO(cid, uid, headerDTO);
         header.setFiscalYearId(getFiscalYearId(cid, uid, header.getPeriodId()));
         updateTotalAmount(header, headerDTO);
