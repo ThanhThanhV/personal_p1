@@ -62,6 +62,7 @@ public class TreasuryProfileService {
     private final TreasuryForecastService treasuryForecastService;
     private final SequenceService sequenceService;
     private final ObjectMapper objectMapper;
+    private final TreasuryTransactionService treasuryTransactionService;
 
 
     @Transactional
@@ -231,6 +232,8 @@ public class TreasuryProfileService {
         }else {
             treasuryForecastService.reGenerate(cid, uid, form.getId());
         }
+        // create disbursement
+        treasuryTransactionService.createDisbursement(cid, uid, form.getId());
     }
 
     public ResponseEntity<?> exportReportTreasuryProfile(Long cid, MultipartFile file, String jsonData)
@@ -238,7 +241,6 @@ public class TreasuryProfileService {
 
         validateExportInput(file, jsonData);
         TreasuryProfileReportRequest reportRequest = convertJsonToRequest(jsonData);
-        normalizeReportRequest(reportRequest);
         // data body
         List<TreasuryProfileReportDTO> data = getDataReport(reportRequest, cid);
 
@@ -882,13 +884,7 @@ public class TreasuryProfileService {
 
     private void validateExportInput(MultipartFile file, String jsonData) {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
-            throw new BusinessException("not-input");
-        }
-    }
-
-    private void normalizeReportRequest(TreasuryProfileReportRequest request) {
-        if (ObjectUtils.isEmpty(request.getAccountIds())) {
-            request.setAccountIds(Set.of(0L));
+            throw new BusinessException("treasury-profile-not-input");
         }
     }
 

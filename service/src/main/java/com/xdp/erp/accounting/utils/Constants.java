@@ -868,7 +868,8 @@ public class Constants extends com.xdp.lib.utils.Constants {
         principal("PRINCIPAL")
         , interest ("INTEREST")
         , fee ("FEE")
-        , penalty("PENALTY");
+        , penalty("PENALTY")
+        , disbursement("DISBURSEMENT");
         String value;
         TREASURY_TRANSACTION_TYPE(String v){
             this.value = v;
