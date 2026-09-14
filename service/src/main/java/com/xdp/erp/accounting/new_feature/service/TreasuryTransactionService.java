@@ -85,7 +85,7 @@ public class TreasuryTransactionService {
         updatePeriod(transaction, dto);
         transaction.setCode(sequenceService.nextTreasuryProfileCode(cid, SequenceCode.TREASURY_TRANSACTION));
         TreasuryTransaction saved = transactionRepo.save(transaction);
-        applyPostingType(dto.getTreasuryTransactionDetailDTOS(), saved.getPostingType());
+        normalizedDetail(dto.getTreasuryTransactionDetailDTOS());
         List<TreasuryTransactionDetail> details = createDetails(cid, uid, dto.getTreasuryTransactionDetailDTOS(), saved.getId());
         List<TreasuryTransactionDetail> detailsSaved = treasuryTransactionDetailRepo.saveAll(details);
         processSegments(cid, uid, dto.getTreasuryTransactionDetailDTOS(), detailsSaved);
@@ -108,7 +108,7 @@ public class TreasuryTransactionService {
             }
         }
         treasuryTransactionDetailRepo.deleteByTreasuryTransactionId(header.getId());
-        applyPostingType(dto.getTreasuryTransactionDetailDTOS(), header.getPostingType());
+        normalizedDetail(dto.getTreasuryTransactionDetailDTOS());
         List<TreasuryTransactionDetail> details = createDetails(cid, uid, dto.getTreasuryTransactionDetailDTOS(), header.getId());
         List<TreasuryTransactionDetail> detailsSaved = treasuryTransactionDetailRepo.saveAll(details);
         processSegments(cid, uid, detailDTOs, detailsSaved);
@@ -309,6 +309,7 @@ public class TreasuryTransactionService {
                     .periodFrom(profile.getDisbursementDate())
                     .periodTo(profile.getDisbursementDate())
                     .code(sequenceService.nextTreasuryProfileCode(cid, SequenceCode.TREASURY_TRANSACTION))
+                    .treasuryTransactionState(Constants.WORKFLOW_STATUS.approved.v())
                     .companyId(cid)
                     .createBy(uid)
                     .build();
@@ -416,8 +417,7 @@ public class TreasuryTransactionService {
         dto.setDocumentNumber(generateCode(cid, uid, dto.getPostingDate()));
         dto.setFiscalYearId(getFiscalYearId(cid, uid, dto.getPeriodId()));
         dto.setSobId(dto.getSobId() != null ? dto.getSobId() : profile.getSobId());
-        dto.setPostingType(dto.getPostingType() != null ? dto.getPostingType()
-                : (profile.getPostingType() != null ? profile.getPostingType() : Constants.TRANSACTION_POSTING_TYPE.common.v()));
+        dto.setPostingType(dto.getPostingType() != null ? dto.getPostingType() : profile.getPostingType());
         dto.setTaxId(dto.getTaxId() != null ? dto.getTaxId() : profile.getTaxId());
         dto.setExchangeRate(dto.getExchangeRate() != null ? dto.getExchangeRate() : profile.getExchangeRate());
         dto.setExchangeRateId(dto.getExchangeRateId() != null ? dto.getExchangeRateId() : profile.getExchangeRateId());
@@ -439,49 +439,9 @@ public class TreasuryTransactionService {
         }
     }
 
-    private void applyPostingType(List<TreasuryTransactionDetailDTO> dtos, Integer postingType) {
-        if (dtos == null || dtos.isEmpty()) {
-            return;
-        }
-        for (TreasuryTransactionDetailDTO dto : dtos) {
-            if (postingType == null || postingType.equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
-                if (Constants.TRANSACTION_RECORD_TYPE_CREDIT.equals(dto.getRecordType())) {
-                    negateAmounts(dto);
-                }
-            } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
-                if (Constants.TRANSACTION_RECORD_TYPE_DEBIT.equals(dto.getRecordType())) {
-                    dto.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
-                    negateAmounts(dto);
-                } else if (Constants.TRANSACTION_RECORD_TYPE_CREDIT.equals(dto.getRecordType())) {
-                    dto.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
-                }
-            } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
-                if (Constants.TRANSACTION_RECORD_TYPE_DEBIT.equals(dto.getRecordType())) {
-                    negateAmounts(dto);
-                }
-            }
-        }
-    }
-
-    private void negateAmounts(TreasuryTransactionDetailDTO dto) {
-        if (dto.getLocalAmount() != null) {
-            dto.setLocalAmount(dto.getLocalAmount().negate());
-        }
-        if (dto.getBaseAmount() != null) {
-            dto.setBaseAmount(dto.getBaseAmount().negate());
-        }
-        if (dto.getTransactionAmount() != null) {
-            dto.setTransactionAmount(dto.getTransactionAmount().negate());
-        }
-    }
-
     private void updateHeader(Long cid, String uid, TreasuryTransaction header, TreasuryTransactionDTO dto) {
         if (!Objects.equals("PENDING", dto.getState())) {
             throw new BusinessException(Constants.ValidationCode.invalid_state_expected_pending);
-        }
-        if (dto.getPostingType() == null) {
-            // Chứng từ bình thường -> lưu rõ postingType = common (1), không để null
-            dto.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
         }
         header.updateFromDTO(cid, uid, dto);
         header.setFiscalYearId(getFiscalYearId(cid, uid, dto.getPeriodId()));

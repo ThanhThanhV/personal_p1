@@ -110,6 +110,8 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
         
         AND t.treasuryTransactionState IN :#{#filter.treasuryTransactionStates}
 
+        AND t.type IN :#{#filter.types}
+
         AND t.state IN :#{#filter.states}
         
         order by t.createDate desc

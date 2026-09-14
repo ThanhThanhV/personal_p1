@@ -62,7 +62,7 @@ public class TreasuryTransactionDetail extends XDPBasePersistModel<Long> {
                 .localAmount(request.getLocalAmount())
                 .isTax(request.getIsTax())
                 .taxId(request.getTaxId())
-                .baseAmount(request.getBaseAmount())
+                .baseAmount(request.getBaseAmount() != null ? request.getBaseAmount() : request.getTransactionAmount())
                 .isAuto(request.getIsAuto())
                 .indexItem(request.getIndexItem())
                 .referenceItemId(request.getReferenceItemId())
