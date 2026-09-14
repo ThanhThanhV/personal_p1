@@ -396,6 +396,8 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
         this.setBorrowerBankAccount(dto.getBorrowerBankAccount());
         this.setBorrowerBank(dto.getBorrowerBank());
 
+        this.setTransactionTypeId(dto.getTransactionTypeId());
+
         // Calculate loan amount
         BigDecimal amount = Optional.ofNullable(dto.getAmount()).orElse(BigDecimal.ZERO);
         BigDecimal exchangeRate = Optional.ofNullable(dto.getExchangeRate()).orElse(BigDecimal.ONE);

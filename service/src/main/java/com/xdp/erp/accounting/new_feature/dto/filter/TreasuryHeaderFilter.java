@@ -23,6 +23,8 @@ public class TreasuryHeaderFilter {
 
     private Instant endDate;
 
+    private List<Integer> transDocTypes;
+
     public void normalize() {
 
         if (keyword== null || keyword.isEmpty()) {

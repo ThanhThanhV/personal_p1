@@ -790,10 +790,13 @@ public class TreasuryForecastService {
             throw new BusinessException(Constants.ValidationCode.account_references_not_found);
         }
 
+        int index = Constants.TREASURY_TRANSACTION_TYPE.interest.v().equalsIgnoreCase(header.getType()) ? 1 : 0;
+
         Long defaultCreditAccountId = items.stream()
                 .filter(item -> Objects.equals(item.getAccountRefType(), 2))
                 .map(AccountRefDTO::getRefAccountId)
                 .filter(Objects::nonNull)
+                .skip(index)
                 .findFirst()
                 .orElse(null);
 
@@ -801,6 +804,7 @@ public class TreasuryForecastService {
                 .filter(item -> Objects.equals(item.getAccountRefType(), 1))
                 .map(AccountRefDTO::getRefAccountId)
                 .filter(Objects::nonNull)
+                .skip(index)
                 .findFirst()
                 .orElse(null);
 
