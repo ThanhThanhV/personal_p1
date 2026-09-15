@@ -111,7 +111,8 @@ public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
         th.createDate as createDate,
         th.modifiedDate as modifiedDate,
         tp.code as treasuryProfileCode,
-        tp.name as treasuryProfileName
+        tp.name as treasuryProfileName,
+        th.transDocType as transDocType
     from TreasuryHeader th
     join TreasuryProfile tp on tp.id = th.treasuryProfileId
     where th.status = 1
