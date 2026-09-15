@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
+import org.springframework.util.StringUtils;
 
 import java.time.Instant;
 import java.util.*;
@@ -43,10 +44,6 @@ public class ForecastStrategyRegistry {
                     CashflowTypeDTO cashflowType,
                     List<TransactionTypeDTO> mappedTransactionTypes
             ) {
-                Set<Long> transTypeIds = !CollectionUtils.isEmpty(mappedTransactionTypes)
-                        ? mappedTransactionTypes.stream().map(TransactionTypeDTO::getId).filter(Objects::nonNull).collect(Collectors.toSet())
-                        : Collections.emptySet();
-
                 DocumentSearchCriteria criteria = DocumentSearchCriteria.builder()
                         .companyId(companyId)
                         .uid(uid)
@@ -55,13 +52,25 @@ public class ForecastStrategyRegistry {
                         .nature(cashflowType != null ? cashflowType.getNature() : null)
                         .cashflowTypeId(cashflowType != null ? cashflowType.getId() : null)
                         .cashflowTypeCode(cashflowType != null ? cashflowType.getCashflowTypeCode() : null)
-                        .transactionTypeIds(transTypeIds)
                         .forecastingMethod(method)
-                        .includeOverdue(false)
-                        .strictTransactionType(true)
+                        .includeOverdue(true)
                         .build();
 
                 List<ForecastDocumentSourceProvider> providers = documentSourceRegistry.getProvidersForMethod(method);
+                if (cashflowType != null && !CollectionUtils.isEmpty(cashflowType.getForecastSources())) {
+                    Set<String> allowedSources = cashflowType.getForecastSources().stream()
+                            .filter(StringUtils::hasText)
+                            .flatMap(s -> Arrays.stream(s.split(",")))
+                            .map(String::trim)
+                            .map(String::toUpperCase)
+                            .filter(StringUtils::hasText)
+                            .collect(Collectors.toSet());
+                    if (!allowedSources.isEmpty()) {
+                        providers = providers.stream()
+                                .filter(p -> allowedSources.contains(p.getSource().toUpperCase()))
+                                .collect(Collectors.toList());
+                    }
+                }
                 List<CashflowForecastItemDTO> items = new ArrayList<>();
 
                 for (ForecastDocumentSourceProvider provider : providers) {

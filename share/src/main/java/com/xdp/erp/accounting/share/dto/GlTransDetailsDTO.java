@@ -15,6 +15,7 @@ import java.util.List;
 public class GlTransDetailsDTO extends XDPBaseDTO {
     private Long id;
     private Long glTransHeaderId;
+    private Long cashflowTypeId;
     private Long accountId;
     private Integer recordType;
     private BigDecimal transactionAmount;

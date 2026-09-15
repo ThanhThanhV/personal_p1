@@ -45,7 +45,10 @@ public class OperationExpressionEvaluator {
             }
             matcher.appendTail(sb);
 
-            String spelExpression = sb.toString();
+            String spelExpression = sb.toString().trim();
+            if (spelExpression.startsWith("+")) {
+                spelExpression = spelExpression.substring(1).trim();
+            }
             Double result = parser.parseExpression(spelExpression).getValue(context, Double.class);
             return result != null ? BigDecimal.valueOf(result) : BigDecimal.ZERO;
         } catch (Exception ex) {

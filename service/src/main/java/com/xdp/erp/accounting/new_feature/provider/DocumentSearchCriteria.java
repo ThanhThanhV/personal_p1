@@ -34,7 +34,7 @@ public class DocumentSearchCriteria {
     @Builder.Default
     private boolean strictTransactionType = false;
 
-    // nếu true, gom cả những chứng từ vẫn đang mở hoặc chưa thanh toán xong trước fromDate
+    // nếu true, gom cả những chứng từ quá hạn (đã quá hạn thanh toán) trong khoảng fromDate - toDate
     @Builder.Default
     private boolean includeOverdue = false;
 }

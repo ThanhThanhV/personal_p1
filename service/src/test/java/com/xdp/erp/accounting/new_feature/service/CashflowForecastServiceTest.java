@@ -373,8 +373,6 @@ class CashflowForecastServiceTest {
 
         when(indicatorRepo.findByForecastHeaderIdAndStatusOrderBySortAsc(mockHeader.getId(), 1))
                 .thenReturn(List.of(ind));
-        when(erpMdModuleService.getTransactionTypeDTOs(companyId, userId))
-                .thenReturn(Collections.emptyList());
 
         CashflowForecastHeader nextHeader = CashflowForecastHeader.builder()
                 .id(2002L)
@@ -557,8 +555,6 @@ class CashflowForecastServiceTest {
                 .thenReturn(Optional.of(mockHeader));
         when(erpMdModuleService.getAllCashflowTypes(companyId, userId))
                 .thenReturn(allCashflowTypes);
-        when(erpMdModuleService.getTransactionTypeDTOs(companyId, userId))
-                .thenReturn(allTransTypes);
 
         // 4. Mock Strategies
         ForecastDataProviderStrategy mockArStrategy = mock(ForecastDataProviderStrategy.class);
@@ -670,9 +666,6 @@ class CashflowForecastServiceTest {
         when(indicatorRepo.findByForecastHeaderIdAndStatusOrderBySortAsc(mockHeader.getId(), 1))
                 .thenReturn(existingIndicators);
 
-        // Mock TransactionTypes
-        when(erpMdModuleService.getTransactionTypeDTOs(companyId, userId))
-                .thenReturn(Collections.emptyList());
 
         // Mock Strategies
         ForecastDataProviderStrategy mockArStrategy = mock(ForecastDataProviderStrategy.class);
@@ -954,7 +947,8 @@ class CashflowForecastServiceTest {
         ArTransHeader invAr1 = new ArTransHeader();
         invAr1.setId(1001L);
         invAr1.setDocumentNumber("HD-BAN-01");
-        invAr1.setTransactionTypeId(101L); // mapped to cfThuHang (1L)
+        invAr1.setCashflowTypeId(1L); // mapped to cfThuHang (1L)
+        invAr1.setTransactionTypeId(101L);
         invAr1.setDueDate(now.plus(2, ChronoUnit.DAYS));
         invAr1.setDebitAmount(BigDecimal.valueOf(100000000.0));
         invAr1.setPaymentAmount(BigDecimal.valueOf(20000000.0)); // Remaining: 80,000,000
@@ -962,7 +956,8 @@ class CashflowForecastServiceTest {
         ArTransHeader invAr2 = new ArTransHeader();
         invAr2.setId(1002L);
         invAr2.setDocumentNumber("HD-DV-01");
-        invAr2.setTransactionTypeId(102L); // mapped to cfThuDV (2L)
+        invAr2.setCashflowTypeId(2L); // mapped to cfThuDV (2L)
+        invAr2.setTransactionTypeId(102L);
         invAr2.setDueDate(now.plus(4, ChronoUnit.DAYS));
         invAr2.setDebitAmount(BigDecimal.valueOf(50000000.0));
         invAr2.setPaymentAmount(BigDecimal.ZERO); // Remaining: 50,000,000
@@ -970,6 +965,7 @@ class CashflowForecastServiceTest {
         ArTransHeader invArPaid = new ArTransHeader();
         invArPaid.setId(1003L);
         invArPaid.setDocumentNumber("HD-PAID-01");
+        invArPaid.setCashflowTypeId(1L);
         invArPaid.setTransactionTypeId(101L);
         invArPaid.setDueDate(now.plus(5, ChronoUnit.DAYS));
         invArPaid.setDebitAmount(BigDecimal.valueOf(30000000.0));
@@ -978,6 +974,7 @@ class CashflowForecastServiceTest {
         ArTransHeader invArPastMonth = new ArTransHeader();
         invArPastMonth.setId(1099L);
         invArPastMonth.setDocumentNumber("HD-PAST-MONTH");
+        invArPastMonth.setCashflowTypeId(1L);
         invArPastMonth.setTransactionTypeId(101L);
         invArPastMonth.setDueDate(now.minus(60, ChronoUnit.DAYS)); // Past month!
         invArPastMonth.setDebitAmount(BigDecimal.valueOf(99000000.0));
@@ -987,7 +984,8 @@ class CashflowForecastServiceTest {
         ApTransHeader invAp1 = new ApTransHeader();
         invAp1.setId(2001L);
         invAp1.setDocumentNumber("HD-MUA-01");
-        invAp1.setTransactionTypeId(201L); // mapped to cfChiHang (3L)
+        invAp1.setCashflowTypeId(3L); // mapped to cfChiHang (3L)
+        invAp1.setTransactionTypeId(201L);
         invAp1.setDueDate(now.plus(3, ChronoUnit.DAYS));
         invAp1.setCreditAmount(BigDecimal.valueOf(60000000.0));
         invAp1.setPaymentAmount(BigDecimal.valueOf(10000000.0)); // Remaining: 50,000,000
@@ -995,14 +993,14 @@ class CashflowForecastServiceTest {
         ApTransHeader invAp2 = new ApTransHeader();
         invAp2.setId(2002L);
         invAp2.setDocumentNumber("HD-DIEN-01");
-        invAp2.setTransactionTypeId(202L); // mapped to cfChiDien (4L)
+        invAp2.setCashflowTypeId(4L); // mapped to cfChiDien (4L)
+        invAp2.setTransactionTypeId(202L);
         invAp2.setDueDate(now.plus(6, ChronoUnit.DAYS));
         invAp2.setCreditAmount(BigDecimal.valueOf(15000000.0));
         invAp2.setPaymentAmount(BigDecimal.ZERO); // Remaining: 15,000,000
 
         when(headerRepo.findByIdAndCompanyIdAndStatus(mockHeader.getId(), companyId, 1)).thenReturn(Optional.of(mockHeader));
         when(erpMdModuleService.getAllCashflowTypes(companyId, userId)).thenReturn(allCfTypes);
-        when(erpMdModuleService.getTransactionTypeDTOs(companyId, userId)).thenReturn(allTransTypes);
         when(arTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), any())).thenReturn(List.of(invAr1, invAr2, invArPaid, invArPastMonth));
         when(apTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), any())).thenReturn(List.of(invAp1, invAp2));
 
@@ -1093,6 +1091,66 @@ class CashflowForecastServiceTest {
         ArgumentCaptor<DocumentSearchCriteria> criteriaCaptor = ArgumentCaptor.forClass(DocumentSearchCriteria.class);
         verify(mockProvider).fetchDocuments(criteriaCaptor.capture());
         assertFalse(criteriaCaptor.getValue().isIncludeOverdue());
+    }
+
+    @Test
+    @DisplayName("getAvailableDocuments - Should filter active providers by forecastSources from CashflowTypeDTO")
+    void testGetAvailableDocuments_FilterByForecastSources() {
+        when(headerRepo.findByIdAndCompanyIdAndStatus(mockHeader.getId(), companyId, 1))
+                .thenReturn(Optional.of(mockHeader));
+
+        CashflowForecastDetail detail = CashflowForecastDetail.builder()
+                .forecastHeaderId(mockHeader.getId())
+                .cashflowTypeId(10L)
+                .cashflowTypeCode("THU_BAN_HANG")
+                .nature("inflow")
+                .forecastingMethod(ForecastingMethod.AR_DIRECT_DUE_DATE)
+                .build();
+
+        when(detailRepo.findByForecastHeaderIdAndStatusOrderBySortAsc(mockHeader.getId(), 1))
+                .thenReturn(List.of(detail));
+
+        CashflowTypeDTO cfDto = CashflowTypeDTO.builder()
+                .id(10L)
+                .cashflowTypeCode("THU_BAN_HANG")
+                .nature("inflow")
+                .forecastingMethod(ForecastingMethod.AR_DIRECT_DUE_DATE)
+                .forecastSources(List.of("AR")) // Chỉ cho phép nguồn AR, loại trừ SO và GL
+                .build();
+
+        when(erpMdModuleService.getAllCashflowTypes(eq(companyId), any()))
+                .thenReturn(List.of(cfDto));
+
+        com.xdp.erp.accounting.new_feature.provider.ForecastDocumentSourceProvider arProvider =
+                mock(com.xdp.erp.accounting.new_feature.provider.ForecastDocumentSourceProvider.class);
+        when(arProvider.getSource()).thenReturn("AR");
+
+        com.xdp.erp.accounting.new_feature.provider.ForecastDocumentSourceProvider soProvider =
+                mock(com.xdp.erp.accounting.new_feature.provider.ForecastDocumentSourceProvider.class);
+        when(soProvider.getSource()).thenReturn("SO");
+
+        when(documentSourceRegistry.getProvidersForMethod(ForecastingMethod.AR_DIRECT_DUE_DATE))
+                .thenReturn(List.of(arProvider, soProvider));
+
+        AvailableForecastDocumentDTO arDoc = AvailableForecastDocumentDTO.builder()
+                .documentNo("HD-AR-1")
+                .source("AR")
+                .amount(BigDecimal.valueOf(1000))
+                .forecastDate(now)
+                .build();
+        when(arProvider.fetchDocuments(any())).thenReturn(List.of(arDoc));
+
+        // Gọi không truyền param source
+        List<AvailableForecastDocumentDTO> results = cashflowForecastService.getAvailableDocuments(
+                companyId, userId, mockHeader.getId(), null, "THU_BAN_HANG", null, null, null
+        );
+
+        assertEquals(1, results.size());
+        assertEquals("HD-AR-1", results.get(0).getDocumentNo());
+
+        // verify arProvider được gọi, còn soProvider không được gọi vì không nằm trong forecastSources
+        verify(arProvider).fetchDocuments(any());
+        verify(soProvider, never()).fetchDocuments(any());
     }
 }
 

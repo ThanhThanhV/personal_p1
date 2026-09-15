@@ -19,6 +19,8 @@ import java.util.Map;
 public class ArTransHeaderDTO extends XDPBaseDTO {
     private Long id;
 
+    private Long cashflowTypeId;
+
     private Long customerId;
 
     private Long termId;
@@ -144,6 +146,7 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
     public static CreateGlTransHeader toGlTransHeaderDTO(ArTransHeaderDTO request){
 
         return CreateGlTransHeader.builder()
+                .cashflowTypeId(request.getCashflowTypeId())
                 .transactionTypeId(request.getTransactionTypeId())
                 .documentTypeId(request.getDocumentTypeId())
                 .exchangeRateId(request.getExchangeRateId())

@@ -105,6 +105,11 @@ public class ScmSoShareService {
                     continue;
                 }
 
+                // Chỉ lấy đơn bán hàng đã được phê duyệt (status == 1)
+                if (node.hasNonNull("status") && node.get("status").asInt() != 1) {
+                    continue;
+                }
+
                 BigDecimal amount = parseBigDecimal(node.get("totalAmountAfterTax"));
                 if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
                     amount = parseBigDecimal(node.get("baseAmount"));

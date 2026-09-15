@@ -15,6 +15,8 @@ import java.util.List;
 public class ArTransHeaderShareDto extends XDPBaseDTO {
     private Long id;
 
+    private Long cashflowTypeId;
+
     private Long customerId;
 
     private Long termId;

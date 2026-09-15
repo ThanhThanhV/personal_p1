@@ -32,6 +32,9 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
 
     private String code;
 
+    @Column(name = "cashflow_type_id")
+    private Long cashflowTypeId;
+
     @Column
     private Integer poType;
 
@@ -202,6 +205,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     private String exchangeRateType;
     public static ApTransHeader of(Long cid, String uid, ApTransHeaderDTO request) {
         return ApTransHeader.builder()
+                .cashflowTypeId(request.getCashflowTypeId())
                 .assetId(request.getAssetId())
                 .poType(request.getPoType())
                 .vendorId(request.getVendorId())
@@ -263,6 +267,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     public static ApTransHeaderDTO toDTO(ApTransHeader request) {
         return ApTransHeaderDTO.builder()
                 .id(request.getId())
+                .cashflowTypeId(request.getCashflowTypeId())
                 .status(request.getStatus())
                 .createBy(request.getCreateBy())
                 .updateBy(request.getUpdateBy())
@@ -336,6 +341,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     public static ApTransHeaderDTO toDTOFromApTransHeader(Long cid, String uid, CreateApTransHeaderDTO request){
         return ApTransHeaderDTO.builder()
                 .id(request.getId())
+                .cashflowTypeId(request.getCashflowTypeId())
                 .status(request.getStatus())
                 .createBy(request.getCreateBy())
                 .updateBy(request.getUpdateBy())
