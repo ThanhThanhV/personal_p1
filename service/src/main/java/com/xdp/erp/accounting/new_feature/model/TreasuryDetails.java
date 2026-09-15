@@ -2,7 +2,6 @@ package com.xdp.erp.accounting.new_feature.model;
 
 import com.xdp.erp.accounting.new_feature.dto.TreasuryDetailsDTO;
 import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
-import com.xdp.erp.accounting.utils.Constants;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -42,9 +41,6 @@ public class TreasuryDetails extends XDPBasePersistModel<Long> {
     private Boolean isTax; // Có phải dòng thuế hay không
     private Long taxId; // id loại thuế
     private Long treasuryTransactionId;
-    // Trạng thái block dòng chi tiết: OPEN (1, mặc định) / CLOSE (0, bị chặn vì chứng từ chứa nó đang
-    // có 1 chứng từ hủy khác trỏ tới
-    private Integer blockStatus;
 
     public static TreasuryDetails of (Long cid, String uid, TreasuryDetailsDTO request) {
         return TreasuryDetails.builder()
@@ -68,7 +64,6 @@ public class TreasuryDetails extends XDPBasePersistModel<Long> {
                 .referenceItemId(request.getReferenceItemId())
                 .exchangeRateType(request.getExchangeRateType())
                 .exchangeRate(request.getExchangeRate())
-                .blockStatus(Constants.BLOCK_STATUS_OPEN)
                 .build();
     }
 
@@ -90,7 +85,6 @@ public class TreasuryDetails extends XDPBasePersistModel<Long> {
                 .exchangeRate(entity.getExchangeRate())
                 .isTax(entity.getIsTax())
                 .taxId(entity.getTaxId())
-                .blockStatus(entity.getBlockStatus())
                 .build();
     }
 

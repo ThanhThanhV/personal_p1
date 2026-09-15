@@ -138,13 +138,6 @@ public class TreasuryHeaderService {
     public void delete(Long cid, String uid, Long id) {
         log.info("delete treasury header cid={}, uid={}", cid, uid);
         TreasuryHeader header = getHeader(id);
-
-        // Xoá chứng từ hủy -> mở khoá lại chi tiết của chứng từ GỐC đã bị block lúc tạo (xem createHeader()).
-        // Mirror TreasuryTransactionService#delete.
-        if (Objects.equals(header.getCancelStatus(), Constants.CANCEL_STATUS_OPEN) && header.getCancelFromId() != null) {
-            setDetailsBlockStatus(header.getCancelFromId(), Constants.BLOCK_STATUS_OPEN, uid);
-        }
-
         treasuryHeaderRepo.delete(header);
     }
 
@@ -176,13 +169,6 @@ public class TreasuryHeaderService {
             form.setTransactionStage(state);
             treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.TREASURY_HEADER.v(), form.getId(), Constants.TRANSACTION_HEADER_STATUS.reject.v());
             treasuryHeaderRepo.save(form);
-
-            // Chứng từ hủy bị từ chối trước khi vào duyệt -> mở khoá lại các dòng chi tiết của chứng từ
-            // GỐC đã bị block lúc tạo (xem createHeader()).
-            if (Objects.equals(form.getCancelStatus(), Constants.CANCEL_STATUS_OPEN) && form.getCancelFromId() != null) {
-                setDetailsBlockStatus(form.getCancelFromId(), Constants.BLOCK_STATUS_OPEN, uid);
-            }
-
             return form;
         }
         startProcess(cid, uid, form, req.getLocale());
@@ -222,29 +208,7 @@ public class TreasuryHeaderService {
             });
         }
 
-        // Chứng từ hủy bị từ chối ở bước duyệt (task workflow hoàn tất với state = reject, khác nhánh
-        // reject "hủy request" sớm ở sendRequest()) -> mở khoá lại chi tiết của chứng từ GỐC.
-        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())
-                && Objects.equals(form.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)
-                && form.getCancelFromId() != null) {
-            setDetailsBlockStatus(form.getCancelFromId(), Constants.BLOCK_STATUS_OPEN, uid);
-        }
-
         treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.TREASURY_HEADER.v(), form.getId(), form.getTransactionStage());
-    }
-
-    /** Set blockStatus (OPEN/CLOSE) cho toàn bộ dòng chi tiết của 1 chứng từ - xem createHeader()/sendRequest()/finishRequest(). */
-    private void setDetailsBlockStatus(Long treasuryHeaderId, Integer blockStatus, String uid) {
-        List<TreasuryDetails> details = treasuryDetailsRepo.findAllByTreasuryHeaderId(treasuryHeaderId);
-        if (details.isEmpty()) {
-            return;
-        }
-        for (TreasuryDetails detail : details) {
-            detail.setBlockStatus(blockStatus);
-            detail.setUpdateBy(uid);
-            detail.setModifiedDate(Instant.now());
-        }
-        treasuryDetailsRepo.saveAll(details);
     }
 
     /**
@@ -797,21 +761,32 @@ public class TreasuryHeaderService {
         header.setDocumentNumber(generateCode(cid, uid, header.getPostingDate()));
         header.setFiscalYearId(getFiscalYearId(cid, uid, header.getPeriodId()));
         updateTotalAmount(header, headerDTO);
-        header = treasuryHeaderRepo.save(header);
-
-        // Chặn (block) các dòng chi tiết của chứng từ GỐC ngay khi tạo chứng từ hủy
-        if (rootHeader != null) {
-            setDetailsBlockStatus(rootHeader.getId(), Constants.BLOCK_STATUS_CLOSE, uid);
-        }
-
-        return header;
+        return treasuryHeaderRepo.save(header);
     }
 
     private TreasuryHeader resolveRootHeaderForCancel(Long cid, TreasuryHeaderDTO headerDTO) {
         if (headerDTO.getCancelFromId() == null) {
             return null;
         }
+        // Chặn tạo chứng từ hủy thứ 2 cho cùng 1 chứng từ gốc (nếu chứng từ hủy trước đó chưa bị từ
+        // chối) - xem checkCancel(). Nên gọi trước khi tạo (không chỉ để FE tự pre-check như GL/FA) để
+        // tránh race khi FE không gọi /check-cancel trước.
+        checkCancel(cid, headerDTO.getCancelFromId());
         return treasuryHeaderRepo.findByCompanyIdAndId(cid, headerDTO.getCancelFromId()).orElse(null);
+    }
+
+    /**
+     * Kiểm tra 1 chứng từ có đang được phép tạo chứng từ hủy hay không - dùng cho FE pre-check trước khi
+     * cho người dùng bấm "Hủy chứng từ", và cũng được gọi lại ở createHeader() để chặn race. Mirror
+     * GlTransHeaderService/FaTransHeaderService#checkCancel.
+     */
+    public String checkCancel(Long cid, Long id) {
+        TreasuryHeader canceled = treasuryHeaderRepo.getByCancelFromIdAndTransactionStage(
+                cid, Constants.ENTITY_ACTIVE, id, Constants.TRANSACTION_HEADER_STATUS.reject.v());
+        if (canceled != null) {
+            throw new BusinessException(Constants.ValidationCode.cancellation_record_already_exists);
+        }
+        return "success";
     }
 
     private List<TreasuryDetails> createDetails(Long cid, String uid, TreasuryHeader header, TreasuryHeaderDTO dto) {

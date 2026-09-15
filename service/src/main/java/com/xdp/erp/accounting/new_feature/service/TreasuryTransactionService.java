@@ -100,12 +100,6 @@ public class TreasuryTransactionService {
         transaction.setCode(sequenceService.nextTreasuryProfileCode(cid, SequenceCode.TREASURY_TRANSACTION));
         TreasuryTransaction saved = transactionRepo.save(transaction);
 
-        // Chặn (block) các dòng chi tiết của giao dịch GỐC ngay khi tạo giao dịch hủy - mở lại (OPEN)
-        // nếu giao dịch hủy này bị xoá/từ chối (xem delete()/sendRequest()/finishRequest()).
-        if (rootTransaction != null) {
-            setDetailsBlockStatus(rootTransaction.getId(), Constants.BLOCK_STATUS_CLOSE, uid);
-        }
-
         normalizedDetail(dto.getTreasuryTransactionDetailDTOS());
         List<TreasuryTransactionDetail> details = createDetails(cid, uid, dto.getTreasuryTransactionDetailDTOS(), saved.getId());
         List<TreasuryTransactionDetail> detailsSaved = treasuryTransactionDetailRepo.saveAll(details);
@@ -149,12 +143,6 @@ public class TreasuryTransactionService {
     public void delete(Long cid, String uid, Long id) {
         log.info("delete treasury tran cid={}, uid={}", cid, uid);
         TreasuryTransaction header = getById(id);
-
-        // Xoá giao dịch hủy -> mở khoá lại chi tiết của giao dịch GỐC đã bị block lúc tạo (xem create()).
-        if (Objects.equals(header.getCancelStatus(), Constants.CANCEL_STATUS_OPEN) && header.getCancelFromId() != null) {
-            setDetailsBlockStatus(header.getCancelFromId(), Constants.BLOCK_STATUS_OPEN, uid);
-        }
-
         //softDelete(uid, header);
         transactionRepo.delete(header);
     }
@@ -170,12 +158,6 @@ public class TreasuryTransactionService {
             workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "treasury_transaction", rootType);
             form.setTreasuryTransactionState(state);
             transactionRepo.save(form);
-
-            // Giao dịch hủy bị từ chối trước khi vào duyệt -> mở khoá lại chi tiết của giao dịch GỐC.
-            if (Objects.equals(form.getCancelStatus(), Constants.CANCEL_STATUS_OPEN) && form.getCancelFromId() != null) {
-                setDetailsBlockStatus(form.getCancelFromId(), Constants.BLOCK_STATUS_OPEN, uid);
-            }
-
             return form;
         }
         startProcess(cid, uid, form, req.getLocale());
@@ -214,28 +196,6 @@ public class TreasuryTransactionService {
                 transactionRepo.save(rootTransaction);
             });
         }
-
-        // Giao dịch hủy bị từ chối ở bước duyệt (khác nhánh reject "hủy request" sớm ở sendRequest()) ->
-        // mở khoá lại chi tiết của giao dịch GỐC.
-        if (Objects.equals(state, Constants.WORKFLOW_STATUS.reject.v())
-                && Objects.equals(form.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)
-                && form.getCancelFromId() != null) {
-            setDetailsBlockStatus(form.getCancelFromId(), Constants.BLOCK_STATUS_OPEN, uid);
-        }
-    }
-
-    /** Set blockStatus (OPEN/CLOSE) cho toàn bộ dòng chi tiết của 1 giao dịch - xem create()/delete()/sendRequest()/finishRequest(). */
-    private void setDetailsBlockStatus(Long treasuryTransactionId, Integer blockStatus, String uid) {
-        List<TreasuryTransactionDetail> details = treasuryTransactionDetailRepo.findByTreasuryTransactionId(treasuryTransactionId);
-        if (details.isEmpty()) {
-            return;
-        }
-        for (TreasuryTransactionDetail detail : details) {
-            detail.setBlockStatus(blockStatus);
-            detail.setUpdateBy(uid);
-            detail.setModifiedDate(Instant.now());
-        }
-        treasuryTransactionDetailRepo.saveAll(details);
     }
 
     public TaskCountResponse countTask(RequestContext context) {

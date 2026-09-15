@@ -2,7 +2,6 @@ package com.xdp.erp.accounting.new_feature.model;
 
 import com.xdp.erp.accounting.XDPBasePersistModel;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDetailDTO;
-import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.annotation.IdSnowflake;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -44,9 +43,6 @@ public class TreasuryTransactionDetail extends XDPBasePersistModel<Long> {
     private BigDecimal exchangeRate;  // ty gia
     private Boolean isTax;
     private Long taxId;
-    // Trạng thái block dòng chi tiết: OPEN (1, mặc định) / CLOSE (0, bị chặn vì giao dịch chứa nó đang
-    // có 1 giao dịch hủy khác trỏ tới - xem Constants.BLOCK_STATUS_*). Mirror ApTransDetails/ArTransDetails#blockStatus.
-    private Integer blockStatus;
 
     public static TreasuryTransactionDetail of(Long cid,
                                                String uid,
@@ -72,7 +68,6 @@ public class TreasuryTransactionDetail extends XDPBasePersistModel<Long> {
                 .referenceItemId(request.getReferenceItemId())
                 .exchangeRateType(request.getExchangeRateType())
                 .exchangeRate(request.getExchangeRate())
-                .blockStatus(Constants.BLOCK_STATUS_OPEN)
                 .build();
     }
 
@@ -93,7 +88,6 @@ public class TreasuryTransactionDetail extends XDPBasePersistModel<Long> {
                 .exchangeRate(entity.getExchangeRate())
                 .isTax(entity.getIsTax())
                 .taxId(entity.getTaxId())
-                .blockStatus(entity.getBlockStatus())
                 .build();
     }
 
