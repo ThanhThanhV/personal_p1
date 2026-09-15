@@ -732,6 +732,20 @@ public class TreasuryHeaderService {
             // Chứng từ bình thường -> lưu rõ postingType = common (1), không để null
             headerDTO.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
         }
+
+        // Xử lý hủy chứng từ NGAY LÚC TẠO MỚI (mirror ApTransHeaderService#createGeneralWithoutValid /
+        // ArTransHeaderService: cancelStatus + rootDocumentNumber được xử lý thẳng trong create(), không
+        // qua endpoint /cancel riêng như GlTransHeaderService#cancel()). FE truyền thẳng cancelFromId =
+        // id của chứng từ đang muốn hủy (không phải documentNumber) - tra theo id, đánh dấu chứng từ mới
+        // là OPEN (chứng từ hủy) và đánh dấu chứng từ gốc là CANCEL (đã bị hủy), liên kết 2 chiều qua
+        // cancelFromId - thay cho quy ước ghi đảo/ghi âm không có liên kết như trước đây.
+        TreasuryHeader rootHeader = resolveRootHeaderForCancel(cid, headerDTO);
+        if (rootHeader != null) {
+            headerDTO.setCancelStatus(Constants.CANCEL_STATUS_OPEN);
+            headerDTO.setRootDocumentNumber(rootHeader.getDocumentNumber());
+            headerDTO.setCancelFromId(rootHeader.getId());
+        }
+
         TreasuryHeader header = TreasuryHeader.of(cid, uid, headerDTO);
         header.setType("TREASURY_HEADER");
         header.setTransactionStage(Constants.WORKFLOW_STATUS.draft.v());
@@ -739,7 +753,26 @@ public class TreasuryHeaderService {
         header.setDocumentNumber(generateCode(cid, uid, header.getPostingDate()));
         header.setFiscalYearId(getFiscalYearId(cid, uid, header.getPeriodId()));
         updateTotalAmount(header, headerDTO);
-        return treasuryHeaderRepo.save(header);
+        // cancelFromId của chứng từ mới đã được set qua TreasuryHeader.of() (từ headerDTO.cancelFromId)
+        // -> chỉ còn cần cập nhật lại chứng từ GỐC sau khi có id của chứng từ mới.
+        header = treasuryHeaderRepo.save(header);
+
+        if (rootHeader != null) {
+            rootHeader.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+            rootHeader.setCancelFromId(header.getId());
+            rootHeader.setUpdateBy(uid);
+            rootHeader.setModifiedDate(Instant.now());
+            treasuryHeaderRepo.save(rootHeader);
+        }
+
+        return header;
+    }
+
+    private TreasuryHeader resolveRootHeaderForCancel(Long cid, TreasuryHeaderDTO headerDTO) {
+        if (headerDTO.getCancelFromId() == null) {
+            return null;
+        }
+        return treasuryHeaderRepo.findByCompanyIdAndId(cid, headerDTO.getCancelFromId()).orElse(null);
     }
 
     private List<TreasuryDetails> createDetails(Long cid, String uid, TreasuryHeader header, TreasuryHeaderDTO dto) {
@@ -913,7 +946,10 @@ public class TreasuryHeaderService {
         request.setFuncType(Constants.FUNC_TYPE.TREASURY_PAYMENT.v());
         request.setModuleId(Constants.MODULE_ID.TREASURY.v());
 
-        request.setCancelStatus(Constants.CANCEL_STATUS_NORMAL);
+        // Đồng bộ đúng cancelStatus của chứng từ (OPEN nếu đây là chứng từ hủy) sang GL, thay vì luôn
+        // hard-code NORMAL như trước - nếu không, GlTransHeaderService#buildCancelStatuses() sẽ không
+        // nhận diện được bút toán ghi đảo/ghi âm này là chứng từ hủy khi lọc báo cáo GL.
+        request.setCancelStatus(header.getCancelStatus() == null ? Constants.CANCEL_STATUS_NORMAL : header.getCancelStatus());
 
         // Load CoElement for build segments
         List<Long> detailIds = details.stream()

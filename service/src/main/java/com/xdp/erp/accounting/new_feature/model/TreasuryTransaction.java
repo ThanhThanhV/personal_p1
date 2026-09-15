@@ -106,6 +106,14 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
 
     private Long treasuryPaymentId;
 
+    // Trạng thái hủy chứng từ: NORMAL/OPEN (là chứng từ hủy)/CANCEL (đã bị hủy)/ADJUSTED - xem
+    // Constants.CANCEL_STATUS_*. Mirror ApTransHeader/ArTransHeader/GlTransHeader.
+    private Integer cancelStatus;
+    // Id chứng từ liên kết hủy (2 chiều) - xem TreasuryHeader#cancelFromId.
+    private Long cancelFromId;
+    // Số chứng từ gốc bị hủy (documentNumber) - xem TreasuryHeader#rootDocumentNumber.
+    private String rootDocumentNumber;
+
     public static TreasuryTransaction of(Long cid, String uid, TreasuryTransactionDTO dto) {
         return TreasuryTransaction.builder()
                 .id(dto.getId())
@@ -146,6 +154,9 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .periodId(dto.getPeriodId())
                 .fiscalYearId(dto.getFiscalYearId())
                 .taxId(dto.getTaxId())
+                .cancelStatus(dto.getCancelStatus())
+                .cancelFromId(dto.getCancelFromId())
+                .rootDocumentNumber(dto.getRootDocumentNumber())
                 .companyId(cid)
                 .createBy(uid)
                 .updateBy(uid)
@@ -192,6 +203,9 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .periodId(entity.getPeriodId())
                 .fiscalYearId(entity.getFiscalYearId())
                 .taxId(entity.getTaxId())
+                .cancelStatus(entity.getCancelStatus())
+                .cancelFromId(entity.getCancelFromId())
+                .rootDocumentNumber(entity.getRootDocumentNumber())
                 .status(entity.getStatus())
                 .createBy(entity.getCreateBy())
                 .createDate(entity.getCreateDate())

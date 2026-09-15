@@ -5,12 +5,10 @@ import com.xdp.erp.accounting.dto.TaskCountResponse;
 import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.model.CoElementDetail;
 import com.xdp.erp.accounting.new_feature.constant.SequenceCode;
-import com.xdp.erp.accounting.new_feature.dto.TreasuryProfileReportDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDetailDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionReportDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryTransactionFilter;
-import com.xdp.erp.accounting.new_feature.dto.request.TreasuryProfileReportRequest;
 import com.xdp.erp.accounting.new_feature.dto.request.TreasuryTransactionReportRequest;
 import com.xdp.erp.accounting.new_feature.dto.request.TreasuryTransactionRequest;
 import com.xdp.erp.accounting.new_feature.model.*;
@@ -46,6 +44,7 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -81,10 +80,29 @@ public class TreasuryTransactionService {
     public TreasuryTransactionDTO create(Long cid, String uid, TreasuryTransactionDTO dto) {
         validateCreateRequest(dto);
         normalizedCreate(cid, uid, dto);
+
+        TreasuryTransaction rootTransaction = resolveRootTransactionForCancel(cid, dto);
+        if (rootTransaction != null) {
+            dto.setCancelStatus(Constants.CANCEL_STATUS_OPEN);
+            dto.setRootDocumentNumber(rootTransaction.getDocumentNumber());
+            dto.setCancelFromId(rootTransaction.getId());
+        }
+
         TreasuryTransaction transaction = TreasuryTransaction.of(cid, uid, dto);
         updatePeriod(transaction, dto);
         transaction.setCode(sequenceService.nextTreasuryProfileCode(cid, SequenceCode.TREASURY_TRANSACTION));
+        // cancelFromId của giao dịch mới đã được set qua TreasuryTransaction.of() (từ dto.cancelFromId)
+        // -> chỉ còn cần cập nhật lại giao dịch GỐC sau khi có id của giao dịch mới.
         TreasuryTransaction saved = transactionRepo.save(transaction);
+
+        if (rootTransaction != null) {
+            rootTransaction.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+            rootTransaction.setCancelFromId(saved.getId());
+            rootTransaction.setUpdateBy(uid);
+            rootTransaction.setModifiedDate(Instant.now());
+            transactionRepo.save(rootTransaction);
+        }
+
         normalizedDetail(dto.getTreasuryTransactionDetailDTOS());
         List<TreasuryTransactionDetail> details = createDetails(cid, uid, dto.getTreasuryTransactionDetailDTOS(), saved.getId());
         List<TreasuryTransactionDetail> detailsSaved = treasuryTransactionDetailRepo.saveAll(details);
@@ -92,6 +110,13 @@ public class TreasuryTransactionService {
         TreasuryTransactionDTO result = TreasuryTransaction.toDTO(saved);
         result.setTreasuryTransactionDetailDTOS(TreasuryTransactionDetail.toListDTO(detailsSaved));
         return result;
+    }
+
+    private TreasuryTransaction resolveRootTransactionForCancel(Long cid, TreasuryTransactionDTO dto) {
+        if (dto.getCancelFromId() == null) {
+            return null;
+        }
+        return transactionRepo.findByCompanyIdAndId(cid, dto.getCancelFromId()).orElse(null);
     }
 
     @Transactional
@@ -163,6 +188,43 @@ public class TreasuryTransactionService {
 
     public TaskCountResponse countTask(RequestContext context) {
         return transactionRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
+    }
+
+    //Báo cáo giao dịch vay/tiền gửi
+    public List<TreasuryTransactionReportDTO> transactionReport(Long cid, String uid, TreasuryTransactionReportRequest request) {
+        return getDataReport(request, cid);
+    }
+
+    public ResponseEntity<?> exportTransactionReport(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+        validateExportInput(file, jsonData);
+        TreasuryTransactionReportRequest reportRequest = convertJsonToRequest(jsonData);
+
+        List<TreasuryTransactionReportDTO> data = getDataReport(reportRequest, cid);
+
+        List<ExcelRow> excelRows = new ArrayList<>();
+        appendBodyRows(data, excelRows);
+        appendSumRow(data, excelRows);
+
+        Map<String, Object> styleWidthRow = createStyleWidthRow();
+        List<ExcelHeader> excelHeaders = renderExcelHeader(styleWidthRow);
+
+        Map<String, Object> template = createReportTemplate(reportRequest, data, cid);
+
+        return ExcelUtils.processExportDataV2(file, template, excelHeaders, excelRows, reportRequest.getExportType());
+    }
+
+    // "Gốc" cho PRINCIPAL/FEE/PENALTY/DISBURSEMENT, "Lãi" cho INTEREST
+    private String toLoanTypeLabel(String type) {
+        return Constants.TREASURY_TRANSACTION_TYPE.interest.v().equals(type) ? "Lãi" : "Gốc";
+    }
+
+    // Kỳ thanh toán (yyyyMM) suy ra từ postingDate, ví dụ 09/2026 -> "202609"
+    private String toPaymentPeriod(Instant postingDate) {
+        if (postingDate == null) {
+            return "";
+        }
+        java.time.ZonedDateTime zoned = postingDate.atZone(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+        return String.format("%04d%02d", zoned.getYear(), zoned.getMonthValue());
     }
 
     private void startProcess(Long cid, String uid, TreasuryTransaction transaction, String locale) {
@@ -871,7 +933,9 @@ public class TreasuryTransactionService {
         request.setFuncType(Constants.FUNC_TYPE.TREASURY_TRANSACTION.v());
         request.setModuleId(Constants.MODULE_ID.TREASURY.v());
 
-        request.setCancelStatus(Constants.CANCEL_STATUS_NORMAL);
+        // Đồng bộ đúng cancelStatus của giao dịch (OPEN nếu đây là giao dịch hủy) sang GL, thay vì luôn
+        // hard-code NORMAL như trước - xem giải thích tương tự ở TreasuryHeaderService#buildCreateGlRequest.
+        request.setCancelStatus(header.getCancelStatus() == null ? Constants.CANCEL_STATUS_NORMAL : header.getCancelStatus());
 
         // Load CoElement for build segments
         List<Long> detailIds = details.stream()
@@ -1012,8 +1076,28 @@ public class TreasuryTransactionService {
 
     private List<TreasuryTransactionReportDTO> getDataReport(TreasuryTransactionReportRequest reportRequest, Long cid){
         reportRequest.normalized();
-        return transactionRepo.getTreasuryTransactionSummary(reportRequest, cid, Pageable.unpaged()).getContent();
-        // enrich data TODO
+
+        if (reportRequest.getFromDate() == null || reportRequest.getToDate() == null) {
+            throw new BusinessException(Constants.ValidationCode.treasury_transaction_report_date_range_is_required);
+        }
+
+        List<TreasuryTransactionReportDTO> data = transactionRepo.listTransactionReport(
+                cid,
+                reportRequest.getTreasuryProfileIds().isEmpty() ? List.of(0L) : new ArrayList<>(reportRequest.getTreasuryProfileIds()),
+                reportRequest.getTypes().isEmpty() ? List.of("#") : new ArrayList<>(reportRequest.getTypes()),
+                reportRequest.getStates().isEmpty() ? List.of("#") : new ArrayList<>(reportRequest.getStates()),
+                StringUtils.isBlank(reportRequest.getSearch()) ? null : reportRequest.getSearch().trim(),
+                reportRequest.getFromDate(),
+                reportRequest.getToDate()
+        );
+
+        for (TreasuryTransactionReportDTO row : data) {
+            row.setTypeLabel(toLoanTypeLabel(row.getType()));
+            row.setStateLabel(Constants.TREASURY_TRANSACTION_STATE.labelOf(row.getState()));
+            row.setPaymentPeriod(toPaymentPeriod(row.getPostingDate()));
+        }
+
+        return data;
     }
 
     private void appendBodyRows(
@@ -1028,8 +1112,20 @@ public class TreasuryTransactionService {
             Map<String, Object> rowData = new LinkedHashMap<>();
 
             rowData.put("stt", rowIndex++);
-            rowData.put("id", transaction.getId());
-            // TODO
+            rowData.put("documentNumber", transaction.getDocumentNumber());
+            rowData.put("docDate", ExcelUtils.formatDate(transaction.getDocDate()));
+            rowData.put("postingDate", ExcelUtils.formatDate(transaction.getPostingDate()));
+            rowData.put("treasuryProfileCode", transaction.getTreasuryProfileCode());
+            rowData.put("treasuryProfileName", transaction.getTreasuryProfileName());
+            rowData.put("typeLabel", transaction.getTypeLabel());
+            rowData.put("bank", transaction.getBank());
+            rowData.put("bankAccount", transaction.getBankAccount());
+            rowData.put("paymentPeriod", transaction.getPaymentPeriod());
+            rowData.put("totalDue", transaction.getTotalDue());
+            rowData.put("principalDue", transaction.getPrincipalDue());
+            rowData.put("interestDue", transaction.getInterestDue());
+            rowData.put("description", transaction.getDescription());
+            rowData.put("stateLabel", transaction.getStateLabel());
 
             ExcelRow excelRow = new ExcelRow();
             excelRow.setStyle(styleAlignLeft);
@@ -1048,15 +1144,19 @@ public class TreasuryTransactionService {
 
     private void appendSumRow(List<TreasuryTransactionReportDTO> data, List<ExcelRow> excelRows) {
 
-        BigDecimal total = sum(data, TreasuryTransactionReportDTO::getAmount);
+        BigDecimal totalDue = sum(data, TreasuryTransactionReportDTO::getTotalDue);
+        BigDecimal principalDue = sum(data, TreasuryTransactionReportDTO::getPrincipalDue);
+        BigDecimal interestDue = sum(data, TreasuryTransactionReportDTO::getInterestDue);
 
         Map<String, Object> sumRow = new LinkedHashMap<>();
 
         sumRow.put("stt", "Tổng cộng");
-        sumRow.put("total", total);
+        sumRow.put("totalDue", totalDue);
+        sumRow.put("principalDue", principalDue);
+        sumRow.put("interestDue", interestDue);
 
         Map<String, Object> style = Map.of(
-                "mergeColumn", 5,
+                "mergeColumn", 9,
                 com.xdp.document.utils.Constants.FONT_STYLE_KEY, List.of("B"),
                 com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY
         );
@@ -1077,8 +1177,15 @@ public class TreasuryTransactionService {
     private Map<String, Object> createStyleWidthRow() {
         Map<String, Object> styleWidthRow = new LinkedHashMap<>();
         styleWidthRow.put("stt", 5D);
-        styleWidthRow.put("id", 40D);
-        // TODO
+        styleWidthRow.put("documentNumber", 20D);
+        styleWidthRow.put("treasuryProfileCode", 16D);
+        styleWidthRow.put("treasuryProfileName", 30D);
+        styleWidthRow.put("typeLabel", 12D);
+        styleWidthRow.put("bank", 14D);
+        styleWidthRow.put("bankAccount", 18D);
+        styleWidthRow.put("paymentPeriod", 12D);
+        styleWidthRow.put("description", 30D);
+        styleWidthRow.put("stateLabel", 16D);
         return styleWidthRow;
     }
 
@@ -1098,9 +1205,22 @@ public class TreasuryTransactionService {
                 "width", 20d
         );
 
-        addHeader(renderHeaderExcel, "stt", "index", styleAlignLeft, styleWidthRow);
-        addHeader(renderHeaderExcel, "id", "id", styleAlignLeft, styleWidthRow);
-        // TODO
+        addHeader(renderHeaderExcel, "stt", "STT", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "documentNumber", "Số chứng từ", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "docDate", "Ngày chứng từ", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "postingDate", "Ngày hạch toán", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "treasuryProfileCode", "Mã hồ sơ vay/tiền gửi", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "treasuryProfileName", "Tên hồ sơ vay/tiền gửi", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "typeLabel", "Loại vay (Gốc/lãi)", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "bank", "Ngân hàng", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "bankAccount", "Tài khoản ngân hàng", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "paymentPeriod", "Kỳ thanh toán", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "totalDue", "Tổng tiền thanh toán", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "principalDue", "Tổng tiền gốc", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "interestDue", "Tổng tiền lãi", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "description", "Diễn giải", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "stateLabel", "Trạng thái", styleAlignLeft, styleWidthRow);
+
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
@@ -1128,7 +1248,7 @@ public class TreasuryTransactionService {
         return style;
     }
 
-    private Map<String, Object> createReportTemplate(TreasuryTransactionReportRequest reportRequest, List<TreasuryProfileReportDTO> data, Long cid) {
+    private Map<String, Object> createReportTemplate(TreasuryTransactionReportRequest reportRequest, List<TreasuryTransactionReportDTO> data, Long cid) {
         List<Object[]> resultList = transactionRepo.getCompanyInfo(cid);
 
         String companyName = "";
@@ -1150,16 +1270,16 @@ public class TreasuryTransactionService {
         Instant toDate = reportRequest.getToDate();
 
         if (fromDate == null && data != null && !data.isEmpty()) {
-            fromDate = data.getFirst().getDisbursementDate();
+            fromDate = data.getFirst().getPostingDate();
         }
 
         if (toDate == null && data != null && !data.isEmpty()) {
-            toDate = data.getLast().getDisbursementDate();
+            toDate = data.getLast().getPostingDate();
         }
 
         Map<String, Object> template = new HashMap<>();
 
-        template.put("reportTitle", "Báo cáo giao dich vay Tiền gửi".toUpperCase());
+        template.put("reportTitle", "BÁO CÁO GIAO DỊCH VAY/TIỀN GỬI");
         template.put("companyName", companyName.toUpperCase());
         template.put("fromDate", ExcelUtils.formatDate(fromDate));
         template.put("toDate", ExcelUtils.formatDate(toDate));

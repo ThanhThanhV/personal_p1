@@ -323,7 +323,10 @@ public class Constants extends com.xdp.lib.utils.Constants {
 
         // TreasuryHeaderService - báo cáo chi tiết thanh toán vay/tiền gửi (2)
         treasury_payment_detail_report_date_range_is_required("2220", "treasury_payment_detail_report_date_range_is_required", "treasury-payment-detail-report-date-range-is-required"),
-        treasury_payment_detail_report_no_cash_account_found("2221", "treasury_payment_detail_report_no_cash_account_found", "treasury-payment-detail-report-no-cash-account-found");
+        treasury_payment_detail_report_no_cash_account_found("2221", "treasury_payment_detail_report_no_cash_account_found", "treasury-payment-detail-report-no-cash-account-found"),
+
+        // TreasuryTransactionService - báo cáo giao dịch vay/tiền gửi (1)
+        treasury_transaction_report_date_range_is_required("2222", "treasury_transaction_report_date_range_is_required", "treasury-transaction-report-date-range-is-required");
 
         final String code;
         final String title;
@@ -904,16 +907,26 @@ public class Constants extends com.xdp.lib.utils.Constants {
     }
 
     public enum TREASURY_TRANSACTION_STATE {
-        pending("PENDING")
-        , paid ("PAID")
-        , partial("PARTIAL")
-        , overdue("OVERDUE")
-        , cancelled("CANCELLED");
+        pending("PENDING", "Chưa thanh toán")
+        , paid ("PAID", "Đã thanh toán")
+        , partial("PARTIAL", "Thanh toán một phần")
+        , overdue("OVERDUE", "Quá hạn")
+        , cancelled("CANCELLED", "Đã hủy");
         String value;
-        TREASURY_TRANSACTION_STATE(String v){
+        String label;
+        TREASURY_TRANSACTION_STATE(String v, String label){
             this.value = v;
+            this.label = label;
         }
         public String v(){return value;}
+        public String label(){return label;}
+
+        public static String labelOf(String value){
+            for (TREASURY_TRANSACTION_STATE s : values()){
+                if (s.value.equals(value)) return s.label;
+            }
+            return value;
+        }
     }
 
 }

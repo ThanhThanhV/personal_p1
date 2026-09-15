@@ -108,6 +108,13 @@ public class TreasuryTransactionDTO extends BaseDTO {
     // Phuc vu phe duyet
     private String locale;
 
+    // Hủy chứng từ - xem Constants.CANCEL_STATUS_*, TreasuryTransaction#cancelStatus/cancelFromId/rootDocumentNumber.
+    // rootDocumentNumber do client truyền vào khi tạo giao dịch hủy (documentNumber của giao dịch gốc);
+    // cancelStatus/cancelFromId được service tự set khi tạo (xem TreasuryTransactionService#create).
+    private Integer cancelStatus;
+    private Long cancelFromId;
+    private String rootDocumentNumber;
+
     List<TreasuryTransactionDetailDTO> treasuryTransactionDetailDTOS;
 
     Map<String, Object> workflowConfig;

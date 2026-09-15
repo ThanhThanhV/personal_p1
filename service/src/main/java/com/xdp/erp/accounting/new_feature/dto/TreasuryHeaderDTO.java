@@ -79,6 +79,13 @@ public class TreasuryHeaderDTO extends XDPBaseDTO {
     private String appRoot;
     private String locale;
 
+    // Hủy chứng từ - xem Constants.CANCEL_STATUS_*, TreasuryHeader#cancelStatus/cancelFromId/rootDocumentNumber.
+    // rootDocumentNumber do client truyền vào khi tạo chứng từ hủy (documentNumber của chứng từ gốc);
+    // cancelStatus/cancelFromId được service tự set khi tạo (xem TreasuryHeaderService#createHeader).
+    private Integer cancelStatus;
+    private Long cancelFromId;
+    private String rootDocumentNumber;
+
     private List<TreasuryDetailsDTO> treasuryDetails;
 
     private List<TreasuryTransactionDTO> treasuryTransactionDTOS;

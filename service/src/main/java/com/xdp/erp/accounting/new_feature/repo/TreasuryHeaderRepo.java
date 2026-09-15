@@ -152,6 +152,8 @@ public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
                                          @Param("uid") String uid,
                                          Pageable pageable);
 
+    // Tra chứng từ gốc theo id (cancelFromId FE truyền lên) khi tạo chứng từ hủy - xem
+    // TreasuryHeaderService#resolveRootHeaderForCancel.
     Optional<TreasuryHeader> findByCompanyIdAndId(Long cid, Long id);
 
 //    @Query("select p " +
