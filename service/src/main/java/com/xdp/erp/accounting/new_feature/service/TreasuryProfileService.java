@@ -282,6 +282,15 @@ public class TreasuryProfileService {
         if (headerDTO.getTreasuryInterests() == null || headerDTO.getTreasuryInterests().isEmpty()) {
             throw new BusinessException(Constants.ValidationCode.treasury_interests_is_required);
         }
+
+        switch (headerDTO.getTermUnit()) {
+            case "DAY":
+            case "MONTH":
+            case "YEAR":
+                break;
+            default:
+                throw new BusinessException(Constants.ValidationCode.unsupported_term_unit);
+        }
     }
 
     private TreasuryProfile getHeader(Long id, Long cid) {
