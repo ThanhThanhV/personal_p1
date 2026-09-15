@@ -562,22 +562,22 @@ public class TreasuryTransactionService {
         return details;
     }
 
-    private void updateTreasuryProfile(String uid, TreasuryTransaction transaction, TreasuryProfile profile){
+    private void updateTreasuryProfile(String uid, TreasuryTransaction transaction, TreasuryProfile profile, TransactionPaymentHistory history){
 
         // cancel document
-        if (Constants.CANCEL_STATUS_OPEN.equals(transaction.getCancelStatus())) {
+/*        if (Constants.CANCEL_STATUS_OPEN.equals(transaction.getCancelStatus())) {
             transaction.setTotalDue(transaction.getTotalDue().negate());
-        }
+        }*/
 
         BigDecimal exchangeRate = profile.getExchangeRate();
 
         if ("PRINCIPAL".equals(transaction.getType())) {
             // Tổng tiền gốc đã trả (nguyên tệ)
-            BigDecimal totalPrincipalPaidFcy = profile.getTotalPrincipalPaidFcy().add(transaction.getTotalDue());
+            BigDecimal totalPrincipalPaidFcy = profile.getTotalPrincipalPaidFcy().add(history.getAmount());
             // Tổng tiền gốc đã trả (bản tệ)
             BigDecimal totalPrincipalPaidLcy = totalPrincipalPaidFcy.multiply(exchangeRate);
             // Số dư nợ gốc còn lại (nguyên tệ)
-            BigDecimal remainingPrincipalFcy = profile.getAmount().subtract(transaction.getTotalDue());
+            BigDecimal remainingPrincipalFcy = profile.getRemainingPrincipalFcy().subtract(history.getAmount());
             // Số dư nợ gốc còn lại (bản tệ)
             BigDecimal remainingPrincipalLcy = remainingPrincipalFcy.multiply(exchangeRate);
             profile.setTotalPrincipalPaidLcy(totalPrincipalPaidLcy);
@@ -588,7 +588,7 @@ public class TreasuryTransactionService {
 
         if ("INTEREST".equals(transaction.getType())) {
             // Tổng tiền lãi đã trả (nguyên tệ)
-            BigDecimal totalInterestPaidFcy = profile.getTotalInterestPaidFcy().add(transaction.getTotalDue());
+            BigDecimal totalInterestPaidFcy = profile.getTotalInterestPaidFcy().add(history.getAmount());
             // Tổng tiền lãi đã trả (bản tệ)
             BigDecimal totalInterestPaidLcy = totalInterestPaidFcy.multiply(exchangeRate);
             profile.setTotalInterestPaidLcy(totalInterestPaidLcy);
@@ -597,7 +597,7 @@ public class TreasuryTransactionService {
 
         if ("PENALTY".equals(transaction.getType())) {
             // Tổng tiền lãi phạt đã trả (nguyên tệ)
-            BigDecimal totalPenaltyInterestPaidFcy = profile.getTotalPenaltyInterestPaidLcy().add(transaction.getTotalDue());
+            BigDecimal totalPenaltyInterestPaidFcy = profile.getTotalPenaltyInterestPaidLcy().add(history.getAmount());
             // Tổng tiền lãi phạt đã trả (bản tệ)
             BigDecimal totalPenaltyInterestPaidLcy = totalPenaltyInterestPaidFcy.multiply(exchangeRate);
             profile.setTotalPenaltyInterestLcy(totalPenaltyInterestPaidLcy);
@@ -706,10 +706,10 @@ public class TreasuryTransactionService {
             TreasuryTransaction transaction = Optional.ofNullable(transactionMap.get(dto.getId()))
                             .orElseThrow(() -> new BusinessException("Transaction not found with id: " + dto.getId()));
 
-            if ("PAID".equals(transaction.getState())) {
+            /*if ("PAID".equals(transaction.getState())) {
                 log.info("Transaction already paid for profile: {}", profile.getId());
                 continue;
-            }
+            }*/
             // Update paid amount
             //updateTransactionPayment(transaction, dto);
 
@@ -731,10 +731,11 @@ public class TreasuryTransactionService {
         return histories;
     }
 
-    private void updateTransactionPayment(TreasuryTransaction transaction, BigDecimal amount) {
+    private void updateTransactionPayment(TreasuryTransaction transaction, TransactionPaymentHistory history) {
+
         BigDecimal currentPaidAmount = Optional.ofNullable(transaction.getPaidAmount()).orElse(BigDecimal.ZERO);
 
-        BigDecimal paymentAmount = Optional.ofNullable(amount).orElse(BigDecimal.ZERO);
+        BigDecimal paymentAmount = Optional.ofNullable(history.getAmount()).orElse(BigDecimal.ZERO);
 
         BigDecimal totalDue = Optional.ofNullable(transaction.getTotalDue()).orElse(BigDecimal.ZERO);
 
@@ -884,17 +885,19 @@ public class TreasuryTransactionService {
         Map<Long, TreasuryForecast> forecastMap = getForecastMap(forecastIds);
 
         for (TransactionPaymentHistory history : histories) {
-            updateTransactionPayment(transactionMap.get(history.getTreasuryTransactionId()), history.getAmount());
+            TreasuryTransaction transaction = transactionMap.get(history.getTreasuryTransactionId());
+            updateTransactionPayment(transaction, history);
             history.setState("ACTIVE");
+            updateTreasuryProfile(uid, transaction, profile, history);
         }
         // Update transaction
         transactions = transactionRepo.saveAll(transactions);
         // Update histories
         transactionPaymentHistoryRepo.saveAll(histories);
         // update remaining profile
-        for (TreasuryTransaction transaction : transactions) {
+/*        for (TreasuryTransaction transaction : transactions) {
             updateTreasuryProfile(uid, transaction, profile);
-        }
+        }*/
         treasuryProfileRepo.save(profile);
         // update forecasts
         updateForecasts(forecastIds, forecastMap);
