@@ -326,7 +326,10 @@ public class Constants extends com.xdp.lib.utils.Constants {
         treasury_payment_detail_report_no_cash_account_found("2221", "treasury_payment_detail_report_no_cash_account_found", "treasury-payment-detail-report-no-cash-account-found"),
 
         // TreasuryTransactionService - báo cáo giao dịch vay/tiền gửi (1)
-        treasury_transaction_report_date_range_is_required("2222", "treasury_transaction_report_date_range_is_required", "treasury-transaction-report-date-range-is-required");
+        treasury_transaction_report_date_range_is_required("2222", "treasury_transaction_report_date_range_is_required", "treasury-transaction-report-date-range-is-required"),
+        treasury_transaction_already_paid("2223", "treasury_transaction_already_paid", "treasury-transaction-already-paid"),
+        treasury_transaction_state_invalid("2224", "treasury_transaction_state_invalid", "treasury-transaction_state-invalid"),
+        treasury_transaction_cancel_status_invalid("2225", "treasury_transaction_cancel_status_invalid", "treasury-transaction-cancel-status-invalid");
 
         final String code;
         final String title;
@@ -939,6 +942,16 @@ public class Constants extends com.xdp.lib.utils.Constants {
             }
             return value;
         }
+    }
+
+    public enum TRANSACTION_PAYMENT_HISTORY_STATE {
+        draft("DRAFT")
+        , active ("ACTIVE");
+        String value;
+        TRANSACTION_PAYMENT_HISTORY_STATE(String v){
+            this.value = v;
+        }
+        public String v(){return value;}
     }
 
 }
