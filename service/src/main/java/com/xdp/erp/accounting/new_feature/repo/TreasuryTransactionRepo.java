@@ -75,7 +75,10 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
                 t.paidAmount as paidAmount,
                 t.type as type,
                 t.state as state,
-                t.treasuryTransactionState as treasuryTransactionState
+                t.treasuryTransactionState as treasuryTransactionState,
+                t.postingType as postingType,
+                t.rootDocumentNumber as rootDocumentNumber,
+                t.cancelStatus as cancelStatus
         FROM TreasuryTransaction t
         JOIN TreasuryProfile p ON t.treasuryProfileId = p.id
         WHERE t.status = 1

@@ -113,7 +113,10 @@ public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
         th.modifiedDate as modifiedDate,
         tp.code as treasuryProfileCode,
         tp.name as treasuryProfileName,
-        th.transDocType as transDocType
+        th.transDocType as transDocType,
+        th.postingType as postingType,
+        th.rootDocumentNumber as rootDocumentNumber,
+        th.cancelStatus as cancelStatus
     from TreasuryHeader th
     join TreasuryProfile tp on tp.id = th.treasuryProfileId
     where th.status = 1
@@ -155,6 +158,19 @@ public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
     // Tra chứng từ gốc theo id (cancelFromId FE truyền lên) khi tạo chứng từ hủy - xem
     // TreasuryHeaderService#resolveRootHeaderForCancel.
     Optional<TreasuryHeader> findByCompanyIdAndId(Long cid, Long id);
+
+    // Tìm chứng từ hủy (cancelFromId = id) đang CÒN HIỆU LỰC (transactionStage khác reject) của 1 chứng
+    // từ - dùng chặn tạo thêm chứng từ hủy thứ 2 cho cùng 1 chứng từ gốc. Mirror
+    // GlTransHeaderRepo/FaTransHeaderRepo#getByCancelFromIdAndTransactionStage, xem
+    // TreasuryHeaderService#checkCancel.
+    @Query("select h from TreasuryHeader h " +
+            "where h.companyId = :cid and h.transactionStage != :transactionStage and h.status = :status and h.cancelFromId = :cancelFromId")
+    TreasuryHeader getByCancelFromIdAndTransactionStage(
+            @Param("cid") Long cid,
+            @Param("status") Integer status,
+            @Param("cancelFromId") Long cancelFromId,
+            @Param("transactionStage") Integer transactionStage
+    );
 
 //    @Query("select p " +
 //            " from TreasuryHeader p" +

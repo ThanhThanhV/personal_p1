@@ -877,16 +877,28 @@ public class Constants extends com.xdp.lib.utils.Constants {
     }
 
     public enum TREASURY_TRANSACTION_TYPE {
-        principal("PRINCIPAL")
-        , interest ("INTEREST")
-        , fee ("FEE")
-        , penalty("PENALTY")
-        , disbursement("DISBURSEMENT");
+        principal("PRINCIPAL", "Gốc")
+        , interest ("INTEREST", "Lãi")
+        , fee ("FEE", "Phí")
+        , penalty("PENALTY", "Phạt")
+        , disbursement("DISBURSEMENT", "Giải ngân");
         String value;
-        TREASURY_TRANSACTION_TYPE(String v){
+        String label;
+        TREASURY_TRANSACTION_TYPE(String v, String label){
             this.value = v;
+            this.label = label;
         }
         public String v(){return value;}
+        public String label(){return label;}
+
+        // Nhãn hiển thị Việt hoá theo value ("PRINCIPAL"/"INTEREST"/...) - trả về value gốc nếu không
+        // khớp type nào. Mirror TREASURY_TRANSACTION_STATE#labelOf.
+        public static String labelOf(String value){
+            for (TREASURY_TRANSACTION_TYPE t : values()){
+                if (t.value.equals(value)) return t.label;
+            }
+            return value;
+        }
     }
 
     public enum CAL_INTEREST_METHOD {
