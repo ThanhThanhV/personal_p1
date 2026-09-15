@@ -319,7 +319,9 @@ public class Constants extends com.xdp.lib.utils.Constants {
 
         // TreasuryForecastService (1)
         treasury_profile_not_approved("2218", "treasury_profile_not_approved", "treasury-profile-not-approved"),
-        trans_doc_type_is_required("2219", "trans_doc_type_is_required", "trans-doc-type-is-required");
+        trans_doc_type_is_required("2219", "trans_doc_type_is_required", "trans-doc-type-is-required"),
+        treasury_transaction_already_paid("2220", "treasury_transaction_already_paid", "treasury-transaction-already-paid"),
+        treasury_transaction_state_invalid("2221", "treasury_transaction_state_invalid", "treasury-transaction_state-invalid");
 
         final String code;
         final String title;
@@ -907,6 +909,16 @@ public class Constants extends com.xdp.lib.utils.Constants {
         , cancelled("CANCELLED");
         String value;
         TREASURY_TRANSACTION_STATE(String v){
+            this.value = v;
+        }
+        public String v(){return value;}
+    }
+
+    public enum TRANSACTION_PAYMENT_HISTORY_STATE {
+        draft("DRAFT")
+        , active ("ACTIVE");
+        String value;
+        TRANSACTION_PAYMENT_HISTORY_STATE(String v){
             this.value = v;
         }
         public String v(){return value;}

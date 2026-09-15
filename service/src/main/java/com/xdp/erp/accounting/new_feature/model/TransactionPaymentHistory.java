@@ -39,7 +39,7 @@ public class TransactionPaymentHistory extends XDPBasePersistModel<Long> {
 
     private BigDecimal amount;
 
-    private String state;
+    private String state; // DRAFT/ACTIVE
 
     public static TransactionPaymentHistory of (Long cid,
                                                 String uid,

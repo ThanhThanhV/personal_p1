@@ -10,7 +10,6 @@ import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDetailDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionReportDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryTransactionFilter;
-import com.xdp.erp.accounting.new_feature.dto.request.TreasuryProfileReportRequest;
 import com.xdp.erp.accounting.new_feature.dto.request.TreasuryTransactionReportRequest;
 import com.xdp.erp.accounting.new_feature.dto.request.TreasuryTransactionRequest;
 import com.xdp.erp.accounting.new_feature.model.*;
@@ -23,7 +22,6 @@ import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
 import com.xdp.erp.accounting.service.SupportService;
 import com.xdp.erp.accounting.share.dto.*;
-import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
@@ -35,7 +33,6 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 import com.xdp.lib.utils.CompareUtil;
 import com.xdp.md.sdk.dto.erp.PeriodDTO;
-import com.xdp.md.sdk.dto.erp.TransactionTypeDTO;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import io.vertx.core.json.JsonObject;
 import jakarta.transaction.Transactional;
@@ -74,8 +71,7 @@ public class TreasuryTransactionService {
     private final ErpMdModuleService erpMdModuleService;
     private final TreasuryTransactionDetailRepo treasuryTransactionDetailRepo;
     private final TransactionPaymentHistoryRepo transactionPaymentHistoryRepo;
-    private static final String DEFAULT_TRANSACTION_TYPE = "Giao dịch giải ngân";
-    private static final String DEFAULT_TRANSACTION_CODE = "GD_GN";
+
 
     @Transactional
     public TreasuryTransactionDTO create(Long cid, String uid, TreasuryTransactionDTO dto) {
@@ -318,6 +314,23 @@ public class TreasuryTransactionService {
         }
     }
 
+
+    public void checkCancel(Long cid, Long transactionId){
+        TreasuryTransaction transaction = transactionRepo.findByCompanyIdAndId(cid, transactionId)
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_transaction_not_found));
+
+        List<TreasuryTransaction> existingPayments = transactionRepo.getExistingPaymentByTransactionId(
+                cid, transactionId, Constants.TRANSACTION_PAYMENT_HISTORY_STATE.active.v());
+
+        if (existingPayments != null && !existingPayments.isEmpty()) {
+            throw new BusinessException(Constants.ValidationCode.treasury_transaction_already_paid);
+        }
+
+        if (!transaction.getTreasuryTransactionState().equals(Constants.WORKFLOW_STATUS.approved.v())) {
+            throw new BusinessException(Constants.ValidationCode.treasury_transaction_state_invalid);
+        }
+    }
+
     private List<TreasuryTransactionDetailDTO> setSegments(
             List<TreasuryTransactionDetailDTO> items,
             Long cid
@@ -476,6 +489,12 @@ public class TreasuryTransactionService {
     }
 
     private void updateTreasuryProfile(String uid, TreasuryTransaction transaction, TreasuryProfile profile){
+
+        // cancel document
+        if (!Integer.valueOf(1).equals(transaction.getPostingType())) {
+            transaction.setTotalDue(transaction.getTotalDue().negate());
+        }
+
         BigDecimal exchangeRate = profile.getExchangeRate();
 
         if ("PRINCIPAL".equals(transaction.getType())) {
