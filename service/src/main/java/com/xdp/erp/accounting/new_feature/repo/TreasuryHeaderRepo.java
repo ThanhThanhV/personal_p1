@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -151,6 +152,8 @@ public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
                                          @Param("uid") String uid,
                                          Pageable pageable);
 
+    // Tra chứng từ gốc theo id (cancelFromId FE truyền lên) khi tạo chứng từ hủy - xem
+    // TreasuryHeaderService#resolveRootHeaderForCancel.
     Optional<TreasuryHeader> findByCompanyIdAndId(Long cid, Long id);
 
 //    @Query("select p " +
@@ -255,5 +258,45 @@ public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
             @Param("treasuryProfileIds") List<Long> treasuryProfileIds,
             @Param("periodIds") List<Long> periodIds,
             @Param("accountIds") List<Long> accountIds
+    );
+
+    // Dòng phẳng chứng từ x dòng chi tiết TK tiền (chỉ chứng từ đã duyệt, chỉ TK loại tiền) dùng cho báo
+    // cáo chi tiết thanh toán vay/tiền gửi. Xem TreasuryHeaderService#paymentDetailReport.
+    @Query("""
+        select new com.xdp.erp.accounting.new_feature.dto.TreasuryPaymentDetailRawDTO(
+            th.id, th.treasuryProfileId, tp.code, tp.name, tp.treasuryType, tp.borrowerId, tp.lenderId,
+            th.documentNumber, th.postingDate, th.periodId, td.accountId, td.recordType, td.localAmount, td.description
+        )
+        from TreasuryHeader th
+        join TreasuryProfile tp on tp.id = th.treasuryProfileId
+        join TreasuryDetails td on td.treasuryHeaderId = th.id and td.status = 1
+        where th.companyId = :companyId
+        and th.status = 1
+        and th.transactionStage = 3
+        and (th.treasuryProfileId in :treasuryProfileIds or 0 in :treasuryProfileIds)
+        and td.accountId in :cashAccountIds
+        and th.postingDate >= :fromDate
+        and th.postingDate <= :toDate
+        order by tp.code asc, th.postingDate asc, th.documentNumber asc
+        """)
+    List<com.xdp.erp.accounting.new_feature.dto.TreasuryPaymentDetailRawDTO> listPaymentDetailLines(
+            @Param("companyId") Long companyId,
+            @Param("treasuryProfileIds") List<Long> treasuryProfileIds,
+            @Param("cashAccountIds") List<Long> cashAccountIds,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate
+    );
+
+    // Tài khoản đối ứng (không thuộc TK tiền) của các chứng từ trên, dùng ghép cột "Tài khoản đối ứng".
+    @Query("""
+        select new com.xdp.erp.accounting.new_feature.dto.TreasuryCounterAccountRawDTO(td.treasuryHeaderId, td.accountId)
+        from TreasuryDetails td
+        where td.status = 1
+        and td.treasuryHeaderId in :treasuryHeaderIds
+        and td.accountId not in :cashAccountIds
+        """)
+    List<com.xdp.erp.accounting.new_feature.dto.TreasuryCounterAccountRawDTO> listCounterAccounts(
+            @Param("treasuryHeaderIds") List<Long> treasuryHeaderIds,
+            @Param("cashAccountIds") List<Long> cashAccountIds
     );
 }

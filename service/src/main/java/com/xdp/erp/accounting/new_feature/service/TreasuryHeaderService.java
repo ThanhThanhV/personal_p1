@@ -1,19 +1,27 @@
 package com.xdp.erp.accounting.new_feature.service;
 
 
+import com.xdp.erp.accounting.dto.CustomerDTO;
 import com.xdp.erp.accounting.dto.TaskCountResponse;
 import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.model.CoElementDetail;
+import com.xdp.erp.accounting.new_feature.dto.TreasuryCounterAccountRawDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryDetailsDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryHeaderDTO;
 import com.xdp.erp.accounting.model.GlTransHeader;
+import com.xdp.erp.accounting.new_feature.dto.TreasuryPaymentDetailRawDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryHeaderFilter;
+import com.xdp.erp.accounting.new_feature.dto.request.TreasuryPaymentDetailReportRequest;
+import com.xdp.erp.accounting.new_feature.dto.response.TreasuryPaymentDetailLineDTO;
 import com.xdp.erp.accounting.new_feature.model.TreasuryDetails;
 import com.xdp.erp.accounting.new_feature.model.TreasuryHeader;
+import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryDetailsRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryHeaderRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
+import com.xdp.erp.accounting.process.ExcelHeader;
+import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.repo.CoElementDetailRepo;
 import com.xdp.erp.accounting.repo.CoElementRepo;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
@@ -22,6 +30,8 @@ import com.xdp.erp.accounting.service.SupportService;
 import com.xdp.erp.accounting.share.dto.*;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -34,9 +44,13 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.MapUtils;
+import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -231,6 +245,452 @@ public class TreasuryHeaderService {
         return treasuryHeaderRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
     }
 
+    //Báo cáo chi tiết thanh toán vay/tiền gửi
+    public List<TreasuryPaymentDetailLineDTO> paymentDetailReport(Long cid, String uid, TreasuryPaymentDetailReportRequest request) {
+        validatePaymentDetailReportRequest(request);
+        request.normalized();
+
+        List<Long> cashAccountIds = getCashAccountIds(cid, uid);
+        if (cashAccountIds.isEmpty()) {
+            throw new BusinessException(Constants.ValidationCode.treasury_payment_detail_report_no_cash_account_found);
+        }
+
+        List<Long> requestedProfileIds = request.getTreasuryProfileIds().isEmpty()
+                ? List.of(0L)
+                : new ArrayList<>(request.getTreasuryProfileIds());
+
+        List<TreasuryPaymentDetailRawDTO> rawLines = treasuryHeaderRepo.listPaymentDetailLines(
+                cid, requestedProfileIds, cashAccountIds, request.getFromDate(), request.getToDate());
+
+        Map<Long, TreasuryPaymentDetailRawDTO> profileInfoById = new LinkedHashMap<>();
+        for (TreasuryPaymentDetailRawDTO row : rawLines) {
+            profileInfoById.putIfAbsent(row.getTreasuryProfileId(), row);
+        }
+
+        Set<Long> explicitProfileIds = request.getTreasuryProfileIds();
+        Set<Long> missingProfileIds = new LinkedHashSet<>();
+        if (!explicitProfileIds.isEmpty()) {
+            for (Long id : explicitProfileIds) {
+                if (!profileInfoById.containsKey(id)) {
+                    missingProfileIds.add(id);
+                }
+            }
+        } else {
+            for (Long id : accountTreasuryHistoryService.listProfileIdsWithHistoryUpTo(cid, uid, cashAccountIds, request.getToDate())) {
+                if (!profileInfoById.containsKey(id)) {
+                    missingProfileIds.add(id);
+                }
+            }
+        }
+        if (!missingProfileIds.isEmpty()) {
+            for (TreasuryProfile profile : treasuryProfileRepo.findAllById(missingProfileIds)) {
+                if (!cid.equals(profile.getCompanyId())) {
+                    continue;
+                }
+                profileInfoById.put(profile.getId(), new TreasuryPaymentDetailRawDTO(
+                        null, profile.getId(), profile.getCode(), profile.getName(),
+                        profile.getTreasuryType(), profile.getBorrowerId(), profile.getLenderId(),
+                        null, null, null, null, null, null, null));
+            }
+        }
+
+        if (profileInfoById.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        Map<Long, List<TreasuryPaymentDetailRawDTO>> linesByProfile = rawLines.stream()
+                .collect(Collectors.groupingBy(TreasuryPaymentDetailRawDTO::getTreasuryProfileId, LinkedHashMap::new, Collectors.toList()));
+
+        List<Long> headerIds = rawLines.stream().map(TreasuryPaymentDetailRawDTO::getTreasuryHeaderId).distinct().toList();
+        Map<Long, List<Long>> counterAccountIdsByHeader = headerIds.isEmpty()
+                ? Collections.emptyMap()
+                : treasuryHeaderRepo.listCounterAccounts(headerIds, cashAccountIds).stream()
+                        .collect(Collectors.groupingBy(TreasuryCounterAccountRawDTO::getTreasuryHeaderId,
+                                Collectors.mapping(TreasuryCounterAccountRawDTO::getAccountId, Collectors.toList())));
+
+        Set<Long> allAccountIds = new HashSet<>(cashAccountIds);
+        counterAccountIdsByHeader.values().forEach(allAccountIds::addAll);
+        Map<Long, String> accountCodeById = erpMdModuleService.listAccountByIds(cid, uid, allAccountIds).stream()
+                .collect(Collectors.toMap(ErpAccountDTO::getId, ErpAccountDTO::getAccountCode, (a, b) -> a));
+
+        Set<Long> vendorIds = new HashSet<>();
+        Set<Long> customerIds = new HashSet<>();
+        for (TreasuryPaymentDetailRawDTO info : profileInfoById.values()) {
+            if (info.getTreasuryType() != null && info.getTreasuryType() == 1) {
+                if (info.getBorrowerId() != null) customerIds.add(info.getBorrowerId());
+            } else if (info.getLenderId() != null) {
+                vendorIds.add(info.getLenderId());
+            }
+        }
+        Map<Long, VendorDTO> vendorById = vendorIds.isEmpty()
+                ? Collections.emptyMap()
+                : erpMdModuleService.findByVendorIds(cid, uid, vendorIds).stream()
+                        .collect(Collectors.toMap(VendorDTO::getId, v -> v, (a, b) -> a));
+        Map<Long, CustomerDTO> customerById = customerIds.isEmpty()
+                ? Collections.emptyMap()
+                : erpMdModuleService.listCustomerByIds(cid, uid, customerIds).stream()
+                        .collect(Collectors.toMap(CustomerDTO::getId, c -> c, (a, b) -> a));
+
+        List<TreasuryPaymentDetailRawDTO> orderedProfiles = profileInfoById.values().stream()
+                .sorted(Comparator.comparing(TreasuryPaymentDetailRawDTO::getTreasuryProfileCode, Comparator.nullsLast(String::compareTo)))
+                .toList();
+
+        List<TreasuryPaymentDetailLineDTO> result = new ArrayList<>();
+        for (TreasuryPaymentDetailRawDTO info : orderedProfiles) {
+            result.addAll(buildPaymentDetailProfileLines(cid, uid, request.getFromDate(), info, linesByProfile, counterAccountIdsByHeader,
+                    accountCodeById, vendorById, customerById, cashAccountIds));
+        }
+
+        return result;
+    }
+
+    public ResponseEntity<?> exportPaymentDetailReport(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+        validatePaymentDetailExportInput(file, jsonData);
+        TreasuryPaymentDetailReportRequest reportRequest = convertJsonToPaymentDetailRequest(jsonData);
+
+        List<TreasuryPaymentDetailLineDTO> flatLines = paymentDetailReport(cid, uid, reportRequest);
+
+        List<ExcelRow> excelRows = new ArrayList<>();
+        appendPaymentDetailRows(flatLines, excelRows);
+
+        Map<String, Object> styleWidthRow = createPaymentDetailStyleWidthRow();
+        List<ExcelHeader> excelHeaders = renderPaymentDetailExcelHeader(styleWidthRow);
+
+        Map<String, Object> template = createPaymentDetailReportTemplate(cid, reportRequest);
+
+        return ExcelUtils.processExportDataV2(file, template, excelHeaders, excelRows, reportRequest.getExportType());
+    }
+
+    private List<TreasuryPaymentDetailLineDTO> buildPaymentDetailProfileLines(
+            Long cid,
+            String uid,
+            Instant fromDate,
+            TreasuryPaymentDetailRawDTO info,
+            Map<Long, List<TreasuryPaymentDetailRawDTO>> linesByProfile,
+            Map<Long, List<Long>> counterAccountIdsByHeader,
+            Map<Long, String> accountCodeById,
+            Map<Long, VendorDTO> vendorById,
+            Map<Long, CustomerDTO> customerById,
+            List<Long> cashAccountIds
+    ) {
+        Long profileId = info.getTreasuryProfileId();
+
+        String objectCode = "";
+        String objectName = "";
+        if (info.getTreasuryType() != null && info.getTreasuryType() == 1) {
+            CustomerDTO customer = info.getBorrowerId() == null ? null : customerById.get(info.getBorrowerId());
+            if (customer != null) {
+                objectCode = customer.getAccountCode();
+                objectName = customer.getAccountName();
+            }
+        } else {
+            VendorDTO vendor = info.getLenderId() == null ? null : vendorById.get(info.getLenderId());
+            if (vendor != null) {
+                objectCode = vendor.getVendorCode();
+                objectName = vendor.getVendorName();
+            }
+        }
+
+        // Cộng dồn Nợ/Có đầu kỳ theo TỪNG TK tiền rồi mới phân loại (signum), KHÔNG net hết các TK lại
+        // với nhau rồi mới phân loại 1 lần - mirror đúng ArTransHeaderService#trialBalanceDetailReportV2
+        // (xem sumAmount.signum() ở đó): nếu hồ sơ có TK tiền A dư Nợ và TK tiền B dư Có, phải hiển thị
+        // đồng thời cả 2 cột Nợ đầu kỳ/Có đầu kỳ thay vì bù trừ ẩn đi trước khi hiển thị.
+        BigDecimal openingDebit = BigDecimal.ZERO;
+        BigDecimal openingCredit = BigDecimal.ZERO;
+        for (Long accountId : cashAccountIds) {
+            BigDecimal[] opening = accountTreasuryHistoryService.getOpeningBalance(cid, uid, profileId, accountId, fromDate);
+            BigDecimal accountNet = opening[0].add(opening[1]);
+            if (accountNet.signum() > 0) {
+                openingDebit = openingDebit.add(accountNet);
+            } else if (accountNet.signum() < 0) {
+                openingCredit = openingCredit.add(accountNet.abs());
+            }
+        }
+
+        List<TreasuryPaymentDetailRawDTO> rows = linesByProfile.getOrDefault(profileId, Collections.emptyList());
+        List<TreasuryPaymentDetailLineDTO> lines = new ArrayList<>();
+        BigDecimal turnoverDebit = BigDecimal.ZERO;
+        BigDecimal turnoverCredit = BigDecimal.ZERO;
+
+        for (TreasuryPaymentDetailRawDTO row : rows) {
+            BigDecimal amount = row.getLocalAmount() == null ? BigDecimal.ZERO : row.getLocalAmount().abs();
+            BigDecimal debit = Constants.TRANSACTION_RECORD_TYPE_DEBIT.equals(row.getRecordType()) ? amount : BigDecimal.ZERO;
+            BigDecimal credit = Constants.TRANSACTION_RECORD_TYPE_CREDIT.equals(row.getRecordType()) ? amount : BigDecimal.ZERO;
+            turnoverDebit = turnoverDebit.add(debit);
+            turnoverCredit = turnoverCredit.add(credit);
+
+            String counterAccountCode = counterAccountIdsByHeader.getOrDefault(row.getTreasuryHeaderId(), Collections.emptyList())
+                    .stream()
+                    .map(accountId -> accountCodeById.getOrDefault(accountId, ""))
+                    .filter(StringUtils::isNotBlank)
+                    .distinct()
+                    .collect(Collectors.joining("/"));
+
+            lines.add(TreasuryPaymentDetailLineDTO.builder()
+                    .treasuryProfileId(profileId)
+                    .treasuryProfileCode(info.getTreasuryProfileCode())
+                    .treasuryProfileName(info.getTreasuryProfileName())
+                    .documentNumber(row.getDocumentNumber())
+                    .postingDate(row.getPostingDate())
+                    .objectCode(objectCode)
+                    .objectName(objectName)
+                    .description(row.getDescription())
+                    .accountCode(accountCodeById.getOrDefault(row.getAccountId(), ""))
+                    .counterAccountCode(counterAccountCode)
+                    .debitAmount(debit)
+                    .creditAmount(credit)
+                    .build());
+        }
+
+        // Số dư cuối kỳ đi theo số dư RÒNG (Nợ đầu kỳ - Có đầu kỳ + Nợ PS - Có PS), rồi mới phân loại 1
+        // lần vào đúng 1 cột (Nợ nếu > 0, Có nếu < 0) - mirror ArTransHeaderService#trialBalanceDetailReportV2
+        // (runningBalance = openDebit.subtract(openCredit), rồi cộng/trừ dồn qua từng dòng chứng từ).
+        // Khác với Số dư đầu kỳ, Số dư cuối kỳ KHÔNG tách theo từng TK vì các dòng phát sinh trong kỳ đã
+        // gộp chung Nợ/Có của mọi TK tiền vào turnoverDebit/turnoverCredit.
+        BigDecimal closingNet = openingDebit.subtract(openingCredit).add(turnoverDebit).subtract(turnoverCredit);
+        BigDecimal closingDebit = closingNet.compareTo(BigDecimal.ZERO) > 0 ? closingNet : BigDecimal.ZERO;
+        BigDecimal closingCredit = closingNet.compareTo(BigDecimal.ZERO) < 0 ? closingNet.abs() : BigDecimal.ZERO;
+
+        String profileCode = info.getTreasuryProfileCode();
+        String profileName = info.getTreasuryProfileName();
+
+        List<TreasuryPaymentDetailLineDTO> result = new ArrayList<>();
+        result.add(paymentDetailPeriodLine(profileId, profileCode, profileName,
+                ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v(), openingDebit, openingCredit));
+        result.addAll(lines);
+        result.add(paymentDetailPeriodLine(profileId, profileCode, profileName,
+                ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v(), turnoverDebit, turnoverCredit));
+        result.add(paymentDetailPeriodLine(profileId, profileCode, profileName,
+                ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v(), closingDebit, closingCredit));
+        return result;
+    }
+
+    private TreasuryPaymentDetailLineDTO paymentDetailPeriodLine(
+            Long profileId, String profileCode, String profileName, String periodType, BigDecimal debit, BigDecimal credit
+    ) {
+        return TreasuryPaymentDetailLineDTO.builder()
+                .treasuryProfileId(profileId)
+                .treasuryProfileCode(profileCode)
+                .treasuryProfileName(profileName)
+                .description(periodType)
+                .debitAmount(debit)
+                .creditAmount(credit)
+                .build();
+    }
+
+    private void validatePaymentDetailReportRequest(TreasuryPaymentDetailReportRequest request) {
+        if (request == null || request.getFromDate() == null || request.getToDate() == null) {
+            throw new BusinessException(Constants.ValidationCode.treasury_payment_detail_report_date_range_is_required);
+        }
+    }
+
+    private void validatePaymentDetailExportInput(MultipartFile file, String jsonData) {
+        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
+            throw new BusinessException("treasury-payment-detail-report-not-input");
+        }
+    }
+
+    private TreasuryPaymentDetailReportRequest convertJsonToPaymentDetailRequest(String jsonData) {
+        TreasuryPaymentDetailReportRequest reportRequest;
+        try {
+            tools.jackson.databind.ObjectMapper objectMapper = new tools.jackson.databind.ObjectMapper();
+            jsonData = jsonData.replace("\n", StringUtils.EMPTY);
+            reportRequest = objectMapper.readValue(jsonData, TreasuryPaymentDetailReportRequest.class);
+        } catch (Exception e) {
+            log.error(e.getMessage());
+            throw new BusinessException(Constants.ValidationCode.error_convert_json);
+        }
+
+        if (ObjectUtils.isEmpty(reportRequest.getExportType())) {
+            throw new BusinessException(Constants.ValidationCode.common_export_not_found_file);
+        }
+
+        return reportRequest;
+    }
+
+    private List<Long> getCashAccountIds(Long cid, String uid) {
+        return erpMdModuleService.listAccountIds(cid, uid, String.valueOf(Constants.ACCOUNT_TYPE_CASH))
+                .stream()
+                .map(ErpAccountDTO::getId)
+                .distinct()
+                .toList();
+    }
+
+    private void appendPaymentDetailRows(List<TreasuryPaymentDetailLineDTO> flatLines, List<ExcelRow> excelRows) {
+        BigDecimal totalTurnoverDebit = BigDecimal.ZERO;
+        BigDecimal totalTurnoverCredit = BigDecimal.ZERO;
+
+        for (TreasuryPaymentDetailLineDTO line : flatLines) {
+            String periodLabel = paymentDetailPeriodLabel(line.getDescription());
+            if (periodLabel != null) {
+                excelRows.add(paymentDetailBalanceRow(periodLabel, line.getDebitAmount(), line.getCreditAmount()));
+
+                if (ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v().equals(line.getDescription())) {
+                    totalTurnoverDebit = totalTurnoverDebit.add(orZero(line.getDebitAmount()));
+                    totalTurnoverCredit = totalTurnoverCredit.add(orZero(line.getCreditAmount()));
+                } else if (ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v().equals(line.getDescription())) {
+                    // Dòng "Số dư cuối kỳ" luôn là dòng cuối của 1 hồ sơ (xem buildPaymentDetailProfileLines)
+                    // -> chèn dòng trắng ngăn cách với hồ sơ tiếp theo ngay tại đây.
+                    excelRows.add(new ExcelRow(new LinkedHashMap<>(), null, false, new java.util.concurrent.ConcurrentHashMap<>()));
+                }
+                continue;
+            }
+
+            Map<String, Object> rowData = new LinkedHashMap<>();
+            rowData.put("documentNumber", line.getDocumentNumber());
+            rowData.put("postingDate", ExcelUtils.formatDate(line.getPostingDate()));
+            rowData.put("treasuryProfileCode", line.getTreasuryProfileCode());
+            rowData.put("objectCode", line.getObjectCode());
+            rowData.put("objectName", line.getObjectName());
+            rowData.put("description", line.getDescription());
+            rowData.put("accountCode", line.getAccountCode());
+            rowData.put("counterAccountCode", line.getCounterAccountCode());
+            rowData.put("debitAmount", zeroToNull(line.getDebitAmount()));
+            rowData.put("creditAmount", zeroToNull(line.getCreditAmount()));
+
+            ExcelRow excelRow = new ExcelRow();
+            excelRow.setData(rowData);
+            excelRows.add(excelRow);
+        }
+
+        Map<String, Object> totalRow = new LinkedHashMap<>();
+        totalRow.put("documentNumber", "Tổng cộng");
+        totalRow.put("debitAmount", zeroToNull(totalTurnoverDebit));
+        totalRow.put("creditAmount", zeroToNull(totalTurnoverCredit));
+
+        Map<String, Object> style = Map.of(
+                "mergeColumn", 6,
+                com.xdp.document.utils.Constants.FONT_STYLE_KEY, List.of("B"),
+                com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY
+        );
+
+        ExcelRow totalExcelRow = new ExcelRow();
+        totalExcelRow.setData(totalRow);
+        totalExcelRow.setStyle(Map.of("documentNumber", style));
+        excelRows.add(totalExcelRow);
+    }
+
+    /** Nhãn hiển thị của dòng tổng hợp theo mã ConstantsAccounting.TRANSACTION_PERIOD, null nếu không phải dòng tổng hợp. */
+    private String paymentDetailPeriodLabel(String description) {
+        if (ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v().equals(description)) {
+            return "Số dư đầu kỳ";
+        }
+        if (ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v().equals(description)) {
+            return "Số phát sinh trong kỳ";
+        }
+        if (ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v().equals(description)) {
+            return "Số dư cuối kỳ";
+        }
+        return null;
+    }
+
+    private ExcelRow paymentDetailBalanceRow(String label, BigDecimal debit, BigDecimal credit) {
+        Map<String, Object> rowData = new LinkedHashMap<>();
+        rowData.put("objectName", label);
+        rowData.put("debitAmount", zeroToNull(debit));
+        rowData.put("creditAmount", zeroToNull(credit));
+
+        Map<String, Object> boldStyle = Map.of(com.xdp.document.utils.Constants.FONT_STYLE_KEY, List.of("B"));
+
+        ExcelRow excelRow = new ExcelRow();
+        excelRow.setData(rowData);
+        excelRow.setStyle(Map.of(
+                "objectName", boldStyle,
+                "debitAmount", boldStyle,
+                "creditAmount", boldStyle
+        ));
+        return excelRow;
+    }
+
+    private BigDecimal zeroToNull(BigDecimal value) {
+        return (value == null || value.compareTo(BigDecimal.ZERO) == 0) ? null : value;
+    }
+
+    private BigDecimal orZero(BigDecimal value) {
+        return value == null ? BigDecimal.ZERO : value;
+    }
+
+    private List<ExcelHeader> renderPaymentDetailExcelHeader(Map<String, Object> styleWidthRow) {
+        Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+
+        Map<String, Object> styleAlignLeft = Map.of(
+                com.xdp.document.utils.Constants.ALIGN_KEY,
+                com.xdp.document.utils.Constants.ALIGN_LEFT_KEY
+        );
+
+        Map<String, Object> styleWidthAlignRight = Map.of(
+                com.xdp.document.utils.Constants.ALIGN_KEY,
+                com.xdp.document.utils.Constants.ALIGN_RIGHT_KEY,
+                "format", "#,##0",
+                "isWrapText", false,
+                "width", 20d
+        );
+
+        addPaymentDetailHeader(renderHeaderExcel, "documentNumber", "Số chứng từ", styleAlignLeft, styleWidthRow);
+        addPaymentDetailHeader(renderHeaderExcel, "postingDate", "Ngày tháng", styleAlignLeft, styleWidthRow);
+        addPaymentDetailHeader(renderHeaderExcel, "treasuryProfileCode", "Hồ sơ vay/tiền gửi", styleAlignLeft, styleWidthRow);
+        addPaymentDetailHeader(renderHeaderExcel, "objectCode", "Mã đối tượng", styleAlignLeft, styleWidthRow);
+        addPaymentDetailHeader(renderHeaderExcel, "objectName", "Tên đối tượng", styleAlignLeft, styleWidthRow);
+        addPaymentDetailHeader(renderHeaderExcel, "description", "Diễn giải", styleAlignLeft, styleWidthRow);
+        addPaymentDetailHeader(renderHeaderExcel, "accountCode", "Tài khoản", styleAlignLeft, styleWidthRow);
+        addPaymentDetailHeader(renderHeaderExcel, "counterAccountCode", "Tài khoản đối ứng", styleAlignLeft, styleWidthRow);
+        addPaymentDetailHeader(renderHeaderExcel, "debitAmount", "Nợ", styleWidthAlignRight, styleWidthRow);
+        addPaymentDetailHeader(renderHeaderExcel, "creditAmount", "Có", styleWidthAlignRight, styleWidthRow);
+
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
+    }
+
+    private void addPaymentDetailHeader(
+            Map<String, ExcelHeaderDTO> headers,
+            String key,
+            String title,
+            Map<String, Object> baseStyle,
+            Map<String, Object> styleWidthRow
+    ) {
+        Map<String, Object> style = new HashMap<>(baseStyle);
+        if (styleWidthRow.containsKey(key)) {
+            style.put("widthRow", Map.of(key, styleWidthRow.get(key)));
+        }
+        headers.put(key, new ExcelHeaderDTO(title, style));
+    }
+
+    private Map<String, Object> createPaymentDetailStyleWidthRow() {
+        Map<String, Object> styleWidthRow = new LinkedHashMap<>();
+
+        styleWidthRow.put("documentNumber", 20D);
+        styleWidthRow.put("treasuryProfileCode", 16D);
+        styleWidthRow.put("objectCode", 16D);
+        styleWidthRow.put("objectName", 30D);
+        styleWidthRow.put("description", 30D);
+        styleWidthRow.put("accountCode", 14D);
+        styleWidthRow.put("counterAccountCode", 16D);
+
+        return styleWidthRow;
+    }
+
+    private Map<String, Object> createPaymentDetailReportTemplate(Long cid, TreasuryPaymentDetailReportRequest reportRequest) {
+        List<Object[]> resultList = treasuryProfileRepo.getCompanyInfo(cid);
+
+        String companyName = "";
+        String address = "";
+
+        if (!resultList.isEmpty()) {
+            Object[] row = resultList.getFirst();
+            companyName = row.length > 0 && row[0] != null ? (String) row[0] : "";
+            address = row.length > 1 && row[1] != null ? (String) row[1] : "";
+        }
+
+        Map<String, Object> template = new HashMap<>();
+
+        template.put("reportTitle", "BÁO CÁO CHI TIẾT THANH TOÁN VAY/TIỀN GỬI");
+        template.put("companyName", companyName.toUpperCase());
+        template.put("fromDate", ExcelUtils.formatDate(reportRequest.getFromDate()));
+        template.put("toDate", ExcelUtils.formatDate(reportRequest.getToDate()));
+        template.put("address", address);
+
+        return template;
+    }
+
     private void validateCreateRequest(TreasuryHeaderDTO createRequest) {
         if (createRequest == null) {
             throw new BusinessException(Constants.ValidationCode.treasury_header_is_required);
@@ -272,6 +732,20 @@ public class TreasuryHeaderService {
             // Chứng từ bình thường -> lưu rõ postingType = common (1), không để null
             headerDTO.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
         }
+
+        // Xử lý hủy chứng từ NGAY LÚC TẠO MỚI (mirror ApTransHeaderService#createGeneralWithoutValid /
+        // ArTransHeaderService: cancelStatus + rootDocumentNumber được xử lý thẳng trong create(), không
+        // qua endpoint /cancel riêng như GlTransHeaderService#cancel()). FE truyền thẳng cancelFromId =
+        // id của chứng từ đang muốn hủy (không phải documentNumber) - tra theo id, đánh dấu chứng từ mới
+        // là OPEN (chứng từ hủy) và đánh dấu chứng từ gốc là CANCEL (đã bị hủy), liên kết 2 chiều qua
+        // cancelFromId - thay cho quy ước ghi đảo/ghi âm không có liên kết như trước đây.
+        TreasuryHeader rootHeader = resolveRootHeaderForCancel(cid, headerDTO);
+        if (rootHeader != null) {
+            headerDTO.setCancelStatus(Constants.CANCEL_STATUS_OPEN);
+            headerDTO.setRootDocumentNumber(rootHeader.getDocumentNumber());
+            headerDTO.setCancelFromId(rootHeader.getId());
+        }
+
         TreasuryHeader header = TreasuryHeader.of(cid, uid, headerDTO);
         header.setType("TREASURY_HEADER");
         header.setTransactionStage(Constants.WORKFLOW_STATUS.draft.v());
@@ -279,7 +753,26 @@ public class TreasuryHeaderService {
         header.setDocumentNumber(generateCode(cid, uid, header.getPostingDate()));
         header.setFiscalYearId(getFiscalYearId(cid, uid, header.getPeriodId()));
         updateTotalAmount(header, headerDTO);
-        return treasuryHeaderRepo.save(header);
+        // cancelFromId của chứng từ mới đã được set qua TreasuryHeader.of() (từ headerDTO.cancelFromId)
+        // -> chỉ còn cần cập nhật lại chứng từ GỐC sau khi có id của chứng từ mới.
+        header = treasuryHeaderRepo.save(header);
+
+        if (rootHeader != null) {
+            rootHeader.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+            rootHeader.setCancelFromId(header.getId());
+            rootHeader.setUpdateBy(uid);
+            rootHeader.setModifiedDate(Instant.now());
+            treasuryHeaderRepo.save(rootHeader);
+        }
+
+        return header;
+    }
+
+    private TreasuryHeader resolveRootHeaderForCancel(Long cid, TreasuryHeaderDTO headerDTO) {
+        if (headerDTO.getCancelFromId() == null) {
+            return null;
+        }
+        return treasuryHeaderRepo.findByCompanyIdAndId(cid, headerDTO.getCancelFromId()).orElse(null);
     }
 
     private List<TreasuryDetails> createDetails(Long cid, String uid, TreasuryHeader header, TreasuryHeaderDTO dto) {
@@ -453,7 +946,10 @@ public class TreasuryHeaderService {
         request.setFuncType(Constants.FUNC_TYPE.TREASURY_PAYMENT.v());
         request.setModuleId(Constants.MODULE_ID.TREASURY.v());
 
-        request.setCancelStatus(Constants.CANCEL_STATUS_NORMAL);
+        // Đồng bộ đúng cancelStatus của chứng từ (OPEN nếu đây là chứng từ hủy) sang GL, thay vì luôn
+        // hard-code NORMAL như trước - nếu không, GlTransHeaderService#buildCancelStatuses() sẽ không
+        // nhận diện được bút toán ghi đảo/ghi âm này là chứng từ hủy khi lọc báo cáo GL.
+        request.setCancelStatus(header.getCancelStatus() == null ? Constants.CANCEL_STATUS_NORMAL : header.getCancelStatus());
 
         // Load CoElement for build segments
         List<Long> detailIds = details.stream()
