@@ -392,6 +392,10 @@ public class TreasuryTransactionService {
         if (!transaction.getTreasuryTransactionState().equals(Constants.WORKFLOW_STATUS.approved.v())) {
             throw new BusinessException(Constants.ValidationCode.treasury_transaction_state_invalid);
         }
+
+        if (!Constants.CANCEL_STATUS_NORMAL.equals(transaction.getCancelStatus())){
+            throw new BusinessException(Constants.ValidationCode.treasury_transaction_cancel_status_invalid);
+        }
     }
 
     private List<TreasuryTransactionDetailDTO> setSegments(
@@ -500,6 +504,7 @@ public class TreasuryTransactionService {
         dto.setExchangeRateType(dto.getExchangeRateType() != null ? dto.getExchangeRateType() : profile.getExchangeRateType());
         dto.setExchangeRateTypeId(dto.getExchangeRateTypeId() != null ? dto.getExchangeRateTypeId() : profile.getExchangeRateTypeId());
         dto.setPostingDate(dto.getPostingDate() != null ? dto.getPostingDate() : profile.getEffectiveDate());
+        dto.setCancelStatus(dto.getCancelStatus() != null ? dto.getCancelStatus() : Constants.CANCEL_STATUS_NORMAL);
     }
 
     private void normalizedDetail(List<TreasuryTransactionDetailDTO> dtos){
@@ -554,7 +559,7 @@ public class TreasuryTransactionService {
     private void updateTreasuryProfile(String uid, TreasuryTransaction transaction, TreasuryProfile profile){
 
         // cancel document
-        if (!Integer.valueOf(1).equals(transaction.getPostingType())) {
+        if (Constants.CANCEL_STATUS_OPEN.equals(transaction.getCancelStatus())) {
             transaction.setTotalDue(transaction.getTotalDue().negate());
         }
 
@@ -702,12 +707,14 @@ public class TreasuryTransactionService {
             // Update paid amount
             //updateTransactionPayment(transaction, dto);
 
+            BigDecimal amount = referenceId == null ? dto.getPayAmount() : dto.getPayAmount().negate();
+
             histories.add(TransactionPaymentHistory.of(
                     cid,
                     uid,
                     dto.getId(),
                     treasuryHeaderId,
-                    dto.getPayAmount(),
+                    amount,
                     transDocType,
                     referenceId,
                     "DRAFT"));
@@ -770,9 +777,9 @@ public class TreasuryTransactionService {
     private void updateForecastPayment(TreasuryForecast forecast, List<TreasuryTransaction> transactions) {
         BigDecimal paidAmount = transactions.stream()
                 .filter(t -> "PRINCIPAL".equals(t.getType()) || "INTEREST".equals(t.getType()))
-                .map(t -> { // Đảo amount chung tu huy
+                .map(t -> { // Đảo dau chung tu huy
                     BigDecimal amount = Optional.ofNullable(t.getPaidAmount()).orElse(BigDecimal.ZERO);
-                    if (t.getCancelFromId() != null) {
+                    if (Constants.CANCEL_STATUS_OPEN.equals(t.getCancelStatus())) {
                         amount = amount.negate();
                     }
                     return amount;

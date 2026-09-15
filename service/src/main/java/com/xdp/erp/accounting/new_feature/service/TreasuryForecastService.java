@@ -75,7 +75,7 @@ public class TreasuryForecastService {
                 throw new BusinessException(errorMessage("forecast-already-paid", forecastId));
             }
 
-            List<TreasuryTransaction> exists = treasuryTransactionRepo.findByForecastId(forecastId);
+            List<TreasuryTransaction> exists = treasuryTransactionRepo.findByForecastIdAndCancelStatus(forecastId, Constants.CANCEL_STATUS_NORMAL);
             if (!exists.isEmpty()) {
                 throw new BusinessException(errorMessage("transaction-already-exists-for-forecast", forecastId));
             }

@@ -24,7 +24,7 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
     // TreasuryTransactionService#resolveRootTransactionForCancel.
     Optional<TreasuryTransaction> findByCompanyIdAndId(Long companyId, Long id);
 
-    List<TreasuryTransaction> findByForecastId(Long forecastId);
+    List<TreasuryTransaction> findByForecastIdAndCancelStatus(Long forecastId, Integer cancelStatus);
 
     Optional<TreasuryTransaction> findByCompanyIdAndForecastId(Long companyId, Long forecastId);
 
