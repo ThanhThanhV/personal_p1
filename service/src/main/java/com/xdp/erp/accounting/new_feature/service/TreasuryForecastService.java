@@ -851,6 +851,7 @@ public class TreasuryForecastService {
                 .cashFlowTypeId(profile.getCashFlowTypeId())
                 .currencyId(profile.getCurrencyId())
                 .transactionTypeId(profile.getTransactionTypeId())
+                .cancelStatus(Constants.CANCEL_STATUS_NORMAL)
 
                 .exchangeRateType(profile.getExchangeRateType())
                 .exchangeRate(profile.getExchangeRate())
