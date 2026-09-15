@@ -319,7 +319,11 @@ public class Constants extends com.xdp.lib.utils.Constants {
 
         // TreasuryForecastService (1)
         treasury_profile_not_approved("2218", "treasury_profile_not_approved", "treasury-profile-not-approved"),
-        trans_doc_type_is_required("2219", "trans_doc_type_is_required", "trans-doc-type-is-required");
+        trans_doc_type_is_required("2219", "trans_doc_type_is_required", "trans-doc-type-is-required"),
+
+        // TreasuryHeaderService - báo cáo chi tiết thanh toán vay/tiền gửi (2)
+        treasury_payment_detail_report_date_range_is_required("2220", "treasury_payment_detail_report_date_range_is_required", "treasury-payment-detail-report-date-range-is-required"),
+        treasury_payment_detail_report_no_cash_account_found("2221", "treasury_payment_detail_report_no_cash_account_found", "treasury-payment-detail-report-no-cash-account-found");
 
         final String code;
         final String title;

@@ -214,18 +214,69 @@ public class AccountTreasuryHistoryService {
     /**
      * Số dư đầu kỳ (đầu kỳ chứa {@code fromDate}) của một hồ sơ vay trên một tài khoản tiền, dùng cho
      * dòng "Số dư đầu kỳ" của báo cáo chi tiết thanh toán vay/tiền gửi.
+     * <p>
+     * Nếu kỳ chứa {@code fromDate} CHƯA có dòng history (kỳ đó không phát sinh giao dịch nào cho
+     * (treasuryProfileId, accountId) này nên {@link #upsert} chưa từng chạy đúng kỳ đó), số dư không đổi
+     * qua các kỳ trống -> lấy endBalance của dòng history GẦN NHẤT TRƯỚC ĐÓ (xem
+     * {@link #findNearestPriorRow}) làm số dư đầu kỳ, thay vì trả về 0 sai. Mirror cách
+     * ArTransHeaderService#trialBalanceDetailReportV2 fallback qua lineFromAccountCustomerOthersMap khi
+     * không có đúng dòng AccountCustomerHistory tại kỳ báo cáo.
      *
-     * @return {openDebitBalance, openCreditBalance} - (0, 0) nếu chưa có dòng history nào (chưa phát sinh).
+     * @return {openDebitBalance, openCreditBalance} - (0, 0) nếu chưa từng có dòng history nào trước đó
+     * (hồ sơ/TK này chưa từng phát sinh).
      */
     public BigDecimal[] getOpeningBalance(Long cid, String uid, Long treasuryProfileId, Long accountId, Instant fromDate) {
         PeriodDTO period = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
         if (period == null) {
             return new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO};
         }
-        return repo.findByCompanyIdAndTreasuryProfileIdAndAccountIdAndPeriodIdAndStatus(
+
+        AccountTreasuryHistory exact = repo.findByCompanyIdAndTreasuryProfileIdAndAccountIdAndPeriodIdAndStatus(
                         cid, treasuryProfileId, accountId, period.getId(), Constants.ENTITY_ACTIVE)
-                .map(h -> new BigDecimal[]{h.getOpenDebitBalance(), h.getOpenCreditBalance()})
-                .orElse(new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+                .orElse(null);
+        if (exact != null) {
+            return new BigDecimal[]{exact.getOpenDebitBalance(), exact.getOpenCreditBalance()};
+        }
+
+        AccountTreasuryHistory nearestBefore = findNearestPriorRow(cid, uid, treasuryProfileId, accountId, period.getId());
+        if (nearestBefore == null) {
+            return new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO};
+        }
+        BigDecimal endBalance = nearestBefore.getEndBalance();
+        if (endBalance.signum() > 0) {
+            return new BigDecimal[]{endBalance, BigDecimal.ZERO};
+        } else if (endBalance.signum() < 0) {
+            return new BigDecimal[]{BigDecimal.ZERO, endBalance};
+        }
+        return new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO};
+    }
+
+    /**
+     * Danh sách treasuryProfileId có ÍT NHẤT 1 dòng AccountTreasuryHistory (từng phát sinh số dư trên
+     * các TK tiền cho trước) tính đến hết kỳ chứa {@code toDate}. Dùng để báo cáo chi tiết thanh toán
+     * vay/tiền gửi vẫn hiển thị đúng Số dư đầu kỳ/cuối kỳ mang sang cho những hồ sơ KHÔNG có chứng từ nào
+     * phát sinh trong kỳ báo cáo (kỳ "im lặng") khi không lọc treasuryProfileIds tường minh - nếu chỉ lấy
+     * profileId từ các chứng từ trong kỳ (như TreasuryHeaderService#listPaymentDetailLines) thì các hồ sơ
+     * này bị rơi rụng hoàn toàn khỏi báo cáo dù số dư của chúng vẫn khác 0. Mirror cách
+     * ArTransHeaderService#trialBalanceDetailReportV2 dùng listAccCusHistoryBefore (accountCustomerHistoryRepo
+     * .listTrialBalance với các kỳ trước/đến toDate) để xác định listCustomerIdsTemp.
+     */
+    public Set<Long> listProfileIdsWithHistoryUpTo(Long cid, String uid, List<Long> accountIds, Instant toDate) {
+        PeriodDTO toPeriod = erpMdModuleService.getPeriodByDate(cid, uid, toDate);
+        if (toPeriod == null) {
+            return Collections.emptySet();
+        }
+
+        List<Long> periodIds = new ArrayList<>();
+        periodIds.add(toPeriod.getId());
+        for (PeriodDTO p : erpMdModuleService.getBeforePeriodByDate(cid, uid, toDate)) {
+            periodIds.add(p.getId());
+        }
+
+        return repo.listByProfileAccountPeriod(cid, List.of(0L), accountIds, periodIds)
+                .stream()
+                .map(AccountTreasuryHistory::getTreasuryProfileId)
+                .collect(Collectors.toSet());
     }
 
     private static Map<Long, Integer> buildPeriodOrder(List<PeriodDTO> periods) {
