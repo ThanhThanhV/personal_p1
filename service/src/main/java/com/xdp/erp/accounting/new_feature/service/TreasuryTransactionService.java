@@ -4,6 +4,7 @@ package com.xdp.erp.accounting.new_feature.service;
 import com.xdp.erp.accounting.dto.TaskCountResponse;
 import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.model.CoElementDetail;
+import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.erp.accounting.new_feature.constant.SequenceCode;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDetailDTO;
@@ -17,6 +18,7 @@ import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.repo.CoElementDetailRepo;
 import com.xdp.erp.accounting.repo.CoElementRepo;
+import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
 import com.xdp.erp.accounting.service.SupportService;
@@ -73,6 +75,7 @@ public class TreasuryTransactionService {
     private final ErpMdModuleService erpMdModuleService;
     private final TreasuryTransactionDetailRepo treasuryTransactionDetailRepo;
     private final TransactionPaymentHistoryRepo transactionPaymentHistoryRepo;
+    private final GlTransHeaderRepo glTransHeaderRepo;
     private static final String DEFAULT_TRANSACTION_TYPE = "Giao dịch giải ngân";
     private static final String DEFAULT_TRANSACTION_CODE = "GD_GN";
 
@@ -81,6 +84,10 @@ public class TreasuryTransactionService {
         validateCreateRequest(dto);
         normalizedCreate(cid, uid, dto);
 
+        // Gắn tag hủy giao dịch NGAY LÚC TẠO MỚI, nhưng CHƯA đụng vào giao dịch gốc - giao dịch gốc chỉ
+        // chính thức bị đánh dấu CANCEL khi giao dịch hủy này được DUYỆT (xem finishRequest()), vì lúc
+        // tạo còn draft, có thể bị từ chối. Mirror TreasuryHeaderService#createHeader (và đúng cách
+        // AP/AR chỉ update cancelStatus của bản ghi gốc trong changeStage() - duyệt, không phải lúc tạo).
         TreasuryTransaction rootTransaction = resolveRootTransactionForCancel(cid, dto);
         if (rootTransaction != null) {
             dto.setCancelStatus(Constants.CANCEL_STATUS_OPEN);
@@ -91,16 +98,12 @@ public class TreasuryTransactionService {
         TreasuryTransaction transaction = TreasuryTransaction.of(cid, uid, dto);
         updatePeriod(transaction, dto);
         transaction.setCode(sequenceService.nextTreasuryProfileCode(cid, SequenceCode.TREASURY_TRANSACTION));
-        // cancelFromId của giao dịch mới đã được set qua TreasuryTransaction.of() (từ dto.cancelFromId)
-        // -> chỉ còn cần cập nhật lại giao dịch GỐC sau khi có id của giao dịch mới.
         TreasuryTransaction saved = transactionRepo.save(transaction);
 
+        // Chặn (block) các dòng chi tiết của giao dịch GỐC ngay khi tạo giao dịch hủy - mở lại (OPEN)
+        // nếu giao dịch hủy này bị xoá/từ chối (xem delete()/sendRequest()/finishRequest()).
         if (rootTransaction != null) {
-            rootTransaction.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
-            rootTransaction.setCancelFromId(saved.getId());
-            rootTransaction.setUpdateBy(uid);
-            rootTransaction.setModifiedDate(Instant.now());
-            transactionRepo.save(rootTransaction);
+            setDetailsBlockStatus(rootTransaction.getId(), Constants.BLOCK_STATUS_CLOSE, uid);
         }
 
         normalizedDetail(dto.getTreasuryTransactionDetailDTOS());
@@ -146,6 +149,12 @@ public class TreasuryTransactionService {
     public void delete(Long cid, String uid, Long id) {
         log.info("delete treasury tran cid={}, uid={}", cid, uid);
         TreasuryTransaction header = getById(id);
+
+        // Xoá giao dịch hủy -> mở khoá lại chi tiết của giao dịch GỐC đã bị block lúc tạo (xem create()).
+        if (Objects.equals(header.getCancelStatus(), Constants.CANCEL_STATUS_OPEN) && header.getCancelFromId() != null) {
+            setDetailsBlockStatus(header.getCancelFromId(), Constants.BLOCK_STATUS_OPEN, uid);
+        }
+
         //softDelete(uid, header);
         transactionRepo.delete(header);
     }
@@ -161,6 +170,12 @@ public class TreasuryTransactionService {
             workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "treasury_transaction", rootType);
             form.setTreasuryTransactionState(state);
             transactionRepo.save(form);
+
+            // Giao dịch hủy bị từ chối trước khi vào duyệt -> mở khoá lại chi tiết của giao dịch GỐC.
+            if (Objects.equals(form.getCancelStatus(), Constants.CANCEL_STATUS_OPEN) && form.getCancelFromId() != null) {
+                setDetailsBlockStatus(form.getCancelFromId(), Constants.BLOCK_STATUS_OPEN, uid);
+            }
+
             return form;
         }
         startProcess(cid, uid, form, req.getLocale());
@@ -184,6 +199,43 @@ public class TreasuryTransactionService {
         List<TreasuryTransactionDetail> details = getDetailsById(form.getId());
         GlTransHeaderDTO syncGl = createTreasuryGeneralLedger(cid, uid, form, details);
         log.info("finish request treasury tran by uid {}", syncGl.getCreateBy());
+
+        // Giao dịch hủy (cancelStatus = OPEN) chỉ chính thức đánh dấu giao dịch GỐC là CANCEL khi bản
+        // thân nó được DUYỆT - nếu bị từ chối giữa chừng thì giao dịch gốc vẫn giữ nguyên trạng thái.
+        // Mirror TreasuryHeaderService#finishRequest / ApTransHeaderService/ArTransHeaderService#changeStage().
+        if (Objects.equals(state, Constants.WORKFLOW_STATUS.approved.v())
+                && Objects.equals(form.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)
+                && form.getCancelFromId() != null) {
+            transactionRepo.findByCompanyIdAndId(cid, form.getCancelFromId()).ifPresent(rootTransaction -> {
+                rootTransaction.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                rootTransaction.setCancelFromId(form.getId());
+                rootTransaction.setUpdateBy(uid);
+                rootTransaction.setModifiedDate(Instant.now());
+                transactionRepo.save(rootTransaction);
+            });
+        }
+
+        // Giao dịch hủy bị từ chối ở bước duyệt (khác nhánh reject "hủy request" sớm ở sendRequest()) ->
+        // mở khoá lại chi tiết của giao dịch GỐC.
+        if (Objects.equals(state, Constants.WORKFLOW_STATUS.reject.v())
+                && Objects.equals(form.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)
+                && form.getCancelFromId() != null) {
+            setDetailsBlockStatus(form.getCancelFromId(), Constants.BLOCK_STATUS_OPEN, uid);
+        }
+    }
+
+    /** Set blockStatus (OPEN/CLOSE) cho toàn bộ dòng chi tiết của 1 giao dịch - xem create()/delete()/sendRequest()/finishRequest(). */
+    private void setDetailsBlockStatus(Long treasuryTransactionId, Integer blockStatus, String uid) {
+        List<TreasuryTransactionDetail> details = treasuryTransactionDetailRepo.findByTreasuryTransactionId(treasuryTransactionId);
+        if (details.isEmpty()) {
+            return;
+        }
+        for (TreasuryTransactionDetail detail : details) {
+            detail.setBlockStatus(blockStatus);
+            detail.setUpdateBy(uid);
+            detail.setModifiedDate(Instant.now());
+        }
+        treasuryTransactionDetailRepo.saveAll(details);
     }
 
     public TaskCountResponse countTask(RequestContext context) {
@@ -211,11 +263,6 @@ public class TreasuryTransactionService {
         Map<String, Object> template = createReportTemplate(reportRequest, data, cid);
 
         return ExcelUtils.processExportDataV2(file, template, excelHeaders, excelRows, reportRequest.getExportType());
-    }
-
-    // "Gốc" cho PRINCIPAL/FEE/PENALTY/DISBURSEMENT, "Lãi" cho INTEREST
-    private String toLoanTypeLabel(String type) {
-        return Constants.TREASURY_TRANSACTION_TYPE.interest.v().equals(type) ? "Lãi" : "Gốc";
     }
 
     // Kỳ thanh toán (yyyyMM) suy ra từ postingDate, ví dụ 09/2026 -> "202609"
@@ -891,7 +938,22 @@ public class TreasuryTransactionService {
 
         CreateGlTransHeader request = buildCreateGlRequest(cid, transactionHeader, treasuryTransactionDetails);
 
-        return glTransHeaderService.createGeneralLedgerV2(cid, uid, request);
+        GlTransHeaderDTO glHeaderDTO = glTransHeaderService.createGeneralLedgerV2(cid, uid, request);
+
+
+        if (Objects.equals(transactionHeader.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
+            glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndPeriodIdAndStatus(
+                    cid, transactionHeader.getRootDocumentNumber(), transactionHeader.getPeriodId(), Constants.ENTITY_ACTIVE
+            ).ifPresent(rootGl -> {
+                rootGl.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                rootGl.setCancelFromId(glHeaderDTO.getId());
+                rootGl.setUpdateBy(uid);
+                glTransHeaderRepo.save(rootGl);
+                glHeaderDTO.setCancelFromId(rootGl.getId());
+            });
+        }
+
+        return glHeaderDTO;
     }
 
     private CreateGlTransHeader buildCreateGlRequest(
@@ -936,6 +998,14 @@ public class TreasuryTransactionService {
         // Đồng bộ đúng cancelStatus của giao dịch (OPEN nếu đây là giao dịch hủy) sang GL, thay vì luôn
         // hard-code NORMAL như trước - xem giải thích tương tự ở TreasuryHeaderService#buildCreateGlRequest.
         request.setCancelStatus(header.getCancelStatus() == null ? Constants.CANCEL_STATUS_NORMAL : header.getCancelStatus());
+
+
+        if (Objects.equals(header.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
+            GlTransHeader rootGl = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndPeriodIdAndStatus(
+                    cid, header.getRootDocumentNumber(), header.getPeriodId(), Constants.ENTITY_ACTIVE
+            ).orElse(new GlTransHeader());
+            request.setCancelFromId(rootGl.getId());
+        }
 
         // Load CoElement for build segments
         List<Long> detailIds = details.stream()
@@ -1084,7 +1154,8 @@ public class TreasuryTransactionService {
         List<TreasuryTransactionReportDTO> data = transactionRepo.listTransactionReport(
                 cid,
                 reportRequest.getTreasuryProfileIds().isEmpty() ? List.of(0L) : new ArrayList<>(reportRequest.getTreasuryProfileIds()),
-                reportRequest.getTypes().isEmpty() ? List.of("#") : new ArrayList<>(reportRequest.getTypes()),
+
+                new ArrayList<>(reportRequest.getTypes()),
                 reportRequest.getStates().isEmpty() ? List.of("#") : new ArrayList<>(reportRequest.getStates()),
                 StringUtils.isBlank(reportRequest.getSearch()) ? null : reportRequest.getSearch().trim(),
                 reportRequest.getFromDate(),
@@ -1092,7 +1163,7 @@ public class TreasuryTransactionService {
         );
 
         for (TreasuryTransactionReportDTO row : data) {
-            row.setTypeLabel(toLoanTypeLabel(row.getType()));
+            row.setTypeLabel(Constants.TREASURY_TRANSACTION_TYPE.labelOf(row.getType()));
             row.setStateLabel(Constants.TREASURY_TRANSACTION_STATE.labelOf(row.getState()));
             row.setPaymentPeriod(toPaymentPeriod(row.getPostingDate()));
         }
@@ -1211,7 +1282,7 @@ public class TreasuryTransactionService {
         addHeader(renderHeaderExcel, "postingDate", "Ngày hạch toán", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "treasuryProfileCode", "Mã hồ sơ vay/tiền gửi", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "treasuryProfileName", "Tên hồ sơ vay/tiền gửi", styleAlignLeft, styleWidthRow);
-        addHeader(renderHeaderExcel, "typeLabel", "Loại vay (Gốc/lãi)", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "typeLabel", "Loại giao dịch", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "bank", "Ngân hàng", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "bankAccount", "Tài khoản ngân hàng", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "paymentPeriod", "Kỳ thanh toán", styleAlignLeft, styleWidthRow);

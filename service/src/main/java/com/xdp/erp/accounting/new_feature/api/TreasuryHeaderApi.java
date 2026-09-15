@@ -62,6 +62,20 @@ public class TreasuryHeaderApi {
         }
     }
 
+    @DeleteMapping("{id}")
+    @ActionMapping(action = Permission.DELETE)
+    public ResponseEntity<?> deleteById(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id) {
+        try {
+            treasuryHeaderService.delete(cid, uid, id);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @GetMapping("/detail/{id}")
     public ResponseEntity<?> getDetail(
             @RequestHeader(name = "cid") Long cid,

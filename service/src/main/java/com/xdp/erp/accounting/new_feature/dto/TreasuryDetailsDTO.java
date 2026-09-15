@@ -37,6 +37,8 @@ public class TreasuryDetailsDTO extends XDPBaseDTO {
     private Boolean isTax;
     // id loại thuế
     private Long taxId;
+    // Trạng thái block: OPEN (1)/CLOSE (0) - xem Constants.BLOCK_STATUS_*
+    private Integer blockStatus;
 
     @Builder.Default
     private Integer indexItem = 0;
@@ -111,6 +113,7 @@ public class TreasuryDetailsDTO extends XDPBaseDTO {
                 .baseAmount(transDetails.getBaseAmount())
                 .taxId(transDetails.getTaxId())
                 .isTax(transDetails.getIsTax())
+                .blockStatus(transDetails.getBlockStatus())
                 .description(transDetails.getDescription())
                 .referenceItemId(transDetails.getReferenceItemId())
                 .indexItem(transDetails.getIndexItem())
