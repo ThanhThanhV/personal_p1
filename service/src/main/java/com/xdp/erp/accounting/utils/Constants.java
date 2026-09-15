@@ -909,13 +909,33 @@ public class Constants extends com.xdp.lib.utils.Constants {
     }
 
     public enum TREASURY_TRANSACTION_STATE {
-        pending("PENDING")
-        , paid ("PAID")
-        , partial("PARTIAL")
-        , overdue("OVERDUE")
-        , cancelled("CANCELLED");
+        pending("PENDING", "Chưa thanh toán")
+        , paid ("PAID", "Đã thanh toán")
+        , partial("PARTIAL", "Thanh toán một phần")
+        , overdue("OVERDUE", "Quá hạn")
+        , cancelled("CANCELLED", "Đã hủy");
         String value;
-        TREASURY_TRANSACTION_STATE(String v){
+        String label;
+        TREASURY_TRANSACTION_STATE(String v, String label){
+            this.value = v;
+            this.label = label;
+        }
+        public String v(){return value;}
+        public String label(){return label;}
+
+        public static String labelOf(String value){
+            for (TREASURY_TRANSACTION_STATE s : values()){
+                if (s.value.equals(value)) return s.label;
+            }
+            return value;
+        }
+    }
+
+    public enum TRANSACTION_PAYMENT_HISTORY_STATE {
+        draft("DRAFT")
+        , active ("ACTIVE");
+        String value;
+        TRANSACTION_PAYMENT_HISTORY_STATE(String v){
             this.value = v;
         }
         public String v(){return value;}

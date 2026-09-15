@@ -41,12 +41,15 @@ public class TransactionPaymentHistory extends XDPBasePersistModel<Long> {
 
     private String state; // DRAFT/ACTIVE
 
+    private Long referenceId; // root cancel id
+
     public static TransactionPaymentHistory of (Long cid,
                                                 String uid,
                                                 Long treasuryTransactionId,
                                                 Long treasuryHeaderId,
                                                 BigDecimal amount,
                                                 Integer transDocType,
+                                                Long referenceId,
                                                 String state) {
         return TransactionPaymentHistory.builder()
                 .treasuryTransactionId(treasuryTransactionId)
@@ -54,6 +57,7 @@ public class TransactionPaymentHistory extends XDPBasePersistModel<Long> {
                 .paymentDate(Instant.now())
                 .amount(amount)
                 .transDocType(transDocType)
+                .referenceId(referenceId)
                 .companyId(cid)
                 .createBy(uid)
                 .state(state)

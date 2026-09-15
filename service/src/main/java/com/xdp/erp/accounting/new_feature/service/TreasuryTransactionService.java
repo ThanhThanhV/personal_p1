@@ -685,6 +685,7 @@ public class TreasuryTransactionService {
             Map<Long, TreasuryTransaction> transactionMap,
             TreasuryProfile profile,
             Long treasuryHeaderId,
+            Long referenceId,
             Integer transDocType) {
 
         List<TransactionPaymentHistory> histories = new ArrayList<>();
@@ -708,6 +709,7 @@ public class TreasuryTransactionService {
                     treasuryHeaderId,
                     dto.getPayAmount(),
                     transDocType,
+                    referenceId,
                     "DRAFT"));
             // Update amount profile
             //updateTreasuryProfile(uid, transaction, profile);
@@ -768,8 +770,13 @@ public class TreasuryTransactionService {
     private void updateForecastPayment(TreasuryForecast forecast, List<TreasuryTransaction> transactions) {
         BigDecimal paidAmount = transactions.stream()
                 .filter(t -> "PRINCIPAL".equals(t.getType()) || "INTEREST".equals(t.getType()))
-                .map(TreasuryTransaction::getPaidAmount)
-                .filter(Objects::nonNull)
+                .map(t -> { // Đảo amount chung tu huy
+                    BigDecimal amount = Optional.ofNullable(t.getPaidAmount()).orElse(BigDecimal.ZERO);
+                    if (t.getCancelFromId() != null) {
+                        amount = amount.negate();
+                    }
+                    return amount;
+                })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal totalDue = Optional.ofNullable(forecast.getTotalDue())
@@ -795,6 +802,7 @@ public class TreasuryTransactionService {
             List<TreasuryTransactionDTO> dtos,
             Long treasuryProfileId,
             Long treasuryHeaderId,
+            Long referenceId,
             Integer transDocType) {
 
         TreasuryProfile profile = getActiveProfile(treasuryProfileId);
@@ -812,6 +820,7 @@ public class TreasuryTransactionService {
                 transactionMap,
                 profile,
                 treasuryHeaderId,
+                referenceId,
                 transDocType);
 
         transactionPaymentHistoryRepo.saveAll(histories);
@@ -824,10 +833,11 @@ public class TreasuryTransactionService {
             List<TreasuryTransactionDTO> dtos,
             Long treasuryProfileId,
             Long treasuryHeaderId,
+            Long referenceId,
             Integer transDocType) {
 
         transactionPaymentHistoryRepo.deleteByTreasuryHeaderIdAndState(treasuryHeaderId, "DRAFT");
-        createTreasuryHistories(cid, uid, dtos, treasuryProfileId, treasuryHeaderId, transDocType);
+        createTreasuryHistories(cid, uid, dtos, treasuryProfileId, treasuryHeaderId, referenceId, transDocType);
     }
 
     public List<TreasuryTransactionDTO> getTransactionByTreasuryHeaderId(Long treasuryHeaderId, Long cid, String uid) {
