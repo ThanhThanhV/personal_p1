@@ -154,6 +154,7 @@ WHERE h.companyId = :cid
             "   and h.companyId = :companyId " +
             "   and h.status = 1 " +
             "   and h.transactionStage = 3 " +
+            "   and (h.cancelStatus is null or h.cancelStatus = 0) " +
             "   and h.postingDate < :date" +
             ")")
     BigDecimal calculateActualCashBalance(
@@ -168,6 +169,7 @@ WHERE h.companyId = :cid
            "   SELECT h.id FROM GlTransHeader h " +
            "   WHERE h.id = d.glTransHeaderId AND h.companyId = :companyId " +
            "   AND h.status = 1 AND h.transactionStage = 3 " +
+           "   AND (h.cancelStatus is null or h.cancelStatus = 0) " +
            "   AND (:transactionTypeIds IS NULL OR h.transactionTypeId IN :transactionTypeIds) " +
            "   AND h.postingDate >= :fromDate AND h.postingDate <= :toDate" +
            ")")

@@ -41,8 +41,7 @@ public class ArForecastSourceProvider implements ForecastDocumentSourceProvider 
     @Override
     public List<AvailableForecastDocumentDTO> fetchDocuments(DocumentSearchCriteria criteria) {
         try {
-            // Khi includeOverdue = true, lấy toàn bộ hóa đơn từ quá khứ đến toDate (queryFromDate = null)
-            Instant queryFromDate = criteria.isIncludeOverdue() ? null : criteria.getFromDate();
+            Instant queryFromDate = criteria.getFromDate();
             List<ArTransHeader> invoices = arTransHeaderRepo.findApprovedInvoicesForForecast(
                     criteria.getCompanyId(), queryFromDate, criteria.getToDate()
             );
@@ -90,11 +89,36 @@ public class ArForecastSourceProvider implements ForecastDocumentSourceProvider 
                     continue;
                 }
 
-                // 2. Lọc theo Loại giao dịch nếu bật strictTransactionType
-                if (criteria.isStrictTransactionType()) {
-                    if (CollectionUtils.isEmpty(criteria.getTransactionTypeIds())
-                            || inv.getTransactionTypeId() == null
-                            || !criteria.getTransactionTypeIds().contains(inv.getTransactionTypeId())) {
+                // 1b. Chỉ lấy chứng từ đã được phê duyệt (transStage = 3) và không bị hủy
+                if (inv.getTransStage() != null && !Integer.valueOf(3).equals(inv.getTransStage())) {
+                    continue;
+                }
+                if (inv.getCancelStatus() != null && !Integer.valueOf(0).equals(inv.getCancelStatus())) {
+                    continue;
+                }
+
+                List<ArTransDetails> details = detailsByHeaderId.getOrDefault(inv.getId(), Collections.emptyList());
+
+                // 2. Lọc theo CashflowTypeId
+                boolean matchesCashflowType = false;
+                BigDecimal matchedDetailAmount = BigDecimal.ZERO;
+
+                if (criteria.getCashflowTypeId() != null) {
+                    if (Objects.equals(inv.getCashflowTypeId(), criteria.getCashflowTypeId())) {
+                        matchesCashflowType = true;
+                    }
+                    List<ArTransDetails> matchedDetails = details.stream()
+                            .filter(d -> Objects.equals(d.getCashflowTypeId(), criteria.getCashflowTypeId()))
+                            .collect(Collectors.toList());
+                    if (!matchedDetails.isEmpty()) {
+                        matchesCashflowType = true;
+                        for (ArTransDetails d : matchedDetails) {
+                            BigDecimal lineAmt = d.getLocalAmount() != null ? d.getLocalAmount().abs()
+                                    : (d.getBaseAmount() != null ? d.getBaseAmount().abs() : BigDecimal.ZERO);
+                            matchedDetailAmount = matchedDetailAmount.add(lineAmt);
+                        }
+                    }
+                    if (!matchesCashflowType) {
                         continue;
                     }
                 }
@@ -105,7 +129,6 @@ public class ArForecastSourceProvider implements ForecastDocumentSourceProvider 
                 BigDecimal total = debit.compareTo(BigDecimal.ZERO) > 0 ? debit : credit;
 
                 if (total.compareTo(BigDecimal.ZERO) <= 0) {
-                    List<ArTransDetails> details = detailsByHeaderId.getOrDefault(inv.getId(), Collections.emptyList());
                     total = details.stream()
                             .filter(d -> (d.getRecordType() != null && d.getRecordType() == 1) || (d.getLocalAmount() != null && d.getLocalAmount().compareTo(BigDecimal.ZERO) > 0))
                             .map(d -> d.getLocalAmount() != null ? d.getLocalAmount().abs() : (d.getBaseAmount() != null ? d.getBaseAmount().abs() : BigDecimal.ZERO))
@@ -114,6 +137,15 @@ public class ArForecastSourceProvider implements ForecastDocumentSourceProvider 
 
                 BigDecimal paid = inv.getPaymentAmount() != null ? inv.getPaymentAmount() : BigDecimal.ZERO;
                 BigDecimal remaining = total.subtract(paid);
+
+                if (matchedDetailAmount.compareTo(BigDecimal.ZERO) > 0 && matchedDetailAmount.compareTo(total) < 0) {
+                    if (paid.compareTo(BigDecimal.ZERO) > 0 && total.compareTo(BigDecimal.ZERO) > 0) {
+                        remaining = matchedDetailAmount.subtract(paid.multiply(matchedDetailAmount).divide(total, 2, java.math.RoundingMode.HALF_UP));
+                    } else {
+                        remaining = matchedDetailAmount;
+                    }
+                }
+
                 if (remaining.compareTo(BigDecimal.ZERO) <= 0) {
                     continue;
                 }
@@ -125,11 +157,16 @@ public class ArForecastSourceProvider implements ForecastDocumentSourceProvider 
                 if (fDate == null) fDate = inv.getDocDate();
                 if (fDate == null) fDate = inv.getCreateDate();
 
-                boolean isOverdue = criteria.getFromDate() != null && fDate != null && fDate.isBefore(criteria.getFromDate());
-                if (isOverdue && !criteria.isIncludeOverdue()) {
+                if (criteria.getFromDate() != null && fDate != null && fDate.isBefore(criteria.getFromDate())) {
                     continue;
                 }
                 if (criteria.getToDate() != null && fDate != null && fDate.isAfter(criteria.getToDate())) {
+                    continue;
+                }
+
+                Instant todayStart = java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant();
+                boolean isOverdue = fDate != null && fDate.isBefore(todayStart);
+                if (isOverdue && !criteria.isIncludeOverdue()) {
                     continue;
                 }
 

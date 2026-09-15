@@ -18,6 +18,8 @@ public class GlTransDetailsDTO extends XDPBaseDTO {
 
     private Long glTransHeaderId;
 
+    private Long cashflowTypeId;
+
     private Long accountId;
 
     private Integer recordType;

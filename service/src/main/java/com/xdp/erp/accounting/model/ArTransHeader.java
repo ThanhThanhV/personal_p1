@@ -33,6 +33,8 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
     @IdSnowflake
     @GeneratedValue(generator = "id")
     private Long id;
+    @Column(name = "cashflow_type_id")
+    private Long cashflowTypeId;
     @Column
     private Long customerId;
     private Long termId;
@@ -169,7 +171,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
 
     public static ArTransHeader of(Long cid, String uid, ArTransHeaderDTO request){
         return ArTransHeader.builder()
-
+                .cashflowTypeId(request.getCashflowTypeId())
                 .customerId(request.getCustomerId())
                 .termId(request.getTermId())
                 .transactionTypeId(request.getTransactionTypeId())
@@ -226,6 +228,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
         return ArTransHeaderDTO.builder()
 
                 .id(request.getId())
+                .cashflowTypeId(request.getCashflowTypeId())
                 .status(request.getStatus())
                 .createBy(request.getCreateBy())
                 .updateBy(request.getUpdateBy())
@@ -295,6 +298,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
 
         return ArTransHeaderDTO.builder()
                 .id(request.getId())
+                .cashflowTypeId(request.getCashflowTypeId())
                 .status(request.getStatus())
                 .createBy(request.getCreateBy())
                 .updateBy(request.getUpdateBy())

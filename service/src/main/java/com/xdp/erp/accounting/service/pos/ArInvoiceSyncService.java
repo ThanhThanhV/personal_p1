@@ -128,6 +128,7 @@ public class ArInvoiceSyncService {
                 detail.setClearingStatus(1);
                 detail.setBlockStatus(1);
                 detail.setIndexItem(index++);
+                detail.setCashflowTypeId(d.getCashflowTypeId());
                 detail.setSegments(segments);
                 details.add(detail);
             }
@@ -139,6 +140,7 @@ public class ArInvoiceSyncService {
 
         ArTransHeaderShareDto dto = new ArTransHeaderShareDto();
         dto.setCustomerId(message.getCustomerId());
+        dto.setCashflowTypeId(message.getCashflowTypeId());
         dto.setDocDate(message.getDocDate());
         dto.setPostingDate(message.getPostingDate());
         dto.setDueDate(message.getDueDate());

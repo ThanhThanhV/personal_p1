@@ -35,6 +35,9 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
     @GeneratedValue(generator = "id")
     private Long id;
 
+    @Column(name = "cashflow_type_id")
+    private Long cashflowTypeId;
+
     @Column
     private Long transactionTypeId;
 
@@ -140,6 +143,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
     public static CreateGlTransHeader toCreate(GlTransHeader request){
         return CreateGlTransHeader.builder()
                 .id(request.getId())
+                .cashflowTypeId(request.getCashflowTypeId())
                 .status(request.getStatus())
                 .description(request.getDescription())
                 .transactionTypeId(request.getTransactionTypeId())
@@ -184,6 +188,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
     public static GlTransHeaderDTO toDTO(GlTransHeader request){
         return GlTransHeaderDTO.builder()
                 .id(request.getId())
+                .cashflowTypeId(request.getCashflowTypeId())
                 .status(request.getStatus())
                 .createBy(request.getCreateBy())
                 .updateBy(request.getUpdateBy())
@@ -228,6 +233,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
     public static GlTransHeader of(Long cid, String uid, GlTransHeaderDTO request){
         return GlTransHeader.builder()
                 .id(request.getId())
+                .cashflowTypeId(request.getCashflowTypeId())
                 .status(request.getStatus())
                 .description(request.getDescription())
                 .transactionTypeId(request.getTransactionTypeId())
@@ -278,6 +284,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
     public static ExtendGlTransHeaderDTO toExtendGlTransHeaderDTO(GlTransHeader request){
         return ExtendGlTransHeaderDTO.builder()
                 .id(request.getId())
+                .cashflowTypeId(request.getCashflowTypeId())
                 .status(request.getStatus())
                 .createBy(request.getCreateBy())
                 .updateBy(request.getUpdateBy())

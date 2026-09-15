@@ -19,6 +19,8 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
 
     private Long id;
 
+    private Long cashflowTypeId;
+
     private Integer poType;
 
     private Long assetId;
@@ -144,6 +146,7 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
 
     public static CreateGlTransHeader toGlTransHeaderDTO(ApTransHeaderDTO request) {
         return CreateGlTransHeader.builder()
+                .cashflowTypeId(request.getCashflowTypeId())
                 .transactionTypeId(request.getTransactionTypeId())
                 .documentTypeId(request.getDocumentTypeId())
                 .exchangeRateId(request.getExchangeRateId())

@@ -34,6 +34,9 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
     @Column
     private Long arTransHeaderId;
 
+    @Column(name = "cashflow_type_id")
+    private Long cashflowTypeId;
+
     @Column
     private Long accountId;
 
@@ -106,7 +109,7 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
 
     public static ArTransDetails of(Long cid, String uid, ArTransDetailsDTO request){
         return ArTransDetails.builder()
-
+                .cashflowTypeId(request.getCashflowTypeId())
                 .arTransHeaderId(request.getArTransHeaderId())
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())
@@ -139,6 +142,7 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
 
         return ArTransDetailsDTO.builder()
                 .id(request.getId())
+                .cashflowTypeId(request.getCashflowTypeId())
                 .status(request.getStatus())
                 .createBy(request.getCreateBy())
                 .updateBy(request.getUpdateBy())
@@ -186,6 +190,7 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
     public static ArTransDetailsDTO toDTOSyncSCM(ArTransDetails request){
 
         return ArTransDetailsDTO.builder()
+                .cashflowTypeId(request.getCashflowTypeId())
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())
                 .localAmount(requireAmount(request.getLocalAmount()))

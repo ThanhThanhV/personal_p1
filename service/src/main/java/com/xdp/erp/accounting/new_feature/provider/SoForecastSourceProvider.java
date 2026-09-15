@@ -41,7 +41,7 @@ public class SoForecastSourceProvider implements ForecastDocumentSourceProvider 
     @Override
     public List<AvailableForecastDocumentDTO> fetchDocuments(DocumentSearchCriteria criteria) {
         try {
-            Instant queryFromDate = criteria.isIncludeOverdue() ? null : criteria.getFromDate();
+            Instant queryFromDate = criteria.getFromDate();
 
             // 1. Thu thập các SO ID đã có hóa đơn AR hoặc đã nằm trong danh sách loại trừ
             Set<String> referencedSoIds = new HashSet<>();
@@ -107,6 +107,11 @@ public class SoForecastSourceProvider implements ForecastDocumentSourceProvider 
                     continue;
                 }
 
+                // Chỉ lấy chứng từ đã phê duyệt, loại bỏ các đơn bị hủy/từ chối/nháp
+                if (so.getStatus() != null && ("CANCELLED".equalsIgnoreCase(so.getStatus()) || "REJECTED".equalsIgnoreCase(so.getStatus()) || "DRAFT".equalsIgnoreCase(so.getStatus()))) {
+                    continue;
+                }
+
                 // Lọc theo Loại giao dịch nếu có yêu cầu strict
                 Long matchedTransTypeId = so.getTransactionTypeId();
                 TransactionTypeDTO matched = null;
@@ -123,13 +128,6 @@ public class SoForecastSourceProvider implements ForecastDocumentSourceProvider 
                     }
                 }
 
-                if (criteria.isStrictTransactionType()) {
-                    if (CollectionUtils.isEmpty(criteria.getTransactionTypeIds())
-                            || matched == null
-                            || !criteria.getTransactionTypeIds().contains(matched.getId())) {
-                        continue;
-                    }
-                }
 
                 String matchedTransTypeCode = matched != null ? matched.getTransactionTypeCode() : null;
                 String matchedTransTypeName = matched != null ? matched.getTransactionTypeName() : null;
@@ -137,12 +135,16 @@ public class SoForecastSourceProvider implements ForecastDocumentSourceProvider 
                     matchedTransTypeId = matched.getId();
                 }
 
-                // Kiểm tra quá hạn
-                boolean isOverdue = criteria.getFromDate() != null && so.getForecastDate() != null && so.getForecastDate().isBefore(criteria.getFromDate());
-                if (isOverdue && !criteria.isIncludeOverdue()) {
+                if (criteria.getFromDate() != null && so.getForecastDate() != null && so.getForecastDate().isBefore(criteria.getFromDate())) {
                     continue;
                 }
                 if (criteria.getToDate() != null && so.getForecastDate() != null && so.getForecastDate().isAfter(criteria.getToDate())) {
+                    continue;
+                }
+
+                Instant todayStart = java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant();
+                boolean isOverdue = so.getForecastDate() != null && so.getForecastDate().isBefore(todayStart);
+                if (isOverdue && !criteria.isIncludeOverdue()) {
                     continue;
                 }
 

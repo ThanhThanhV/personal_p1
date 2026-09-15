@@ -293,6 +293,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.approvedBy as approvedBy " +
             ", ath.approvedDate as approvedDate " +
             ", ath.taxId as taxId " +
+            ", ath.cashflowTypeId as cashflowTypeId " +
             " from ArTransHeader ath " +
             " left join Invoice i on i.transHeaderId = ath.id and i.status = 1 " +
             " where ath.status = 1 " +
@@ -375,6 +376,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.valid as valid " +
             ", ath.accountBank as accountBank " +
             ", ath.printFormatNumber as printFormatNumber " +
+            ", ath.cashflowTypeId as cashflowTypeId " +
             " from ArTransHeader ath " +
             " left join Invoice i on i.transHeaderId = ath.id and i.status = 1 " +
             " where ath.status = 1 " +
@@ -663,6 +665,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
 
     @Query("SELECT ar FROM ArTransHeader ar WHERE ar.companyId = :companyId " +
            "AND ar.status = 1 " +
+           "AND ar.transStage = 3 " +
            "AND (ar.cancelStatus IS NULL OR ar.cancelStatus = 0) " +
            "AND (cast(:fromDate as timestamp) IS NULL OR COALESCE(ar.dueDate, ar.baseLineDate, ar.postingDate, ar.docDate) >= :fromDate) " +
            "AND (cast(:toDate as timestamp) IS NULL OR COALESCE(ar.dueDate, ar.baseLineDate, ar.postingDate, ar.docDate) <= :toDate) " +

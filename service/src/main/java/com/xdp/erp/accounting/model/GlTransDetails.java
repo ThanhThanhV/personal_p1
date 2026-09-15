@@ -35,6 +35,9 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
     @Column
     private Long glTransHeaderId;
 
+    @Column(name = "cashflow_type_id")
+    private Long cashflowTypeId;
+
     @Column
     private Long accountId;
 
@@ -68,6 +71,7 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
     public static GlTransDetailsDTO toDTO(GlTransDetails request){
         return GlTransDetailsDTO.builder()
                 .id(request.getId())
+                .cashflowTypeId(request.getCashflowTypeId())
                 .status(request.getStatus())
                 .createBy(request.getCreateBy())
                 .updateBy(request.getUpdateBy())
@@ -92,6 +96,7 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
     public static GlTransDetails of(Long cid, String uid, GlTransDetailsDTO request){
         GlTransDetails object = GlTransDetails.builder()
                 .id(request.getId())
+                .cashflowTypeId(request.getCashflowTypeId())
                 .glTransHeaderId(request.getGlTransHeaderId())
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())
@@ -111,6 +116,7 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
     public static GlTransDetailsDTO setSegment(GlTransDetails glTransDetails, CoElement coElement, List<GlTransDetailsSegmentDTO> coElementDetailDTOS) {
         return GlTransDetailsDTO.builder()
                 .id(glTransDetails.getId())
+                .cashflowTypeId(glTransDetails.getCashflowTypeId())
                 .status(glTransDetails.getStatus())
                 .createBy(glTransDetails.getCreateBy())
                 .updateBy(glTransDetails.getUpdateBy())

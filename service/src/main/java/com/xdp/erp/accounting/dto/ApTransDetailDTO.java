@@ -26,6 +26,8 @@ import java.util.List;
 public class ApTransDetailDTO extends XDPBaseDTO {
     private Long id;
 
+    private Long cashflowTypeId;
+
     private Long assetId;
 
     private Long apTransHeaderId;
@@ -112,6 +114,7 @@ public class ApTransDetailDTO extends XDPBaseDTO {
     public static ApTransDetailDTO setSegment(ApTransDetails apTransDetails, CoElement coElement, List<GlTransDetailsSegmentDTO> coElementDetailDTOS) {
         return ApTransDetailDTO.builder()
                 .id(apTransDetails.getId())
+                .cashflowTypeId(apTransDetails.getCashflowTypeId())
                 .status(apTransDetails.getStatus())
                 .createBy(apTransDetails.getCreateBy())
                 .updateBy(apTransDetails.getUpdateBy())
@@ -156,6 +159,7 @@ public class ApTransDetailDTO extends XDPBaseDTO {
         GlTransDetailsDTO result = new GlTransDetailsDTO();
 
         MapperUtils.copyWithoutAudit(request, result);
+        result.setCashflowTypeId(request.getCashflowTypeId());
         result.setLocalAmount(request.getLocalAmount());
         result.setTransactionAmount(request.getBaseAmount());
         result.setGlTransHeaderId(glTransHeaderDTO.getId());

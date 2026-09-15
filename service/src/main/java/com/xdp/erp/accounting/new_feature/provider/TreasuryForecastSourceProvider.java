@@ -36,7 +36,7 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
     @Override
     public List<AvailableForecastDocumentDTO> fetchDocuments(DocumentSearchCriteria criteria) {
         try {
-            Instant queryFromDate = criteria.isIncludeOverdue() ? null : criteria.getFromDate();
+            Instant queryFromDate = criteria.getFromDate();
             List<TreasuryPayment> payments = treasuryPaymentRepo.findApprovedPaymentsForForecast(
                     criteria.getCompanyId(), queryFromDate, criteria.getToDate()
             );
@@ -54,6 +54,11 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
                     continue;
                 }
                 if (criteria.getExcludedRefIds() != null && criteria.getExcludedRefIds().contains(refId)) {
+                    continue;
+                }
+
+                // 1b. Chỉ lấy chứng từ đã được phê duyệt (transactionStage = 3)
+                if (tp.getTransactionStage() != null && !Integer.valueOf(3).equals(tp.getTransactionStage())) {
                     continue;
                 }
 
@@ -85,11 +90,16 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
 
                 // 3. Ngày chứng từ
                 Instant pDate = tp.getDocDate() != null ? tp.getDocDate() : (tp.getPostingDate() != null ? tp.getPostingDate() : tp.getCreateDate());
-                boolean isOverdue = criteria.getFromDate() != null && pDate != null && pDate.isBefore(criteria.getFromDate());
-                if (isOverdue && !criteria.isIncludeOverdue()) {
+                if (criteria.getFromDate() != null && pDate != null && pDate.isBefore(criteria.getFromDate())) {
                     continue;
                 }
                 if (criteria.getToDate() != null && pDate != null && pDate.isAfter(criteria.getToDate())) {
+                    continue;
+                }
+
+                Instant todayStart = java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant();
+                boolean isOverdue = pDate != null && pDate.isBefore(todayStart);
+                if (isOverdue && !criteria.isIncludeOverdue()) {
                     continue;
                 }
 
