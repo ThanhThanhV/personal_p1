@@ -17,7 +17,8 @@ import java.util.List;
 public class GLtransHeaderShareDto extends XDPBaseDTO {
     private Long id;
 
-   
+    private Long cashflowTypeId;
+
     private Long transactionTypeId;
 
    

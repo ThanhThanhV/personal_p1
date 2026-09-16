@@ -109,6 +109,7 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
 
     @Query("SELECT tp FROM TreasuryPayment tp WHERE tp.companyId = :companyId " +
            "AND tp.status = 1 " +
+           "AND tp.transactionStage = 3 " +
            "AND (cast(:fromDate as timestamp) IS NULL OR COALESCE(tp.docDate, tp.postingDate, tp.createDate) >= :fromDate) " +
            "AND (cast(:toDate as timestamp) IS NULL OR COALESCE(tp.docDate, tp.postingDate, tp.createDate) <= :toDate) " +
            "ORDER BY COALESCE(tp.docDate, tp.postingDate, tp.createDate) ASC")
@@ -185,4 +186,6 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
                 WHERE prd.companyId = :cid and prd.status = 1
             """)
     TaskCountResponse countTaskSummary(@Param("cid") Long cid, @Param("uid") String uid);
+
+    List<TreasuryPayment> findByCompanyIdAndDocumentNumberInAndStatus(Long companyId, java.util.Collection<String> documentNumbers, Integer status);
 }

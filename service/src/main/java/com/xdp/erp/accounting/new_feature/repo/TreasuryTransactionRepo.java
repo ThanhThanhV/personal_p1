@@ -1,11 +1,9 @@
 package com.xdp.erp.accounting.new_feature.repo;
 
 import com.xdp.erp.accounting.dto.TaskCountResponse;
-import com.xdp.erp.accounting.new_feature.dto.TreasuryProfileReportDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionReportDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryTransactionFilter;
-import com.xdp.erp.accounting.new_feature.dto.request.TreasuryProfileReportRequest;
-import com.xdp.erp.accounting.new_feature.dto.request.TreasuryTransactionReportRequest;
+import com.xdp.erp.accounting.new_feature.model.TreasuryHeader;
 import com.xdp.erp.accounting.new_feature.model.TreasuryTransaction;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
@@ -21,11 +19,13 @@ import java.util.*;
 @Repository
 public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, Long> {
 
-    Optional<TreasuryTransaction> findByCompanyIdAndType(Long companyId, String type);
+    Optional<TreasuryTransaction> findByTreasuryProfileIdAndCompanyIdAndType(Long profileId, Long companyId, String type);
 
+    // Tra giao dịch gốc theo id (cancelFromId FE truyền lên) khi tạo giao dịch hủy - xem
+    // TreasuryTransactionService#resolveRootTransactionForCancel.
     Optional<TreasuryTransaction> findByCompanyIdAndId(Long companyId, Long id);
 
-    List<TreasuryTransaction> findByForecastId(Long forecastId);
+    List<TreasuryTransaction> findByForecastIdAndCancelStatus(Long forecastId, Integer cancelStatus);
 
     Optional<TreasuryTransaction> findByCompanyIdAndForecastId(Long companyId, Long forecastId);
 
@@ -76,7 +76,10 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
                 t.paidAmount as paidAmount,
                 t.type as type,
                 t.state as state,
-                t.treasuryTransactionState as treasuryTransactionState
+                t.treasuryTransactionState as treasuryTransactionState,
+                t.postingType as postingType,
+                t.rootDocumentNumber as rootDocumentNumber,
+                t.cancelStatus as cancelStatus
         FROM TreasuryTransaction t
         JOIN TreasuryProfile p ON t.treasuryProfileId = p.id
         WHERE t.status = 1
@@ -216,19 +219,69 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
 
     List<TreasuryTransaction> findByCompanyIdAndForecastIdIn(Long companyId, List<Long> forecastIds);
 
+
+    // Dòng phẳng báo cáo giao dịch vay/tiền gửi (chỉ giao dịch đã duyệt - treasuryTransactionState = 3),
+    // lọc theo postingDate (Ngày hạch toán), hồ sơ vay/loại vay/trạng thái (0/'#' trong list = wildcard/
+    // "tất cả") và search tự do theo mã chứng từ/diễn giải/ngân hàng. Xem TreasuryTransactionService#transactionReport.
     @Query("""
-    SELECT DISTINCT t
-    FROM TreasuryTransaction t
-    JOIN TransactionPaymentHistory h
-        ON t.id = h.treasuryTransactionId
-    WHERE h.treasuryHeaderId IN :treasuryPaymentIds
-    """)
-    Page<TreasuryTransactionReportDTO> getTreasuryTransactionSummary(
-            @Param("request") TreasuryTransactionReportRequest request,
+        select new com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionReportDTO(
+            t.id, t.documentNumber, t.docDate, t.postingDate,
+            t.treasuryProfileId, p.code, p.name,
+            t.type, t.bank, t.bankAccount,
+            t.totalDue, t.principalDue, t.interestDue,
+            t.description, t.state
+        )
+        from TreasuryTransaction t
+        join TreasuryProfile p on p.id = t.treasuryProfileId
+        where t.companyId = :cid
+        and t.status = 1
+        and t.treasuryTransactionState = 3
+        and (t.treasuryProfileId in :treasuryProfileIds or 0 in :treasuryProfileIds)
+        and (t.type in :types or '#' in :types)
+        and (t.state in :states or '#' in :states)
+        and (
+            coalesce(:search, '#') = '#'
+            or lower(t.documentNumber) like lower(concat('%', :search, '%'))
+            or lower(t.description) like lower(concat('%', :search, '%'))
+            or lower(t.bank) like lower(concat('%', :search, '%'))
+        )
+        and t.postingDate >= :fromDate
+        and t.postingDate <= :toDate
+        order by p.code asc, t.postingDate asc, t.documentNumber asc
+        """)
+    List<TreasuryTransactionReportDTO> listTransactionReport(
             @Param("cid") Long cid,
-            Pageable pageable
+            @Param("treasuryProfileIds") List<Long> treasuryProfileIds,
+            @Param("types") List<String> types,
+            @Param("states") List<String> states,
+            @Param("search") String search,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate
     );
 
     @Query(value = "select company_name, address from md_service.erp_company_code where company_id = :cid limit 1", nativeQuery = true)
     List<Object[]> getCompanyInfo(@Param("cid") Long cid);
+
+    @Query("""
+    SELECT t
+    FROM TreasuryTransaction t
+    JOIN TransactionPaymentHistory h ON t.id = h.treasuryTransactionId
+    WHERE h.treasuryTransactionId = :treasuryTransactionId
+    AND h.state = :state
+    AND h.companyId = :cid
+    """)
+    List<TreasuryTransaction> getExistingPaymentByTransactionId(
+            @Param("cid") Long cid,
+            @Param("treasuryTransactionId") Long treasuryTransactionId,
+            @Param("state") String state
+    );
+
+    @Query("select h from TreasuryTransaction h " +
+            "where h.companyId = :cid and h.treasuryTransactionState != :transactionStage and h.status = :status and h.cancelFromId = :cancelFromId")
+    TreasuryTransaction getByCancelFromIdAndTransactionStage(
+            @Param("cid") Long cid,
+            @Param("status") Integer status,
+            @Param("cancelFromId") Long cancelFromId,
+            @Param("transactionStage") Integer transactionStage
+    );
 }

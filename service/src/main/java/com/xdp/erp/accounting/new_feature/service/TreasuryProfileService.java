@@ -282,6 +282,15 @@ public class TreasuryProfileService {
         if (headerDTO.getTreasuryInterests() == null || headerDTO.getTreasuryInterests().isEmpty()) {
             throw new BusinessException(Constants.ValidationCode.treasury_interests_is_required);
         }
+
+        switch (headerDTO.getTermUnit()) {
+            case "DAY":
+            case "MONTH":
+            case "YEAR":
+                break;
+            default:
+                throw new BusinessException(Constants.ValidationCode.unsupported_term_unit);
+        }
     }
 
     private TreasuryProfile getHeader(Long id, Long cid) {
@@ -939,7 +948,7 @@ public class TreasuryProfileService {
 
         // Style Column Row Sum
         Map<String, Object> style = Map.of(
-                "mergeColumn", 6,
+                "mergeColumn", 7,
                 com.xdp.document.utils.Constants.FONT_STYLE_KEY, List.of("B"),
                 com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY
         );
@@ -947,7 +956,6 @@ public class TreasuryProfileService {
         ExcelRow excelRow = new ExcelRow();
         excelRow.setData(sumRow);
         excelRow.setStyle(Map.of("stt", style));
-
         excelRows.add(excelRow);
     }
 
@@ -965,7 +973,9 @@ public class TreasuryProfileService {
         );
     }
 
-    private Map<String, Object> createReportTemplate(TreasuryProfileReportRequest reportRequest, List<TreasuryProfileReportDTO> data, Long cid) {
+    private Map<String, Object> createReportTemplate(TreasuryProfileReportRequest reportRequest,
+                                                     List<TreasuryProfileReportDTO> data,
+                                                     Long cid) {
         List<Object[]> resultList = treasuryProfileRepo.getCompanyInfo(cid);
 
         String companyName = "";

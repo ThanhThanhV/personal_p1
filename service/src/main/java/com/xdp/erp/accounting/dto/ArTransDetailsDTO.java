@@ -26,6 +26,8 @@ import java.util.List;
 public class ArTransDetailsDTO extends XDPBaseDTO {
     private Long id;
 
+    private Long cashflowTypeId;
+
     private Long arTransHeaderId;
 
     private Long accountId;
@@ -107,6 +109,7 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
         return ArTransDetailsDTO.builder()
 
                 .id(arTransDetails.getId())
+                .cashflowTypeId(arTransDetails.getCashflowTypeId())
                 .status(arTransDetails.getStatus())
                 .createBy(arTransDetails.getCreateBy())
                 .updateBy(arTransDetails.getUpdateBy())
@@ -152,6 +155,7 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
         GlTransDetailsDTO result = new GlTransDetailsDTO();
 
         MapperUtils.copyWithoutAudit(request, result);
+        result.setCashflowTypeId(request.getCashflowTypeId());
         result.setLocalAmount(request.getLocalAmount());
         result.setTransactionAmount(request.getBaseAmount());
         result.setGlTransHeaderId(GlTransHeaderDTO.getId());

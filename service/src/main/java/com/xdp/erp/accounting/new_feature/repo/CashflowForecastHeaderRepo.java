@@ -36,6 +36,15 @@ public interface CashflowForecastHeaderRepo extends JpaRepository<CashflowForeca
             @org.springframework.data.repository.query.Param("fromDate") Instant fromDate,
             @org.springframework.data.repository.query.Param("toDate") Instant toDate
     );
+
+    @org.springframework.data.jpa.repository.Query("SELECT h FROM CashflowForecastHeader h WHERE h.companyId = :companyId AND h.status = 1 " +
+           "AND ((h.startDate >= :fromDate AND h.startDate <= :toDate) OR h.forecastPeriod LIKE :yearPattern) ORDER BY h.startDate ASC")
+    java.util.List<CashflowForecastHeader> findHeadersInDateRangeAsc(
+            @org.springframework.data.repository.query.Param("companyId") Long companyId,
+            @org.springframework.data.repository.query.Param("fromDate") Instant fromDate,
+            @org.springframework.data.repository.query.Param("toDate") Instant toDate,
+            @org.springframework.data.repository.query.Param("yearPattern") String yearPattern
+    );
 }
 
 
