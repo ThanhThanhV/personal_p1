@@ -18,7 +18,7 @@ import java.util.*;
 @Repository
 public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, Long> {
 
-    Optional<TreasuryTransaction> findByCompanyIdAndType(Long companyId, String type);
+    Optional<TreasuryTransaction> findByTreasuryProfileIdAndCompanyIdAndType(Long profileId, Long companyId, String type);
 
     // Tra giao dịch gốc theo id (cancelFromId FE truyền lên) khi tạo giao dịch hủy - xem
     // TreasuryTransactionService#resolveRootTransactionForCancel.
