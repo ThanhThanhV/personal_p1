@@ -385,6 +385,13 @@ public class TreasuryTransactionService {
 
 
     public void checkCancel(Long cid, Long transactionId){
+        TreasuryTransaction canceled = transactionRepo.getByCancelFromIdAndTransactionStage(
+                cid, Constants.ENTITY_ACTIVE, transactionId, Constants.TRANSACTION_HEADER_STATUS.reject.v());
+        if (canceled != null) {
+            throw new BusinessException(Constants.ValidationCode.cancellation_record_already_exists);
+        }
+
+
         TreasuryTransaction transaction = transactionRepo.findByCompanyIdAndId(cid, transactionId)
                 .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_transaction_not_found));
 

@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.new_feature.repo;
 import com.xdp.erp.accounting.dto.TaskCountResponse;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionReportDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryTransactionFilter;
+import com.xdp.erp.accounting.new_feature.model.TreasuryHeader;
 import com.xdp.erp.accounting.new_feature.model.TreasuryTransaction;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
@@ -273,5 +274,14 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
             @Param("cid") Long cid,
             @Param("treasuryTransactionId") Long treasuryTransactionId,
             @Param("state") String state
+    );
+
+    @Query("select h from TreasuryTransaction h " +
+            "where h.companyId = :cid and h.treasuryTransactionState != :transactionStage and h.status = :status and h.cancelFromId = :cancelFromId")
+    TreasuryTransaction getByCancelFromIdAndTransactionStage(
+            @Param("cid") Long cid,
+            @Param("status") Integer status,
+            @Param("cancelFromId") Long cancelFromId,
+            @Param("transactionStage") Integer transactionStage
     );
 }
