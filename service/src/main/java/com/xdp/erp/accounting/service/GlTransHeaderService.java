@@ -3797,13 +3797,15 @@ public class GlTransHeaderService {
     public Object ExportGL(Long cid, String uid, GLGeneralLedgerReq req, MultipartFile file, String type) throws Exception {
         var result = GLGeneralLedger(cid, uid, req);
 
+        // Giữ nguyên dấu khi format: GLGeneralLedger() trả amount âm cho bút toán đỏ
+        // (hạch toán âm/reversed) - không được abs() ở đây vì sẽ làm mất thông tin đó khi xuất Excel.
         for (Map<String, Object> map : result) {
             if (map.containsKey("amountOwed")) {
                 if (map.get("amountOwed") != null) {
                     String totalLocalAmountStr = map.get("amountOwed").toString();
                     try {
                         BigDecimal totalValue = new BigDecimal(totalLocalAmountStr);
-                        map.put("amountOwed", formatAmount(totalValue.abs()));
+                        map.put("amountOwed", formatAmount(totalValue));
                     } catch (NumberFormatException e) {
                         e.printStackTrace();
                     }
@@ -3815,7 +3817,7 @@ public class GlTransHeaderService {
                     String totalLocalAmountStr = map.get("amountOwned").toString();
                     try {
                         BigDecimal totalValue = new BigDecimal(totalLocalAmountStr);
-                        map.put("amountOwned", formatAmount(totalValue.abs()));
+                        map.put("amountOwned", formatAmount(totalValue));
                     } catch (NumberFormatException e) {
                         e.printStackTrace();
                     }
