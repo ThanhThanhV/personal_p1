@@ -24,7 +24,7 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
     // TreasuryTransactionService#resolveRootTransactionForCancel.
     Optional<TreasuryTransaction> findByCompanyIdAndId(Long companyId, Long id);
 
-    List<TreasuryTransaction> findByForecastId(Long forecastId);
+    List<TreasuryTransaction> findByForecastIdAndCancelStatus(Long forecastId, Integer cancelStatus);
 
     Optional<TreasuryTransaction> findByCompanyIdAndForecastId(Long companyId, Long forecastId);
 
@@ -260,4 +260,18 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
 
     @Query(value = "select company_name, address from md_service.erp_company_code where company_id = :cid limit 1", nativeQuery = true)
     List<Object[]> getCompanyInfo(@Param("cid") Long cid);
+
+    @Query("""
+    SELECT t
+    FROM TreasuryTransaction t
+    JOIN TransactionPaymentHistory h ON t.id = h.treasuryTransactionId
+    WHERE h.treasuryTransactionId = :treasuryTransactionId
+    AND h.state = :state
+    AND h.companyId = :cid
+    """)
+    List<TreasuryTransaction> getExistingPaymentByTransactionId(
+            @Param("cid") Long cid,
+            @Param("treasuryTransactionId") Long treasuryTransactionId,
+            @Param("state") String state
+    );
 }

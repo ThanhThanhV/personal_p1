@@ -13,8 +13,14 @@ import lombok.NoArgsConstructor;
 @Schema(description = "Bộ lọc tra cứu Báo cáo Dòng tiền (Dự báo vs Thực tế)")
 public class CashflowReportFilterReq {
 
-    @Schema(description = "Năm tài chính (VD: 2026)", required = true, example = "2026")
+    @Schema(description = "Năm tài chính (VD: 2026). Nếu không truyền fromDate/toDate, mặc định lấy cả năm này.", example = "2026")
     private Integer year;
+
+    @Schema(description = "Từ tháng/năm (Định dạng MM/yyyy, VD: 02/2025)", example = "02/2025")
+    private String fromDate;
+
+    @Schema(description = "Đến tháng/năm (Định dạng MM/yyyy, VD: 05/2026)", example = "05/2026")
+    private String toDate;
 
     @Schema(description = "Loại hiển thị cột: ALL (Tất cả - mặc định), FORECAST (Chỉ Dự báo), ACTUAL (Chỉ Thực tế)", example = "ALL")
     @Builder.Default

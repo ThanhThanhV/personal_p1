@@ -222,4 +222,18 @@ public class TreasuryTransactionApi{
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @GetMapping("/check-cancel/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> checkCancel(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @PathVariable("id") Long id) {
+        try {
+            treasuryTransactionService.checkCancel(cid, id);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }

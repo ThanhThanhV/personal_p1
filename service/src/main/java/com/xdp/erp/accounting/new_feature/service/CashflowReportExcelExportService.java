@@ -176,7 +176,14 @@ public class CashflowReportExcelExportService {
                 Row subRow = sheet.createRow(rowIdx++);
                 subRow.setHeightInPoints(20);
                 String displayLabel = "ALL".equals(displayType) ? "Dự báo & Thực tế" : ("FORECAST".equals(displayType) ? "Chỉ Dự báo" : "Chỉ Thực tế");
-                String subText = "Năm tài chính: " + reportData.getYear() + "  |  Hiển thị: " + displayLabel;
+                String subText;
+                if (req != null && (StringUtils.hasText(req.getFromDate()) || StringUtils.hasText(req.getToDate()))) {
+                    String f = StringUtils.hasText(req.getFromDate()) ? req.getFromDate() : "...";
+                    String t = StringUtils.hasText(req.getToDate()) ? req.getToDate() : "...";
+                    subText = "Kỳ báo cáo: Từ " + f + " đến " + t + "  |  Hiển thị: " + displayLabel;
+                } else {
+                    subText = "Năm tài chính: " + reportData.getYear() + "  |  Hiển thị: " + displayLabel;
+                }
                 createMergedCell(sheet, subRow, 0, totalDataCols - 1, subText, subtitleStyle);
 
                 // 4. Đơn vị tính
