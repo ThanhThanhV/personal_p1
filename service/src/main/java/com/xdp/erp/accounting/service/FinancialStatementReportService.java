@@ -4,25 +4,42 @@ import com.xdp.erp.accounting.dto.FinancialStatementRowDTO;
 import com.xdp.erp.accounting.dto.OffsettingAccountBalanceSummaryDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.model.GlTransHeader;
+import com.xdp.erp.accounting.model.TaxReportConfig;
 import com.xdp.erp.accounting.model.TaxReportFormula;
 import com.xdp.erp.accounting.model.TaxReportFormulaLine;
 import com.xdp.erp.accounting.model.TaxReportItem;
 import com.xdp.erp.accounting.repo.*;
+import com.xdp.erp.accounting.request.export.FinancialStatementReportRequest;
 import com.xdp.erp.accounting.utils.Constants;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.FormulaSymbol;
+import com.xdp.erp.accounting.process.ExcelHeader;
+import com.xdp.erp.accounting.process.ExcelRow;
+import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelRowDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelStyleDTO;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.md.sdk.dto.UnitDTO;
 import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
+import com.xdp.md.sdk.dto.erp.FiscalYearDTO;
 
 import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 import com.xdp.md.sdk.dto.erp.ExtendPeriodDTO;
 import com.xdp.md.sdk.dto.erp.PeriodDTO;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -36,6 +53,7 @@ public class FinancialStatementReportService {
     /** columnType duy nhất dùng chung cho cả hai cột giá trị */
     private static final String COL_AMOUNT = "COMMON";
 
+    private final TaxReportConfigRepo taxReportConfigRepo;
     private final TaxReportItemRepo taxReportItemRepo;
     private final TaxReportFormulaRepo taxReportFormulaRepo;
     private final TaxReportFormulaLineRepo taxReportFormulaLineRepo;
@@ -95,10 +113,224 @@ public class FinancialStatementReportService {
         return computeRows(cid, uid, cfg, fromPeriod, toPeriod, prevFromPeriod, prevToPeriod);
     }
 
-    // =========================================================================
-    // API 2 — truyền rõ ràng fromPeriodId/toPeriodId cho cả 2 năm
-    // =========================================================================
+    // Export excel — Bảng cân đối kế toán (Balance Sheet) theo reportCode
+    public ResponseEntity<?> exportBalanceSheet(Long cid, String uid, String reportCode,
+                                                MultipartFile file, String jsonData) throws Exception {
+        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
+            throw new BusinessException(Constants.ValidationCode.not_input);
+        }
 
+        FinancialStatementReportRequest reportRequest = convertJsonToDTO(jsonData);
+
+        List<FinancialStatementRowDTO> rows = getReport(cid, uid, reportCode,
+                reportRequest.getFromPeriodId(), reportRequest.getToPeriodId(), reportRequest.getSobId());
+
+        List<FinancialStatementRowDTO> visibleRows = filterVisibleRows(rows);
+
+        ExcelTableDTO table = buildExcelTable(visibleRows);
+
+        List<ExcelHeader> excelHeaders = renderExcelHeaderFinancialStatement(
+                table.styleWidthRow, "Số cuối năm", "Số đầu năm");
+
+        Map<String, Object> listDataFieldsTemplate = buildReportHeaderInfo(
+                cid, uid, reportCode, reportRequest.getFromPeriodId(), reportRequest.getToPeriodId());
+
+        return ExcelUtils.processExportDataV2(file, listDataFieldsTemplate, excelHeaders, table.excelRows, reportRequest.getExportType());
+    }
+
+    // Export excel — Báo cáo kết quả hoạt động kinh doanh (Income Statement) theo reportCode
+    public ResponseEntity<?> exportIncomeStatement(Long cid, String uid, String reportCode,
+                                                   MultipartFile file, String jsonData) throws Exception {
+        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
+            throw new BusinessException(Constants.ValidationCode.not_input);
+        }
+
+        FinancialStatementReportRequest reportRequest = convertJsonToDTO(jsonData);
+
+        List<FinancialStatementRowDTO> rows = getReportV2(cid, uid, reportCode,
+                reportRequest.getFromPeriodId(), reportRequest.getToPeriodId(),
+                reportRequest.getPrevFromPeriodId(), reportRequest.getPrevToPeriodId(),
+                reportRequest.getSobId());
+
+        List<FinancialStatementRowDTO> visibleRows = filterVisibleRows(rows);
+
+        ExcelTableDTO table = buildExcelTable(visibleRows);
+
+        List<ExcelHeader> excelHeaders = renderExcelHeaderFinancialStatement(
+                table.styleWidthRow, "Kỳ này", "Kỳ trước");
+
+        Map<String, Object> listDataFieldsTemplate = buildReportHeaderInfo(
+                cid, uid, reportCode, reportRequest.getFromPeriodId(), reportRequest.getToPeriodId());
+
+        return ExcelUtils.processExportDataV2(file, listDataFieldsTemplate, excelHeaders, table.excelRows, reportRequest.getExportType());
+    }
+
+    private List<FinancialStatementRowDTO> filterVisibleRows(List<FinancialStatementRowDTO> rows) {
+        List<FinancialStatementRowDTO> visibleRows = rows.stream()
+                .filter(row -> !Boolean.TRUE.equals(row.getHidden()))
+                .collect(Collectors.toList());
+
+        if (CollectionUtils.isEmpty(visibleRows)) {
+            throw new BusinessException(Constants.ValidationCode.common_export_not_found_data);
+        }
+
+        return visibleRows;
+    }
+
+    private record ExcelTableDTO(List<ExcelRow> excelRows, Map<String, Object> styleWidthRow) {}
+
+    // Dựng dữ liệu bảng excel dùng chung cho cả Balance Sheet và Income Statement (cùng cấu trúc cột)
+    private ExcelTableDTO buildExcelTable(List<FinancialStatementRowDTO> visibleRows) {
+        List<ExcelRowDTO> excelRowDTOs = List.of(
+                new ExcelRowDTO("itemCode", new ExcelStyleDTO(com.xdp.document.utils.Constants.ALIGN_LEFT_KEY, 0)),
+                new ExcelRowDTO("itemName", new ExcelStyleDTO(com.xdp.document.utils.Constants.ALIGN_LEFT_KEY, 0)),
+                new ExcelRowDTO("disclosure", new ExcelStyleDTO(com.xdp.document.utils.Constants.ALIGN_LEFT_KEY, 0)),
+                new ExcelRowDTO("currentYearAmount", new ExcelStyleDTO(com.xdp.document.utils.Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("previousYearAmount", new ExcelStyleDTO(com.xdp.document.utils.Constants.ALIGN_RIGHT_KEY, 0))
+        );
+
+        AtomicReference<Double> lengthPreviousYear = new AtomicReference<>(com.xdp.document.utils.Constants.DEFAULT_COLUMN_WIDTH);
+        AtomicReference<Double> lengthCurrentYear = new AtomicReference<>(com.xdp.document.utils.Constants.DEFAULT_COLUMN_WIDTH);
+
+        List<ExcelRow> excelRows = visibleRows.stream()
+                .map(dto -> {
+                    BigDecimal previousYearAmount = dto.getPreviousYearAmount();
+                    BigDecimal currentYearAmount = dto.getCurrentYearAmount();
+
+                    String valuePreviousYear = ExcelUtils.shouldDisplayBlank(previousYearAmount)
+                            ? StringUtils.EMPTY : ExcelUtils.formatAmountWithParentheses1(previousYearAmount);
+                    String valueCurrentYear = ExcelUtils.shouldDisplayBlank(currentYearAmount)
+                            ? StringUtils.EMPTY : ExcelUtils.formatAmountWithParentheses1(currentYearAmount);
+
+                    Map<String, Object> rowData = new LinkedHashMap<>();
+                    rowData.put("itemCode", dto.getItemCode());
+                    rowData.put("itemName", dto.getItemName());
+                    rowData.put("disclosure", dto.getDisclosure());
+                    rowData.put("previousYearAmount", ExcelUtils.shouldDisplayBlank(previousYearAmount) ? null : previousYearAmount);
+                    rowData.put("currentYearAmount", ExcelUtils.shouldDisplayBlank(currentYearAmount) ? null : currentYearAmount);
+
+                    lengthPreviousYear.updateAndGet(v -> Math.max(v, valuePreviousYear.length()));
+                    lengthCurrentYear.updateAndGet(v -> Math.max(v, valueCurrentYear.length()));
+
+                    List<String> fontStyles = new ArrayList<>();
+                    if (Boolean.TRUE.equals(dto.getBold())) {
+                        fontStyles.add(com.xdp.document.utils.Constants.BOLD_STYLE_KEY);
+                    }
+                    if (Boolean.TRUE.equals(dto.getItalic())) {
+                        fontStyles.add(com.xdp.document.utils.Constants.ITALIC_STYLE_KEY);
+                    }
+                    Map<String, Object> styleCustomMap = ExcelUtils.customFontStyles(fontStyles, excelRowDTOs);
+
+                    ExcelRow excelRow = new ExcelRow();
+                    excelRow.setStyle(styleCustomMap);
+                    excelRow.setData(rowData);
+                    return excelRow;
+                })
+                .collect(Collectors.toList());
+
+        Map<String, Object> styleWidthRow = new LinkedHashMap<>();
+        styleWidthRow.put("itemName", 80D);
+        styleWidthRow.put("previousYearAmount", lengthPreviousYear.get());
+        styleWidthRow.put("currentYearAmount", lengthCurrentYear.get());
+
+        return new ExcelTableDTO(excelRows, styleWidthRow);
+    }
+
+    private Map<String, Object> buildReportHeaderInfo(Long cid, String uid, String reportCode,
+                                                       Long fromPeriodId, Long toPeriodId) {
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+
+        String companyName = "", companyAddress = "", currencyName = "";
+        Map<String, Object> companyCodeDTO = erpMdModuleService.getCompanyById(cid, uid);
+        if (companyCodeDTO != null) {
+            UnitDTO unitDTO = erpMdModuleService.getUnitById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));
+            companyName = (companyCodeDTO.get("companyName") == null) ? "" : (String) companyCodeDTO.get("companyName");
+            companyAddress = (companyCodeDTO.get("address") == null) ? "" : (String) companyCodeDTO.get("address");
+            currencyName = unitDTO.getName();
+        }
+
+        String dbReportName = taxReportConfigRepo.findByReportCodeAndCompanyId(reportCode, cid)
+                .map(TaxReportConfig::getReportName)
+                .orElse(reportCode);
+        String reportName = ConstantsAccounting.TaxReportTitle.resolve(reportCode, dbReportName);
+
+        String strFromPeriod = "", strToPeriod = "";
+        if (fromPeriodId != null) {
+            PeriodDTO fromPeriod = erpMdModuleService.getPeriod(cid, uid, fromPeriodId);
+            if (fromPeriod != null) strFromPeriod = fromPeriod.getPeriodName();
+        }
+        if (toPeriodId != null) {
+            PeriodDTO toPeriod = erpMdModuleService.getPeriod(cid, uid, toPeriodId);
+            if (toPeriod != null) strToPeriod = toPeriod.getPeriodName();
+        }
+
+        String upperReportName = reportName == null ? "" : reportName.toUpperCase();
+
+        listDataFieldsTemplate.put("companyName", companyName);
+        listDataFieldsTemplate.put("companyAddress", companyAddress);
+        listDataFieldsTemplate.put("address", companyAddress);
+        listDataFieldsTemplate.put("localCurrency", currencyName);
+        listDataFieldsTemplate.put("reportName", upperReportName);
+        listDataFieldsTemplate.put("reportTitle", upperReportName);
+        listDataFieldsTemplate.put("fromDate", strFromPeriod);
+        listDataFieldsTemplate.put("toDate", strToPeriod);
+        listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
+        listDataFieldsTemplate.put("signDate", DateTimeUtils.getDateTimeNow());
+
+        return listDataFieldsTemplate;
+    }
+
+    private List<ExcelHeader> renderExcelHeaderFinancialStatement(Map<String, Object> styleWidthRow,
+                                                                   String currentColumnLabel,
+                                                                   String previousColumnLabel) {
+        Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+
+        Map<String, Object> styleWithAlign = new HashMap<>();
+        styleWithAlign.put("widthRow", styleWidthRow);
+
+        renderHeaderExcel.put("itemName", new ExcelHeaderDTO("Chỉ tiêu",
+                List.of(new ExcelHeaderChildDTO("itemName", "1", styleWithAlign)),
+                styleAlignLeft
+        ));
+
+        renderHeaderExcel.put("itemCode", new ExcelHeaderDTO("Mã số",
+                List.of(new ExcelHeaderChildDTO("itemCode", "2", styleAlignLeft)),
+                styleAlignLeft
+        ));
+
+        renderHeaderExcel.put("disclosure", new ExcelHeaderDTO("Thuyết minh",
+                List.of(new ExcelHeaderChildDTO("disclosure", "3", styleAlignLeft)),
+                styleAlignLeft
+        ));
+
+        renderHeaderExcel.put("currentYearAmount", new ExcelHeaderDTO(currentColumnLabel,
+                List.of(new ExcelHeaderChildDTO("currentYearAmount", "4", styleWithAlign)),
+                styleAlignLeft
+        ));
+
+        renderHeaderExcel.put("previousYearAmount", new ExcelHeaderDTO(previousColumnLabel,
+                List.of(new ExcelHeaderChildDTO("previousYearAmount", "5", styleWithAlign)),
+                styleAlignLeft
+        ));
+
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
+    }
+
+    private FinancialStatementReportRequest convertJsonToDTO(String jsonData) {
+        FinancialStatementReportRequest reportRequest =
+                ExcelUtils.convertJsonToDTO(jsonData, FinancialStatementReportRequest.class);
+
+        if (ObjectUtils.isEmpty(reportRequest.getExportType()) || reportRequest.getExportType().equals(StringUtils.EMPTY)) {
+            throw new BusinessException(Constants.ValidationCode.common_export_not_found_file);
+        }
+
+        return reportRequest;
+    }
+
+    // API 2 — truyền rõ ràng fromPeriodId/toPeriodId cho cả 2 năm
     public List<FinancialStatementRowDTO> getReportV2(
             Long cid, String uid,
             String reportCode,
