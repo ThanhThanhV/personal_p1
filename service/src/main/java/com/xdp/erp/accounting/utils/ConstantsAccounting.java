@@ -94,6 +94,39 @@ public  class ConstantsAccounting {
         return genKey.toString();
     }
 
+    /**
+     * Tên báo cáo cố định theo reportCode (tax_report_config) — dùng cho tiêu đề khi xuất excel,
+     * độc lập với trường reportName người dùng có thể sửa trong cấu hình.
+     */
+    public enum TaxReportTitle {
+        THNVDVNN("Báo cáo tình hình thực hiện nghĩa vụ với nhà nước"),
+        BCTHTC("Báo cáo tình hình tài chính"),
+        BCKQHDKD("Báo cáo kết quả hoạt động kinh doanh"),
+        BCLCTTTT("Báo cáo lưu chuyển tiền tệ phương pháp trực tiếp"),
+        BCLCTTGT("Báo cáo lưu chuyển tiền tệ phương pháp gián tiếp");
+
+        private final String title;
+
+        TaxReportTitle(String title) {
+            this.title = title;
+        }
+
+        public String getTitle() {
+            return title;
+        }
+
+        /** Trả về tên cố định theo reportCode, hoặc fallback nếu reportCode không nằm trong danh sách trên. */
+        public static String resolve(String reportCode, String fallback) {
+            if (reportCode == null) return fallback;
+            for (TaxReportTitle title : values()) {
+                if (title.name().equalsIgnoreCase(reportCode)) {
+                    return title.getTitle();
+                }
+            }
+            return fallback;
+        }
+    }
+
     public static String getLocalisedText(String code) {
         return MessageContext.getMessage(code);
     }

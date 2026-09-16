@@ -337,13 +337,14 @@ class CashflowReportServiceTest {
         assertEquals("ALL", response.getDisplayType());
         assertEquals(6, response.getCurrentMonth());
 
-        // Cột: PREV_YEAR, CURRENT_YTD, M01 .. M12, FULL_YEAR = 15 cột
+        // Cột: PREV_YEAR, CURRENT_YTD, M01 .. M12, TOTAL = 15 cột
         assertEquals(15, response.getPeriods().size());
         assertEquals("PREV_YEAR", response.getPeriods().get(0).getPeriodKey());
         assertEquals("CURRENT_YTD", response.getPeriods().get(1).getPeriodKey());
         assertEquals("M01", response.getPeriods().get(2).getPeriodKey());
         assertEquals("M12", response.getPeriods().get(13).getPeriodKey());
-        assertEquals("FULL_YEAR", response.getPeriods().get(14).getPeriodKey());
+        assertEquals("TOTAL", response.getPeriods().get(14).getPeriodKey());
+        assertEquals("Tổng cộng", response.getPeriods().get(14).getPeriodName());
 
         // Kiểm tra số liệu Tháng 1:
         CashflowReportMatrixRow openRow = findRow(response.getRows(), "OPENING_BALANCE");
@@ -594,6 +595,106 @@ class CashflowReportServiceTest {
         CashflowPeriodAmountDTO m1Summary = summaryRow.getValues().get("M01");
         assertEquals(0, new BigDecimal("150.00").compareTo(m1Summary.getForecastAmount()),
                 "Chỉ tiêu summary TONG_THU phải có giá trị tính từ công thức là 150");
+    }
+
+    @Test
+    @DisplayName("Test Báo cáo Dòng tiền theo dải ngày tùy biến fromDate và toDate (02/2025 -> 05/2026)")
+    void testGenerateReport_CustomDateRange() throws Exception {
+        CashflowTypeDTO cfThu = CashflowTypeDTO.builder().id(101L).cashflowTypeCode("THU_01").nature("inflow").sort(1).build();
+        CashflowTypeDTO cfChi = CashflowTypeDTO.builder().id(201L).cashflowTypeCode("CHI_01").nature("outflow").sort(2).build();
+        when(erpMdModuleService.getAllCashflowTypes(eq(CID), eq(UID))).thenReturn(Arrays.asList(cfThu, cfChi));
+
+        // Mock Header Tháng 2/2025 và Tháng 3/2025
+        CashflowForecastHeader hFeb25 = CashflowForecastHeader.builder()
+                .id(1001L).companyId(CID).forecastPeriod("02/2025")
+                .startDate(LocalDate.of(2025, 2, 1).atStartOfDay(VN_ZONE).toInstant())
+                .openingBalance(new BigDecimal("200000000.00"))
+                .status(1).build();
+
+        CashflowForecastHeader hMar25 = CashflowForecastHeader.builder()
+                .id(1002L).companyId(CID).forecastPeriod("03/2025")
+                .startDate(LocalDate.of(2025, 3, 1).atStartOfDay(VN_ZONE).toInstant())
+                .status(1).build();
+
+        when(headerRepo.findHeadersInDateRange(eq(CID), any(Instant.class), any(Instant.class)))
+                .thenReturn(Arrays.asList(hFeb25, hMar25));
+
+        // Mock detail cho Feb 2025: Thu 50tr, Chi 20tr
+        CashflowForecastDetail dFebThu = CashflowForecastDetail.builder()
+                .id(2001L).forecastHeaderId(1001L).cashflowTypeId(101L).cashflowTypeCode("THU_01").nature("inflow")
+                .forecastAmount(new BigDecimal("50000000.00")).status(1).build();
+        CashflowForecastDetail dFebChi = CashflowForecastDetail.builder()
+                .id(2002L).forecastHeaderId(1001L).cashflowTypeId(201L).cashflowTypeCode("CHI_01").nature("outflow")
+                .forecastAmount(new BigDecimal("20000000.00")).status(1).build();
+
+        // Mock detail cho Mar 2025: Thu 30tr, Chi 10tr
+        CashflowForecastDetail dMarThu = CashflowForecastDetail.builder()
+                .id(2003L).forecastHeaderId(1002L).cashflowTypeId(101L).cashflowTypeCode("THU_01").nature("inflow")
+                .forecastAmount(new BigDecimal("30000000.00")).status(1).build();
+        CashflowForecastDetail dMarChi = CashflowForecastDetail.builder()
+                .id(2004L).forecastHeaderId(1002L).cashflowTypeId(201L).cashflowTypeCode("CHI_01").nature("outflow")
+                .forecastAmount(new BigDecimal("10000000.00")).status(1).build();
+
+        when(detailRepo.findByForecastHeaderIdInAndStatusOrderBySortAsc(anyCollection(), eq(1)))
+                .thenReturn(Arrays.asList(dFebThu, dFebChi, dMarThu, dMarChi));
+
+        CashflowReportFilterReq req = CashflowReportFilterReq.builder()
+                .fromDate("02/2025")
+                .toDate("05/2026")
+                .build();
+
+        CashflowReportMatrixResponse response = reportService.generateReport(CID, UID, req);
+
+        assertNotNull(response);
+        // Dải từ 02/2025 đến 05/2026 gồm 16 tháng:
+        // 1 cột Lũy kế đến + 16 cột tháng + 1 cột Tổng cộng = 18 cột
+        assertEquals(18, response.getPeriods().size());
+
+        // Cột 1: Lũy kế đến 31/01/2025
+        CashflowReportPeriodDTO prevCol = response.getPeriods().get(0);
+        assertEquals("PREV_PERIOD", prevCol.getPeriodKey());
+        assertEquals("Lũy kế đến 31/01/2025", prevCol.getPeriodName());
+
+        // Cột 2: Tháng 02/2025
+        CashflowReportPeriodDTO feb25Col = response.getPeriods().get(1);
+        assertEquals("M_02_2025", feb25Col.getPeriodKey());
+        assertEquals("Tháng 02/2025", feb25Col.getPeriodName());
+
+        // Cột cuối cùng: Tổng cộng
+        CashflowReportPeriodDTO totalCol = response.getPeriods().get(17);
+        assertEquals("TOTAL", totalCol.getPeriodKey());
+        assertEquals("Tổng cộng", totalCol.getPeriodName());
+
+        // Kiểm tra số dư và luân chuyển:
+        CashflowReportMatrixRow openRow = findRow(response.getRows(), "OPENING_BALANCE");
+        CashflowReportMatrixRow inflowRow = findRow(response.getRows(), "INFLOW_TOTAL");
+        CashflowReportMatrixRow outflowRow = findRow(response.getRows(), "OUTFLOW_TOTAL");
+        CashflowReportMatrixRow netRow = findRow(response.getRows(), "NET_CASHFLOW");
+        CashflowReportMatrixRow closeRow = findRow(response.getRows(), "CLOSING_BALANCE");
+
+        assertNotNull(openRow);
+        assertNotNull(closeRow);
+
+        // Cuối kỳ của PREV_PERIOD phải bằng Đầu kỳ của Tháng 02/2025
+        assertEquals(closeRow.getValues().get("PREV_PERIOD").getForecastAmount(),
+                openRow.getValues().get("M_02_2025").getForecastAmount());
+
+        // Tháng 02/2025: Đầu 200tr, Thu 50tr, Chi 20tr, Net 30tr, Cuối 230tr
+        assertEquals(0, new BigDecimal("200000000.00").compareTo(openRow.getValues().get("M_02_2025").getForecastAmount()));
+        assertEquals(0, new BigDecimal("50000000.00").compareTo(inflowRow.getValues().get("M_02_2025").getForecastAmount()));
+        assertEquals(0, new BigDecimal("20000000.00").compareTo(outflowRow.getValues().get("M_02_2025").getForecastAmount()));
+        assertEquals(0, new BigDecimal("30000000.00").compareTo(netRow.getValues().get("M_02_2025").getForecastAmount()));
+        assertEquals(0, new BigDecimal("230000000.00").compareTo(closeRow.getValues().get("M_02_2025").getForecastAmount()));
+
+        // Tháng 03/2025: Đầu kỳ phải bằng Cuối kỳ Tháng 02/2025 (230tr)
+        assertEquals(closeRow.getValues().get("M_02_2025").getForecastAmount(),
+                openRow.getValues().get("M_03_2025").getForecastAmount());
+
+        // Cột Tổng cộng: Thu = 50 + 30 = 80tr; Chi = 20 + 10 = 30tr; Net = 50tr
+        assertEquals(0, new BigDecimal("80000000.00").compareTo(inflowRow.getValues().get("TOTAL").getForecastAmount()));
+        assertEquals(0, new BigDecimal("30000000.00").compareTo(outflowRow.getValues().get("TOTAL").getForecastAmount()));
+        assertEquals(0, new BigDecimal("50000000.00").compareTo(netRow.getValues().get("TOTAL").getForecastAmount()));
+        assertEquals(0, new BigDecimal("200000000.00").compareTo(openRow.getValues().get("TOTAL").getForecastAmount()));
     }
 
     private CashflowReportMatrixRow findRow(List<CashflowReportMatrixRow> rows, String rowKey) {

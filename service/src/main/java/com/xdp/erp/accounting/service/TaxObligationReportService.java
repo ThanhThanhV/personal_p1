@@ -4,20 +4,37 @@ import com.xdp.erp.accounting.dto.OffsettingAccountBalanceSummaryDTO;
 import com.xdp.erp.accounting.dto.Report.TaxObligationRowDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.model.*;
+import com.xdp.erp.accounting.process.ExcelHeader;
+import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.repo.*;
+import com.xdp.erp.accounting.request.export.TaxObligationReportRequest;
+import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.Constants;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.FormulaSymbol;
+import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelRowDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelStyleDTO;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.md.sdk.dto.UnitDTO;
 import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
 import com.xdp.md.sdk.dto.erp.ExtendPeriodDTO;
 import com.xdp.md.sdk.dto.erp.PeriodDTO;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 @Service
@@ -31,6 +48,7 @@ public class TaxObligationReportService {
     private static final String COL_PAYABLE   = "INCURRED_PAYABLE";
     private static final String COL_PAID      = "INCURRED_PAID";
 
+    private final TaxReportConfigRepo taxReportConfigRepo;
     private final TaxReportItemRepo taxReportItemRepo;
     private final TaxReportFormulaRepo taxReportFormulaRepo;
     private final TaxReportFormulaLineRepo taxReportFormulaLineRepo;
@@ -195,6 +213,189 @@ public class TaxObligationReportService {
         }
 
         return new ArrayList<>(resultMap.values());
+    }
+
+    // Export excel — Báo cáo tình hình thực hiện nghĩa vụ với nhà nước
+    public ResponseEntity<?> exportReport(Long cid, String uid, String reportCode,
+                                          MultipartFile file, String jsonData) throws Exception {
+        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
+            throw new BusinessException(Constants.ValidationCode.not_input);
+        }
+
+        TaxObligationReportRequest reportRequest = convertJsonToDTO(jsonData);
+
+        List<TaxObligationRowDTO> rows = getReport(cid, uid, reportCode,
+                reportRequest.getFromDate(), reportRequest.getToDate(), reportRequest.getSobId());
+
+        List<TaxObligationRowDTO> visibleRows = rows.stream()
+                .filter(row -> !Boolean.TRUE.equals(row.getHidden()))
+                .collect(Collectors.toList());
+
+        if (CollectionUtils.isEmpty(visibleRows)) {
+            throw new BusinessException(Constants.ValidationCode.common_export_not_found_data);
+        }
+
+        List<ExcelRowDTO> excelRowDTOs = List.of(
+                new ExcelRowDTO("itemCode", new ExcelStyleDTO(com.xdp.document.utils.Constants.ALIGN_LEFT_KEY, 0)),
+                new ExcelRowDTO("itemName", new ExcelStyleDTO(com.xdp.document.utils.Constants.ALIGN_LEFT_KEY, 0)),
+                new ExcelRowDTO("beginningPayable", new ExcelStyleDTO(com.xdp.document.utils.Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("incurredPayable", new ExcelStyleDTO(com.xdp.document.utils.Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("incurredPaid", new ExcelStyleDTO(com.xdp.document.utils.Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("ytdPayable", new ExcelStyleDTO(com.xdp.document.utils.Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("ytdPaid", new ExcelStyleDTO(com.xdp.document.utils.Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("endingPayable", new ExcelStyleDTO(com.xdp.document.utils.Constants.ALIGN_RIGHT_KEY, 0))
+        );
+
+        Map<String, AtomicReference<Double>> columnWidths = new LinkedHashMap<>();
+        for (String key : List.of("beginningPayable", "incurredPayable", "incurredPaid", "ytdPayable", "ytdPaid", "endingPayable")) {
+            columnWidths.put(key, new AtomicReference<>(com.xdp.document.utils.Constants.DEFAULT_COLUMN_WIDTH));
+        }
+
+        List<ExcelRow> excelRows = visibleRows.stream()
+                .map(dto -> {
+                    Map<String, Object> rowData = new LinkedHashMap<>();
+                    rowData.put("itemCode", dto.getItemCode());
+                    rowData.put("itemName", dto.getItemName());
+
+                    putAmountAndTrackWidth(rowData, columnWidths, "beginningPayable", dto.getBeginningPayable());
+                    putAmountAndTrackWidth(rowData, columnWidths, "incurredPayable", dto.getIncurredPayable());
+                    putAmountAndTrackWidth(rowData, columnWidths, "incurredPaid", dto.getIncurredPaid());
+                    putAmountAndTrackWidth(rowData, columnWidths, "ytdPayable", dto.getYtdPayable());
+                    putAmountAndTrackWidth(rowData, columnWidths, "ytdPaid", dto.getYtdPaid());
+                    putAmountAndTrackWidth(rowData, columnWidths, "endingPayable", dto.getEndingPayable());
+
+                    List<String> fontStyles = new ArrayList<>();
+                    if (Boolean.TRUE.equals(dto.getBold())) {
+                        fontStyles.add(com.xdp.document.utils.Constants.BOLD_STYLE_KEY);
+                    }
+                    if (Boolean.TRUE.equals(dto.getItalic())) {
+                        fontStyles.add(com.xdp.document.utils.Constants.ITALIC_STYLE_KEY);
+                    }
+                    Map<String, Object> styleCustomMap = ExcelUtils.customFontStyles(fontStyles, excelRowDTOs);
+
+                    ExcelRow excelRow = new ExcelRow();
+                    excelRow.setStyle(styleCustomMap);
+                    excelRow.setData(rowData);
+                    return excelRow;
+                })
+                .collect(Collectors.toList());
+
+        Map<String, Object> styleWidthRow = new LinkedHashMap<>();
+        styleWidthRow.put("itemName", 80D);
+        columnWidths.forEach((key, width) -> styleWidthRow.put(key, width.get()));
+
+        List<ExcelHeader> excelHeaders = renderExcelHeaderTaxObligation(styleWidthRow);
+
+        Map<String, Object> listDataFieldsTemplate = buildReportHeaderInfo(cid, uid, reportCode,
+                reportRequest.getFromDate(), reportRequest.getToDate());
+
+        return ExcelUtils.processExportDataV2(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
+    }
+
+    private void putAmountAndTrackWidth(Map<String, Object> rowData, Map<String, AtomicReference<Double>> columnWidths,
+                                        String key, BigDecimal amount) {
+        boolean blank = ExcelUtils.shouldDisplayBlank(amount);
+        rowData.put(key, blank ? null : amount);
+
+        String formatted = blank ? StringUtils.EMPTY : CommonUtils.formatAmount(amount);
+        columnWidths.get(key).updateAndGet(v -> Math.max(v, formatted.length()));
+    }
+
+    private Map<String, Object> buildReportHeaderInfo(Long cid, String uid, String reportCode,
+                                                       Instant fromDate, Instant toDate) {
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+
+        String companyName = "", companyAddress = "", currencyName = "";
+        Map<String, Object> companyCodeDTO = erpMdModuleService.getCompanyById(cid, uid);
+        if (companyCodeDTO != null) {
+            UnitDTO unitDTO = erpMdModuleService.getUnitById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));
+            companyName = (companyCodeDTO.get("companyName") == null) ? "" : (String) companyCodeDTO.get("companyName");
+            companyAddress = (companyCodeDTO.get("address") == null) ? "" : (String) companyCodeDTO.get("address");
+            currencyName = unitDTO.getName();
+        }
+
+        String dbReportName = taxReportConfigRepo.findByReportCodeAndCompanyId(reportCode, cid)
+                .map(TaxReportConfig::getReportName)
+                .orElse(reportCode);
+        String reportName = ConstantsAccounting.TaxReportTitle.resolve(reportCode, dbReportName);
+        String upperReportName = reportName == null ? "" : reportName.toUpperCase();
+
+        String strFromDate = ExcelUtils.getDateString(fromDate);
+        String strToDate = ExcelUtils.getDateString(toDate);
+
+        listDataFieldsTemplate.put("companyName", companyName);
+        listDataFieldsTemplate.put("companyAddress", companyAddress);
+        listDataFieldsTemplate.put("address", companyAddress);
+        listDataFieldsTemplate.put("localCurrency", currencyName);
+        listDataFieldsTemplate.put("reportName", upperReportName);
+        listDataFieldsTemplate.put("reportTitle", upperReportName);
+        listDataFieldsTemplate.put("fromDate", strFromDate == null ? "" : strFromDate);
+        listDataFieldsTemplate.put("toDate", strToDate == null ? "" : strToDate);
+        listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
+        listDataFieldsTemplate.put("signDate", DateTimeUtils.getDateTimeNow());
+
+        return listDataFieldsTemplate;
+    }
+
+    private List<ExcelHeader> renderExcelHeaderTaxObligation(Map<String, Object> styleWidthRow) {
+        Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+        styleAlignLeft.put("widthRow", styleWidthRow);
+
+        Map<String, Object> styleWidthAlignRight = new HashMap<>();
+        styleWidthAlignRight.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_RIGHT_KEY);
+        styleWidthAlignRight.put("widthRow", styleWidthRow);
+
+        renderHeaderExcel.put("itemName", new ExcelHeaderDTO("Chỉ tiêu",
+                List.of(new ExcelHeaderChildDTO("itemName", "1", styleAlignLeft)),
+                styleAlignLeft
+        ));
+
+        renderHeaderExcel.put("itemCode", new ExcelHeaderDTO("Mã số",
+                List.of(new ExcelHeaderChildDTO("itemCode", "2", styleAlignLeft)),
+                styleAlignLeft
+        ));
+
+        renderHeaderExcel.put("beginningPayable", new ExcelHeaderDTO("Số phải nộp đầu kỳ",
+                List.of(new ExcelHeaderChildDTO("beginningPayable", "3", styleWidthAlignRight)),
+                styleAlignLeft
+        ));
+
+        renderHeaderExcel.put("incurred", new ExcelHeaderDTO("Số phát sinh trong kỳ",
+                List.of(
+                        new ExcelHeaderChildDTO("incurredPayable", "Số phải nộp", styleWidthAlignRight),
+                        new ExcelHeaderChildDTO("incurredPaid", "Số đã nộp", styleWidthAlignRight)
+                ),
+                styleAlignLeft
+        ));
+
+        renderHeaderExcel.put("ytd", new ExcelHeaderDTO("Lũy kế từ đầu năm",
+                List.of(
+                        new ExcelHeaderChildDTO("ytdPayable", "Số phải nộp", styleWidthAlignRight),
+                        new ExcelHeaderChildDTO("ytdPaid", "Số đã nộp", styleWidthAlignRight)
+                ),
+                styleAlignLeft
+        ));
+
+        renderHeaderExcel.put("endingPayable", new ExcelHeaderDTO("Số phải nộp cuối kỳ",
+                List.of(new ExcelHeaderChildDTO("endingPayable", "8", styleWidthAlignRight)),
+                styleAlignLeft
+        ));
+
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
+    }
+
+    private TaxObligationReportRequest convertJsonToDTO(String jsonData) {
+        TaxObligationReportRequest reportRequest =
+                ExcelUtils.convertJsonToDTO(jsonData, TaxObligationReportRequest.class);
+
+        if (ObjectUtils.isEmpty(reportRequest.getExportType()) || reportRequest.getExportType().equals(StringUtils.EMPTY)) {
+            throw new BusinessException(Constants.ValidationCode.common_export_not_found_file);
+        }
+
+        return reportRequest;
     }
 
     // ── Tính giá trị 1 cột từ formula CHI_TIET ───────────────────────────────

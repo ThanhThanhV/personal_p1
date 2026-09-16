@@ -155,14 +155,8 @@ public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
                                          @Param("uid") String uid,
                                          Pageable pageable);
 
-    // Tra chứng từ gốc theo id (cancelFromId FE truyền lên) khi tạo chứng từ hủy - xem
-    // TreasuryHeaderService#resolveRootHeaderForCancel.
     Optional<TreasuryHeader> findByCompanyIdAndId(Long cid, Long id);
 
-    // Tìm chứng từ hủy (cancelFromId = id) đang CÒN HIỆU LỰC (transactionStage khác reject) của 1 chứng
-    // từ - dùng chặn tạo thêm chứng từ hủy thứ 2 cho cùng 1 chứng từ gốc. Mirror
-    // GlTransHeaderRepo/FaTransHeaderRepo#getByCancelFromIdAndTransactionStage, xem
-    // TreasuryHeaderService#checkCancel.
     @Query("select h from TreasuryHeader h " +
             "where h.companyId = :cid and h.transactionStage != :transactionStage and h.status = :status and h.cancelFromId = :cancelFromId")
     TreasuryHeader getByCancelFromIdAndTransactionStage(
@@ -171,17 +165,6 @@ public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
             @Param("cancelFromId") Long cancelFromId,
             @Param("transactionStage") Integer transactionStage
     );
-
-//    @Query("select p " +
-//            " from TreasuryHeader p" +
-//            " where p.companyId = :companyId" +
-//            " and (p.processInstanceId = :processInstanceId or (:processInstanceId = 0L and p.id = :id) ) " +
-//            " and (p.id  = :id or (:id = 0 and p.processInstanceId = :processInstanceId)) ")
-//    Optional<TreasuryHeader> findByCompanyIdAndIdOrProcessInstanceId(@Param("companyId") Long companyId,
-//                                                                    @Param("id") Long id,
-//                                                                    @Param("processInstanceId") Long processInstanceId);
-
-//    Optional<TreasuryHeader> findByCompanyIdAndProcessInstanceId(Long companyId, Long id);
 
     @Query("""
                 SELECT
