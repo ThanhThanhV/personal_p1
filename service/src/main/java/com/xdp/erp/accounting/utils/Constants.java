@@ -319,7 +319,17 @@ public class Constants extends com.xdp.lib.utils.Constants {
 
         // TreasuryForecastService (1)
         treasury_profile_not_approved("2218", "treasury_profile_not_approved", "treasury-profile-not-approved"),
-        trans_doc_type_is_required("2219", "trans_doc_type_is_required", "trans-doc-type-is-required");
+        trans_doc_type_is_required("2219", "trans_doc_type_is_required", "trans-doc-type-is-required"),
+
+        // TreasuryHeaderService - báo cáo chi tiết thanh toán vay/tiền gửi (2)
+        treasury_payment_detail_report_date_range_is_required("2220", "treasury_payment_detail_report_date_range_is_required", "treasury-payment-detail-report-date-range-is-required"),
+        treasury_payment_detail_report_no_cash_account_found("2221", "treasury_payment_detail_report_no_cash_account_found", "treasury-payment-detail-report-no-cash-account-found"),
+
+        // TreasuryTransactionService - báo cáo giao dịch vay/tiền gửi (1)
+        treasury_transaction_report_date_range_is_required("2222", "treasury_transaction_report_date_range_is_required", "treasury-transaction-report-date-range-is-required"),
+        treasury_transaction_already_paid("2223", "treasury_transaction_already_paid", "treasury-transaction-already-paid"),
+        treasury_transaction_state_invalid("2224", "treasury_transaction_state_invalid", "treasury-transaction_state-invalid"),
+        treasury_transaction_cancel_status_invalid("2225", "treasury_transaction_cancel_status_invalid", "treasury-transaction-cancel-status-invalid");
 
         final String code;
         final String title;
@@ -867,16 +877,28 @@ public class Constants extends com.xdp.lib.utils.Constants {
     }
 
     public enum TREASURY_TRANSACTION_TYPE {
-        principal("PRINCIPAL")
-        , interest ("INTEREST")
-        , fee ("FEE")
-        , penalty("PENALTY")
-        , disbursement("DISBURSEMENT");
+        principal("PRINCIPAL", "Gốc")
+        , interest ("INTEREST", "Lãi")
+        , fee ("FEE", "Phí")
+        , penalty("PENALTY", "Phạt")
+        , disbursement("DISBURSEMENT", "Giải ngân");
         String value;
-        TREASURY_TRANSACTION_TYPE(String v){
+        String label;
+        TREASURY_TRANSACTION_TYPE(String v, String label){
             this.value = v;
+            this.label = label;
         }
         public String v(){return value;}
+        public String label(){return label;}
+
+        // Nhãn hiển thị Việt hoá theo value ("PRINCIPAL"/"INTEREST"/...) - trả về value gốc nếu không
+        // khớp type nào. Mirror TREASURY_TRANSACTION_STATE#labelOf.
+        public static String labelOf(String value){
+            for (TREASURY_TRANSACTION_TYPE t : values()){
+                if (t.value.equals(value)) return t.label;
+            }
+            return value;
+        }
     }
 
     public enum CAL_INTEREST_METHOD {
@@ -900,13 +922,33 @@ public class Constants extends com.xdp.lib.utils.Constants {
     }
 
     public enum TREASURY_TRANSACTION_STATE {
-        pending("PENDING")
-        , paid ("PAID")
-        , partial("PARTIAL")
-        , overdue("OVERDUE")
-        , cancelled("CANCELLED");
+        pending("PENDING", "Chưa thanh toán")
+        , paid ("PAID", "Đã thanh toán")
+        , partial("PARTIAL", "Thanh toán một phần")
+        , overdue("OVERDUE", "Quá hạn")
+        , cancelled("CANCELLED", "Đã hủy");
         String value;
-        TREASURY_TRANSACTION_STATE(String v){
+        String label;
+        TREASURY_TRANSACTION_STATE(String v, String label){
+            this.value = v;
+            this.label = label;
+        }
+        public String v(){return value;}
+        public String label(){return label;}
+
+        public static String labelOf(String value){
+            for (TREASURY_TRANSACTION_STATE s : values()){
+                if (s.value.equals(value)) return s.label;
+            }
+            return value;
+        }
+    }
+
+    public enum TRANSACTION_PAYMENT_HISTORY_STATE {
+        draft("DRAFT")
+        , active ("ACTIVE");
+        String value;
+        TRANSACTION_PAYMENT_HISTORY_STATE(String v){
             this.value = v;
         }
         public String v(){return value;}

@@ -2,6 +2,8 @@ package com.xdp.erp.accounting.new_feature.api;
 
 import com.xdp.erp.accounting.new_feature.dto.TreasuryHeaderDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryHeaderFilter;
+import com.xdp.erp.accounting.new_feature.dto.request.TreasuryPaymentDetailReportRequest;
+import com.xdp.erp.accounting.new_feature.dto.response.TreasuryPaymentDetailLineDTO;
 import com.xdp.erp.accounting.new_feature.service.TreasuryHeaderService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
@@ -17,7 +19,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -53,6 +57,40 @@ public class TreasuryHeaderApi {
         try {
             TreasuryHeaderDTO result = treasuryHeaderService.update(cid, uid, headerDTO);
             return ResponseUtils.handlerSuccess(result);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @DeleteMapping("{id}")
+    @ActionMapping(action = Permission.DELETE)
+    public ResponseEntity<?> deleteById(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id) {
+        try {
+            treasuryHeaderService.delete(cid, uid, id);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/check-cancel")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Kiểm tra chứng từ có được phép tạo chứng từ hủy hay không"
+            , description = "Trả lỗi nếu chứng từ này đã có 1 chứng từ hủy khác đang còn hiệu lực (chưa bị từ chối). " +
+            "Mirror GlTransHeaderApi/FaTransHeaderApi /check-cancel."
+            , tags = {"TreasuryHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity<?> checkCancel(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @RequestParam(value = "id") Long id) {
+        try {
+            return ResponseUtils.handlerSuccess(treasuryHeaderService.checkCancel(cid, id));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -146,6 +184,50 @@ public class TreasuryHeaderApi {
             return ResponseUtils.handlerSuccess(treasuryHeaderService.countTask(RequestContext.of(cid, uid)));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/report/payment-detail")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Báo cáo chi tiết thanh toán vay/tiền gửi"
+            , description = "Trả PHẲNG danh sách dòng, sắp xếp theo thứ tự các hồ sơ vay/tiền gửi (mirror sổ chi tiết " +
+            "công nợ trial-balance-detail của AR/AP): mỗi hồ sơ gồm 1 dòng Số dư đầu kỳ, các dòng chứng từ phát sinh " +
+            "trên TK tiền, 1 dòng Số phát sinh trong kỳ và 1 dòng Số dư cuối kỳ (3 dòng tổng hợp dùng field description " +
+            "để chứa mã loại dòng - xem ConstantsAccounting.TRANSACTION_PERIOD)."
+            , tags = {"TreasuryHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity<?> paymentDetailReport(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @RequestBody TreasuryPaymentDetailReportRequest filter
+    ) {
+        try {
+            List<TreasuryPaymentDetailLineDTO> result = treasuryHeaderService.paymentDetailReport(cid, uid, filter);
+            return ResponseUtils.handlerSuccess(result);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/report/payment-detail/export")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Xuất excel báo cáo chi tiết thanh toán vay/tiền gửi"
+            , tags = {"TreasuryHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity<?> exportPaymentDetailReport(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file
+            , @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData
+    ) {
+        try {
+            return treasuryHeaderService.exportPaymentDetailReport(cid, uid, file, jsonData);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
         }
     }
 }

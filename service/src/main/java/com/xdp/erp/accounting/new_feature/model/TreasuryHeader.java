@@ -92,6 +92,16 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
     private Integer apDocType;
     private String appRoot;
 
+    // Trạng thái hủy chứng từ: NORMAL/OPEN (là chứng từ hủy)/CANCEL (đã bị hủy)/ADJUSTED - xem
+    // Constants.CANCEL_STATUS_*. Mirror ApTransHeader/ArTransHeader/GlTransHeader.
+    private Integer cancelStatus;
+    // Id chứng từ liên kết hủy - nếu chứng từ này là chứng từ hủy thì trỏ tới chứng từ gốc bị hủy, nếu
+    // chứng từ này bị hủy thì trỏ tới chứng từ hủy nó (liên kết 2 chiều). Mirror GlTransHeader#cancelFromId.
+    private Long cancelFromId;
+    // Số chứng từ gốc bị hủy (documentNumber) - dùng để tra ra chứng từ gốc ngay lúc tạo mới chứng từ
+    // hủy. Mirror ApTransHeader/ArTransHeader#rootDocumentNumber.
+    private String rootDocumentNumber;
+
     public static TreasuryHeader of (Long cid, String uid, TreasuryHeaderDTO request) {
         return TreasuryHeader.builder()
                 .id(request.getId())
@@ -134,6 +144,9 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
                 .sobId(request.getSobId())
                 .taxId(request.getTaxId())
                 .postingType(request.getPostingType())
+                .cancelStatus(request.getCancelStatus())
+                .cancelFromId(request.getCancelFromId())
+                .rootDocumentNumber(request.getRootDocumentNumber())
                 .build();
     }
 
@@ -227,6 +240,11 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
                 .taxId(entity.getTaxId())
                 .postingType(entity.getPostingType())
                 .transDocType(entity.getTransDocType())
+
+                // Hủy chứng từ
+                .cancelStatus(entity.getCancelStatus())
+                .cancelFromId(entity.getCancelFromId())
+                .rootDocumentNumber(entity.getRootDocumentNumber())
 
                 .build();
     }
