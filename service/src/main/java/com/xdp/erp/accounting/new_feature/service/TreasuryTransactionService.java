@@ -502,8 +502,6 @@ public class TreasuryTransactionService {
         TreasuryProfile profile = profileRepo.findByIdAndStatus(dto.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
                 .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_obj_not_found));
         dto.setState("PENDING");
-        dto.setForecastId(null);
-        dto.setTreasuryPaymentId(null);
         dto.setTreasuryTransactionState(Constants.WORKFLOW_STATUS.draft.v());
         dto.setStatus(Constants.ENTITY_ACTIVE);
         dto.setRootType("TREASURY_TRANSACTION");
