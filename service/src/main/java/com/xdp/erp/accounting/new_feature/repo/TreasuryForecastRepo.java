@@ -7,7 +7,6 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Lock;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -30,14 +29,6 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
     """)
     List<TreasuryForecast> findForCreateTransactionBatch(@Param("tomorrow") Instant tomorrow);
 
-    Optional<TreasuryForecast> findByStatusAndCompanyIdAndTreasuryProfileIdAndPeriodFromAndPeriodTo(
-            Integer status,
-            Long companyId,
-            Long treasuryProfileId,
-            Instant periodFrom,
-            Instant periodTo
-    );
-
     List<TreasuryForecast> findByStatusAndCompanyIdAndTreasuryProfileIdInAndStateInOrderByPeriodFromAsc(Integer status,
                                                                                     Long companyId,
                                                                                     List<Long> treasuryProfileId,
@@ -50,8 +41,6 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
        where f.status = 1 and f.id = :id
     """)
     Optional<TreasuryForecast> findByIdForUpdate(Long id);
-
-    void deleteByTreasuryProfileId(Long profileId);
 
     List<TreasuryForecast> findByTreasuryProfileIdOrderByPaymentDateAsc(Long profileId);
 
@@ -98,20 +87,6 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
     """)
     Page<Map<String, Object>> search(@Param("filter") TreasuryForecastFilter filter, Pageable pageable);
 
-    @Modifying
-    @Query(value = """
-    UPDATE erp_accounting_service_v2.treasury_forecast f
-    SET
-        state = 'OVERDUE',
-        fee_due = t.fee_due,
-        total_due = t.total_due
-    FROM erp_accounting_service_v2.treasury_transaction t
-    WHERE f.id = t.forecast_id
-      AND f.state = 'PENDING'
-      AND f.period_to < CURRENT_TIMESTAMP
-    """, nativeQuery = true)
-    int updateOverdueForecasts();
-
     @Query("""
     SELECT t
     FROM TreasuryForecast t
@@ -119,4 +94,17 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
       AND t.periodTo < :today
     """)
     List<TreasuryForecast> findOverdueForecasts(@Param("today") Instant today);
+
+    Optional<TreasuryForecast>
+    findFirstByTreasuryProfileIdAndPeriodFromLessThanEqualAndPeriodToGreaterThanOrderByPeriodFromAsc(
+            Long treasuryProfileId,
+            Instant periodFrom,
+            Instant periodTo
+    );
+
+    List<TreasuryForecast>
+    findByTreasuryProfileIdAndPeriodToLessThanEqualOrderByPeriodToAsc(
+            Long treasuryProfileId,
+            Instant periodTo
+    );
 }

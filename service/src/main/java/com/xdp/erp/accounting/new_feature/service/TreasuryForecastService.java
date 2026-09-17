@@ -84,6 +84,9 @@ public class TreasuryForecastService {
                     .findByIdAndStatus(forecast.getTreasuryProfileId(), Constants.STATUS_ACTIVE)
                     .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_not_found));
 
+            // refresh current period compound before create transaction
+            updateDueForecast(profile.getId());
+
             if (!profile.getTreasuryProfileState().equals(Constants.WORKFLOW_STATUS.approved.v())) {
                 throw new BusinessException(Constants.ValidationCode.treasury_profile_not_approved);
             }
@@ -199,8 +202,7 @@ public class TreasuryForecastService {
             BigDecimal totalDue = principalDue.add(interestDue);
 
             // Build forecast row
-            TreasuryForecast forecast =
-                    TreasuryForecast.builder()
+            TreasuryForecast forecast = TreasuryForecast.builder()
                             .treasuryProfileId(profile.getId())
                             .installmentNo(installmentNo++)
                             .periodFrom(rowPeriodFrom)
@@ -208,14 +210,14 @@ public class TreasuryForecastService {
                             .effectiveDate(rowPeriodFrom)
                             .paymentDate(paymentDate)
                             .interestCalculationDetail(interestCalculationDetail)
-                            .openingPrincipalBalance(remainingPrincipal)
+                            .openingPrincipalBalance(round(remainingPrincipal))
                             .interestDays(interestDays)
-                            .principalDue(principalDue)
-                            .interestDue(interestDue)
-                            .totalDue(totalDue)
+                            .principalDue(round(principalDue))
+                            .interestDue(round(interestDue))
+                            .totalDue(round(totalDue))
                             .paidAmount(BigDecimal.ZERO)
                             .feeDue(BigDecimal.ZERO)
-                            .remainingAmount(totalDue)
+                            .remainingAmount(round(totalDue))
                             .state(Constants.TREASURY_STATE.pending.v())
                             .companyId(cid)
                             .createBy(uid)
@@ -225,14 +227,16 @@ public class TreasuryForecastService {
             forecasts.add(forecast);
 
             // Sau khi trả gốc mới giảm dư nợ
-            remainingPrincipal = remainingPrincipal.subtract(principalDue);
-            totalInterest = totalInterest.add(interestDue);
-            totalPayment = totalPayment.add(totalDue);
+            remainingPrincipal = remainingPrincipal.subtract(round(principalDue));
+            totalInterest = totalInterest.add(round(interestDue));
+            totalPayment = totalPayment.add(round(totalDue));
             rowPeriodFrom = rowPeriodTo;
         }
 
         forecasts = treasuryForecastRepo.saveAll(forecasts);
         updateProfile(profile, totalInterest);
+        // update compound current period
+        updateDueForecast(treasuryProfileId);
 
         return TreasuryRepaymentScheduleGenerateResponse
                 .builder()
@@ -350,14 +354,12 @@ public class TreasuryForecastService {
                         .orElse(null);
 
         // Timeline accrual bắt đầu từ periodFrom
-        Instant regeneratePeriodFrom =
-                lastProtectedForecast != null
+        Instant regeneratePeriodFrom = lastProtectedForecast != null
                         ? lastProtectedForecast.getPeriodTo()
                         : pendingForecasts.getFirst().getPeriodFrom();
 
         // Payment timeline bắt đầu từ paymentDate
-        Instant regeneratePaymentFrom =
-                lastProtectedForecast != null
+        Instant regeneratePaymentFrom = lastProtectedForecast != null
                         ? lastProtectedForecast.getPaymentDate()
                         : pendingForecasts.getFirst().getPaymentDate();
 
@@ -453,8 +455,7 @@ public class TreasuryForecastService {
                         principalDates,
                         profile.getBaseDays());
 
-                interestCalculationDetail =
-                        calculator.buildInterestCalculationDetail(
+                interestCalculationDetail = calculator.buildInterestCalculationDetail(
                                 accrualFrom,
                                 accrualTo,
                                 interests);
@@ -466,8 +467,7 @@ public class TreasuryForecastService {
             BigDecimal totalDue = principalDue.add(interestDue);
 
             // Build forecast row
-            TreasuryForecast forecast =
-                    TreasuryForecast.builder()
+            TreasuryForecast forecast = TreasuryForecast.builder()
                             .treasuryProfileId(profile.getId())
                             .installmentNo(installmentNo++)
                             .periodFrom(rowPeriodFrom)
@@ -477,12 +477,12 @@ public class TreasuryForecastService {
                             .openingPrincipalBalance(remainingPrincipal)
                             .interestCalculationDetail(interestCalculationDetail)
                             .interestDays(interestDays)
-                            .principalDue(principalDue)
-                            .interestDue(interestDue)
-                            .totalDue(totalDue)
+                            .principalDue(round(principalDue))
+                            .interestDue(round(interestDue))
+                            .totalDue(round(totalDue))
                             .paidAmount(BigDecimal.ZERO)
                             .feeDue(BigDecimal.ZERO)
-                            .remainingAmount(totalDue)
+                            .remainingAmount(round(totalDue))
                             .state(Constants.TREASURY_STATE.pending.v())
                             .companyId(cid)
                             .createBy(uid)
@@ -492,9 +492,9 @@ public class TreasuryForecastService {
             forecasts.add(forecast);
 
             // Reduce remaining principal sau khi trả gốc
-            remainingPrincipal = remainingPrincipal.subtract(principalDue);
-            totalInterest = totalInterest.add(interestDue);
-            totalPayment = totalPayment.add(totalDue);
+            remainingPrincipal = remainingPrincipal.subtract(round(principalDue));
+            totalInterest = totalInterest.add(round(interestDue));
+            totalPayment = totalPayment.add(round(totalDue));
             rowPeriodFrom = rowPeriodTo;
         }
 
@@ -507,7 +507,8 @@ public class TreasuryForecastService {
         BigDecimal totalInterestDueAfter = totalPaid.add(totalInterest);
 
         updateProfile(profile, totalInterestDueAfter);
-        //createTransactionAfterGenerate(cid, uid, forecasts, profile);
+        // update compound current period
+        updateDueForecast(treasuryProfileId);
 
         return TreasuryRepaymentScheduleGenerateResponse
                 .builder()
@@ -518,6 +519,26 @@ public class TreasuryForecastService {
                 .totalPayment(totalPayment)
                 .regenerated(true)
                 .build();
+    }
+
+    public void updateDueForecast(Long treasuryProfileId) {
+
+        Instant now = Instant.now();
+
+        TreasuryForecast currentForecast = treasuryForecastRepo
+                .findFirstByTreasuryProfileIdAndPeriodFromLessThanEqualAndPeriodToGreaterThanOrderByPeriodFromAsc(
+                        treasuryProfileId, now, now)
+                .orElseThrow(() -> new BusinessException("current-forecast-not-found"));
+
+        // tính toàn bộ lãi được carry từ các kỳ trước
+        BigDecimal carryInterest = calculateCarryInterest(treasuryProfileId, currentForecast.getPeriodFrom());
+
+        // Tính lãi kỳ hiện tại
+        BigDecimal interestDue = calculateCurrentInterest(currentForecast, treasuryProfileId, carryInterest);
+
+        updateForecastAmount(currentForecast, interestDue);
+
+        treasuryForecastRepo.save(currentForecast);
     }
 
     public List<TreasuryForecastDTO> getByProfileIds(Long cid, String uid,
@@ -877,9 +898,6 @@ public class TreasuryForecastService {
                 .updateBy(uid)
                 .build();
 
-        //TransactionTypeDTO loanType = getTransactionType(cid, uid);
-        //transaction.setTransactionTypeId(loanType.getId());
-
         PeriodDTO period = erpMdModuleService.getPeriodByDate(cid, uid, transaction.getPostingDate());
         if(period == null){ throw new BusinessException(Constants.ValidationCode.period_default_not_found);}
         transaction.setPeriodId(period.getId());
@@ -914,6 +932,227 @@ public class TreasuryForecastService {
         }
 
         return transaction;
+    }
+
+    private BigDecimal calculateCarryInterest(Long treasuryProfileId, Instant currentPeriodFrom) {
+        List<TreasuryForecast> previousForecasts = treasuryForecastRepo
+                        .findByTreasuryProfileIdAndPeriodToLessThanEqualOrderByPeriodToAsc(
+                                treasuryProfileId,
+                                currentPeriodFrom
+                        );
+
+        BigDecimal carryInterest = BigDecimal.ZERO;
+
+        for (TreasuryForecast forecast : previousForecasts) {
+            // Tính unpaid interest của từng kỳ
+            BigDecimal unpaidInterest = calculateUnpaidInterest(forecast);
+
+            if (unpaidInterest.compareTo(BigDecimal.ZERO) <= 0) {
+                continue;
+            }
+
+            // Chỉ lãi của kỳ COMPOUND mới được carry.
+            if (hasCompoundInterest(treasuryProfileId, forecast)) {
+                carryInterest = carryInterest.add(unpaidInterest);
+            }
+        }
+
+        return carryInterest;
+    }
+
+    private BigDecimal calculateUnpaidInterest(TreasuryForecast forecast) {
+        BigDecimal interestDue = defaultZero(forecast.getInterestDue());
+
+        BigDecimal paidInterest = defaultZero(treasuryTransactionRepo.sumPaidAmountByForecastIdAndType(
+                                        forecast.getId(),
+                                        Constants.TREASURY_TRANSACTION_TYPE.interest.v()));
+
+        return interestDue.subtract(paidInterest).max(BigDecimal.ZERO);
+    }
+
+    private boolean hasCompoundInterest(Long treasuryProfileId, TreasuryForecast forecast) {
+        List<TreasuryInterest> interests = treasuryInterestRepo.findInterestPeriods(
+                        treasuryProfileId,
+                        forecast.getPeriodTo()
+                );
+
+        // Lấy các Interest áp dụng trong kỳ
+        List<TreasuryInterest> applicableInterests = getApplicableInterests(
+                        interests,
+                        forecast.getPeriodFrom(),
+                        forecast.getPeriodTo());
+
+        if (applicableInterests.isEmpty()) {
+            return false;
+        }
+
+        // Method của kỳ được xác định bởi interest đang có hiệu lực tại thời điểm bắt đầu kỳ
+        return isCompound(applicableInterests.getFirst());
+    }
+
+    private BigDecimal calculateCurrentInterest(
+            TreasuryForecast forecast,
+            Long treasuryProfileId,
+            BigDecimal carryInterest
+    ) {
+        Instant periodFrom = forecast.getPeriodFrom();
+        Instant periodTo = forecast.getPeriodTo();
+
+        if (periodFrom == null || periodTo == null) {
+            throw new BusinessException("invalid-forecast-period");
+        }
+
+        if (!periodFrom.isBefore(periodTo)) {
+            throw new BusinessException("invalid-forecast-period");
+        }
+
+        List<TreasuryInterest> interests = treasuryInterestRepo.findInterestPeriods(treasuryProfileId, periodTo);
+
+        List<TreasuryInterest> applicableInterests = getApplicableInterests(interests, periodFrom, periodTo);
+
+        if (applicableInterests.isEmpty()) {
+            throw new BusinessException("interest-not-found");
+        }
+
+        BigDecimal interestBase = defaultZero(forecast.getOpeningPrincipalBalance());
+
+        // Chỉ cộng carry nếu method áp dụng tại đầu kỳ là COMPOUND
+        TreasuryInterest firstInterest = applicableInterests.getFirst();
+
+        if (isCompound(firstInterest)) {
+            interestBase = interestBase.add(defaultZero(carryInterest));
+        }
+
+        // Tính từng segment
+        return calculateInterestByPeriods(
+                interestBase,
+                periodFrom,
+                periodTo,
+                forecast.getInterestBaseDays(),
+                applicableInterests
+        );
+    }
+
+    private List<TreasuryInterest> getApplicableInterests(
+            List<TreasuryInterest> interests,
+            Instant periodFrom,
+            Instant periodTo
+    ) {
+        TreasuryInterest initialInterest = interests.stream()
+                        .filter(i -> i.getEffectiveDate() != null && !i.getEffectiveDate().isAfter(periodFrom))
+                        .max(Comparator.comparing(TreasuryInterest::getEffectiveDate))
+                        .orElse(null);
+
+        if (initialInterest == null) {
+            throw new BusinessException("interest-not-found");
+        }
+
+        List<TreasuryInterest> changes = interests.stream()
+                        .filter(i -> i.getEffectiveDate() != null
+                                && i.getEffectiveDate().isAfter(periodFrom)
+                                && i.getEffectiveDate().isBefore(periodTo))
+                        .sorted(Comparator.comparing(TreasuryInterest::getEffectiveDate))
+                        .toList();
+
+        List<TreasuryInterest> result = new ArrayList<>();
+
+        result.add(initialInterest);
+        result.addAll(changes);
+
+        return result;
+    }
+
+
+    private boolean isCompound(TreasuryInterest interest) {
+        return Objects.equals(interest.getCalcMethodCode(), "COMPOUND");
+    }
+
+    private BigDecimal calculateInterest(
+            BigDecimal interestBase,
+            long interestDays,
+            int interestBaseDays,
+            TreasuryInterest interest
+    ) {
+        BigDecimal rate = defaultZero(interest.getInterestRate());
+
+        if (rate.compareTo(BigDecimal.ZERO) <= 0) {
+            return BigDecimal.ZERO;
+        }
+
+        BigDecimal rateDecimal = rate.movePointLeft(2);
+
+        return interestBase
+                .multiply(rateDecimal)
+                .multiply(BigDecimal.valueOf(interestDays))
+                .divide(BigDecimal.valueOf(interestBaseDays), 16, RoundingMode.HALF_UP);
+    }
+
+    private void updateForecastAmount(TreasuryForecast forecast, BigDecimal interestDue) {
+        BigDecimal principalDue = defaultZero(forecast.getPrincipalDue());
+
+        BigDecimal feeDue = defaultZero(forecast.getFeeDue());
+
+        BigDecimal penaltyDue = defaultZero(forecast.getPenaltyDue());
+
+        interestDue = defaultZero(interestDue);
+
+        BigDecimal totalDue = principalDue
+                        .add(interestDue)
+                        .add(feeDue)
+                        .add(penaltyDue);
+
+        forecast.setInterestDue(round(interestDue));
+        forecast.setTotalDue(round(totalDue));
+    }
+
+    private BigDecimal defaultZero(BigDecimal value) {
+        return value == null ? BigDecimal.ZERO : value;
+    }
+
+    private BigDecimal calculateInterestByPeriods(
+            BigDecimal interestBase,
+            Instant periodFrom,
+            Instant periodTo,
+            Integer interestBaseDays,
+            List<TreasuryInterest> interests
+    ) {
+        int baseDays = Optional.ofNullable(interestBaseDays).orElse(365);
+
+        if (baseDays <= 0) {
+            throw new BusinessException("invalid-interest-base-days");
+        }
+
+        BigDecimal totalInterest = BigDecimal.ZERO;
+
+        for (int i = 0; i < interests.size(); i++) {
+
+            TreasuryInterest interest = interests.get(i);
+
+            Instant segmentFrom = i == 0 ? periodFrom : interest.getEffectiveDate();
+
+            Instant segmentTo = i + 1 < interests.size() ? interests.get(i + 1).getEffectiveDate() : periodTo;
+
+            if (!segmentFrom.isBefore(segmentTo)) {
+                continue;
+            }
+
+            long days = ChronoUnit.DAYS.between(segmentFrom, segmentTo);
+
+            if (days <= 0) {
+                continue;
+            }
+
+            // tính interest
+            BigDecimal segmentInterest = calculateInterest(interestBase, days, baseDays, interest);
+
+            totalInterest = totalInterest.add(segmentInterest);
+        }
+
+        return totalInterest.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private BigDecimal round(BigDecimal value) {
+        return value == null ? BigDecimal.ZERO : value.setScale(0, RoundingMode.HALF_UP);
     }
 
 }
