@@ -415,22 +415,6 @@ public class TreasuryCalculator {
         return interest.setScale(2, RoundingMode.HALF_UP);
     }
 
-    private BigDecimal calculateLinearInterest(
-            BigDecimal principal,
-            BigDecimal rate,
-            long days,
-            Integer baseDays) {
-
-        return principal
-                .multiply(rate)
-                .multiply(BigDecimal.valueOf(days))
-                .divide(
-                        BigDecimal.valueOf(baseDays),
-                        2,
-                        RoundingMode.HALF_UP
-                );
-    }
-
     public boolean containsDate(List<Instant> dates, Instant target) {
 
         ZoneId zoneId = ZoneId.systemDefault();
