@@ -353,6 +353,10 @@ public class TreasuryCalculator {
     }
 
     private BigDecimal calculateSimpleInterest(InterestParameterDTO parameter) {
+        if (parameter.getPrincipal() == null || parameter.getRate() == null
+                || parameter.getBaseDays() == null || parameter.getBaseDays() <= 0) {
+            return BigDecimal.ZERO;
+        }
 
         return parameter.getPrincipal()
                 .multiply(parameter.getRate())
@@ -361,6 +365,10 @@ public class TreasuryCalculator {
     }
 
     private BigDecimal calculateCompoundInterest(InterestParameterDTO parameter) {
+        if (parameter.getPrincipal() == null || parameter.getRate() == null
+                || parameter.getBaseDays() == null || parameter.getBaseDays() <= 0) {
+            return BigDecimal.ZERO;
+        }
 
         int compoundDays = Optional.ofNullable(parameter.getCompoundFrequency()).orElse(30);
 
@@ -420,6 +428,9 @@ public class TreasuryCalculator {
             BigDecimal rate,
             long days,
             Integer baseDays) {
+        if (principal == null || rate == null || days <= 0 || baseDays == null || baseDays <= 0) {
+            return BigDecimal.ZERO;
+        }
 
         return principal
                 .multiply(rate)

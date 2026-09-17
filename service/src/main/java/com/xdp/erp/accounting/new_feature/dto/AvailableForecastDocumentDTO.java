@@ -17,9 +17,6 @@ public class AvailableForecastDocumentDTO {
     private String documentNo;
     private String source;
     private String forecastingMethod;
-    private Long transactionTypeId;
-    private String transactionTypeCode;
-    private String transactionTypeName;
     private Long partnerId;
     private String partnerCode;
     private String partnerName;
@@ -27,4 +24,8 @@ public class AvailableForecastDocumentDTO {
     private BigDecimal amount;
     private String description;
     private Boolean overdue;
+    private Long currencyId;
+    private String currencyCode;
+    private BigDecimal exchangeRate;
+    private BigDecimal originalAmount;
 }
