@@ -1,6 +1,8 @@
 package com.xdp.erp.accounting.new_feature.provider;
 
 import com.xdp.erp.accounting.new_feature.dto.AvailableForecastDocumentDTO;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
+import com.xdp.erp.accounting.new_feature.helper.ForecastDocumentFilterUtils;
 import com.xdp.erp.accounting.new_feature.model.TreasuryPayment;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryPaymentRepo;
 import lombok.RequiredArgsConstructor;
@@ -10,6 +12,7 @@ import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -36,7 +39,7 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
     @Override
     public List<AvailableForecastDocumentDTO> fetchDocuments(DocumentSearchCriteria criteria) {
         try {
-            Instant queryFromDate = criteria.getFromDate();
+            Instant queryFromDate = criteria.isIncludeOverdue() ? null : criteria.getFromDate();
             List<TreasuryPayment> payments = treasuryPaymentRepo.findApprovedPaymentsForForecast(
                     criteria.getCompanyId(), queryFromDate, criteria.getToDate()
             );
@@ -44,16 +47,14 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
                 return Collections.emptyList();
             }
 
+            Instant todayStart = DateTimeUtils.getTodayStartInstant();
             List<AvailableForecastDocumentDTO> result = new ArrayList<>();
             for (TreasuryPayment tp : payments) {
                 String docNo = tp.getDocumentNumber();
                 String refId = String.valueOf(tp.getId());
 
                 // 1. Loại trừ chứng từ đã có trong dự báo
-                if (docNo != null && criteria.getExcludedDocNos() != null && criteria.getExcludedDocNos().contains(docNo.trim().toLowerCase())) {
-                    continue;
-                }
-                if (criteria.getExcludedRefIds() != null && criteria.getExcludedRefIds().contains(refId)) {
+                if (ForecastDocumentFilterUtils.isExcluded(docNo, refId, criteria.getExcludedDocNos(), criteria.getExcludedRefIds())) {
                     continue;
                 }
 
@@ -79,29 +80,16 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
                     }
                 }
 
-                // 2c. Lọc theo TransactionTypeIds nếu bật strict và có cấu hình Loại giao dịch
-                if (criteria.isStrictTransactionType() && !CollectionUtils.isEmpty(criteria.getTransactionTypeIds())) {
-                    boolean matchTransType = tp.getTransactionTypeId() != null && criteria.getTransactionTypeIds().contains(tp.getTransactionTypeId());
-                    boolean matchCashflowType = tp.getCashFlowTypeId() != null && criteria.getCashflowTypeId() != null && criteria.getCashflowTypeId().equals(tp.getCashFlowTypeId());
-                    if (!matchTransType && !matchCashflowType) {
-                        continue;
-                    }
-                }
-
-                // 3. Ngày chứng từ
-                Instant pDate = tp.getDocDate() != null ? tp.getDocDate() : (tp.getPostingDate() != null ? tp.getPostingDate() : tp.getCreateDate());
-                if (criteria.getFromDate() != null && pDate != null && pDate.isBefore(criteria.getFromDate())) {
+                // 3. Ngày chứng từ và kiểm tra quá hạn
+                Instant rawDate = tp.getDocDate() != null ? tp.getDocDate() : (tp.getPostingDate() != null ? tp.getPostingDate() : tp.getCreateDate());
+                ForecastDocumentFilterUtils.DateEvaluationResult dateEval = ForecastDocumentFilterUtils.evaluateForecastDate(
+                        rawDate, criteria.getFromDate(), criteria.getToDate(), criteria.isIncludeOverdue(), todayStart
+                );
+                if (dateEval == null) {
                     continue;
                 }
-                if (criteria.getToDate() != null && pDate != null && pDate.isAfter(criteria.getToDate())) {
-                    continue;
-                }
-
-                Instant todayStart = java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant();
-                boolean isOverdue = pDate != null && pDate.isBefore(todayStart);
-                if (isOverdue && !criteria.isIncludeOverdue()) {
-                    continue;
-                }
+                Instant pDate = dateEval.getEffectiveDate();
+                boolean isOverdue = dateEval.isOverdue();
 
                 // 4. Số tiền
                 BigDecimal amount = tp.getLocalAmount() != null ? tp.getLocalAmount() : tp.getTransactionAmount();
@@ -112,14 +100,8 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
                 String partnerName = tp.getReceiverName() != null ? tp.getReceiverName() : tp.getSenderName();
 
                 // 5. Lọc từ khóa
-                if (StringUtils.hasText(criteria.getKeyword())) {
-                    String kw = criteria.getKeyword().trim().toLowerCase();
-                    boolean matched = (docNo != null && docNo.toLowerCase().contains(kw))
-                            || (partnerName != null && partnerName.toLowerCase().contains(kw))
-                            || (tp.getDescription() != null && tp.getDescription().toLowerCase().contains(kw));
-                    if (!matched) {
-                        continue;
-                    }
+                if (!ForecastDocumentFilterUtils.matchesKeyword(criteria.getKeyword(), docNo, tp.getDescription(), partnerName)) {
+                    continue;
                 }
 
                 String src = (tp.getTreasuryType() != null && tp.getTreasuryType() == 1) ? "LENDING_SCHEDULE" : "LOAN_SCHEDULE";
@@ -127,17 +109,25 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
                         ? com.xdp.md.sdk.enums.ForecastingMethod.LENDING_AMORTIZATION_SCHEDULE.name()
                         : com.xdp.md.sdk.enums.ForecastingMethod.LOAN_AMORTIZATION_SCHEDULE.name();
 
+                BigDecimal exchangeRate = null;
+                if (tp.getTransactionAmount() != null && tp.getLocalAmount() != null
+                        && tp.getTransactionAmount().compareTo(BigDecimal.ZERO) > 0) {
+                    exchangeRate = tp.getLocalAmount().divide(tp.getTransactionAmount(), 4, RoundingMode.HALF_UP);
+                }
+
                 result.add(AvailableForecastDocumentDTO.builder()
                         .refDocumentId(refId)
                         .documentNo(docNo)
                         .source(src)
                         .forecastingMethod(method)
-                        .transactionTypeId(tp.getTransactionTypeId())
                         .partnerName(partnerName)
                         .forecastDate(pDate)
                         .amount(amount)
                         .description(tp.getDescription())
                         .overdue(isOverdue)
+                        .currencyId(tp.getCurrencyId())
+                        .exchangeRate(exchangeRate)
+                        .originalAmount(tp.getTransactionAmount() != null ? tp.getTransactionAmount() : amount)
                         .build());
             }
 
