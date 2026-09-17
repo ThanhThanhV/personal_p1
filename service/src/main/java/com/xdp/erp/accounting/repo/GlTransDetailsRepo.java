@@ -170,12 +170,12 @@ WHERE h.companyId = :cid
            "   WHERE h.id = d.glTransHeaderId AND h.companyId = :companyId " +
            "   AND h.status = 1 AND h.transactionStage = 3 " +
            "   AND (h.cancelStatus is null or h.cancelStatus = 0) " +
-           "   AND (:transactionTypeIds IS NULL OR h.transactionTypeId IN :transactionTypeIds) " +
+           "   AND (:cashflowTypeId IS NULL OR h.cashflowTypeId = :cashflowTypeId OR d.cashflowTypeId = :cashflowTypeId) " +
            "   AND h.postingDate >= :fromDate AND h.postingDate <= :toDate" +
            ")")
-    BigDecimal sumActualAmountByTransactionTypes(
+    BigDecimal sumActualAmountByCashflowType(
             @Param("companyId") Long companyId,
-            @Param("transactionTypeIds") Collection<Long> transactionTypeIds,
+            @Param("cashflowTypeId") Long cashflowTypeId,
             @Param("fromDate") Instant fromDate,
             @Param("toDate") Instant toDate
     );
