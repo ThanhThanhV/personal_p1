@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
 
@@ -82,10 +83,27 @@ public class TaxReportConfigApi {
 
 
     /**
+     * Xuất excel Báo cáo tình hình thực hiện nghĩa vụ với nhà nước.
+     * Xử lý tương tự gl-report/statement-income/export-data.
+     */
+    @PostMapping("/{reportCode}/report/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    protected ResponseEntity<?> exportReport(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @PathVariable String reportCode,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
+        try {
+            return taxObligationReportService.exportReport(cid, uid, reportCode, file, jsonData);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+
+    /**
      * Bảng cân đối kế toán (Balance Sheet).
-     * Cột "Số cuối năm" = giá trị từ fromPeriodId đến toPeriodId.
-     * Cột "Số đầu năm"  = giá trị toàn bộ kỳ (1–12) của năm tài chính liền trước,
-     *                      tự động xác định dựa theo fiscal year của fromPeriodId.
      */
     @GetMapping("/{reportCode}/balance-sheet")
     @ActionMapping(action = Permission.VIEW)
@@ -99,6 +117,24 @@ public class TaxReportConfigApi {
         try {
             return ResponseUtils.handlerSuccess(
                     financialStatementReportService.getReport(cid, uid, reportCode, fromPeriodId, toPeriodId, sobId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    /**
+     * Xuất excel Bảng cân đối kế toán (Balance Sheet).
+     */
+    @PostMapping("/{reportCode}/balance-sheet/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    protected ResponseEntity<?> exportBalanceSheet(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @PathVariable String reportCode,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
+        try {
+            return financialStatementReportService.exportBalanceSheet(cid, uid, reportCode, file, jsonData);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -128,6 +164,25 @@ public class TaxReportConfigApi {
                             fromPeriodId, toPeriodId,
                             prevFromPeriodId, prevToPeriodId,
                             sobId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+
+    /**
+     * Xuất excel Báo cáo kết quả hoạt động kinh doanh (Income Statement).
+     */
+    @PostMapping("/{reportCode}/income-statement/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    protected ResponseEntity<?> exportIncomeStatement(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @PathVariable String reportCode,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
+        try {
+            return financialStatementReportService.exportIncomeStatement(cid, uid, reportCode, file, jsonData);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

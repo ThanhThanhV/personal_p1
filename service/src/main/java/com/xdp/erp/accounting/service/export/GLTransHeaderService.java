@@ -105,19 +105,19 @@ public class GLTransHeaderService {
             rowData.put("stt", rowIndex.getAndIncrement());
 
             // Xử lý cột amountOwed
+            // Giữ nguyên dấu: GLGeneralLedger() trả amount âm cho bút toán đỏ (hạch toán âm/reversed)
+            // - không được abs() ở đây vì sẽ làm mất thông tin bút toán đỏ khi xuất Excel.
             BigDecimal amountOwed = (BigDecimal) item.get("amountOwed");
             if (ObjectUtils.isNotEmpty(amountOwed) && !ExcelUtils.shouldDisplayBlank(amountOwed)) {
-                amountOwed = amountOwed.abs();
                 rowData.put("amountOwed", amountOwed);
                 totalAmountOwed = totalAmountOwed.add(amountOwed);
             } else {
                 rowData.put("amountOwed", null);
             }
 
-            // Xử lý cột amountOwned
+            // Xử lý cột amountOwned (giữ nguyên dấu, tương tự amountOwed ở trên)
             BigDecimal amountOwned = (BigDecimal) item.get("amountOwned");
             if (ObjectUtils.isNotEmpty(amountOwned) && !ExcelUtils.shouldDisplayBlank(amountOwned)) {
-                amountOwned = amountOwned.abs();
                 rowData.put("amountOwned", amountOwned);
                 totalAmountOwned = totalAmountOwned.add(amountOwned);
             } else {

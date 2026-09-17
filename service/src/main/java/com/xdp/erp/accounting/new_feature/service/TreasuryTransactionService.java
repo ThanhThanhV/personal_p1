@@ -348,8 +348,8 @@ public class TreasuryTransactionService {
         TreasuryProfile profile = treasuryProfileRepo.findByCompanyIdAndId(cid, treasuryProfileId)
                 .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_obj_not_found));
 
-        TreasuryTransaction existingDisbursement = transactionRepo
-                .findByCompanyIdAndType(cid, Constants.TREASURY_TRANSACTION_TYPE.disbursement.v()).orElse(null);
+        TreasuryTransaction existingDisbursement = transactionRepo.findByTreasuryProfileIdAndCompanyIdAndType(
+                profile.getId(), cid, Constants.TREASURY_TRANSACTION_TYPE.disbursement.v()).orElse(null);
 
         if (existingDisbursement == null) {
             TreasuryTransaction transaction = TreasuryTransaction.builder()
@@ -385,6 +385,13 @@ public class TreasuryTransactionService {
 
 
     public void checkCancel(Long cid, Long transactionId){
+        TreasuryTransaction canceled = transactionRepo.getByCancelFromIdAndTransactionStage(
+                cid, Constants.ENTITY_ACTIVE, transactionId, Constants.TRANSACTION_HEADER_STATUS.reject.v());
+        if (canceled != null) {
+            throw new BusinessException(Constants.ValidationCode.cancellation_record_already_exists);
+        }
+
+
         TreasuryTransaction transaction = transactionRepo.findByCompanyIdAndId(cid, transactionId)
                 .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_transaction_not_found));
 
@@ -495,8 +502,6 @@ public class TreasuryTransactionService {
         TreasuryProfile profile = profileRepo.findByIdAndStatus(dto.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
                 .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_obj_not_found));
         dto.setState("PENDING");
-        dto.setForecastId(null);
-        dto.setTreasuryPaymentId(null);
         dto.setTreasuryTransactionState(Constants.WORKFLOW_STATUS.draft.v());
         dto.setStatus(Constants.ENTITY_ACTIVE);
         dto.setRootType("TREASURY_TRANSACTION");
@@ -562,12 +567,8 @@ public class TreasuryTransactionService {
         return details;
     }
 
-    private void updateTreasuryProfile(String uid, TreasuryTransaction transaction, TreasuryProfile profile, TransactionPaymentHistory history){
-
-        // cancel document
-/*        if (Constants.CANCEL_STATUS_OPEN.equals(transaction.getCancelStatus())) {
-            transaction.setTotalDue(transaction.getTotalDue().negate());
-        }*/
+    private void updateTreasuryProfile(String uid, TreasuryTransaction transaction, TreasuryProfile profile,
+                                       TransactionPaymentHistory history){
 
         BigDecimal exchangeRate = profile.getExchangeRate();
 
@@ -693,7 +694,6 @@ public class TreasuryTransactionService {
             Long cid,
             String uid,
             List<TreasuryTransactionDTO> dtos,
-            Map<Long, TreasuryTransaction> transactionMap,
             TreasuryProfile profile,
             Long treasuryHeaderId,
             Long referenceId,
@@ -703,29 +703,18 @@ public class TreasuryTransactionService {
 
         for (TreasuryTransactionDTO dto : dtos) {
 
-            TreasuryTransaction transaction = Optional.ofNullable(transactionMap.get(dto.getId()))
-                            .orElseThrow(() -> new BusinessException("Transaction not found with id: " + dto.getId()));
-
-            /*if ("PAID".equals(transaction.getState())) {
-                log.info("Transaction already paid for profile: {}", profile.getId());
-                continue;
-            }*/
-            // Update paid amount
-            //updateTransactionPayment(transaction, dto);
-
             BigDecimal amount = referenceId == null ? dto.getPayAmount() : dto.getPayAmount().negate();
 
             histories.add(TransactionPaymentHistory.of(
                     cid,
                     uid,
+                    profile.getId(),
                     dto.getId(),
                     treasuryHeaderId,
                     amount,
                     transDocType,
                     referenceId,
                     "DRAFT"));
-            // Update amount profile
-            //updateTreasuryProfile(uid, transaction, profile);
         }
 
         return histories;
@@ -822,7 +811,7 @@ public class TreasuryTransactionService {
         TreasuryProfile profile = getActiveProfile(treasuryProfileId);
         List<Long> transactionIds = getTransactionIds(dtos);
         List<TreasuryTransaction> transactions = getTransactions(transactionIds, cid);
-        Map<Long, TreasuryTransaction> transactionMap = toTransactionMap(transactions);
+        //Map<Long, TreasuryTransaction> transactionMap = toTransactionMap(transactions);
         Set<Long> forecastIds = getForecastIds(transactions);
 
         validatePaymentOrder(treasuryProfileId, forecastIds);
@@ -831,7 +820,7 @@ public class TreasuryTransactionService {
                 cid,
                 uid,
                 dtos,
-                transactionMap,
+                //transactionMap,
                 profile,
                 treasuryHeaderId,
                 referenceId,
@@ -886,18 +875,15 @@ public class TreasuryTransactionService {
 
         for (TransactionPaymentHistory history : histories) {
             TreasuryTransaction transaction = transactionMap.get(history.getTreasuryTransactionId());
+            // Update transaction
             updateTransactionPayment(transaction, history);
             history.setState("ACTIVE");
+            // update remaining profile
             updateTreasuryProfile(uid, transaction, profile, history);
         }
-        // Update transaction
-        transactions = transactionRepo.saveAll(transactions);
-        // Update histories
+
+        transactionRepo.saveAll(transactions);
         transactionPaymentHistoryRepo.saveAll(histories);
-        // update remaining profile
-/*        for (TreasuryTransaction transaction : transactions) {
-            updateTreasuryProfile(uid, transaction, profile);
-        }*/
         treasuryProfileRepo.save(profile);
         // update forecasts
         updateForecasts(forecastIds, forecastMap);
@@ -966,13 +952,11 @@ public class TreasuryTransactionService {
         request.setDocDate(header.getDocDate());
         request.setPostingDate(header.getPostingDate());
         request.setPeriodId(header.getPeriodId());
-        request.setSobId(header.getSobId());
         request.setPostingType(header.getPostingType());
+        request.setSobId(header.getSobId());
         request.setTransactionStage(header.getTreasuryTransactionState());
 
         request.setDescription(header.getDescription());
-
-        //request.setTreasuryType(header.getTreasuryType());
         request.setTransactionTypeId(header.getTransactionTypeId());
 
         request.setCurrencyId(header.getCurrencyId());
@@ -985,10 +969,8 @@ public class TreasuryTransactionService {
         request.setExchangeRateId(header.getExchangeRateId());
 
         request.setFuncId(header.getId());
-
-        request.setTaxId(header.getTaxId());
-
         request.setType(header.getType());
+        request.setTaxId(header.getTaxId());
         request.setState(header.getState());
 
         request.setFuncType(Constants.FUNC_TYPE.TREASURY_TRANSACTION.v());
