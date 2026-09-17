@@ -25,14 +25,9 @@ public class DocumentSearchCriteria {
     private Integer movingAveragePeriods;
     private Integer yearOffset;
     private java.math.BigDecimal adjustmentRate;
-    private Set<Long> transactionTypeIds; // mapped transaction types cho cashflowTypeCode
     private Set<String> excludedDocNos;  // Set số chứng từ đã có trong kỳ dự báo (lowercase)
     private Set<String> excludedRefIds;  // Set id chứng từ đã có trong kỳ dự báo
     private String keyword;             // tìm kiếm theo keyword
-
-    // nếu true(khi gọi api generateForecast), tìm kiếm theo bao gồm cả loại dòng tiền/loại chỉ tiêu, không lấy nợ quá hạn
-    @Builder.Default
-    private boolean strictTransactionType = false;
 
     // nếu true, gom cả những chứng từ quá hạn (đã quá hạn thanh toán) trong khoảng fromDate - toDate
     @Builder.Default

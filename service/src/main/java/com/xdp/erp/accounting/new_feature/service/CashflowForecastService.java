@@ -16,6 +16,7 @@ import com.xdp.erp.accounting.new_feature.repo.CashflowForecastHeaderRepo;
 import com.xdp.erp.accounting.new_feature.repo.ForecastingIndicatorRepo;
 import com.xdp.erp.accounting.new_feature.dto.request.BulkUpdateForecastItemsReq;
 import com.xdp.erp.accounting.new_feature.dto.AvailableForecastDocumentDTO;
+import com.xdp.erp.accounting.new_feature.helper.CashflowBalanceResolver;
 import com.xdp.erp.accounting.new_feature.provider.DocumentSearchCriteria;
 import com.xdp.erp.accounting.new_feature.provider.ForecastDocumentSourceProvider;
 import com.xdp.erp.accounting.new_feature.provider.ForecastDocumentSourceRegistry;
@@ -29,10 +30,10 @@ import com.xdp.md.sdk.dto.erp.CashflowTypeDTO;
 import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
 import com.xdp.md.sdk.dto.erp.FiscalYearDTO;
 import com.xdp.md.sdk.dto.erp.SetOfBookDTO;
-import com.xdp.md.sdk.dto.erp.TransactionTypeDTO;
 import com.xdp.md.sdk.enums.ForecastingMethod;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -61,7 +62,17 @@ public class CashflowForecastService {
     private final ForecastDocumentSourceRegistry documentSourceRegistry;
     private final OperationExpressionEvaluator operationEvaluator;
     private final ObjectMapper objectMapper;
+    private final CashflowActualAmountService actualAmountService;
 
+    @Autowired(required = false)
+    private CashflowBalanceResolver cashflowBalanceResolver;
+
+    private CashflowBalanceResolver getCashflowBalanceResolver() {
+        if (this.cashflowBalanceResolver != null) {
+            return this.cashflowBalanceResolver;
+        }
+        return new CashflowBalanceResolver(this.erpMdModuleService, this.glTransDetailsRepo);
+    }
 
     private static final AtomicLong ID_GENERATOR = new AtomicLong(System.currentTimeMillis() * 1000);
 
@@ -152,22 +163,50 @@ public class CashflowForecastService {
         CashflowForecastHeader header = headerRepo.findByIdAndCompanyIdAndStatus(id, cid, 1)
                 .orElseThrow(() -> new BusinessException(ValidationCode.cashflow_forecast_not_found));
 
-        if (req.getForecastPeriod() != null) {
-            header.setForecastPeriod(req.getForecastPeriod());
-        }
-        if (req.getStartDate() != null) {
-            header.setStartDate(req.getStartDate());
-        }
-        if (req.getEndDate() != null) {
-            header.setEndDate(req.getEndDate());
-        }
-        if (req.getDescription() != null) {
-            header.setDescription(req.getDescription());
-        }
-        if (req.getOpeningBalance() != null) {
-            header.setOpeningBalance(req.getOpeningBalance());
-            BigDecimal net = header.getNetCashflow() != null ? header.getNetCashflow() : BigDecimal.ZERO;
-            header.setClosingBalance(req.getOpeningBalance().add(net));
+        if (req != null) {
+            Instant effectiveStart = req.getStartDate() != null ? req.getStartDate() : header.getStartDate();
+            Instant effectiveEnd = req.getEndDate() != null ? req.getEndDate() : header.getEndDate();
+
+            if (req.getStartDate() != null && req.getEndDate() != null && req.getStartDate().isAfter(req.getEndDate())) {
+                throw new BusinessException(ValidationCode.cashflow_forecast_start_date_after_end_date);
+            }
+            if (effectiveStart != null && effectiveEnd != null && effectiveStart.isAfter(effectiveEnd)) {
+                throw new BusinessException(ValidationCode.cashflow_forecast_start_date_after_end_date);
+            }
+
+            if (req.getStartDate() != null || req.getEndDate() != null) {
+                List<FiscalYearDTO> fiscalYears = erpMdModuleService.getFiscalYearDTOs(cid, uid);
+                boolean isInFiscalYear = !CollectionUtils.isEmpty(fiscalYears) && fiscalYears.stream()
+                        .anyMatch(fy -> fy.getStartDate() != null && fy.getEndDate() != null
+                                && !effectiveStart.isBefore(fy.getStartDate())
+                                && !effectiveEnd.isAfter(fy.getEndDate()));
+
+                if (!isInFiscalYear) {
+                    throw new BusinessException(ValidationCode.cashflow_forecast_outside_fiscal_year);
+                }
+            }
+
+            if (req.getForecastPeriod() != null) {
+                if (!req.getForecastPeriod().equals(header.getForecastPeriod())
+                        && headerRepo.existsByCompanyIdAndForecastPeriodAndStatus(cid, req.getForecastPeriod(), 1)) {
+                    throw new BusinessException(ValidationCode.cashflow_forecast_period_already_exists);
+                }
+                header.setForecastPeriod(req.getForecastPeriod());
+            }
+            if (req.getStartDate() != null) {
+                header.setStartDate(req.getStartDate());
+            }
+            if (req.getEndDate() != null) {
+                header.setEndDate(req.getEndDate());
+            }
+            if (req.getDescription() != null) {
+                header.setDescription(req.getDescription());
+            }
+            if (req.getOpeningBalance() != null) {
+                header.setOpeningBalance(req.getOpeningBalance());
+                BigDecimal net = header.getNetCashflow() != null ? header.getNetCashflow() : BigDecimal.ZERO;
+                header.setClosingBalance(req.getOpeningBalance().add(net));
+            }
         }
 
         header.setUpdateBy(uid);
@@ -284,7 +323,37 @@ public class CashflowForecastService {
 
             ForecastingMethod method = resolveForecastingMethod(indicator.getForecastingMethod(), indicator.getNature(), indicator.getCode());
 
-            if (method != null) {
+            if (ForecastingMethod.MANUAL.equals(method)) {
+                // Chỉ tiêu có method là MANUAL: Nguồn là "MANUAL", không quét tự động từ chứng từ, cho phép nhập số tiền dự báo
+                BigDecimal manualAmount = indicator.getForecastAmount() != null
+                        ? indicator.getForecastAmount()
+                        : (indicator.getCurrentValue() != null
+                            ? indicator.getCurrentValue()
+                            : (indicator.getTargetValue() != null ? indicator.getTargetValue() : BigDecimal.ZERO));
+
+                List<CashflowForecastItemDTO> existingItems = parseItemsJson(indicator.getSource());
+                if (!CollectionUtils.isEmpty(existingItems)) {
+                    itemDtos = existingItems;
+                    sumAmount = calculateDetailSum(existingItems);
+                } else {
+                    CashflowForecastItemDTO manualItem = CashflowForecastItemDTO.builder()
+                            .id(ID_GENERATOR.incrementAndGet())
+                            .companyId(cid)
+                            .forecastHeaderId(headerId)
+                            .cashflowTypeId(indicator.getCashflowTypeId())
+                            .cashflowTypeCode(indicator.getCode())
+                            .cashflowTypeName(indicator.getName())
+                            .forecastDate(header.getStartDate())
+                            .source("MANUAL")
+                            .forecastingMethod("MANUAL")
+                            .amount(manualAmount)
+                            .description("Dự báo thủ công (MANUAL)")
+                            .status(1)
+                            .build();
+                    itemDtos = new ArrayList<>(Collections.singletonList(manualItem));
+                    sumAmount = manualAmount;
+                }
+            } else if (method != null) {
                 Optional<ForecastDataProviderStrategy> strategyOpt = strategyRegistry.getStrategy(method);
                 if (strategyOpt.isPresent()) {
                     CashflowTypeDTO liveCf = null;
@@ -318,7 +387,7 @@ public class CashflowForecastService {
 
                     itemDtos = strategyOpt.get().collectForecastItems(
                             cid, uid, header.getStartDate(), effectiveEndDate,
-                            cfProxy, Collections.emptyList()
+                            cfProxy
                     );
                 }
 
@@ -328,8 +397,13 @@ public class CashflowForecastService {
                     }
                     itemDto.setCompanyId(cid);
                     itemDto.setForecastHeaderId(headerId);
-                    if (itemDto.getAmount() != null) {
-                        sumAmount = sumAmount.add(itemDto.getAmount());
+                    BigDecimal itemAmount = itemDto.getAmount();
+                    if (itemAmount == null && itemDto.getOriginalAmount() != null && itemDto.getExchangeRate() != null) {
+                        itemAmount = itemDto.getOriginalAmount().multiply(itemDto.getExchangeRate());
+                        itemDto.setAmount(itemAmount);
+                    }
+                    if (itemAmount != null) {
+                        sumAmount = sumAmount.add(itemAmount);
                     }
                 }
             }
@@ -369,6 +443,10 @@ public class CashflowForecastService {
             allDetails.add(detail);
         }
 
+        if (actualAmountService != null) {
+            actualAmountService.calculateActualAmountsForDetails(cid, allDetails);
+        }
+
         evaluateFormulasAndSave(header, allDetails, indicators, uid);
 
         return getById(cid, headerId);
@@ -382,22 +460,30 @@ public class CashflowForecastService {
 
         // 1. Map giá trị khởi tạo
         Map<String, BigDecimal> cashflowValues = new HashMap<>();
+        Map<String, BigDecimal> actualValues = new HashMap<>();
         for (CashflowForecastDetail d : allDetails) {
             if (StringUtils.hasText(d.getCashflowTypeCode())) {
                 BigDecimal amt = d.getForecastAmount() != null ? d.getForecastAmount() : BigDecimal.ZERO;
+                BigDecimal actAmt = d.getActualAmount() != null ? d.getActualAmount() : BigDecimal.ZERO;
                 cashflowValues.put(d.getCashflowTypeCode(), amt);
                 cashflowValues.put(d.getCashflowTypeCode().toUpperCase(), amt);
+                actualValues.put(d.getCashflowTypeCode(), actAmt);
+                actualValues.put(d.getCashflowTypeCode().toUpperCase(), actAmt);
             }
         }
 
-        // 2. Tính toán các phép tính SpEL
+        // 2. Tính toán các phép tính SpEL cho cả Dự báo và Thực tế
         for (CashflowForecastDetail d : allDetails) {
             if (StringUtils.hasText(d.getOperation())) {
                 BigDecimal computed = operationEvaluator.evaluate(d.getOperation(), cashflowValues);
+                BigDecimal computedAct = operationEvaluator.evaluate(d.getOperation(), actualValues);
                 d.setForecastAmount(computed);
+                d.setActualAmount(computedAct);
                 if (StringUtils.hasText(d.getCashflowTypeCode())) {
                     cashflowValues.put(d.getCashflowTypeCode(), computed);
                     cashflowValues.put(d.getCashflowTypeCode().toUpperCase(), computed);
+                    actualValues.put(d.getCashflowTypeCode(), computedAct);
+                    actualValues.put(d.getCashflowTypeCode().toUpperCase(), computedAct);
                 }
             }
         }
@@ -462,6 +548,10 @@ public class CashflowForecastService {
     }
 
     private void recalculateAndSyncAll(CashflowForecastHeader header, List<CashflowForecastDetail> allDetails, String uid) {
+        if (actualAmountService != null && !CollectionUtils.isEmpty(allDetails)) {
+            actualAmountService.calculateActualAmountsForDetails(header.getCompanyId(), allDetails);
+        }
+
         List<ForecastingIndicator> indicators = indicatorRepo.findByForecastHeaderIdAndStatusOrderBySortAsc(header.getId(), 1);
         Map<String, String> sourceByCode = allDetails.stream()
                 .filter(d -> StringUtils.hasText(d.getCashflowTypeCode()))
@@ -478,6 +568,45 @@ public class CashflowForecastService {
         }
 
         evaluateFormulasAndSave(header, allDetails, indicators != null ? indicators : Collections.emptyList(), uid);
+    }
+
+    @Transactional
+    public CashflowForecastHeaderDTO syncActualAmounts(Long cid, String uid, Long headerId) {
+        CashflowForecastHeader header = headerRepo.findByIdAndCompanyIdAndStatus(headerId, cid, 1)
+                .orElseThrow(() -> new BusinessException(ValidationCode.cashflow_forecast_not_found));
+        List<CashflowForecastDetail> details = detailRepo.findByForecastHeaderIdAndStatusOrderBySortAsc(headerId, 1);
+        if (!CollectionUtils.isEmpty(details)) {
+            if (actualAmountService != null) {
+                actualAmountService.calculateActualAmountsForDetails(cid, details);
+            }
+            List<ForecastingIndicator> indicators = indicatorRepo.findByForecastHeaderIdAndStatusOrderBySortAsc(headerId, 1);
+            evaluateFormulasAndSave(header, details, indicators != null ? indicators : Collections.emptyList(), uid);
+        }
+        return getById(cid, headerId);
+    }
+
+    @Transactional
+    public void syncAllActiveForecastActualAmounts() {
+        log.info("Starting syncAllActiveForecastActualAmounts scheduled job...");
+        try {
+            List<CashflowForecastHeader> activeHeaders = headerRepo.findByStatus(1);
+            if (CollectionUtils.isEmpty(activeHeaders)) {
+                log.info("No active cashflow forecast headers found to sync actual amounts.");
+                return;
+            }
+            int successCount = 0;
+            for (CashflowForecastHeader h : activeHeaders) {
+                try {
+                    syncActualAmounts(h.getCompanyId(), "system-cron", h.getId());
+                    successCount++;
+                } catch (Exception ex) {
+                    log.warn("Failed to sync actual amount for header [{}], cid [{}]: {}", h.getId(), h.getCompanyId(), ex.getMessage());
+                }
+            }
+            log.info("Completed syncAllActiveForecastActualAmounts: successfully synced {}/{} headers", successCount, activeHeaders.size());
+        } catch (Exception ex) {
+            log.error("Error executing syncAllActiveForecastActualAmounts: {}", ex.getMessage(), ex);
+        }
     }
 
     public BigDecimal resolveOpeningBalance(Long cid, String uid, Instant startDate, BigDecimal requestedOpeningBalance) {
@@ -497,34 +626,9 @@ public class CashflowForecastService {
         }
 
         // Tầng 3: Lấy số dư thực tế từ Sổ cái Kế toán (TK 111, 112, 128...) tại thời điểm startDate
-        try {
-            List<SetOfBookDTO> sobs = erpMdModuleService.getSetOfBookDTOs(cid, uid);
-            Long sobId = !CollectionUtils.isEmpty(sobs) ? sobs.get(0).getId() : null;
-            if (sobId != null) {
-                List<ErpAccountDTO> accounts = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
-                if (!CollectionUtils.isEmpty(accounts)) {
-                    List<Long> cashAccountIds = accounts.stream()
-                            .filter(a -> a.getId() != null && (
-                                    Integer.valueOf(1).equals(a.getAccountType()) // ACCOUNT_TYPE_MONEY
-                                    || (a.getAccountCode() != null && (
-                                            a.getAccountCode().startsWith("111")
-                                            || a.getAccountCode().startsWith("112")
-                                            || a.getAccountCode().startsWith("128")
-                                    ))
-                            ))
-                            .map(ErpAccountDTO::getId)
-                            .collect(Collectors.toList());
-
-                    if (!CollectionUtils.isEmpty(cashAccountIds)) {
-                        BigDecimal actualBalance = glTransDetailsRepo.calculateActualCashBalance(cid, cashAccountIds, startDate);
-                        if (actualBalance != null && actualBalance.compareTo(BigDecimal.ZERO) != 0) {
-                            return actualBalance;
-                        }
-                    }
-                }
-            }
-        } catch (Exception ex) {
-            log.warn("Could not calculate actual cash balance from GL for cid={}, date={}: {}", cid, startDate, ex.getMessage());
+        BigDecimal actualBalance = getCashflowBalanceResolver().resolveActualCashBalance(cid, uid, startDate);
+        if (actualBalance != null && actualBalance.compareTo(BigDecimal.ZERO) != 0) {
+            return actualBalance;
         }
 
         // Tầng 4: Mặc định bằng 0 nếu không có dữ liệu
@@ -532,15 +636,26 @@ public class CashflowForecastService {
     }
 
     private void syncOpeningBalanceToNextPeriod(Long cid, CashflowForecastHeader currentHeader) {
-        Optional<CashflowForecastHeader> nextPeriodOpt = headerRepo
-                .findFirstByCompanyIdAndStatusAndStartDateGreaterThanOrderByStartDateAsc(cid, 1, currentHeader.getStartDate());
-        if (nextPeriodOpt.isPresent()) {
-            CashflowForecastHeader nextHeader = nextPeriodOpt.get();
-            nextHeader.setOpeningBalance(currentHeader.getClosingBalance());
+        List<CashflowForecastHeader> subsequentHeaders = headerRepo
+                .findAllByCompanyIdAndStatusAndStartDateGreaterThanOrderByStartDateAsc(cid, 1, currentHeader.getStartDate());
+        if (CollectionUtils.isEmpty(subsequentHeaders)) {
+            Optional<CashflowForecastHeader> firstOpt = headerRepo
+                    .findFirstByCompanyIdAndStatusAndStartDateGreaterThanOrderByStartDateAsc(cid, 1, currentHeader.getStartDate());
+            if (firstOpt.isPresent()) {
+                subsequentHeaders = Collections.singletonList(firstOpt.get());
+            } else {
+                return;
+            }
+        }
+        CashflowForecastHeader prevHeader = currentHeader;
+        for (CashflowForecastHeader nextHeader : subsequentHeaders) {
+            BigDecimal prevClosing = prevHeader.getClosingBalance() != null ? prevHeader.getClosingBalance() : BigDecimal.ZERO;
+            nextHeader.setOpeningBalance(prevClosing);
             BigDecimal nextNet = nextHeader.getNetCashflow() != null ? nextHeader.getNetCashflow() : BigDecimal.ZERO;
-            nextHeader.setClosingBalance(currentHeader.getClosingBalance().add(nextNet));
+            nextHeader.setClosingBalance(prevClosing.add(nextNet));
             nextHeader.setModifiedDate(Instant.now());
             headerRepo.save(nextHeader);
+            prevHeader = nextHeader;
         }
     }
 
@@ -550,7 +665,13 @@ public class CashflowForecastService {
     }
 
     public List<CashflowForecastItemDTO> getDetails(Long headerId, Instant fromDate, Instant toDate, String cashflowTypeCode) {
+        if (headerId == null) {
+            return Collections.emptyList();
+        }
         List<CashflowForecastDetail> details = detailRepo.findByForecastHeaderIdAndStatusOrderBySortAsc(headerId, 1);
+        if (CollectionUtils.isEmpty(details)) {
+            return Collections.emptyList();
+        }
         List<CashflowForecastItemDTO> allItems = new ArrayList<>();
 
         for (CashflowForecastDetail detail : details) {
@@ -815,7 +936,7 @@ public class CashflowForecastService {
             }
         }
 
-        // 2. Cập nhật status (Sử dụng / Ngưng sử dụng) cho các items
+        // 2. Cập nhật status (Sử dụng / Ngưng sử dụng) và số tiền (nếu có) cho các items
         if (!CollectionUtils.isEmpty(req.getItemStatusUpdates())) {
             for (BulkUpdateForecastItemsReq.ItemStatusUpdateDTO su : req.getItemStatusUpdates()) {
                 if (su.getItemId() == null) continue;
@@ -824,14 +945,24 @@ public class CashflowForecastService {
                 if (code != null && itemsByCode.containsKey(code)) {
                     for (CashflowForecastItemDTO item : itemsByCode.get(code)) {
                         if (su.getItemId().equals(item.getId())) {
-                            item.setStatus(su.getStatus() != null ? su.getStatus() : 1);
+                            if (su.getStatus() != null) {
+                                item.setStatus(su.getStatus());
+                            }
+                            if (su.getAmount() != null) {
+                                item.setAmount(su.getAmount());
+                            }
                         }
                     }
                 } else {
                     for (List<CashflowForecastItemDTO> itemList : itemsByCode.values()) {
                         for (CashflowForecastItemDTO item : itemList) {
                             if (su.getItemId().equals(item.getId())) {
-                                item.setStatus(su.getStatus() != null ? su.getStatus() : 1);
+                                if (su.getStatus() != null) {
+                                    item.setStatus(su.getStatus());
+                                }
+                                if (su.getAmount() != null) {
+                                    item.setAmount(su.getAmount());
+                                }
                             }
                         }
                     }
@@ -854,6 +985,86 @@ public class CashflowForecastService {
             }
         }
 
+        // 3.5. Cập nhật trực tiếp số tiền dự báo cho các chỉ tiêu từ giao diện (cho cả MANUAL và các chỉ tiêu được điều chỉnh số tiền)
+        Map<String, BigDecimal> explicitForecastAmounts = new HashMap<>();
+        if (!CollectionUtils.isEmpty(req.getDetailAmountUpdates())) {
+            for (BulkUpdateForecastItemsReq.DetailAmountUpdateDTO dau : req.getDetailAmountUpdates()) {
+                if (dau.getForecastAmount() == null) continue;
+                String code = StringUtils.hasText(dau.getCashflowTypeCode()) ? dau.getCashflowTypeCode().toUpperCase() : null;
+                CashflowForecastDetail targetDetail = null;
+                if (dau.getDetailId() != null) {
+                    targetDetail = details.stream().filter(d -> dau.getDetailId().equals(d.getId())).findFirst().orElse(null);
+                }
+                if (targetDetail == null && code != null) {
+                    targetDetail = detailByCode.get(code);
+                }
+                if (targetDetail != null) {
+                    targetDetail.setForecastAmount(dau.getForecastAmount());
+                    String dCode = targetDetail.getCashflowTypeCode() != null ? targetDetail.getCashflowTypeCode().toUpperCase() : null;
+                    if (dCode != null) {
+                        explicitForecastAmounts.put(dCode, dau.getForecastAmount());
+                        List<CashflowForecastItemDTO> currentItems = itemsByCode.computeIfAbsent(dCode, k -> new ArrayList<>());
+
+                        // Tìm xem đã có item nhập/điều chỉnh thủ công (source = MANUAL) chưa
+                        Optional<CashflowForecastItemDTO> manualOpt = currentItems.stream()
+                                .filter(i -> "MANUAL".equalsIgnoreCase(i.getSource()))
+                                .findFirst();
+
+                        // Tính tổng các item không phải MANUAL
+                        BigDecimal nonManualSum = currentItems.stream()
+                                .filter(i -> !"MANUAL".equalsIgnoreCase(i.getSource()) && (i.getStatus() == null || i.getStatus() != 0))
+                                .map(i -> {
+                                    BigDecimal amt = i.getAmount();
+                                    if (amt == null && i.getOriginalAmount() != null && i.getExchangeRate() != null) {
+                                        amt = i.getOriginalAmount().multiply(i.getExchangeRate());
+                                    }
+                                    return amt != null ? amt : BigDecimal.ZERO;
+                                })
+                                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                        BigDecimal neededManualAmount = dau.getForecastAmount().subtract(nonManualSum);
+
+                        if (manualOpt.isPresent()) {
+                            manualOpt.get().setAmount(neededManualAmount);
+                            manualOpt.get().setStatus(1);
+                        } else if (CollectionUtils.isEmpty(currentItems)) {
+                            CashflowForecastItemDTO mItem = CashflowForecastItemDTO.builder()
+                                    .id(ID_GENERATOR.incrementAndGet())
+                                    .companyId(cid)
+                                    .forecastHeaderId(headerId)
+                                    .cashflowTypeId(targetDetail.getCashflowTypeId())
+                                    .cashflowTypeCode(targetDetail.getCashflowTypeCode())
+                                    .cashflowTypeName(targetDetail.getCashflowTypeName())
+                                    .forecastDate(header.getStartDate())
+                                    .source("MANUAL")
+                                    .forecastingMethod(targetDetail.getForecastingMethod() != null ? targetDetail.getForecastingMethod().name() : "MANUAL")
+                                    .amount(dau.getForecastAmount())
+                                    .description("Nhập số tiền dự báo thủ công")
+                                    .status(1)
+                                    .build();
+                            currentItems.add(mItem);
+                        } else if (neededManualAmount.compareTo(BigDecimal.ZERO) != 0) {
+                            CashflowForecastItemDTO adjItem = CashflowForecastItemDTO.builder()
+                                    .id(ID_GENERATOR.incrementAndGet())
+                                    .companyId(cid)
+                                    .forecastHeaderId(headerId)
+                                    .cashflowTypeId(targetDetail.getCashflowTypeId())
+                                    .cashflowTypeCode(targetDetail.getCashflowTypeCode())
+                                    .cashflowTypeName(targetDetail.getCashflowTypeName())
+                                    .forecastDate(header.getStartDate())
+                                    .source("MANUAL")
+                                    .forecastingMethod(targetDetail.getForecastingMethod() != null ? targetDetail.getForecastingMethod().name() : "MANUAL")
+                                    .amount(neededManualAmount)
+                                    .description("Điều chỉnh số tiền dự báo thủ công")
+                                    .status(1)
+                                    .build();
+                            currentItems.add(adjItem);
+                        }
+                    }
+                }
+            }
+        }
+
         // 4. Tính toán lại tổng tiền của từng detail (chỉ tính các item có status != 0) và lưu lại
         for (CashflowForecastDetail detail : details) {
             String code = detail.getCashflowTypeCode() != null ? detail.getCashflowTypeCode().toUpperCase() : null;
@@ -865,7 +1076,13 @@ public class CashflowForecastService {
             detail.setModifiedDate(Instant.now());
 
             if (!StringUtils.hasText(detail.getOperation())) {
-                detail.setForecastAmount(calculateDetailSum(currentItems));
+                if (explicitForecastAmounts.containsKey(code)) {
+                    detail.setForecastAmount(explicitForecastAmounts.get(code));
+                } else if (ForecastingMethod.MANUAL.equals(detail.getForecastingMethod()) && detail.getForecastAmount() != null && CollectionUtils.isEmpty(currentItems)) {
+                    // Giữ nguyên số tiền manual đã nhập nếu danh sách item rỗng
+                } else {
+                    detail.setForecastAmount(calculateDetailSum(currentItems));
+                }
             }
         }
 
@@ -882,9 +1099,6 @@ public class CashflowForecastService {
                 .cashflowTypeId(targetDetail.getCashflowTypeId())
                 .cashflowTypeCode(targetDetail.getCashflowTypeCode())
                 .cashflowTypeName(targetDetail.getCashflowTypeName())
-                .transactionTypeId(req.getTransactionTypeId())
-                .transactionTypeCode(req.getTransactionTypeCode())
-                .transactionTypeName(req.getTransactionTypeName())
                 .forecastDate(req.getForecastDate() != null ? req.getForecastDate() : defaultDate)
                 .documentNo(req.getDocumentNo())
                 .source(StringUtils.hasText(req.getSource()) ? req.getSource() : "MANUAL")
@@ -899,18 +1113,29 @@ public class CashflowForecastService {
     private BigDecimal calculateDetailSum(List<CashflowForecastItemDTO> items) {
         return items.stream()
                 .filter(i -> i.getStatus() == null || i.getStatus() != 0)
-                .map(i -> i.getAmount() != null ? i.getAmount() : BigDecimal.ZERO)
+                .map(i -> {
+                    BigDecimal amt = i.getAmount();
+                    if (amt == null && i.getOriginalAmount() != null && i.getExchangeRate() != null) {
+                        amt = i.getOriginalAmount().multiply(i.getExchangeRate());
+                    }
+                    return amt != null ? amt : BigDecimal.ZERO;
+                })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-    }
-
-    private ForecastingMethod resolveForecastingMethod(CashflowTypeDTO cfType) {
-        if (cfType == null) return null;
-        return resolveForecastingMethod(cfType.getForecastingMethod(), cfType.getNature(), cfType.getCashflowTypeCode());
     }
 
     private ForecastingMethod resolveForecastingMethod(ForecastingMethod method, String nature, String code) {
         if (method != null) {
             return method;
+        }
+        if (StringUtils.hasText(code)) {
+            String upper = code.toUpperCase();
+            if (upper.contains("MANUAL")) {
+                return ForecastingMethod.MANUAL;
+            } else if (upper.contains("INFLOW") || upper.contains("THU")) {
+                return ForecastingMethod.AR_DIRECT_DUE_DATE;
+            } else if (upper.contains("OUTFLOW") || upper.contains("CHI")) {
+                return ForecastingMethod.AP_DIRECT_DUE_DATE;
+            }
         }
         if (StringUtils.hasText(nature)) {
             if ("inflow".equalsIgnoreCase(nature.trim())) {
@@ -919,39 +1144,15 @@ public class CashflowForecastService {
                 return ForecastingMethod.AP_DIRECT_DUE_DATE;
             }
         }
-        if (StringUtils.hasText(code)) {
-            String upper = code.toUpperCase();
-            if (upper.contains("INFLOW") || upper.contains("THU")) {
-                return ForecastingMethod.AR_DIRECT_DUE_DATE;
-            } else if (upper.contains("OUTFLOW") || upper.contains("CHI")) {
-                return ForecastingMethod.AP_DIRECT_DUE_DATE;
-            }
-        }
         return null;
     }
 
     private List<CashflowForecastItemDTO> parseItemsJson(String sourceJson) {
-        if (!StringUtils.hasText(sourceJson)) {
-            return new ArrayList<>();
-        }
-        try {
-            return objectMapper.readValue(sourceJson, new TypeReference<List<CashflowForecastItemDTO>>() {});
-        } catch (Exception ex) {
-            log.warn("Error parsing forecast items JSON: {}", ex.getMessage());
-            return new ArrayList<>();
-        }
+        return com.xdp.erp.accounting.new_feature.utils.CashflowCommonUtils.parseItemsJson(objectMapper, sourceJson);
     }
 
     private String writeItemsJson(List<CashflowForecastItemDTO> items) {
-        if (items == null || items.isEmpty()) {
-            return "[]";
-        }
-        try {
-            return objectMapper.writeValueAsString(items);
-        } catch (Exception ex) {
-            log.warn("Error serializing forecast items to JSON: {}", ex.getMessage());
-            return "[]";
-        }
+        return com.xdp.erp.accounting.new_feature.utils.CashflowCommonUtils.writeItemsJson(objectMapper, items);
     }
 
     private CashflowForecastHeaderDTO toHeaderDTO(CashflowForecastHeader entity) {
@@ -991,6 +1192,7 @@ public class CashflowForecastService {
                 .operation(entity.getOperation())
                 .forecastingMethod(entity.getForecastingMethod())
                 .forecastAmount(entity.getForecastAmount())
+                .actualAmount(entity.getActualAmount())
                 .source(entity.getSource())
                 .sort(entity.getSort())
                 .isBold(entity.getIsBold())

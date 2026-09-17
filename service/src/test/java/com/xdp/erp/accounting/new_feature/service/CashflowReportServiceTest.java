@@ -13,7 +13,9 @@ import com.xdp.erp.accounting.new_feature.model.TreasuryPayment;
 import com.xdp.erp.accounting.new_feature.repo.CashflowForecastDetailRepo;
 import com.xdp.erp.accounting.new_feature.repo.CashflowForecastHeaderRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryPaymentRepo;
+import com.xdp.erp.accounting.repo.ApTransDetailsRepo;
 import com.xdp.erp.accounting.repo.ApTransHeaderRepo;
+import com.xdp.erp.accounting.repo.ArTransDetailsRepo;
 import com.xdp.erp.accounting.repo.ArTransHeaderRepo;
 import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
 import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
@@ -63,7 +65,13 @@ class CashflowReportServiceTest {
     private ArTransHeaderRepo arTransHeaderRepo;
 
     @Mock
+    private ArTransDetailsRepo arTransDetailsRepo;
+
+    @Mock
     private ApTransHeaderRepo apTransHeaderRepo;
+
+    @Mock
+    private ApTransDetailsRepo apTransDetailsRepo;
 
     @Mock
     private GlTransHeaderRepo glTransHeaderRepo;
@@ -77,7 +85,8 @@ class CashflowReportServiceTest {
     @Spy
     private ObjectMapper objectMapper = new ObjectMapper();
 
-    @InjectMocks
+    private CashflowActualAmountService actualAmountService;
+
     private CashflowReportService reportService;
 
     private CashflowReportExcelExportService exportService;
@@ -88,6 +97,11 @@ class CashflowReportServiceTest {
 
     @BeforeEach
     void setUp() {
+        actualAmountService = new CashflowActualAmountService(
+                arTransHeaderRepo, apTransHeaderRepo, glTransHeaderRepo,
+                treasuryPaymentRepo, objectMapper, apTransDetailsRepo, arTransDetailsRepo
+        );
+        reportService = new CashflowReportService(headerRepo, detailRepo, erpMdModuleService, glTransDetailsRepo, actualAmountService, operationEvaluator);
         exportService = new CashflowReportExcelExportService(reportService, objectMapper, erpMdModuleService);
     }
 
@@ -337,14 +351,13 @@ class CashflowReportServiceTest {
         assertEquals("ALL", response.getDisplayType());
         assertEquals(6, response.getCurrentMonth());
 
-        // Cột: PREV_YEAR, CURRENT_YTD, M01 .. M12, TOTAL = 15 cột
-        assertEquals(15, response.getPeriods().size());
+        // Cột: PREV_YEAR, M01 .. M12, TOTAL = 14 cột
+        assertEquals(14, response.getPeriods().size());
         assertEquals("PREV_YEAR", response.getPeriods().get(0).getPeriodKey());
-        assertEquals("CURRENT_YTD", response.getPeriods().get(1).getPeriodKey());
-        assertEquals("M01", response.getPeriods().get(2).getPeriodKey());
-        assertEquals("M12", response.getPeriods().get(13).getPeriodKey());
-        assertEquals("TOTAL", response.getPeriods().get(14).getPeriodKey());
-        assertEquals("Tổng cộng", response.getPeriods().get(14).getPeriodName());
+        assertEquals("M01", response.getPeriods().get(1).getPeriodKey());
+        assertEquals("M12", response.getPeriods().get(12).getPeriodKey());
+        assertEquals("TOTAL", response.getPeriods().get(13).getPeriodKey());
+        assertEquals("Tổng cộng", response.getPeriods().get(13).getPeriodName());
 
         // Kiểm tra số liệu Tháng 1:
         CashflowReportMatrixRow openRow = findRow(response.getRows(), "OPENING_BALANCE");
@@ -436,30 +449,34 @@ class CashflowReportServiceTest {
                     nextO.getActualAmount().add(nextI.getActualAmount()).subtract(nextOu.getActualAmount()));
         }
 
-        // Kiểm tra Cột Lũy kế đến 30/06/2026 (CURRENT_YTD):
-        CashflowPeriodAmountDTO ytdIn = inflowRow.getValues().get("CURRENT_YTD");
-        CashflowPeriodAmountDTO ytdOut = outflowRow.getValues().get("CURRENT_YTD");
-        CashflowPeriodAmountDTO ytdClose = closeRow.getValues().get("CURRENT_YTD");
+        // Kiểm tra Cột Tổng cộng (TOTAL) - Tổng hợp tất cả các tháng trong dải lọc:
+        CashflowPeriodAmountDTO totalIn = inflowRow.getValues().get("TOTAL");
+        CashflowPeriodAmountDTO totalOut = outflowRow.getValues().get("TOTAL");
+        CashflowPeriodAmountDTO totalNet = netRow.getValues().get("TOTAL");
+        CashflowPeriodAmountDTO totalOpen = openRow.getValues().get("TOTAL");
+        CashflowPeriodAmountDTO totalClose = closeRow.getValues().get("TOTAL");
 
-        // Thu lũy kế 6 tháng = Tháng 1 (50tr) + Tháng 2 (60tr) = 110tr dự báo
-        assertEquals(0, new BigDecimal("110000000.00").compareTo(ytdIn.getForecastAmount()));
-        // Thực tế thu lũy kế 6 tháng = 40tr + 60tr = 100tr
-        assertEquals(0, new BigDecimal("100000000.00").compareTo(ytdIn.getActualAmount()));
-        // Chi lũy kế 6 tháng = 40tr + 20tr = 60tr dự báo
-        assertEquals(0, new BigDecimal("60000000.00").compareTo(ytdOut.getForecastAmount()));
-        // Thực tế chi lũy kế = 35tr + 15tr = 50tr
-        assertEquals(0, new BigDecimal("50000000.00").compareTo(ytdOut.getActualAmount()));
+        // Thu tổng cộng = Tháng 1 (50tr) + Tháng 2 (60tr) = 110tr dự báo
+        assertEquals(0, new BigDecimal("110000000.00").compareTo(totalIn.getForecastAmount()));
+        // Thực tế thu tổng cộng = 40tr + 60tr = 100tr
+        assertEquals(0, new BigDecimal("100000000.00").compareTo(totalIn.getActualAmount()));
+        // Chi tổng cộng = 40tr + 20tr = 60tr dự báo
+        assertEquals(0, new BigDecimal("60000000.00").compareTo(totalOut.getForecastAmount()));
+        // Thực tế chi tổng cộng = 35tr + 15tr = 50tr
+        assertEquals(0, new BigDecimal("50000000.00").compareTo(totalOut.getActualAmount()));
 
-        // Cuối kỳ lũy kế 6 tháng phải bằng Cuối kỳ Tháng 6!
-        CashflowPeriodAmountDTO m6Close = closeRow.getValues().get("M06");
-        assertEquals(m6Close.getForecastAmount(), ytdClose.getForecastAmount());
-        assertEquals(m6Close.getActualAmount(), ytdClose.getActualAmount());
+        // Đầu kỳ Tổng cộng = Đầu kỳ Tháng 1
+        assertEquals(m1Open.getForecastAmount(), totalOpen.getForecastAmount());
+        assertEquals(m1Open.getActualAmount(), totalOpen.getActualAmount());
 
-        // Kiểm tra Cột Cả năm (FULL_YEAR):
-        CashflowPeriodAmountDTO fullClose = closeRow.getValues().get("FULL_YEAR");
+        // Cuối kỳ Tổng cộng = Cuối kỳ Tháng cuối cùng (Tháng 12)!
         CashflowPeriodAmountDTO m12Close = closeRow.getValues().get("M12");
-        assertEquals(m12Close.getForecastAmount(), fullClose.getForecastAmount());
-        assertEquals(m12Close.getActualAmount(), fullClose.getActualAmount());
+        assertEquals(m12Close.getForecastAmount(), totalClose.getForecastAmount());
+        assertEquals(m12Close.getActualAmount(), totalClose.getActualAmount());
+
+        // Đẳng thức cân đối: Cuối kỳ = Đầu kỳ + Net
+        assertEquals(totalClose.getForecastAmount(), totalOpen.getForecastAmount().add(totalNet.getForecastAmount()));
+        assertEquals(totalClose.getActualAmount(), totalOpen.getActualAmount().add(totalNet.getActualAmount()));
     }
 
     @Test
@@ -702,5 +719,496 @@ class CashflowReportServiceTest {
             if (rowKey.equals(r.getRowKey())) return r;
         }
         return null;
+    }
+
+    @Test
+    @DisplayName("CashflowActualAmountService - Should calculate actual amounts from real-time payments and linked PO/SO invoices")
+    void testActualAmountService_RealTimePaymentAndPoSoSettlement() {
+        // AR Header 101
+        ArTransHeader ar101 = new ArTransHeader();
+        ar101.setId(101L);
+        ar101.setDocumentNumber("HD-AR-101");
+        ar101.setTransStage(3);
+        ar101.setCancelStatus(0);
+        ar101.setDebitAmount(BigDecimal.valueOf(50000000));
+        ar101.setPaymentAmount(BigDecimal.valueOf(10000000)); // Header paid 10M
+
+        // AR Details for 101
+        com.xdp.erp.accounting.model.ArTransDetails arDetail101 = new com.xdp.erp.accounting.model.ArTransDetails();
+        arDetail101.setId(1001L);
+        arDetail101.setArTransHeaderId(101L);
+
+        // AP Header 201
+        ApTransHeader ap201 = new ApTransHeader();
+        ap201.setId(201L);
+        ap201.setDocumentNumber("HD-AP-201");
+        ap201.setTransStage(3);
+        ap201.setCancelStatus(0);
+        ap201.setCreditAmount(BigDecimal.valueOf(40000000));
+        ap201.setPaymentAmount(BigDecimal.ZERO);
+
+        // AP Details for 201
+        com.xdp.erp.accounting.model.ApTransDetails apDetail201 = new com.xdp.erp.accounting.model.ApTransDetails();
+        apDetail201.setId(2001L);
+        apDetail201.setApTransHeaderId(201L);
+
+        // PO Header AP invoice 3001 linked to PO-301
+        ApTransHeader apForPo = new ApTransHeader();
+        apForPo.setId(3001L);
+        apForPo.setDocumentNumber("AP-FOR-PO");
+        apForPo.setReferenceDocument("PO-301");
+        apForPo.setTransStage(3);
+        apForPo.setCancelStatus(0);
+        apForPo.setCreditAmount(BigDecimal.valueOf(30000000));
+        apForPo.setPaymentAmount(BigDecimal.ZERO);
+
+        com.xdp.erp.accounting.model.ApTransDetails apDetailForPo = new com.xdp.erp.accounting.model.ApTransDetails();
+        apDetailForPo.setId(30001L);
+        apDetailForPo.setApTransHeaderId(3001L);
+
+        // SO Header AR invoice 4001 linked to SO-401
+        ArTransHeader arForSo = new ArTransHeader();
+        arForSo.setId(4001L);
+        arForSo.setDocumentNumber("AR-FOR-SO");
+        arForSo.setReferenceDocument("SO-401");
+        arForSo.setTransStage(3);
+        arForSo.setCancelStatus(0);
+        arForSo.setDebitAmount(BigDecimal.valueOf(50000000));
+        arForSo.setPaymentAmount(BigDecimal.ZERO);
+
+        com.xdp.erp.accounting.model.ArTransDetails arDetailForSo = new com.xdp.erp.accounting.model.ArTransDetails();
+        arDetailForSo.setId(40001L);
+        arDetailForSo.setArTransHeaderId(4001L);
+
+        when(arTransHeaderRepo.findAllById(anyCollection())).thenReturn(List.of(ar101));
+        when(apTransHeaderRepo.findAllById(anyCollection())).thenReturn(List.of(ap201));
+
+        // PO/SO search queries
+        when(apTransHeaderRepo.findApprovedInvoicesForForecast(eq(CID), any(), any())).thenReturn(List.of(apForPo));
+        when(arTransHeaderRepo.findApprovedInvoicesForForecast(eq(CID), any(), any())).thenReturn(List.of(arForSo));
+
+        // Details mocks
+        when(arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdInAndStatus(eq(CID), anyList(), eq(1)))
+                .thenReturn(List.of(arDetail101, arDetailForSo));
+        when(apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdInAndStatus(eq(CID), anyList(), eq(1)))
+                .thenReturn(List.of(apDetail201, apDetailForPo));
+
+        // Real-time receipts/payments
+        // AR: 1001 has 35M real-time receipt (greater than 10M header paid); 40001 has 25M
+        when(arTransDetailsRepo.sumPaidAmountByReferenceItemIds(eq(CID), anyCollection()))
+                .thenReturn(List.of(
+                        new Object[]{1001L, BigDecimal.valueOf(35000000)},
+                        new Object[]{40001L, BigDecimal.valueOf(25000000)}
+                ));
+
+        // AP: 2001 has 18M real-time payment; 30001 has 12M
+        when(apTransDetailsRepo.sumPaidAmountByReferenceItemIds(eq(CID), anyCollection()))
+                .thenReturn(List.of(
+                        new Object[]{2001L, BigDecimal.valueOf(18000000)},
+                        new Object[]{30001L, BigDecimal.valueOf(12000000)}
+                ));
+
+        CashflowForecastItemDTO itemAr = CashflowForecastItemDTO.builder()
+                .source("AR")
+                .refDocumentId("101")
+                .documentNo("HD-AR-101")
+                .amount(BigDecimal.valueOf(50000000))
+                .build();
+
+        CashflowForecastItemDTO itemSo = CashflowForecastItemDTO.builder()
+                .source("SO")
+                .refDocumentId("SO-401")
+                .documentNo("SO-401")
+                .amount(BigDecimal.valueOf(50000000))
+                .build();
+
+        CashflowForecastItemDTO itemAp = CashflowForecastItemDTO.builder()
+                .source("AP")
+                .refDocumentId("201")
+                .documentNo("HD-AP-201")
+                .amount(BigDecimal.valueOf(40000000))
+                .build();
+
+        CashflowForecastItemDTO itemPo = CashflowForecastItemDTO.builder()
+                .source("PO")
+                .refDocumentId("PO-301")
+                .documentNo("PO-301")
+                .amount(BigDecimal.valueOf(30000000))
+                .build();
+
+        CashflowForecastDetail detailInflow = CashflowForecastDetail.builder()
+                .id(1L)
+                .source(com.xdp.erp.accounting.new_feature.utils.CashflowCommonUtils.writeItemsJson(objectMapper, List.of(itemAr, itemSo)))
+                .build();
+
+        CashflowForecastDetail detailOutflow = CashflowForecastDetail.builder()
+                .id(2L)
+                .source(com.xdp.erp.accounting.new_feature.utils.CashflowCommonUtils.writeItemsJson(objectMapper, List.of(itemAp, itemPo)))
+                .build();
+
+        Map<Long, BigDecimal> actualMap = actualAmountService.calculateActualAmountsForDetails(CID, List.of(detailInflow, detailOutflow));
+
+        assertNotNull(actualMap);
+        // Detail 1 actual = 35M (AR) + 25M (SO) = 60M
+        assertEquals(0, BigDecimal.valueOf(60000000).compareTo(actualMap.get(1L)));
+        // Detail 2 actual = 18M (AP) + 12M (PO) = 30M
+        assertEquals(0, BigDecimal.valueOf(30000000).compareTo(actualMap.get(2L)));
+    }
+
+    @Test
+    @DisplayName("CashflowActualAmountService - Should properly subtract negative decrease adjustments from total actual")
+    void testActualAmountService_NegativeDecreaseAdjustmentsProperlySubtracted() {
+        // 1. Positive item: AR invoice 101 with real-time payment of 50M
+        ArTransHeader ar101 = new ArTransHeader();
+        ar101.setId(101L);
+        ar101.setDocumentNumber("HD-AR-101");
+        ar101.setTransStage(3);
+        ar101.setCancelStatus(0);
+        ar101.setDebitAmount(BigDecimal.valueOf(50000000));
+        ar101.setPaymentAmount(BigDecimal.ZERO);
+
+        com.xdp.erp.accounting.model.ArTransDetails arDetail101 = new com.xdp.erp.accounting.model.ArTransDetails();
+        arDetail101.setId(1001L);
+        arDetail101.setArTransHeaderId(101L);
+
+        when(arTransHeaderRepo.findAllById(anyCollection())).thenReturn(List.of(ar101));
+        when(arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdInAndStatus(eq(CID), anyList(), eq(1)))
+                .thenReturn(List.of(arDetail101));
+        when(arTransDetailsRepo.sumPaidAmountByReferenceItemIds(eq(CID), anyCollection()))
+                .thenReturn(Collections.singletonList(new Object[]{1001L, BigDecimal.valueOf(50000000)}));
+
+        CashflowForecastItemDTO positiveItem = CashflowForecastItemDTO.builder()
+                .source("AR")
+                .refDocumentId("101")
+                .documentNo("HD-AR-101")
+                .amount(BigDecimal.valueOf(50000000))
+                .build();
+
+        // 2. Negative decrease adjustment item (e.g. GL refund / decrease adjustment of -15M)
+        GlTransHeader gl201 = new GlTransHeader();
+        gl201.setId(201L);
+        gl201.setDocumentNumber("GL-ADJUST-DECR");
+        gl201.setTransactionStage(3);
+        gl201.setCancelStatus(0);
+        when(glTransHeaderRepo.findAllById(anyCollection())).thenReturn(List.of(gl201));
+
+        CashflowForecastItemDTO negativeItem = CashflowForecastItemDTO.builder()
+                .source("GL")
+                .refDocumentId("201")
+                .documentNo("GL-ADJUST-DECR")
+                .amount(BigDecimal.valueOf(-15000000))
+                .build();
+
+        CashflowForecastDetail detail = CashflowForecastDetail.builder()
+                .id(999L)
+                .source(com.xdp.erp.accounting.new_feature.utils.CashflowCommonUtils.writeItemsJson(objectMapper, List.of(positiveItem, negativeItem)))
+                .build();
+
+        Map<Long, BigDecimal> actualMap = actualAmountService.calculateActualAmountsForDetails(CID, List.of(detail));
+
+        assertNotNull(actualMap);
+        // Total Actual must be 50M + (-15M) = 35M, verifying negative adjustment is subtracted, NOT ignored
+        BigDecimal actualAmount = actualMap.get(999L);
+        assertNotNull(actualAmount);
+        assertEquals(0, new BigDecimal("35000000").compareTo(actualAmount),
+                "Negative decrease adjustment (-15M) must be properly subtracted from 50M to yield 35M actual");
+    }
+
+    @Test
+    @DisplayName("Test Chuẩn hóa Cột: Dải tùy chọn fromDate-toDate, 1 Cột Lũy kế đến tháng trước và Cột Tổng cộng chính xác")
+    void testStandardizedReport_CustomDateRange_SingleCumulativeAndTotal() {
+        // Dải thời gian: 07/2026 đến 09/2026 (3 tháng)
+        CashflowTypeDTO cfThu = CashflowTypeDTO.builder().id(101L).cashflowTypeCode("THU_01").nature("inflow").build();
+        CashflowTypeDTO cfChi = CashflowTypeDTO.builder().id(201L).cashflowTypeCode("CHI_01").nature("outflow").build();
+        when(erpMdModuleService.getAllCashflowTypes(eq(CID), eq(UID))).thenReturn(Arrays.asList(cfThu, cfChi));
+
+        Instant julStart = LocalDate.of(2026, 7, 1).atStartOfDay(VN_ZONE).toInstant();
+        Instant sepEnd = LocalDate.of(2026, 9, 30).atTime(23, 59, 59, 999999999).atZone(VN_ZONE).toInstant();
+
+        // 1. Quá khứ: Có 1 header tháng 06/2026 (trước kỳ 07/2026) với actualAmount đã chốt trong DB
+        CashflowForecastHeader hPrev = CashflowForecastHeader.builder()
+                .id(901L).companyId(CID).forecastPeriod("06/2026")
+                .startDate(LocalDate.of(2026, 6, 1).atStartOfDay(VN_ZONE).toInstant())
+                .openingBalance(new BigDecimal("80000000.00"))
+                .closingBalance(new BigDecimal("100000000.00"))
+                .status(1).build();
+        when(headerRepo.findAllBeforeStartDate(eq(CID), eq(julStart)))
+                .thenReturn(Collections.singletonList(hPrev));
+
+        CashflowForecastDetail dPrevThu = CashflowForecastDetail.builder()
+                .id(801L).forecastHeaderId(901L).cashflowTypeId(101L).cashflowTypeCode("THU_01").nature("inflow")
+                .forecastAmount(new BigDecimal("30000000.00"))
+                .actualAmount(new BigDecimal("25000000.00")) // Đã lưu sẵn trong DB
+                .status(1).build();
+        CashflowForecastDetail dPrevChi = CashflowForecastDetail.builder()
+                .id(802L).forecastHeaderId(901L).cashflowTypeId(201L).cashflowTypeCode("CHI_01").nature("outflow")
+                .forecastAmount(new BigDecimal("10000000.00"))
+                .actualAmount(new BigDecimal("5000000.00"))  // Đã lưu sẵn trong DB
+                .status(1).build();
+        when(detailRepo.findByForecastHeaderIdInAndStatusOrderBySortAsc(eq(Collections.singletonList(901L)), eq(1)))
+                .thenReturn(Arrays.asList(dPrevThu, dPrevChi));
+
+        // 2. Các headers trong dải 07/2026 - 09/2026
+        CashflowForecastHeader hJul = CashflowForecastHeader.builder()
+                .id(1007L).companyId(CID).forecastPeriod("07/2026")
+                .startDate(julStart).openingBalance(new BigDecimal("100000000.00")).status(1).build();
+        CashflowForecastHeader hAug = CashflowForecastHeader.builder()
+                .id(1008L).companyId(CID).forecastPeriod("08/2026")
+                .startDate(LocalDate.of(2026, 8, 1).atStartOfDay(VN_ZONE).toInstant()).status(1).build();
+        CashflowForecastHeader hSep = CashflowForecastHeader.builder()
+                .id(1009L).companyId(CID).forecastPeriod("09/2026")
+                .startDate(LocalDate.of(2026, 9, 1).atStartOfDay(VN_ZONE).toInstant()).status(1).build();
+
+        when(headerRepo.findHeadersInDateRange(eq(CID), eq(julStart), any(Instant.class)))
+                .thenReturn(Arrays.asList(hJul, hAug, hSep));
+
+        // Chi tiết từng tháng:
+        // M07: Thu F=50M, A=40M; Chi F=20M, A=15M
+        CashflowForecastDetail dJulThu = CashflowForecastDetail.builder().id(2001L).forecastHeaderId(1007L).cashflowTypeId(101L).cashflowTypeCode("THU_01").nature("inflow").forecastAmount(new BigDecimal("50000000.00")).actualAmount(new BigDecimal("40000000.00")).status(1).build();
+        CashflowForecastDetail dJulChi = CashflowForecastDetail.builder().id(2002L).forecastHeaderId(1007L).cashflowTypeId(201L).cashflowTypeCode("CHI_01").nature("outflow").forecastAmount(new BigDecimal("20000000.00")).actualAmount(new BigDecimal("15000000.00")).status(1).build();
+        // M08: Thu F=60M, A=50M; Chi F=30M, A=25M
+        CashflowForecastDetail dAugThu = CashflowForecastDetail.builder().id(2003L).forecastHeaderId(1008L).cashflowTypeId(101L).cashflowTypeCode("THU_01").nature("inflow").forecastAmount(new BigDecimal("60000000.00")).actualAmount(new BigDecimal("50000000.00")).status(1).build();
+        CashflowForecastDetail dAugChi = CashflowForecastDetail.builder().id(2004L).forecastHeaderId(1008L).cashflowTypeId(201L).cashflowTypeCode("CHI_01").nature("outflow").forecastAmount(new BigDecimal("30000000.00")).actualAmount(new BigDecimal("25000000.00")).status(1).build();
+        // M09: Thu F=70M, A=65M; Chi F=40M, A=35M
+        CashflowForecastDetail dSepThu = CashflowForecastDetail.builder().id(2005L).forecastHeaderId(1009L).cashflowTypeId(101L).cashflowTypeCode("THU_01").nature("inflow").forecastAmount(new BigDecimal("70000000.00")).actualAmount(new BigDecimal("65000000.00")).status(1).build();
+        CashflowForecastDetail dSepChi = CashflowForecastDetail.builder().id(2006L).forecastHeaderId(1009L).cashflowTypeId(201L).cashflowTypeCode("CHI_01").nature("outflow").forecastAmount(new BigDecimal("40000000.00")).actualAmount(new BigDecimal("35000000.00")).status(1).build();
+
+        when(detailRepo.findByForecastHeaderIdInAndStatusOrderBySortAsc(eq(Arrays.asList(1007L, 1008L, 1009L)), eq(1)))
+                .thenReturn(Arrays.asList(dJulThu, dJulChi, dAugThu, dAugChi, dSepThu, dSepChi));
+
+        CashflowReportFilterReq req = CashflowReportFilterReq.builder()
+                .fromDate("07/2026")
+                .toDate("09/2026")
+                .displayType("ALL")
+                .build();
+
+        CashflowReportMatrixResponse response = reportService.generateReport(CID, UID, req);
+
+        assertNotNull(response);
+        List<CashflowReportPeriodDTO> periods = response.getPeriods();
+        // 5 cột: PREV_PERIOD, M_07_2026, M_08_2026, M_09_2026, TOTAL
+        assertEquals(5, periods.size());
+        assertEquals("PREV_PERIOD", periods.get(0).getPeriodKey());
+        assertEquals("Lũy kế đến 30/06/2026", periods.get(0).getPeriodName());
+        assertEquals("M_07_2026", periods.get(1).getPeriodKey());
+        assertEquals("Tháng 07/2026", periods.get(1).getPeriodName());
+        assertEquals("M_08_2026", periods.get(2).getPeriodKey());
+        assertEquals("Tháng 08/2026", periods.get(2).getPeriodName());
+        assertEquals("M_09_2026", periods.get(3).getPeriodKey());
+        assertEquals("Tháng 09/2026", periods.get(3).getPeriodName());
+        assertEquals("TOTAL", periods.get(4).getPeriodKey());
+        assertEquals("Tổng cộng", periods.get(4).getPeriodName());
+
+        CashflowReportMatrixRow openRow = findRow(response.getRows(), "OPENING_BALANCE");
+        CashflowReportMatrixRow inflowRow = findRow(response.getRows(), "INFLOW_TOTAL");
+        CashflowReportMatrixRow outflowRow = findRow(response.getRows(), "OUTFLOW_TOTAL");
+        CashflowReportMatrixRow netRow = findRow(response.getRows(), "NET_CASHFLOW");
+        CashflowReportMatrixRow closeRow = findRow(response.getRows(), "CLOSING_BALANCE");
+
+        // 1. Kiểm tra Cột Lũy kế đến 30/06/2026 (PREV_PERIOD):
+        CashflowPeriodAmountDTO prevIn = inflowRow.getValues().get("PREV_PERIOD");
+        CashflowPeriodAmountDTO prevOut = outflowRow.getValues().get("PREV_PERIOD");
+        CashflowPeriodAmountDTO prevClose = closeRow.getValues().get("PREV_PERIOD");
+        assertEquals(0, new BigDecimal("30000000.00").compareTo(prevIn.getForecastAmount()));
+        assertEquals(0, new BigDecimal("25000000.00").compareTo(prevIn.getActualAmount()));
+        assertEquals(0, new BigDecimal("10000000.00").compareTo(prevOut.getForecastAmount()));
+        assertEquals(0, new BigDecimal("5000000.00").compareTo(prevOut.getActualAmount()));
+        // Số dư cuối kỳ của PREV_PERIOD phải bằng Số dư đầu kỳ của Tháng 7 (100tr)
+        assertEquals(0, new BigDecimal("100000000.00").compareTo(prevClose.getForecastAmount()));
+        assertEquals(openRow.getValues().get("M_07_2026").getForecastAmount(), prevClose.getForecastAmount());
+
+        // 2. Kiểm tra Cột Tổng cộng (TOTAL): Tổng của chính xác 3 tháng 7, 8, 9
+        CashflowPeriodAmountDTO totalIn = inflowRow.getValues().get("TOTAL");
+        CashflowPeriodAmountDTO totalOut = outflowRow.getValues().get("TOTAL");
+        CashflowPeriodAmountDTO totalNet = netRow.getValues().get("TOTAL");
+        CashflowPeriodAmountDTO totalOpen = openRow.getValues().get("TOTAL");
+        CashflowPeriodAmountDTO totalClose = closeRow.getValues().get("TOTAL");
+
+        // Tổng Thu = 50 + 60 + 70 = 180M (Forecast), 40 + 50 + 65 = 155M (Actual)
+        assertEquals(0, new BigDecimal("180000000.00").compareTo(totalIn.getForecastAmount()));
+        assertEquals(0, new BigDecimal("155000000.00").compareTo(totalIn.getActualAmount()));
+
+        // Tổng Chi = 20 + 30 + 40 = 90M (Forecast), 15 + 25 + 35 = 75M (Actual)
+        assertEquals(0, new BigDecimal("90000000.00").compareTo(totalOut.getForecastAmount()));
+        assertEquals(0, new BigDecimal("75000000.00").compareTo(totalOut.getActualAmount()));
+
+        // Tổng Dòng tiền thuần = 180 - 90 = 90M (Forecast), 155 - 75 = 80M (Actual)
+        assertEquals(0, new BigDecimal("90000000.00").compareTo(totalNet.getForecastAmount()));
+        assertEquals(0, new BigDecimal("80000000.00").compareTo(totalNet.getActualAmount()));
+
+        // Đầu kỳ Tổng cộng = Đầu kỳ Tháng 7 (100M)
+        assertEquals(0, new BigDecimal("100000000.00").compareTo(totalOpen.getForecastAmount()));
+
+        // Cuối kỳ Tổng cộng = Cuối kỳ Tháng 9 (100M + 90M = 190M Forecast, 100M + 80M = 180M Actual)
+        CashflowPeriodAmountDTO m9Close = closeRow.getValues().get("M_09_2026");
+        assertEquals(m9Close.getForecastAmount(), totalClose.getForecastAmount());
+        assertEquals(m9Close.getActualAmount(), totalClose.getActualAmount());
+        assertEquals(0, new BigDecimal("190000000.00").compareTo(totalClose.getForecastAmount()));
+        assertEquals(0, new BigDecimal("180000000.00").compareTo(totalClose.getActualAmount()));
+
+        // Đẳng thức cân đối: Cuối kỳ = Đầu kỳ + Thuần
+        assertEquals(totalClose.getForecastAmount(), totalOpen.getForecastAmount().add(totalNet.getForecastAmount()));
+        assertEquals(totalClose.getActualAmount(), totalOpen.getActualAmount().add(totalNet.getActualAmount()));
+    }
+
+    @Test
+    @DisplayName("Test Chuẩn hóa Cột: Chưa có header dự báo quá khứ thì số dư lũy kế trước khớp với Số dư tiền GL")
+    void testStandardizedReport_NoPastHeaders_GlCashBalanceFallback() {
+        Instant janStart = LocalDate.of(2026, 1, 1).atStartOfDay(VN_ZONE).toInstant();
+
+        // Không có header nào trong quá khứ
+        when(headerRepo.findAllBeforeStartDate(eq(CID), eq(janStart))).thenReturn(Collections.emptyList());
+
+        // Header tháng 1/2026 có openingBalance = 50M
+        CashflowForecastHeader h1 = CashflowForecastHeader.builder()
+                .id(1001L).companyId(CID).forecastPeriod("01/2026")
+                .startDate(janStart).openingBalance(new BigDecimal("50000000.00")).status(1).build();
+        when(headerRepo.findHeadersInDateRangeAsc(eq(CID), any(Instant.class), any(Instant.class), anyString()))
+                .thenReturn(Collections.singletonList(h1));
+
+        CashflowReportFilterReq req = CashflowReportFilterReq.builder().year(2026).build();
+        CashflowReportMatrixResponse response = reportService.generateReport(CID, UID, req);
+
+        assertNotNull(response);
+        CashflowReportMatrixRow openRow = findRow(response.getRows(), "OPENING_BALANCE");
+        CashflowReportMatrixRow closeRow = findRow(response.getRows(), "CLOSING_BALANCE");
+
+        // Cột Lũy kế trước (PREV_YEAR / PREV_PERIOD) có số dư cuối kỳ bằng chính số dư đầu kỳ của Tháng 1
+        CashflowPeriodAmountDTO prevClose = closeRow.getValues().get("PREV_YEAR");
+        CashflowPeriodAmountDTO m1Open = openRow.getValues().get("M01");
+
+        assertNotNull(prevClose);
+        assertNotNull(m1Open);
+        assertEquals(m1Open.getForecastAmount(), prevClose.getForecastAmount(),
+                "Số dư cuối kỳ của Cột Lũy kế trước phải liên tục liền mạch với Số dư đầu kỳ của Tháng đầu tiên");
+    }
+
+    @Test
+    @DisplayName("Test Luân chuyển Số dư Đa kỳ: Luân chuyển số dư liên tục qua 4 kỳ liên tiếp (Multi-period cascade roll-forward across 3+ consecutive periods)")
+    void testGenerateReport_MultiPeriodCascadeRollForward_ConsecutivePeriods() throws Exception {
+        int year = 2026;
+
+        CashflowTypeDTO cfInflow = CashflowTypeDTO.builder()
+                .id(101L)
+                .cashflowTypeCode("THU_BANHANG")
+                .cashflowTypeName("Thu bán hàng")
+                .nature("inflow")
+                .sort(1)
+                .isBold(0)
+                .build();
+
+        CashflowTypeDTO cfOutflow = CashflowTypeDTO.builder()
+                .id(201L)
+                .cashflowTypeCode("CHI_HOATDONG")
+                .cashflowTypeName("Chi hoạt động")
+                .nature("outflow")
+                .sort(2)
+                .isBold(0)
+                .build();
+
+        when(erpMdModuleService.getAllCashflowTypes(eq(CID), eq(UID))).thenReturn(List.of(cfInflow, cfOutflow));
+
+        // Setup 4 consecutive periods (M01, M02, M03, M04)
+        // Initial opening balance: 10,000,000
+        // Month 1: Inflow 50M, Outflow 30M -> Net +20M -> Closing = 10M + 20M = 30M
+        // Month 2: Inflow 40M, Outflow 70M -> Net -30M -> Opening = 30M (cascaded!) -> Closing = 30M - 30M = 0M
+        // Month 3: Inflow 80M, Outflow 20M -> Net +60M -> Opening = 0M (cascaded!) -> Closing = 0M + 60M = 60M
+        // Month 4: Inflow 20M, Outflow 50M -> Net -30M -> Opening = 60M (cascaded!) -> Closing = 60M - 30M = 30M
+
+        List<CashflowForecastHeader> headers = new ArrayList<>();
+        List<CashflowForecastDetail> allDetails = new ArrayList<>();
+
+        long[][] amounts = {
+                {50000000L, 30000000L}, // M01: in 50M, out 30M
+                {40000000L, 70000000L}, // M02: in 40M, out 70M
+                {80000000L, 20000000L}, // M03: in 80M, out 20M
+                {20000000L, 50000000L}  // M04: in 20M, out 50M
+        };
+
+        for (int m = 1; m <= 4; m++) {
+            String period = String.format("%02d/%d", m, year);
+            Instant start = LocalDate.of(year, m, 1).atStartOfDay(VN_ZONE).toInstant();
+            Instant end = LocalDate.of(year, m, LocalDate.of(year, m, 1).lengthOfMonth()).atTime(23, 59, 59).atZone(VN_ZONE).toInstant();
+
+            CashflowForecastHeader h = CashflowForecastHeader.builder()
+                    .id(2000L + m)
+                    .companyId(CID)
+                    .forecastPeriod(period)
+                    .startDate(start)
+                    .endDate(end)
+                    .openingBalance(m == 1 ? new BigDecimal("10000000.00") : null)
+                    .status(1)
+                    .build();
+            headers.add(h);
+
+            CashflowForecastDetail dIn = CashflowForecastDetail.builder()
+                    .id(3000L + (m * 2))
+                    .forecastHeaderId(h.getId())
+                    .cashflowTypeId(101L)
+                    .cashflowTypeCode("THU_BANHANG")
+                    .nature("inflow")
+                    .forecastAmount(BigDecimal.valueOf(amounts[m - 1][0]))
+                    .status(1)
+                    .build();
+
+            CashflowForecastDetail dOut = CashflowForecastDetail.builder()
+                    .id(3000L + (m * 2) + 1)
+                    .forecastHeaderId(h.getId())
+                    .cashflowTypeId(201L)
+                    .cashflowTypeCode("CHI_HOATDONG")
+                    .nature("outflow")
+                    .forecastAmount(BigDecimal.valueOf(amounts[m - 1][1]))
+                    .status(1)
+                    .build();
+
+            allDetails.add(dIn);
+            allDetails.add(dOut);
+        }
+
+        when(headerRepo.findHeadersInDateRangeAsc(eq(CID), any(Instant.class), any(Instant.class), anyString()))
+                .thenReturn(headers);
+        when(detailRepo.findByForecastHeaderIdInAndStatusOrderBySortAsc(anyCollection(), eq(1)))
+                .thenReturn(allDetails);
+
+        CashflowReportFilterReq req = CashflowReportFilterReq.builder().year(year).build();
+        CashflowReportMatrixResponse response = reportService.generateReport(CID, UID, req);
+
+        assertNotNull(response);
+        CashflowReportMatrixRow openRow = findRow(response.getRows(), "OPENING_BALANCE");
+        CashflowReportMatrixRow netRow = findRow(response.getRows(), "NET_CASHFLOW");
+        CashflowReportMatrixRow closeRow = findRow(response.getRows(), "CLOSING_BALANCE");
+
+        assertNotNull(openRow);
+        assertNotNull(netRow);
+        assertNotNull(closeRow);
+
+        // Period 1 (M01): Opening 10M, Net +20M, Closing 30M
+        assertEquals(0, new BigDecimal("10000000.00").compareTo(openRow.getValues().get("M01").getForecastAmount()));
+        assertEquals(0, new BigDecimal("20000000.00").compareTo(netRow.getValues().get("M01").getForecastAmount()));
+        assertEquals(0, new BigDecimal("30000000.00").compareTo(closeRow.getValues().get("M01").getForecastAmount()));
+
+        // Period 2 (M02): Cascaded Opening = P1 Closing = 30M, Net -30M, Closing = 0M
+        assertEquals(0, new BigDecimal("30000000.00").compareTo(openRow.getValues().get("M02").getForecastAmount()));
+        assertEquals(0, new BigDecimal("-30000000.00").compareTo(netRow.getValues().get("M02").getForecastAmount()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(closeRow.getValues().get("M02").getForecastAmount()));
+
+        // Period 3 (M03): Cascaded Opening = P2 Closing = 0M, Net +60M, Closing = 60M
+        assertEquals(0, BigDecimal.ZERO.compareTo(openRow.getValues().get("M03").getForecastAmount()));
+        assertEquals(0, new BigDecimal("60000000.00").compareTo(netRow.getValues().get("M03").getForecastAmount()));
+        assertEquals(0, new BigDecimal("60000000.00").compareTo(closeRow.getValues().get("M03").getForecastAmount()));
+
+        // Period 4 (M04): Cascaded Opening = P3 Closing = 60M, Net -30M, Closing = 30M
+        assertEquals(0, new BigDecimal("60000000.00").compareTo(openRow.getValues().get("M04").getForecastAmount()));
+        assertEquals(0, new BigDecimal("-30000000.00").compareTo(netRow.getValues().get("M04").getForecastAmount()));
+        assertEquals(0, new BigDecimal("30000000.00").compareTo(closeRow.getValues().get("M04").getForecastAmount()));
+
+        // Invariant check across all 4 consecutive periods: Closing[i] == Opening[i+1]
+        for (int i = 1; i <= 3; i++) {
+            String currentKey = String.format("M%02d", i);
+            String nextKey = String.format("M%02d", i + 1);
+            assertEquals(closeRow.getValues().get(currentKey).getForecastAmount(),
+                    openRow.getValues().get(nextKey).getForecastAmount(),
+                    "Multi-period cascade invariant violated: Period " + nextKey + " Opening must equal Period " + currentKey + " Closing");
+        }
     }
 }

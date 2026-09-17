@@ -22,7 +22,6 @@ import com.xdp.erp.accounting.repo.ArTransHeaderRepo;
 import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
 import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
-import com.xdp.md.sdk.dto.erp.TransactionTypeDTO;
 import com.xdp.md.sdk.enums.ForecastingMethod;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -416,7 +415,7 @@ class ForecastDocumentSourceProviderTest {
         overdueInv.setPaymentAmount(BigDecimal.ZERO);
         overdueInv.setDueDate(pastDueDate);
 
-        when(arTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), eq(fromDate), eq(toDate)))
+        when(arTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), eq(toDate)))
                 .thenReturn(List.of(overdueInv));
 
         DocumentSearchCriteria criteria = DocumentSearchCriteria.builder()
@@ -443,71 +442,17 @@ class ForecastDocumentSourceProviderTest {
     }
 
     @Test
-    @DisplayName("ArForecastSourceProvider - Should allow unmapped transaction types when strictTransactionType = false")
-    void testArProvider_NonStrictTransactionType() {
-        ArTransHeader inv = new ArTransHeader();
-        inv.setId(503L);
-        inv.setDocumentNumber("PKT-CUSTOM-TRANS");
-        inv.setDebitAmount(BigDecimal.valueOf(3000));
-        inv.setPaymentAmount(BigDecimal.ZERO);
-        inv.setDueDate(now);
-        inv.setTransactionTypeId(9999L); // Not in targetTransTypeIds (which only has 10L)
-
-        when(arTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), eq(toDate)))
-                .thenReturn(List.of(inv));
-
-        DocumentSearchCriteria criteria = DocumentSearchCriteria.builder()
-                .companyId(companyId)
-                .fromDate(fromDate)
-                .toDate(toDate)
-                .transactionTypeIds(Set.of(10L))
-                .strictTransactionType(false)
-                .build();
-
-        List<AvailableForecastDocumentDTO> docs = arProvider.fetchDocuments(criteria);
-        assertEquals(1, docs.size());
-        assertEquals("PKT-CUSTOM-TRANS", docs.get(0).getDocumentNo());
-    }
-
-    @Test
-    @DisplayName("HistoricalForecastSourceProvider - Moving Average (N=3) from previous forecast details")
-    void testHistoricalProvider_MovingAverage_FromPreviousDetails() {
-        CashflowForecastHeader h1 = CashflowForecastHeader.builder().id(801L).build();
-        CashflowForecastDetail d1 = CashflowForecastDetail.builder().forecastAmount(BigDecimal.valueOf(300)).build();
-
-        when(cashflowForecastHeaderRepo.findHeadersInDateRange(eq(companyId), any(), any()))
-                .thenReturn(List.of(h1));
-        when(cashflowForecastDetailRepo.findFirstByForecastHeaderIdAndCashflowTypeIdAndStatus(eq(801L), eq(1L), eq(1)))
-                .thenReturn(java.util.Optional.of(d1));
-
-        DocumentSearchCriteria criteria = DocumentSearchCriteria.builder()
-                .companyId(companyId)
-                .fromDate(now)
-                .cashflowTypeId(1L)
-                .forecastingMethod(ForecastingMethod.HISTORICAL_MOVING_AVERAGE)
-                .movingAveragePeriods(3)
-                .build();
-
-        List<AvailableForecastDocumentDTO> docs = historicalProvider.fetchDocuments(criteria);
-        assertEquals(1, docs.size());
-        assertEquals("HISTORICAL", docs.get(0).getSource());
-        assertEquals(ForecastingMethod.HISTORICAL_MOVING_AVERAGE.name(), docs.get(0).getForecastingMethod());
-        assertEquals(0, new BigDecimal("300.00").compareTo(docs.get(0).getAmount()));
-    }
-
-    @Test
     @DisplayName("HistoricalForecastSourceProvider - Moving Average fallback to GL trans details")
     void testHistoricalProvider_MovingAverage_FallbackToGl() {
         when(cashflowForecastHeaderRepo.findHeadersInDateRange(eq(companyId), any(), any()))
                 .thenReturn(Collections.emptyList());
-        when(glTransDetailsRepo.sumActualAmountByTransactionTypes(eq(companyId), any(), any(), any()))
+        when(glTransDetailsRepo.sumActualAmountByCashflowType(eq(companyId), any(), any(), any()))
                 .thenReturn(BigDecimal.valueOf(1500));
 
         DocumentSearchCriteria criteria = DocumentSearchCriteria.builder()
                 .companyId(companyId)
                 .fromDate(now)
                 .cashflowTypeId(1L)
-                .transactionTypeIds(Set.of(101L))
                 .forecastingMethod(ForecastingMethod.HISTORICAL_MOVING_AVERAGE)
                 .movingAveragePeriods(1)
                 .build();
@@ -921,4 +866,410 @@ class ForecastDocumentSourceProviderTest {
         assertEquals(1, tpDocs.size());
         assertEquals("TP-APPROVED", tpDocs.get(0).getDocumentNo());
     }
+
+    @Test
+    @DisplayName("ApForecastSourceProvider - Should filter DocType, payment block, clearing, and deduct real-time payments")
+    void testApProvider_RealTimePaymentAndDocTypeAndClearingExclusion() {
+        // 1. Invalid docType (e.g. 3: Payment order)
+        ApTransHeader invDocType3 = new ApTransHeader();
+        invDocType3.setId(601L);
+        invDocType3.setDocumentNumber("AP-DOCTYPE-3");
+        invDocType3.setApDocType(3);
+        invDocType3.setTransStage(3);
+        invDocType3.setCancelStatus(0);
+        invDocType3.setCreditAmount(BigDecimal.valueOf(1000));
+        invDocType3.setDueDate(now);
+
+        // 2. Payment block
+        ApTransHeader invBlocked = new ApTransHeader();
+        invBlocked.setId(602L);
+        invBlocked.setDocumentNumber("AP-BLOCKED");
+        invBlocked.setApDocType(1);
+        invBlocked.setIsPaymentBlock(true);
+        invBlocked.setTransStage(3);
+        invBlocked.setCancelStatus(0);
+        invBlocked.setCreditAmount(BigDecimal.valueOf(2000));
+        invBlocked.setDueDate(now);
+
+        // 3. Fully cleared header
+        ApTransHeader invClearing = new ApTransHeader();
+        invClearing.setId(603L);
+        invClearing.setDocumentNumber("AP-CLEARING");
+        invClearing.setApDocType(1);
+        invClearing.setIsClearing(true);
+        invClearing.setTransStage(3);
+        invClearing.setCancelStatus(0);
+        invClearing.setCreditAmount(BigDecimal.valueOf(3000));
+        invClearing.setDueDate(now);
+
+        // 4. All details cleared (clearingStatus = 0)
+        ApTransHeader invDetailsCleared = new ApTransHeader();
+        invDetailsCleared.setId(604L);
+        invDetailsCleared.setDocumentNumber("AP-DETAILS-CLEARED");
+        invDetailsCleared.setApDocType(1);
+        invDetailsCleared.setTransStage(3);
+        invDetailsCleared.setCancelStatus(0);
+        invDetailsCleared.setCreditAmount(BigDecimal.valueOf(4000));
+        invDetailsCleared.setDueDate(now);
+
+        // 5. Valid approved invoice with real-time linked payment
+        ApTransHeader validInv = new ApTransHeader();
+        validInv.setId(605L);
+        validInv.setDocumentNumber("AP-VALID-INVOICE");
+        validInv.setApDocType(1); // vendorInvoice
+        validInv.setTransStage(3);
+        validInv.setCancelStatus(0);
+        validInv.setCreditAmount(BigDecimal.valueOf(10000));
+        validInv.setPaymentAmount(BigDecimal.valueOf(2000)); // Header paid: 2000
+        validInv.setDueDate(now);
+        validInv.setFromCurrencyId(2L);
+        validInv.setExchangeRate(BigDecimal.valueOf(25000));
+
+        when(apTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), eq(toDate)))
+                .thenReturn(List.of(invDocType3, invBlocked, invClearing, invDetailsCleared, validInv));
+
+        // Details for 604 (cleared)
+        com.xdp.erp.accounting.model.ApTransDetails d604 = new com.xdp.erp.accounting.model.ApTransDetails();
+        d604.setId(704L);
+        d604.setApTransHeaderId(604L);
+        d604.setClearingStatus(0); // Fully cleared
+
+        // Details for 605 (valid, detail ID 705)
+        com.xdp.erp.accounting.model.ApTransDetails d605 = new com.xdp.erp.accounting.model.ApTransDetails();
+        d605.setId(705L);
+        d605.setApTransHeaderId(605L);
+        d605.setClearingStatus(1);
+        d605.setLocalAmount(BigDecimal.valueOf(10000));
+
+        when(apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdInAndStatus(eq(companyId), anyList(), eq(1)))
+                .thenReturn(List.of(d604, d605));
+
+        // Real-time payment vouchers linking to detail 705: 4500 (greater than header paid 2000)
+        when(apTransDetailsRepo.sumPaidAmountByReferenceItemIds(eq(companyId), anyCollection()))
+                .thenReturn(Collections.singletonList(new Object[]{705L, BigDecimal.valueOf(4500)}));
+
+        DocumentSearchCriteria criteria = DocumentSearchCriteria.builder()
+                .companyId(companyId)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .build();
+
+        List<AvailableForecastDocumentDTO> docs = apProvider.fetchDocuments(criteria);
+        assertEquals(1, docs.size());
+        AvailableForecastDocumentDTO doc = docs.get(0);
+        assertEquals("AP-VALID-INVOICE", doc.getDocumentNo());
+        // Remaining amount = 10000 - max(2000, 4500) = 5500
+        assertEquals(new BigDecimal("5500"), doc.getAmount());
+        assertEquals(new BigDecimal("10000"), doc.getOriginalAmount());
+        assertEquals(2L, doc.getCurrencyId());
+        assertEquals(BigDecimal.valueOf(25000), doc.getExchangeRate());
+    }
+
+    @Test
+    @DisplayName("ArForecastSourceProvider - Should handle credit memo negative amounts and real-time receipts")
+    void testArProvider_RealTimeReceiptAndCreditMemoAdjustment() {
+        // 1. Regular AR Invoice with real-time receipts
+        ArTransHeader invNormal = new ArTransHeader();
+        invNormal.setId(801L);
+        invNormal.setDocumentNumber("AR-NORMAL-01");
+        invNormal.setArDocType(1);
+        invNormal.setTransStage(3);
+        invNormal.setCancelStatus(0);
+        invNormal.setDebitAmount(BigDecimal.valueOf(20000));
+        invNormal.setPaymentAmount(BigDecimal.ZERO);
+        invNormal.setDueDate(now);
+
+        // 2. Credit memo / Adjustment decrease (postingType = 2)
+        ArTransHeader invCreditMemo = new ArTransHeader();
+        invCreditMemo.setId(802L);
+        invCreditMemo.setDocumentNumber("AR-CREDIT-MEMO");
+        invCreditMemo.setArDocType(1);
+        invCreditMemo.setPostingType(2); // Giảm trừ
+        invCreditMemo.setTransStage(3);
+        invCreditMemo.setCancelStatus(0);
+        invCreditMemo.setDebitAmount(BigDecimal.valueOf(5000));
+        invCreditMemo.setDueDate(now);
+
+        when(arTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), eq(toDate)))
+                .thenReturn(List.of(invNormal, invCreditMemo));
+
+        ArTransDetails d801 = new ArTransDetails();
+        d801.setId(901L);
+        d801.setArTransHeaderId(801L);
+        d801.setLocalAmount(BigDecimal.valueOf(20000));
+
+        ArTransDetails d802 = new ArTransDetails();
+        d802.setId(902L);
+        d802.setArTransHeaderId(802L);
+        d802.setLocalAmount(BigDecimal.valueOf(5000));
+
+        when(arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdInAndStatus(eq(companyId), anyList(), eq(1)))
+                .thenReturn(List.of(d801, d802));
+
+        // Real-time receipt on 801 of 7000
+        when(arTransDetailsRepo.sumPaidAmountByReferenceItemIds(eq(companyId), anyCollection()))
+                .thenReturn(Collections.singletonList(new Object[]{901L, BigDecimal.valueOf(7000)}));
+
+        DocumentSearchCriteria criteria = DocumentSearchCriteria.builder()
+                .companyId(companyId)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .build();
+
+        List<AvailableForecastDocumentDTO> docs = arProvider.fetchDocuments(criteria);
+        assertEquals(2, docs.size());
+
+        AvailableForecastDocumentDTO docNormal = docs.stream().filter(d -> "AR-NORMAL-01".equals(d.getDocumentNo())).findFirst().orElseThrow();
+        assertEquals(new BigDecimal("13000"), docNormal.getAmount()); // 20000 - 7000
+
+        AvailableForecastDocumentDTO docCredit = docs.stream().filter(d -> "AR-CREDIT-MEMO".equals(d.getDocumentNo())).findFirst().orElseThrow();
+        assertEquals(new BigDecimal("-5000"), docCredit.getAmount()); // Negative sign for credit memo
+    }
+
+    @Test
+    @DisplayName("PoForecastSourceProvider - Should retain partially billed PO with remaining unbilled amount")
+    void testPoProvider_PartiallyBilledUnbilledAmountTracking() {
+        // PO 1: 100M total, partially billed 40M -> Should forecast 60M
+        ExternalOrderForecastDto poPartial = ExternalOrderForecastDto.builder()
+                .orderId("PO-1001")
+                .orderCode("PO-CODE-PARTIAL")
+                .amount(BigDecimal.valueOf(100000000))
+                .forecastDate(now)
+                .description("Đơn hàng nguyên vật liệu A")
+                .build();
+
+        // PO 2: 50M total, fully billed 50M -> Should be excluded (amount <= 0)
+        ExternalOrderForecastDto poFull = ExternalOrderForecastDto.builder()
+                .orderId("PO-1002")
+                .orderCode("PO-CODE-FULL")
+                .amount(BigDecimal.valueOf(50000000))
+                .forecastDate(now)
+                .description("Đơn hàng nguyên vật liệu B")
+                .build();
+
+        when(scmPoShareService.fetchApprovedPurchaseOrders(eq(companyId), any(), any(), eq(toDate), anySet()))
+                .thenReturn(List.of(poPartial, poFull));
+
+        // AP Invoice 1 referencing PO-CODE-PARTIAL for 40M
+        ApTransHeader invPartial = new ApTransHeader();
+        invPartial.setId(3001L);
+        invPartial.setDocumentNumber("AP-FOR-PO-PARTIAL");
+        invPartial.setReferenceDocument("PO-CODE-PARTIAL");
+        invPartial.setCreditAmount(BigDecimal.valueOf(40000000));
+
+        // AP Invoice 2 referencing PO-1002 for 50M
+        ApTransHeader invFull = new ApTransHeader();
+        invFull.setId(3002L);
+        invFull.setDocumentNumber("AP-FOR-PO-FULL");
+        invFull.setPurchaseOrderIds("PO-1002");
+        invFull.setCreditAmount(BigDecimal.valueOf(50000000));
+
+        when(apTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), eq(toDate)))
+                .thenReturn(List.of(invPartial, invFull));
+
+        DocumentSearchCriteria criteria = DocumentSearchCriteria.builder()
+                .companyId(companyId)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .build();
+
+        List<AvailableForecastDocumentDTO> docs = poProvider.fetchDocuments(criteria);
+        assertEquals(1, docs.size());
+        AvailableForecastDocumentDTO doc = docs.get(0);
+        assertEquals("PO-CODE-PARTIAL", doc.getDocumentNo());
+        assertEquals("PO-1001", doc.getRefDocumentId());
+        // Unbilled = 100M - 40M = 60M
+        assertEquals(new BigDecimal("60000000"), doc.getAmount());
+        assertEquals(new BigDecimal("100000000"), doc.getOriginalAmount());
+    }
+
+    @Test
+    @DisplayName("SoForecastSourceProvider - Should retain partially billed SO with remaining unbilled amount")
+    void testSoProvider_PartiallyBilledUnbilledAmountTracking() {
+        // SO: 80M total, partially billed 30M -> Should forecast remaining 50M
+        ExternalOrderForecastDto soPartial = ExternalOrderForecastDto.builder()
+                .orderId("SO-2001")
+                .orderCode("SO-CODE-PARTIAL")
+                .amount(BigDecimal.valueOf(80000000))
+                .forecastDate(now)
+                .description("Đơn hàng bán máy móc")
+                .build();
+
+        when(scmSoShareService.fetchApprovedSalesOrders(eq(companyId), any(), any(), eq(toDate), anySet()))
+                .thenReturn(List.of(soPartial));
+
+        // AR Invoice referencing SO-CODE-PARTIAL for 30M
+        ArTransHeader invPartial = new ArTransHeader();
+        invPartial.setId(4001L);
+        invPartial.setDocumentNumber("AR-FOR-SO-PARTIAL");
+        invPartial.setReferenceDocument("SO-CODE-PARTIAL");
+        invPartial.setDebitAmount(BigDecimal.valueOf(30000000));
+
+        when(arTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), eq(toDate)))
+                .thenReturn(List.of(invPartial));
+
+        DocumentSearchCriteria criteria = DocumentSearchCriteria.builder()
+                .companyId(companyId)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .build();
+
+        List<AvailableForecastDocumentDTO> docs = soProvider.fetchDocuments(criteria);
+        assertEquals(1, docs.size());
+        AvailableForecastDocumentDTO doc = docs.get(0);
+        assertEquals("SO-CODE-PARTIAL", doc.getDocumentNo());
+        // Unbilled = 80M - 30M = 50M
+        assertEquals(new BigDecimal("50000000"), doc.getAmount());
+        assertEquals(new BigDecimal("80000000"), doc.getOriginalAmount());
+    }
+
+    @Test
+    @DisplayName("PoForecastSourceProvider - Should bucket overdue PO to fromDate when includeOverdue is true")
+    void testPoProvider_OverdueBucketing() {
+        Instant pastDate = fromDate.minus(5, ChronoUnit.DAYS); // Before fromDate
+        ExternalOrderForecastDto overduePo = ExternalOrderForecastDto.builder()
+                .orderId("PO-OVERDUE-01")
+                .orderCode("PO-OVERDUE")
+                .amount(BigDecimal.valueOf(25000000))
+                .forecastDate(pastDate)
+                .description("Đơn mua hàng quá hạn")
+                .build();
+
+        when(scmPoShareService.fetchApprovedPurchaseOrders(eq(companyId), any(), any(), eq(toDate), anySet()))
+                .thenReturn(List.of(overduePo));
+        when(apTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), eq(toDate)))
+                .thenReturn(Collections.emptyList());
+
+        // 1. With includeOverdue = true -> should bucket to fromDate
+        DocumentSearchCriteria criteriaInclude = DocumentSearchCriteria.builder()
+                .companyId(companyId)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .includeOverdue(true)
+                .build();
+
+        List<AvailableForecastDocumentDTO> docsInclude = poProvider.fetchDocuments(criteriaInclude);
+        assertEquals(1, docsInclude.size());
+        assertEquals(fromDate, docsInclude.get(0).getForecastDate());
+        assertTrue(docsInclude.get(0).getOverdue());
+
+        // 2. With includeOverdue = false -> should exclude
+        DocumentSearchCriteria criteriaExclude = DocumentSearchCriteria.builder()
+                .companyId(companyId)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .includeOverdue(false)
+                .build();
+
+        List<AvailableForecastDocumentDTO> docsExclude = poProvider.fetchDocuments(criteriaExclude);
+        assertEquals(0, docsExclude.size());
+    }
+
+    @Test
+    @DisplayName("ArForecastSourceProvider - Should filter DocType (2, 3, 4), clearing flag, and deduct real-time receipts")
+    void testArProvider_DocTypeExclusionAndClearing() {
+        // 1. Invalid docType 2: Down payment / Khách hàng ứng trước
+        ArTransHeader invDocType2 = new ArTransHeader();
+        invDocType2.setId(701L);
+        invDocType2.setDocumentNumber("AR-DOCTYPE-2");
+        invDocType2.setArDocType(2);
+        invDocType2.setTransStage(3);
+        invDocType2.setCancelStatus(0);
+        invDocType2.setDebitAmount(BigDecimal.valueOf(1000));
+        invDocType2.setDueDate(now);
+
+        // 2. Invalid docType 3: Incoming payment / Phiếu thu nợ
+        ArTransHeader invDocType3 = new ArTransHeader();
+        invDocType3.setId(702L);
+        invDocType3.setDocumentNumber("AR-DOCTYPE-3");
+        invDocType3.setArDocType(3);
+        invDocType3.setTransStage(3);
+        invDocType3.setCancelStatus(0);
+        invDocType3.setDebitAmount(BigDecimal.valueOf(2000));
+        invDocType3.setDueDate(now);
+
+        // 3. Invalid docType 4: Post with clearing / Bút toán cấn trừ công nợ phi tiền mặt
+        ArTransHeader invDocType4 = new ArTransHeader();
+        invDocType4.setId(703L);
+        invDocType4.setDocumentNumber("AR-DOCTYPE-4");
+        invDocType4.setArDocType(4);
+        invDocType4.setTransStage(3);
+        invDocType4.setCancelStatus(0);
+        invDocType4.setDebitAmount(BigDecimal.valueOf(3000));
+        invDocType4.setDueDate(now);
+
+        // 4. Fully cleared header (isClearing = true)
+        ArTransHeader invClearing = new ArTransHeader();
+        invClearing.setId(704L);
+        invClearing.setDocumentNumber("AR-CLEARING");
+        invClearing.setArDocType(1);
+        invClearing.setIsClearing(true);
+        invClearing.setTransStage(3);
+        invClearing.setCancelStatus(0);
+        invClearing.setDebitAmount(BigDecimal.valueOf(4000));
+        invClearing.setDueDate(now);
+
+        // 5. All details cleared (clearingStatus = 0)
+        ArTransHeader invDetailsCleared = new ArTransHeader();
+        invDetailsCleared.setId(705L);
+        invDetailsCleared.setDocumentNumber("AR-DETAILS-CLEARED");
+        invDetailsCleared.setArDocType(1);
+        invDetailsCleared.setTransStage(3);
+        invDetailsCleared.setCancelStatus(0);
+        invDetailsCleared.setDebitAmount(BigDecimal.valueOf(5000));
+        invDetailsCleared.setDueDate(now);
+
+        // 6. Valid approved invoice with real-time linked receipt
+        ArTransHeader validInv = new ArTransHeader();
+        validInv.setId(706L);
+        validInv.setDocumentNumber("AR-VALID-INVOICE");
+        validInv.setArDocType(1); // customerInvoice
+        validInv.setTransStage(3);
+        validInv.setCancelStatus(0);
+        validInv.setDebitAmount(BigDecimal.valueOf(20000));
+        validInv.setPaymentAmount(BigDecimal.valueOf(3000)); // Header paid: 3000
+        validInv.setDueDate(now);
+        validInv.setFromCurrencyId(2L);
+        validInv.setExchangeRate(BigDecimal.valueOf(25000));
+
+        when(arTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), eq(toDate)))
+                .thenReturn(List.of(invDocType2, invDocType3, invDocType4, invClearing, invDetailsCleared, validInv));
+
+        // Details for 705 (all cleared)
+        ArTransDetails d705 = new ArTransDetails();
+        d705.setId(805L);
+        d705.setArTransHeaderId(705L);
+        d705.setClearingStatus(0); // Fully cleared
+
+        // Details for 706 (valid, detail ID 806)
+        ArTransDetails d706 = new ArTransDetails();
+        d706.setId(806L);
+        d706.setArTransHeaderId(706L);
+        d706.setClearingStatus(1);
+        d706.setLocalAmount(BigDecimal.valueOf(20000));
+
+        when(arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdInAndStatus(eq(companyId), anyList(), eq(1)))
+                .thenReturn(List.of(d705, d706));
+
+        // Real-time receipt vouchers linking to detail 806: 8000 (greater than header paid 3000)
+        when(arTransDetailsRepo.sumPaidAmountByReferenceItemIds(eq(companyId), anyCollection()))
+                .thenReturn(Collections.singletonList(new Object[]{806L, BigDecimal.valueOf(8000)}));
+
+        DocumentSearchCriteria criteria = DocumentSearchCriteria.builder()
+                .companyId(companyId)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .build();
+
+        List<AvailableForecastDocumentDTO> docs = arProvider.fetchDocuments(criteria);
+        assertEquals(1, docs.size(), "Only the valid, un-cleared invoice with arDocType=1 should be returned");
+        AvailableForecastDocumentDTO doc = docs.get(0);
+        assertEquals("AR-VALID-INVOICE", doc.getDocumentNo());
+        // Remaining amount = 20000 - max(3000, 8000) = 12000
+        assertEquals(new BigDecimal("12000"), doc.getAmount());
+        assertEquals(new BigDecimal("20000"), doc.getOriginalAmount());
+        assertEquals(2L, doc.getCurrencyId());
+        assertEquals(BigDecimal.valueOf(25000), doc.getExchangeRate());
+    }
 }
+

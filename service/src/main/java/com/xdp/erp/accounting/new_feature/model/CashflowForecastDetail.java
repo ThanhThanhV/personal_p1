@@ -74,6 +74,9 @@ public class CashflowForecastDetail extends XDPBasePersistModel<Long> {
     @Column(name = "forecast_amount")
     private BigDecimal forecastAmount;
 
+    @Column(name = "actual_amount")
+    private BigDecimal actualAmount;
+
     @Column(name = "sort")
     private Integer sort;
 
@@ -85,5 +88,5 @@ public class CashflowForecastDetail extends XDPBasePersistModel<Long> {
     private String source;
 
     @Column(name = "status")
-    private Integer status; // 1: Active, 0: Inactive/Deleted
+    private Integer status; // 1: Active, 0: Inactive
 }
