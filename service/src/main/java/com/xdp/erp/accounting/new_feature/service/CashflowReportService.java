@@ -1,24 +1,15 @@
 package com.xdp.erp.accounting.new_feature.service;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.xdp.erp.accounting.model.ApTransHeader;
-import com.xdp.erp.accounting.model.ArTransHeader;
-import com.xdp.erp.accounting.model.GlTransHeader;
-import com.xdp.erp.accounting.new_feature.dto.CashflowForecastItemDTO;
 import com.xdp.erp.accounting.new_feature.dto.request.CashflowReportFilterReq;
 import com.xdp.erp.accounting.new_feature.dto.response.*;
 import com.xdp.erp.accounting.new_feature.model.CashflowForecastDetail;
 import com.xdp.erp.accounting.new_feature.model.CashflowForecastHeader;
-import com.xdp.erp.accounting.new_feature.model.TreasuryPayment;
 import com.xdp.erp.accounting.new_feature.repo.CashflowForecastDetailRepo;
 import com.xdp.erp.accounting.new_feature.repo.CashflowForecastHeaderRepo;
-import com.xdp.erp.accounting.new_feature.repo.TreasuryPaymentRepo;
-import com.xdp.erp.accounting.repo.ApTransHeaderRepo;
-import com.xdp.erp.accounting.repo.ArTransHeaderRepo;
+import com.xdp.erp.accounting.new_feature.utils.CashflowCommonUtils;
 import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
-import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.md.sdk.dto.erp.CashflowTypeDTO;
 import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
 import com.xdp.md.sdk.dto.erp.SetOfBookDTO;
@@ -26,6 +17,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
+import com.xdp.erp.accounting.new_feature.helper.CashflowBalanceResolver;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
@@ -42,14 +35,20 @@ public class CashflowReportService {
     private final CashflowForecastDetailRepo detailRepo;
     private final ErpMdModuleService erpMdModuleService;
     private final GlTransDetailsRepo glTransDetailsRepo;
-    private final ArTransHeaderRepo arTransHeaderRepo;
-    private final ApTransHeaderRepo apTransHeaderRepo;
-    private final GlTransHeaderRepo glTransHeaderRepo;
-    private final TreasuryPaymentRepo treasuryPaymentRepo;
+    private final CashflowActualAmountService actualAmountService;
     private final OperationExpressionEvaluator operationEvaluator;
-    private final ObjectMapper objectMapper;
 
-    private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    @Autowired(required = false)
+    private CashflowBalanceResolver cashflowBalanceResolver;
+
+    private CashflowBalanceResolver getCashflowBalanceResolver() {
+        if (this.cashflowBalanceResolver != null) {
+            return this.cashflowBalanceResolver;
+        }
+        return new CashflowBalanceResolver(this.erpMdModuleService, this.glTransDetailsRepo);
+    }
+
+    private static final ZoneId VN_ZONE = CashflowCommonUtils.VN_ZONE;
 
     public CashflowReportMatrixResponse generateReport(Long cid, String uid, CashflowReportFilterReq req) {
         int reportYear = (req != null && req.getYear() != null) ? req.getYear() : LocalDate.now(VN_ZONE).getYear();
@@ -59,8 +58,8 @@ public class CashflowReportService {
         }
 
         // 1. Phân giải dải thời gian từ fromDate / toDate hoặc mặc định cả năm tài chính
-        YearMonth parsedFrom = req != null ? parseYearMonth(req.getFromDate()) : null;
-        YearMonth parsedTo = req != null ? parseYearMonth(req.getToDate()) : null;
+        YearMonth parsedFrom = req != null ? DateTimeUtils.parseYearMonth(req.getFromDate()) : null;
+        YearMonth parsedTo = req != null ? DateTimeUtils.parseYearMonth(req.getToDate()) : null;
         boolean hasCustomDateRange = (parsedFrom != null || parsedTo != null);
 
         YearMonth startYm;
@@ -115,7 +114,7 @@ public class CashflowReportService {
 
         Map<YearMonth, List<CashflowForecastHeader>> headersByYm = new HashMap<>();
         for (CashflowForecastHeader h : rangeHeaders) {
-            YearMonth hYm = resolveYearMonthFromHeader(h);
+            YearMonth hYm = CashflowCommonUtils.resolveYearMonthFromHeader(h);
             if (hYm != null && !hYm.isBefore(startYm) && !hYm.isAfter(endYm)) {
                 headersByYm.computeIfAbsent(hYm, k -> new ArrayList<>()).add(h);
             }
@@ -131,8 +130,40 @@ public class CashflowReportService {
                 .filter(d -> d.getForecastHeaderId() != null)
                 .collect(Collectors.groupingBy(CashflowForecastDetail::getForecastHeaderId));
 
-        // 6. Tính toán Số Thực tế từ chứng từ trong trường source của các Detail
-        Map<Long, BigDecimal> actualAmountByDetailId = calculateActualAmountsForDetails(cid, allDetails);
+        // 6. Tính toán Số Thực tế:
+        // - Kỳ quá khứ đã đóng: Ưu tiên dùng d.getActualAmount() (Snapshot History) đã được chốt và lưu sẵn.
+        // - Kỳ hiện tại đang mở hoặc chi tiết chưa có actualAmount (legacy data): gọi actualAmountService tính toán thời gian thực.
+        YearMonth currentYm = YearMonth.now(VN_ZONE);
+        Map<Long, CashflowForecastHeader> headersById = rangeHeaders.stream()
+                .filter(h -> h.getId() != null)
+                .collect(Collectors.toMap(CashflowForecastHeader::getId, h -> h, (a, b) -> a));
+
+        List<CashflowForecastDetail> detailsToCalculate = new ArrayList<>();
+        for (CashflowForecastDetail d : allDetails) {
+            CashflowForecastHeader h = headersById.get(d.getForecastHeaderId());
+            YearMonth hYm = h != null ? CashflowCommonUtils.resolveYearMonthFromHeader(h) : null;
+            boolean isOpenPeriod = (hYm == null || !hYm.isBefore(currentYm));
+            if (d.getActualAmount() == null) {
+                detailsToCalculate.add(d);
+            } else if (isOpenPeriod && StringUtils.hasText(d.getSource()) && !"[]".equals(d.getSource().trim())) {
+                detailsToCalculate.add(d);
+            }
+        }
+
+        Map<Long, BigDecimal> computedActuals = !detailsToCalculate.isEmpty()
+                ? actualAmountService.calculateActualAmountsForDetails(cid, detailsToCalculate)
+                : Collections.emptyMap();
+
+        Map<Long, BigDecimal> actualAmountByDetailId = new HashMap<>();
+        for (CashflowForecastDetail d : allDetails) {
+            if (computedActuals.containsKey(d.getId())) {
+                actualAmountByDetailId.put(d.getId(), computedActuals.get(d.getId()));
+            } else if (d.getActualAmount() != null) {
+                actualAmountByDetailId.put(d.getId(), d.getActualAmount());
+            } else {
+                actualAmountByDetailId.put(d.getId(), BigDecimal.ZERO);
+            }
+        }
 
         // 7. Tổng hợp số liệu theo từng Tháng cho từng CashflowType
         // Map<periodKey, Map<cashflowTypeCode, CashflowPeriodAmountDTO>>
@@ -241,21 +272,7 @@ public class CashflowReportService {
                 .isCumulative(true)
                 .build());
 
-        // 2. Cột Lũy kế giữa kỳ CURRENT_YTD (chỉ hiển thị khi chạy mặc định theo năm)
-        if (!hasCustomDateRange) {
-            YearMonth curYm = YearMonth.of(reportYear, currentMonth);
-            int lastDayCur = curYm.lengthOfMonth();
-            String currentYtdName = String.format("Lũy kế đến %02d/%02d/%d", lastDayCur, currentMonth, reportYear);
-            list.add(CashflowReportPeriodDTO.builder()
-                    .periodKey("CURRENT_YTD")
-                    .periodName(currentYtdName)
-                    .month(currentMonth)
-                    .year(reportYear)
-                    .isCumulative(true)
-                    .build());
-        }
-
-        // 3. Danh sách các Tháng từ startYm đến endYm
+        // 2. Danh sách các Tháng từ startYm đến endYm
         YearMonth cur = startYm;
         while (!cur.isAfter(endYm)) {
             String pKey;
@@ -291,42 +308,6 @@ public class CashflowReportService {
         return list;
     }
 
-    private YearMonth parseYearMonth(String str) {
-        if (!StringUtils.hasText(str)) return null;
-        String[] parts = str.trim().split("/");
-        if (parts.length == 2) {
-            try {
-                int m = Integer.parseInt(parts[0].replaceAll("[^0-9]", ""));
-                int y = Integer.parseInt(parts[1].replaceAll("[^0-9]", ""));
-                if (m >= 1 && m <= 12 && y >= 1900 && y <= 3000) {
-                    return YearMonth.of(y, m);
-                }
-            } catch (Exception ignored) {}
-        }
-        return null;
-    }
-
-    private YearMonth resolveYearMonthFromHeader(CashflowForecastHeader h) {
-        if (StringUtils.hasText(h.getForecastPeriod())) {
-            String p = h.getForecastPeriod().trim();
-            String[] parts = p.split("/");
-            if (parts.length == 2) {
-                try {
-                    int m = Integer.parseInt(parts[0].replaceAll("[^0-9]", ""));
-                    int y = Integer.parseInt(parts[1].replaceAll("[^0-9]", ""));
-                    if (m >= 1 && m <= 12 && y >= 1900 && y <= 3000) {
-                        return YearMonth.of(y, m);
-                    }
-                } catch (Exception ignored) {}
-            }
-        }
-        if (h.getStartDate() != null) {
-            LocalDate d = h.getStartDate().atZone(VN_ZONE).toLocalDate();
-            return YearMonth.of(d.getYear(), d.getMonthValue());
-        }
-        return null;
-    }
-
     private List<CashflowTypeDTO> fetchCashflowTypes(Long cid, String uid) {
         try {
             List<CashflowTypeDTO> list = erpMdModuleService.getAllCashflowTypes(cid, uid);
@@ -359,11 +340,6 @@ public class CashflowReportService {
         }
     }
 
-    private boolean isBalanceRow(String rowKey) {
-        return "OPENING_BALANCE".equals(rowKey) || "NET_CASHFLOW".equals(rowKey)
-                || "CLOSING_BALANCE".equals(rowKey) || "CLOSING_BALANCE_TOP".equals(rowKey);
-    }
-
     private CashflowReportMatrixRow buildRowFromCashflowType(CashflowTypeDTO c, int level) {
         return CashflowReportMatrixRow.builder()
                 .rowKey("CF_" + c.getCashflowTypeCode())
@@ -379,241 +355,6 @@ public class CashflowReportService {
                 .operation(c.getOperation())
                 .type(c.getType())
                 .build();
-    }
-
-    /**
-     * Tính toán Số Thực tế từ chứng từ trong trường source của từng detail:
-     * - AR: paymentAmount của ArTransHeader đã phê duyệt (transStage = 3)
-     * - AP: paymentAmount của ApTransHeader đã phê duyệt (transStage = 3)
-     * - GL: amount của GlTransHeader đã phê duyệt (transactionStage = 3)
-     * - LOAN / TREASURY: localAmount/transactionAmount của TreasuryPayment đã phê duyệt (transactionStage = 3)
-     */
-    private Map<Long, BigDecimal> calculateActualAmountsForDetails(Long cid, List<CashflowForecastDetail> details) {
-        Map<Long, BigDecimal> resultMap = new HashMap<>();
-        if (CollectionUtils.isEmpty(details)) {
-            return resultMap;
-        }
-
-        Set<Long> arIds = new HashSet<>();
-        Set<String> arDocNos = new HashSet<>();
-        Set<Long> apIds = new HashSet<>();
-        Set<String> apDocNos = new HashSet<>();
-        Set<Long> glIds = new HashSet<>();
-        Set<String> glDocNos = new HashSet<>();
-        Set<Long> treasuryIds = new HashSet<>();
-        Set<String> treasuryDocNos = new HashSet<>();
-
-        Map<Long, List<CashflowForecastItemDTO>> itemsByDetailId = new HashMap<>();
-
-        for (CashflowForecastDetail d : details) {
-            List<CashflowForecastItemDTO> items = parseItemsJson(d.getSource());
-            itemsByDetailId.put(d.getId(), items);
-
-            for (CashflowForecastItemDTO item : items) {
-                String src = item.getSource() != null ? item.getSource().trim().toUpperCase() : "";
-                String docNo = item.getDocumentNo();
-                String refId = item.getRefDocumentId();
-                Long numId = parseNumericId(refId);
-
-                if ("AR".equals(src)) {
-                    if (numId != null) arIds.add(numId);
-                    if (StringUtils.hasText(docNo)) arDocNos.add(docNo.trim());
-                } else if ("AP".equals(src)) {
-                    if (numId != null) apIds.add(numId);
-                    if (StringUtils.hasText(docNo)) apDocNos.add(docNo.trim());
-                } else if ("GL".equals(src)) {
-                    if (numId != null) glIds.add(numId);
-                    if (StringUtils.hasText(docNo)) glDocNos.add(docNo.trim());
-                } else if ("LOAN".equals(src) || "LENDING".equals(src) || "TREASURY".equals(src)
-                        || "LOAN_SCHEDULE".equals(src) || "LENDING_SCHEDULE".equals(src)) {
-                    if (numId != null) treasuryIds.add(numId);
-                    if (StringUtils.hasText(docNo)) treasuryDocNos.add(docNo.trim());
-                }
-            }
-        }
-
-        // Batch Query AR
-        Map<Long, ArTransHeader> arById = new HashMap<>();
-        Map<String, ArTransHeader> arByDocNo = new HashMap<>();
-        if (!arIds.isEmpty()) {
-            List<ArTransHeader> list = arTransHeaderRepo.findAllById(arIds);
-            for (ArTransHeader a : list) {
-                if (isApprovedAr(a)) {
-                    arById.put(a.getId(), a);
-                    if (StringUtils.hasText(a.getDocumentNumber())) arByDocNo.put(a.getDocumentNumber().trim().toLowerCase(), a);
-                }
-            }
-        }
-        if (!arDocNos.isEmpty()) {
-            List<ArTransHeader> list = arTransHeaderRepo.findByCompanyIdAndDocumentNumberIn(cid, arDocNos);
-            for (ArTransHeader a : list) {
-                if (isApprovedAr(a)) {
-                    if (a.getId() != null) arById.put(a.getId(), a);
-                    if (StringUtils.hasText(a.getDocumentNumber())) arByDocNo.put(a.getDocumentNumber().trim().toLowerCase(), a);
-                }
-            }
-        }
-
-        // Batch Query AP
-        Map<Long, ApTransHeader> apById = new HashMap<>();
-        Map<String, ApTransHeader> apByDocNo = new HashMap<>();
-        if (!apIds.isEmpty()) {
-            List<ApTransHeader> list = apTransHeaderRepo.findAllById(apIds);
-            for (ApTransHeader a : list) {
-                if (isApprovedAp(a)) {
-                    apById.put(a.getId(), a);
-                    if (StringUtils.hasText(a.getDocumentNumber())) apByDocNo.put(a.getDocumentNumber().trim().toLowerCase(), a);
-                }
-            }
-        }
-        if (!apDocNos.isEmpty()) {
-            List<ApTransHeader> list = apTransHeaderRepo.findByCompanyIdAndDocumentNumberIn(cid, apDocNos);
-            for (ApTransHeader a : list) {
-                if (isApprovedAp(a)) {
-                    if (a.getId() != null) apById.put(a.getId(), a);
-                    if (StringUtils.hasText(a.getDocumentNumber())) apByDocNo.put(a.getDocumentNumber().trim().toLowerCase(), a);
-                }
-            }
-        }
-
-        // Batch Query GL
-        Map<Long, GlTransHeader> glById = new HashMap<>();
-        Map<String, GlTransHeader> glByDocNo = new HashMap<>();
-        if (!glIds.isEmpty()) {
-            List<GlTransHeader> list = glTransHeaderRepo.findAllById(glIds);
-            for (GlTransHeader g : list) {
-                if (isApprovedGl(g)) {
-                    glById.put(g.getId(), g);
-                    if (StringUtils.hasText(g.getDocumentNumber())) glByDocNo.put(g.getDocumentNumber().trim().toLowerCase(), g);
-                }
-            }
-        }
-        if (!glDocNos.isEmpty()) {
-            List<GlTransHeader> list = glTransHeaderRepo.findAllByCompanyIdAndDocumentNumberInAndStatus(cid, glDocNos, 1);
-            for (GlTransHeader g : list) {
-                if (isApprovedGl(g)) {
-                    if (g.getId() != null) glById.put(g.getId(), g);
-                    if (StringUtils.hasText(g.getDocumentNumber())) glByDocNo.put(g.getDocumentNumber().trim().toLowerCase(), g);
-                }
-            }
-        }
-
-        // Batch Query Treasury
-        Map<Long, TreasuryPayment> treasuryById = new HashMap<>();
-        Map<String, TreasuryPayment> treasuryByDocNo = new HashMap<>();
-        if (!treasuryIds.isEmpty()) {
-            List<TreasuryPayment> list = treasuryPaymentRepo.findAllById(treasuryIds);
-            for (TreasuryPayment t : list) {
-                if (isApprovedTreasury(t)) {
-                    treasuryById.put(t.getId(), t);
-                    if (StringUtils.hasText(t.getDocumentNumber())) treasuryByDocNo.put(t.getDocumentNumber().trim().toLowerCase(), t);
-                }
-            }
-        }
-        if (!treasuryDocNos.isEmpty()) {
-            List<TreasuryPayment> list = treasuryPaymentRepo.findByCompanyIdAndDocumentNumberInAndStatus(cid, treasuryDocNos, 1);
-            for (TreasuryPayment t : list) {
-                if (isApprovedTreasury(t)) {
-                    if (t.getId() != null) treasuryById.put(t.getId(), t);
-                    if (StringUtils.hasText(t.getDocumentNumber())) treasuryByDocNo.put(t.getDocumentNumber().trim().toLowerCase(), t);
-                }
-            }
-        }
-
-        // Tính tổng số thực tế cho từng CashflowForecastDetail
-        for (CashflowForecastDetail d : details) {
-            List<CashflowForecastItemDTO> items = itemsByDetailId.getOrDefault(d.getId(), Collections.emptyList());
-            BigDecimal totalActual = BigDecimal.ZERO;
-
-            for (CashflowForecastItemDTO item : items) {
-                BigDecimal itemActual = resolveItemActualAmount(item, arById, arByDocNo, apById, apByDocNo, glById, glByDocNo, treasuryById, treasuryByDocNo);
-                if (itemActual.compareTo(BigDecimal.ZERO) > 0) {
-                    totalActual = totalActual.add(itemActual);
-                }
-            }
-
-            resultMap.put(d.getId(), totalActual);
-        }
-
-        return resultMap;
-    }
-
-    private BigDecimal resolveItemActualAmount(CashflowForecastItemDTO item,
-                                               Map<Long, ArTransHeader> arById, Map<String, ArTransHeader> arByDocNo,
-                                               Map<Long, ApTransHeader> apById, Map<String, ApTransHeader> apByDocNo,
-                                               Map<Long, GlTransHeader> glById, Map<String, GlTransHeader> glByDocNo,
-                                               Map<Long, TreasuryPayment> treasuryById, Map<String, TreasuryPayment> treasuryByDocNo) {
-        String src = item.getSource() != null ? item.getSource().trim().toUpperCase() : "";
-        String docNo = item.getDocumentNo();
-        String docNoNorm = docNo != null ? docNo.trim().toLowerCase() : null;
-        Long numId = parseNumericId(item.getRefDocumentId());
-
-        if ("AR".equals(src)) {
-            ArTransHeader ar = numId != null ? arById.get(numId) : null;
-            if (ar == null && docNoNorm != null) ar = arByDocNo.get(docNoNorm);
-            if (ar != null && ar.getPaymentAmount() != null) {
-                return ar.getPaymentAmount();
-            }
-        } else if ("AP".equals(src)) {
-            ApTransHeader ap = numId != null ? apById.get(numId) : null;
-            if (ap == null && docNoNorm != null) ap = apByDocNo.get(docNoNorm);
-            if (ap != null && ap.getPaymentAmount() != null) {
-                return ap.getPaymentAmount();
-            }
-        } else if ("GL".equals(src)) {
-            GlTransHeader gl = numId != null ? glById.get(numId) : null;
-            if (gl == null && docNoNorm != null) gl = glByDocNo.get(docNoNorm);
-            if (gl != null) {
-                return item.getAmount() != null ? item.getAmount() : BigDecimal.ZERO;
-            }
-        } else if ("LOAN".equals(src) || "LENDING".equals(src) || "TREASURY".equals(src)
-                || "LOAN_SCHEDULE".equals(src) || "LENDING_SCHEDULE".equals(src)) {
-            TreasuryPayment tp = numId != null ? treasuryById.get(numId) : null;
-            if (tp == null && docNoNorm != null) tp = treasuryByDocNo.get(docNoNorm);
-            if (tp != null) {
-                return tp.getLocalAmount() != null ? tp.getLocalAmount()
-                        : (tp.getTransactionAmount() != null ? tp.getTransactionAmount() : BigDecimal.ZERO);
-            }
-        }
-        return BigDecimal.ZERO;
-    }
-
-    private boolean isApprovedAr(ArTransHeader a) {
-        return a != null && Integer.valueOf(3).equals(a.getTransStage())
-                && (a.getCancelStatus() == null || Integer.valueOf(0).equals(a.getCancelStatus()));
-    }
-
-    private boolean isApprovedAp(ApTransHeader a) {
-        return a != null && Integer.valueOf(3).equals(a.getTransStage())
-                && (a.getCancelStatus() == null || Integer.valueOf(0).equals(a.getCancelStatus()));
-    }
-
-    private boolean isApprovedGl(GlTransHeader g) {
-        return g != null && Integer.valueOf(3).equals(g.getTransactionStage())
-                && (g.getCancelStatus() == null || Integer.valueOf(0).equals(g.getCancelStatus()));
-    }
-
-    private boolean isApprovedTreasury(TreasuryPayment t) {
-        return t != null && Integer.valueOf(3).equals(t.getTransactionStage());
-    }
-
-    private Long parseNumericId(String refId) {
-        if (!StringUtils.hasText(refId)) return null;
-        try {
-            return Long.parseLong(refId.trim());
-        } catch (Exception ignored) {
-            return null;
-        }
-    }
-
-    private List<CashflowForecastItemDTO> parseItemsJson(String json) {
-        if (!StringUtils.hasText(json)) return new ArrayList<>();
-        try {
-            return objectMapper.readValue(json, new TypeReference<List<CashflowForecastItemDTO>>() {});
-        } catch (Exception ex) {
-            log.debug("Parse items json error: {}", ex.getMessage());
-            return new ArrayList<>();
-        }
     }
 
     private void evaluateFormulasForMonth(List<CashflowTypeDTO> allTypes,
@@ -857,7 +598,7 @@ public class CashflowReportService {
         if (!CollectionUtils.isEmpty(headers)) {
             CashflowForecastHeader startHeader = headers.stream()
                     .filter(h -> {
-                        YearMonth hYm = resolveYearMonthFromHeader(h);
+                        YearMonth hYm = CashflowCommonUtils.resolveYearMonthFromHeader(h);
                         return hYm != null && hYm.equals(startYm);
                     })
                     .findFirst()
@@ -871,41 +612,12 @@ public class CashflowReportService {
     }
 
     private BigDecimal resolveInitialActualOpeningBalance(Long cid, String uid, Instant asOfDate) {
-        try {
-            List<SetOfBookDTO> sobs = erpMdModuleService.getSetOfBookDTOs(cid, uid);
-            Long sobId = !CollectionUtils.isEmpty(sobs) ? sobs.get(0).getId() : null;
-            if (sobId != null) {
-                List<ErpAccountDTO> accounts = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
-                if (!CollectionUtils.isEmpty(accounts)) {
-                    List<Long> cashAccountIds = accounts.stream()
-                            .filter(a -> a.getId() != null && (
-                                    Integer.valueOf(1).equals(a.getAccountType())
-                                    || (a.getAccountCode() != null && (
-                                            a.getAccountCode().startsWith("111")
-                                            || a.getAccountCode().startsWith("112")
-                                            || a.getAccountCode().startsWith("128")
-                                    ))
-                            ))
-                            .map(ErpAccountDTO::getId)
-                            .collect(Collectors.toList());
-
-                    if (!CollectionUtils.isEmpty(cashAccountIds)) {
-                        BigDecimal actualBalance = glTransDetailsRepo.calculateActualCashBalance(cid, cashAccountIds, asOfDate);
-                        if (actualBalance != null && actualBalance.compareTo(BigDecimal.ZERO) != 0) {
-                            return actualBalance;
-                        }
-                    }
-                }
-            }
-        } catch (Exception ex) {
-            log.debug("Get actual cash balance error: {}", ex.getMessage());
-        }
-        return BigDecimal.ZERO;
+        return getCashflowBalanceResolver().resolveActualCashBalance(cid, uid, asOfDate);
     }
 
     private void computeCumulativeColumn(List<CashflowReportMatrixRow> rows, List<String> sourcePeriodKeys, String targetPeriodKey) {
         for (CashflowReportMatrixRow row : rows) {
-            if (isBalanceRow(row.getRowKey())) {
+            if (CashflowCommonUtils.isBalanceRow(row.getRowKey())) {
                 continue;
             }
             BigDecimal totalF = BigDecimal.ZERO;
@@ -913,8 +625,12 @@ public class CashflowReportService {
             for (String pKey : sourcePeriodKeys) {
                 CashflowPeriodAmountDTO val = row.getValues().get(pKey);
                 if (val != null) {
-                    totalF = totalF.add(val.getForecastAmount());
-                    totalA = totalA.add(val.getActualAmount());
+                    if (val.getForecastAmount() != null) {
+                        totalF = totalF.add(val.getForecastAmount());
+                    }
+                    if (val.getActualAmount() != null) {
+                        totalA = totalA.add(val.getActualAmount());
+                    }
                 }
             }
             row.getValues().put(targetPeriodKey, CashflowPeriodAmountDTO.of(totalF, totalA));
@@ -936,9 +652,20 @@ public class CashflowReportService {
         String prevPeriodKey = hasCustomDateRange ? "PREV_PERIOD" : "PREV_YEAR";
 
         // 1. TÍNH CỘT LŨY KẾ ĐẾN TRƯỚC KỲ BẮT ĐẦU (prevPeriodKey)
-        List<CashflowForecastHeader> pastHeaders = headerRepo.findAllBeforeStartDate(cid, rangeStart);
-        if (pastHeaders == null) {
-            pastHeaders = Collections.emptyList();
+        List<CashflowForecastHeader> pastHeaders;
+        if (hasCustomDateRange) {
+            Instant fiscalYearStart = YearMonth.of(reportYear, 1).atDay(1).atStartOfDay(VN_ZONE).toInstant();
+            if (rangeStart.isAfter(fiscalYearStart)) {
+                List<CashflowForecastHeader> fetched = headerRepo.findHeadersInDateRange(cid, fiscalYearStart, rangeStart.minusMillis(1));
+                pastHeaders = fetched != null ? new ArrayList<>(fetched) : new ArrayList<>();
+            } else {
+                pastHeaders = Collections.emptyList();
+            }
+        } else {
+            pastHeaders = headerRepo.findAllBeforeStartDate(cid, rangeStart);
+            if (pastHeaders == null) {
+                pastHeaders = Collections.emptyList();
+            }
         }
 
         BigDecimal pastForecastOpening = BigDecimal.ZERO;
@@ -962,21 +689,30 @@ public class CashflowReportService {
             List<CashflowForecastDetail> pastDetails = !pastHeaderIds.isEmpty()
                     ? detailRepo.findByForecastHeaderIdInAndStatusOrderBySortAsc(pastHeaderIds, 1)
                     : Collections.emptyList();
-            Map<Long, BigDecimal> pastActualAmounts = calculateActualAmountsForDetails(cid, pastDetails);
+
+            List<CashflowForecastDetail> uncalculatedPast = pastDetails.stream()
+                    .filter(d -> d.getActualAmount() == null)
+                    .collect(Collectors.toList());
+            Map<Long, BigDecimal> lazyPastActuals = !uncalculatedPast.isEmpty()
+                    ? actualAmountService.calculateActualAmountsForDetails(cid, uncalculatedPast)
+                    : Collections.emptyMap();
 
             for (CashflowForecastDetail d : pastDetails) {
-                accumulateDetail(d, pastActualAmounts.getOrDefault(d.getId(), BigDecimal.ZERO), pastDataByTypeCode, pastDataByTypeId);
+                BigDecimal actAmt = d.getActualAmount() != null
+                        ? d.getActualAmount()
+                        : lazyPastActuals.getOrDefault(d.getId(), BigDecimal.ZERO);
+                accumulateDetail(d, actAmt, pastDataByTypeCode, pastDataByTypeId);
             }
 
             evaluateFormulasForMonth(allCashflowTypes, pastDataByTypeCode, pastDataByTypeId);
         } else {
-            pastForecastOpening = initialForecastOpening;
-            pastActualOpening = initialActualOpening;
+            pastForecastOpening = BigDecimal.ZERO;
+            pastActualOpening = BigDecimal.ZERO;
         }
 
         // Điền giá trị cho từng hàng chỉ tiêu lá của cột lũy kế trước
         for (CashflowReportMatrixRow row : matrixRows) {
-            if (isBalanceRow(row.getRowKey())) {
+            if (CashflowCommonUtils.isBalanceRow(row.getRowKey())) {
                 continue;
             }
 
@@ -1015,31 +751,11 @@ public class CashflowReportService {
             netCashflowMap.put("PREV_YEAR", CashflowPeriodAmountDTO.of(prevNetF, prevNetA));
         }
 
-        // 2. TÍNH CỘT CURRENT_YTD (chỉ khi !hasCustomDateRange)
-        if (!hasCustomDateRange) {
-            List<String> ytdKeys = new ArrayList<>();
-            for (int m = 1; m <= currentMonth; m++) {
-                ytdKeys.add(String.format("M%02d", m));
-            }
-            computeCumulativeColumn(matrixRows, ytdKeys, "CURRENT_YTD");
-
-            CashflowPeriodAmountDTO ytdInflow = getRowValues(matrixRows, "INFLOW_TOTAL", "CURRENT_YTD");
-            CashflowPeriodAmountDTO ytdOutflow = getRowValues(matrixRows, "OUTFLOW_TOTAL", "CURRENT_YTD");
-            BigDecimal ytdNetF = ytdInflow.getForecastAmount().subtract(ytdOutflow.getForecastAmount());
-            BigDecimal ytdNetA = ytdInflow.getActualAmount().subtract(ytdOutflow.getActualAmount());
-            netCashflowMap.put("CURRENT_YTD", CashflowPeriodAmountDTO.of(ytdNetF, ytdNetA));
-            openingBalanceMap.put("CURRENT_YTD", CashflowPeriodAmountDTO.of(initialForecastOpening, initialActualOpening));
-
-            String curMonthKey = String.format("M%02d", currentMonth);
-            CashflowPeriodAmountDTO curMonthClose = closingBalanceMap.getOrDefault(curMonthKey, CashflowPeriodAmountDTO.of(initialForecastOpening, initialActualOpening));
-            closingBalanceMap.put("CURRENT_YTD", curMonthClose);
-        }
-
-        // 3. TÍNH CỘT TỔNG CỘNG (TOTAL) - Tổng hợp tất cả các tháng từ startYm đến endYm
+        // 2. TÍNH CỘT TỔNG CỘNG (TOTAL) - Tổng hợp tất cả các tháng từ startYm đến endYm
         List<String> totalKeys = monthPeriods.stream().map(CashflowReportPeriodDTO::getPeriodKey).collect(Collectors.toList());
         computeCumulativeColumn(matrixRows, totalKeys, "TOTAL");
         for (CashflowReportMatrixRow row : matrixRows) {
-            if (!isBalanceRow(row.getRowKey())) {
+            if (!CashflowCommonUtils.isBalanceRow(row.getRowKey())) {
                 row.getValues().put("FULL_YEAR", row.getValues().get("TOTAL"));
             }
         }
