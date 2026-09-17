@@ -10,6 +10,7 @@ import com.xdp.erp.accounting.new_feature.model.ForecastingIndicator;
 import com.xdp.erp.accounting.new_feature.repo.CashflowForecastDetailRepo;
 import com.xdp.erp.accounting.new_feature.repo.CashflowForecastHeaderRepo;
 import com.xdp.erp.accounting.new_feature.repo.ForecastingIndicatorRepo;
+import com.xdp.erp.accounting.new_feature.utils.CashflowCommonUtils;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.dto.erp.CashflowTypeDTO;
@@ -124,6 +125,10 @@ public class ForecastingIndicatorService {
             entity.setAppliedPeriods(dto.getAppliedPeriods());
             entity.setApplyAllPeriods(dto.getApplyAllPeriods());
             entity.setStatus(dto.getStatus() != null ? dto.getStatus() : 1);
+            if (dto.getForecastAmount() != null) {
+                entity.setForecastAmount(dto.getForecastAmount());
+                entity.setCurrentValue(dto.getForecastAmount());
+            }
             entity.setUpdateBy(uid);
             entity.setModifiedDate(Instant.now());
 
@@ -169,6 +174,9 @@ public class ForecastingIndicatorService {
                     detail.setForecastingMethod(matched.getForecastingMethod());
                     detail.setIsBold(matched.getIsBold());
                     detail.setDescription(matched.getDescription());
+                    if (matched.getForecastAmount() != null) {
+                        detail.setForecastAmount(matched.getForecastAmount());
+                    }
                     detail.setUpdateBy(uid);
                     detail.setModifiedDate(Instant.now());
                 } else if (Boolean.TRUE.equals(req.getDeleteRemoved())) {
@@ -439,14 +447,7 @@ public class ForecastingIndicatorService {
     }
 
     private List<CashflowForecastItemDTO> parseItemsJson(String sourceJson) {
-        if (!StringUtils.hasText(sourceJson)) {
-            return new ArrayList<>();
-        }
-        try {
-            return objectMapper.readValue(sourceJson, new TypeReference<List<CashflowForecastItemDTO>>() {});
-        } catch (Exception ex) {
-            return new ArrayList<>();
-        }
+        return CashflowCommonUtils.parseItemsJson(objectMapper, sourceJson);
     }
 
     public void validateIndicators(Long cid, String uid, List<ForecastingIndicatorDTO> dtos) {

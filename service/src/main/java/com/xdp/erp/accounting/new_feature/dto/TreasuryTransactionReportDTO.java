@@ -37,10 +37,6 @@ public class TreasuryTransactionReportDTO {
 
     // Tổng tiền thanh toán (Tổng phải thu/trả kỳ này)
     private BigDecimal totalDue;
-    // Tổng tiền gốc (Gốc phải thu kỳ này)
-    private BigDecimal principalDue;
-    // Tổng tiền lãi (Lãi phải thu kỳ này)
-    private BigDecimal interestDue;
 
     // Diễn giải
     private String description;
@@ -54,7 +50,7 @@ public class TreasuryTransactionReportDTO {
             Long id, String documentNumber, Instant docDate, Instant postingDate,
             Long treasuryProfileId, String treasuryProfileCode, String treasuryProfileName,
             String type, String bank, String bankAccount,
-            BigDecimal totalDue, BigDecimal principalDue, BigDecimal interestDue,
+            BigDecimal totalDue,
             String description, String state
     ) {
         this.id = id;
@@ -68,8 +64,6 @@ public class TreasuryTransactionReportDTO {
         this.bank = bank;
         this.bankAccount = bankAccount;
         this.totalDue = totalDue;
-        this.principalDue = principalDue;
-        this.interestDue = interestDue;
         this.description = description;
         this.state = state;
     }

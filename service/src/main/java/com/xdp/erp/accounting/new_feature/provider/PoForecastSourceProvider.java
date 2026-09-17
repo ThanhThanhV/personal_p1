@@ -4,9 +4,11 @@ import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.erp.accounting.new_feature.client.ScmPoShareService;
 import com.xdp.erp.accounting.new_feature.dto.AvailableForecastDocumentDTO;
 import com.xdp.erp.accounting.new_feature.dto.ExternalOrderForecastDto;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
+import com.xdp.erp.accounting.new_feature.helper.ForecastDocumentFilterUtils;
+import com.xdp.erp.accounting.new_feature.helper.ForecastOrderFilterUtils;
 import com.xdp.erp.accounting.repo.ApTransHeaderRepo;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
-import com.xdp.md.sdk.dto.erp.TransactionTypeDTO;
 import com.xdp.md.sdk.enums.ForecastingMethod;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,55 +42,28 @@ public class PoForecastSourceProvider implements ForecastDocumentSourceProvider 
     @Override
     public List<AvailableForecastDocumentDTO> fetchDocuments(DocumentSearchCriteria criteria) {
         try {
-            Instant queryFromDate = criteria.getFromDate();
+            Instant queryFromDate = criteria.isIncludeOverdue() ? null : criteria.getFromDate();
 
-            // 1. Thu thập các PO ID đã có hóa đơn AP hoặc đã nằm trong danh sách loại trừ
-            Set<String> referencedPoIds = new HashSet<>();
-            if (!CollectionUtils.isEmpty(criteria.getExcludedRefIds())) {
-                referencedPoIds.addAll(criteria.getExcludedRefIds());
-            }
-
+            // 1. Thu thập các hóa đơn AP đã duyệt để xác định số tiền đã lập hóa đơn theo từng PO
             List<ApTransHeader> apInvoices = apTransHeaderRepo.findApprovedInvoicesForForecast(
                     criteria.getCompanyId(), null, criteria.getToDate()
             );
-            if (!CollectionUtils.isEmpty(apInvoices)) {
-                for (ApTransHeader inv : apInvoices) {
-                    if (StringUtils.hasText(inv.getReferenceDocument())) {
-                        referencedPoIds.add(inv.getReferenceDocument().trim());
-                    }
-                    if (StringUtils.hasText(inv.getPurchaseOrderIds())) {
-                        for (String poId : inv.getPurchaseOrderIds().split("[,;\\s]+")) {
-                            if (StringUtils.hasText(poId)) {
-                                referencedPoIds.add(poId.trim());
-                            }
-                        }
-                    }
-                }
-            }
+            Map<String, Set<ApTransHeader>> invoicesByPoKey = ForecastOrderFilterUtils.indexInvoicesByOrderKey(
+                    apInvoices, ApTransHeader::getReferenceDocument, ApTransHeader::getPurchaseOrderIds
+            );
 
-            // 2. Gọi SCM lấy đơn mua hàng PO đã duyệt chưa có hóa đơn
+            // 2. Gọi SCM lấy đơn mua hàng PO đã duyệt (chỉ loại trừ các ID mà người dùng chủ động bỏ chọn trên giao diện)
+            Set<String> excludedRefIds = !CollectionUtils.isEmpty(criteria.getExcludedRefIds())
+                    ? new HashSet<>(criteria.getExcludedRefIds()) : Collections.emptySet();
+
             List<ExternalOrderForecastDto> openPos = scmPoShareService.fetchApprovedPurchaseOrders(
-                    criteria.getCompanyId(), criteria.getUid(), queryFromDate, criteria.getToDate(), referencedPoIds
+                    criteria.getCompanyId(), criteria.getUid(), queryFromDate, criteria.getToDate(), excludedRefIds
             );
             if (CollectionUtils.isEmpty(openPos)) {
                 return Collections.emptyList();
             }
 
-            // Chuẩn bị map loại giao dịch để tra cứu mã/tên
-            Map<String, TransactionTypeDTO> transTypeByCodeMap = new HashMap<>();
-            Map<Long, TransactionTypeDTO> transTypeByIdMap = new HashMap<>();
-            List<TransactionTypeDTO> allTrans = erpMdModuleService.getTransactionTypeDTOs(criteria.getCompanyId(), criteria.getUid());
-            if (!CollectionUtils.isEmpty(allTrans)) {
-                for (TransactionTypeDTO t : allTrans) {
-                    if (t.getId() != null) {
-                        transTypeByIdMap.put(t.getId(), t);
-                        if (StringUtils.hasText(t.getTransactionTypeCode())) {
-                            transTypeByCodeMap.put(t.getTransactionTypeCode().trim().toUpperCase(), t);
-                        }
-                    }
-                }
-            }
-
+            Instant todayStart = DateTimeUtils.getTodayStartInstant();
             List<AvailableForecastDocumentDTO> result = new ArrayList<>();
             for (ExternalOrderForecastDto po : openPos) {
                 if (po.getAmount() == null || po.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
@@ -98,63 +73,54 @@ public class PoForecastSourceProvider implements ForecastDocumentSourceProvider 
                 String docNo = po.getOrderCode();
                 String refId = po.getOrderId();
 
-                // Loại trừ chứng từ đã có
-                if (docNo != null && criteria.getExcludedDocNos() != null && criteria.getExcludedDocNos().contains(docNo.trim().toLowerCase())) {
-                    continue;
-                }
-                if (refId != null && criteria.getExcludedRefIds() != null && criteria.getExcludedRefIds().contains(refId.trim())) {
+                // Loại trừ chứng từ đã có trên giao diện
+                if (ForecastDocumentFilterUtils.isExcluded(docNo, refId, criteria.getExcludedDocNos(), criteria.getExcludedRefIds())) {
                     continue;
                 }
 
                 // Chỉ lấy chứng từ đã phê duyệt, loại bỏ các đơn bị hủy/từ chối/nháp
-                if (po.getStatus() != null && ("CANCELLED".equalsIgnoreCase(po.getStatus()) || "REJECTED".equalsIgnoreCase(po.getStatus()) || "DRAFT".equalsIgnoreCase(po.getStatus()))) {
+                if (!ForecastOrderFilterUtils.isOrderActiveAndApproved(po.getStatus())) {
                     continue;
                 }
 
-                // Lọc theo Loại giao dịch nếu có yêu cầu strict
-                Long matchedTransTypeId = po.getTransactionTypeId();
-                TransactionTypeDTO matched = null;
-                if (matchedTransTypeId != null) {
-                    matched = transTypeByIdMap.get(matchedTransTypeId);
+                // Tính toán số tiền đã lập hóa đơn AP cho đơn PO này
+                Set<ApTransHeader> matchedInvoices = new HashSet<>();
+                if (refId != null && invoicesByPoKey.containsKey(refId.trim())) {
+                    matchedInvoices.addAll(invoicesByPoKey.get(refId.trim()));
                 }
-                if (matched == null && StringUtils.hasText(po.getTransCode())) {
-                    String clean = po.getTransCode().trim().toUpperCase();
-                    matched = transTypeByCodeMap.get(clean);
-                    if (matched == null) {
-                        try {
-                            matched = transTypeByIdMap.get(Long.parseLong(clean));
-                        } catch (NumberFormatException ignored) {}
-                    }
+                if (docNo != null && invoicesByPoKey.containsKey(docNo.trim())) {
+                    matchedInvoices.addAll(invoicesByPoKey.get(docNo.trim()));
                 }
 
+                BigDecimal billedAmount = ForecastOrderFilterUtils.calculateBilledAmount(
+                        matchedInvoices,
+                        inv -> {
+                            BigDecimal credit = inv.getCreditAmount() != null ? inv.getCreditAmount() : BigDecimal.ZERO;
+                            BigDecimal debit = inv.getDebitAmount() != null ? inv.getDebitAmount() : BigDecimal.ZERO;
+                            return credit.compareTo(BigDecimal.ZERO) > 0 ? credit : debit;
+                        },
+                        ApTransHeader::getPostingType
+                );
 
-                String matchedTransTypeCode = matched != null ? matched.getTransactionTypeCode() : null;
-                String matchedTransTypeName = matched != null ? matched.getTransactionTypeName() : null;
-                if (matched != null) {
-                    matchedTransTypeId = matched.getId();
-                }
-
-                if (criteria.getFromDate() != null && po.getForecastDate() != null && po.getForecastDate().isBefore(criteria.getFromDate())) {
-                    continue;
-                }
-                if (criteria.getToDate() != null && po.getForecastDate() != null && po.getForecastDate().isAfter(criteria.getToDate())) {
+                // Số tiền dự chi còn lại của PO = Tổng giá trị PO - Số tiền đã lập hóa đơn AP
+                BigDecimal unbilledAmount = ForecastOrderFilterUtils.calculateUnbilledAmount(po.getAmount(), billedAmount);
+                if (unbilledAmount == null) {
+                    // Đã lập hóa đơn toàn bộ, hóa đơn AP sẽ đại diện cho dòng tiền dự báo này
                     continue;
                 }
 
-                Instant todayStart = java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant();
-                boolean isOverdue = po.getForecastDate() != null && po.getForecastDate().isBefore(todayStart);
-                if (isOverdue && !criteria.isIncludeOverdue()) {
+                ForecastDocumentFilterUtils.DateEvaluationResult dateEval = ForecastDocumentFilterUtils.evaluateForecastDate(
+                        po.getForecastDate(), criteria.getFromDate(), criteria.getToDate(), criteria.isIncludeOverdue(), todayStart
+                );
+                if (dateEval == null) {
                     continue;
                 }
+                Instant fDate = dateEval.getEffectiveDate();
+                boolean isOverdue = dateEval.isOverdue();
 
                 // Lọc theo từ khóa
-                if (StringUtils.hasText(criteria.getKeyword())) {
-                    String kw = criteria.getKeyword().trim().toLowerCase();
-                    boolean matchedKw = (docNo != null && docNo.toLowerCase().contains(kw))
-                            || (po.getDescription() != null && po.getDescription().toLowerCase().contains(kw));
-                    if (!matchedKw) {
-                        continue;
-                    }
+                if (!ForecastDocumentFilterUtils.matchesKeyword(criteria.getKeyword(), docNo, po.getDescription(), null)) {
+                    continue;
                 }
 
                 result.add(AvailableForecastDocumentDTO.builder()
@@ -162,13 +128,14 @@ public class PoForecastSourceProvider implements ForecastDocumentSourceProvider 
                         .documentNo(docNo)
                         .source(getSource())
                         .forecastingMethod(ForecastingMethod.AP_DIRECT_DUE_DATE.name())
-                        .transactionTypeId(matchedTransTypeId)
-                        .transactionTypeCode(matchedTransTypeCode)
-                        .transactionTypeName(matchedTransTypeName)
-                        .forecastDate(po.getForecastDate())
-                        .amount(po.getAmount())
+                        .forecastDate(fDate)
+                        .amount(unbilledAmount)
+                        .originalAmount(po.getAmount())
                         .description(po.getDescription())
                         .overdue(isOverdue)
+                        .currencyId(po.getCurrencyId())
+                        .currencyCode(po.getCurrencyCode())
+                        .exchangeRate(po.getExchangeRate())
                         .build());
             }
 

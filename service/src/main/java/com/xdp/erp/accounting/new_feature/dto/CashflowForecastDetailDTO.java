@@ -29,6 +29,7 @@ public class CashflowForecastDetailDTO {
     private String operation;
     private ForecastingMethod forecastingMethod;
     private BigDecimal forecastAmount;
+    private BigDecimal actualAmount;
     private Integer sort;
     private Integer isBold;
     private String source; // Raw JSON String

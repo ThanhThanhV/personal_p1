@@ -1,12 +1,12 @@
 package com.xdp.erp.accounting.new_feature.api;
 
-import com.xdp.erp.accounting.new_feature.dto.*;
-import com.xdp.erp.accounting.new_feature.dto.request.AddForecastItemReq;
-import com.xdp.erp.accounting.new_feature.dto.request.CashflowForecastFilterReq;
-import com.xdp.erp.accounting.new_feature.dto.request.CreateCashflowForecastReq;
-import com.xdp.erp.accounting.new_feature.dto.request.UpdateCashflowForecastReq;
+import com.xdp.erp.accounting.new_feature.dto.AvailableForecastDocumentDTO;
+import com.xdp.erp.accounting.new_feature.dto.CashflowForecastHeaderDTO;
+import com.xdp.erp.accounting.new_feature.dto.CashflowForecastItemDTO;
+import com.xdp.erp.accounting.new_feature.dto.request.*;
 import com.xdp.erp.accounting.new_feature.service.CashflowForecastExportService;
 import com.xdp.erp.accounting.new_feature.service.CashflowForecastService;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -24,7 +25,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
 import java.util.List;
-import com.xdp.erp.accounting.utils.DateTimeUtils;
 
 @RestController
 @RequestMapping("/cashflow-forecast")
@@ -41,11 +41,17 @@ public class CashflowForecastApi {
     public ResponseEntity<?> search(
             @RequestHeader(name = "cid") Long cid,
             @RequestHeader(name = "uid") String uid,
-            @RequestBody CashflowForecastFilterReq filter,
+            @RequestBody(required = false) @Valid CashflowForecastFilterReq filter,
             Pageable pageable) {
         try {
-            filter.setCid(cid);
-            filter.setUid(uid);
+            if (filter != null) {
+                filter.setCid(cid);
+                filter.setUid(uid);
+            } else {
+                filter = new CashflowForecastFilterReq();
+                filter.setCid(cid);
+                filter.setUid(uid);
+            }
             Page<CashflowForecastHeaderDTO> results = forecastService.search(filter, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
@@ -67,13 +73,27 @@ public class CashflowForecastApi {
         }
     }
 
+    @GetMapping("/by-period")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Xem chi tiết Bảng dự báo dòng tiền theo Kỳ (forecastPeriod)")
+    public ResponseEntity<?> getByPeriod(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestParam(value = "forecastPeriod", required = false) String forecastPeriod) {
+        try {
+            CashflowForecastHeaderDTO result = forecastService.getByPeriod(cid, forecastPeriod);
+            return ResponseUtils.handlerSuccess(result);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @PostMapping("/create")
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Khởi tạo Bảng dự báo dòng tiền cho 1 Kỳ")
     public ResponseEntity<?> create(
             @RequestHeader(name = "cid") Long cid,
             @RequestHeader(name = "uid") String uid,
-            @RequestBody CreateCashflowForecastReq req) {
+            @RequestBody @Valid CreateCashflowForecastReq req) {
         try {
             CashflowForecastHeaderDTO result = forecastService.create(cid, uid, req);
             return ResponseUtils.handlerSuccess(result);
@@ -82,14 +102,14 @@ public class CashflowForecastApi {
         }
     }
 
-    @PutMapping("/{id}")
+    @PutMapping(value = {"/{id}", "/update/{id}"})
     @ActionMapping(action = Permission.UPDATE)
     @Operation(summary = "Cập nhật thông tin Bảng dự báo dòng tiền (diễn giải, số dư tiền đầu kỳ)")
     public ResponseEntity<?> update(
             @RequestHeader(name = "cid") Long cid,
             @RequestHeader(name = "uid") String uid,
             @PathVariable("id") Long id,
-            @RequestBody UpdateCashflowForecastReq req) {
+            @RequestBody @Valid UpdateCashflowForecastReq req) {
         try {
             CashflowForecastHeaderDTO result = forecastService.update(cid, uid, id, req);
             return ResponseUtils.handlerSuccess(result);
@@ -98,7 +118,7 @@ public class CashflowForecastApi {
         }
     }
 
-    @DeleteMapping("/{id}")
+    @DeleteMapping(value = {"/{id}", "/delete/{id}"})
     @ActionMapping(action = Permission.DELETE)
     @Operation(summary = "Xóa Bảng dự báo dòng tiền")
     public ResponseEntity<?> delete(
@@ -113,7 +133,7 @@ public class CashflowForecastApi {
         }
     }
 
-    @PostMapping("/{id}/generate")
+    @PostMapping(value = {"/{id}/generate", "/generate/{id}"})
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Lấy số dự báo: Tự động quét hóa đơn/PO/SO theo Loại giao dịch gắn với từng Loại dòng tiền và tính toán công thức")
     public ResponseEntity<?> generateForecast(
@@ -122,6 +142,21 @@ public class CashflowForecastApi {
             @PathVariable("id") Long id) {
         try {
             CashflowForecastHeaderDTO result = forecastService.generateForecast(cid, uid, id);
+            return ResponseUtils.handlerSuccess(result);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping(value = {"/sync-actual/{id}", "/{id}/sync-actual"})
+    @ActionMapping(action = Permission.UPDATE)
+    @Operation(summary = "Đồng bộ / Làm mới số thực tế snapshot cho Bảng dự báo dòng tiền")
+    public ResponseEntity<?> syncActual(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @PathVariable("id") Long id) {
+        try {
+            CashflowForecastHeaderDTO result = forecastService.syncActualAmounts(cid, uid, id);
             return ResponseUtils.handlerSuccess(result);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -145,46 +180,52 @@ public class CashflowForecastApi {
         }
     }
 
-    @PostMapping("/{id}/items")
+    @PostMapping(value = {"/{id}/items", "/items/add"})
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Thêm chứng từ thủ công vào một loại dòng tiền trong bảng dự báo")
     public ResponseEntity<?> addManualItem(
             @RequestHeader(name = "cid") Long cid,
             @RequestHeader(name = "uid") String uid,
-            @PathVariable("id") Long id,
-            @RequestBody AddForecastItemReq req) {
+            @PathVariable(value = "id", required = false) Long pathId,
+            @RequestBody @Valid AddForecastItemReq req) {
         try {
-            CashflowForecastItemDTO result = forecastService.addManualItem(cid, uid, id, req);
+            Long headerId = pathId != null ? pathId : (req != null ? req.getForecastHeaderId() : null);
+            CashflowForecastItemDTO result = forecastService.addManualItem(cid, uid, headerId, req);
             return ResponseUtils.handlerSuccess(result);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
     }
 
-    @DeleteMapping("/{id}/items/{itemId}")
+    @RequestMapping(method = {RequestMethod.DELETE, RequestMethod.POST}, value = {"/{id}/items/{itemId}", "/items/delete"})
     @ActionMapping(action = Permission.DELETE)
     @Operation(summary = "Xóa dòng chứng từ dự báo khỏi mảng JSON của loại dòng tiền")
     public ResponseEntity<?> deleteItem(
             @RequestHeader(name = "cid") Long cid,
             @RequestHeader(name = "uid") String uid,
-            @PathVariable("id") Long id,
-            @RequestParam("cashflowTypeCode") String cashflowTypeCode,
-            @PathVariable("itemId") Long itemId) {
+            @PathVariable(value = "id", required = false) Long pathId,
+            @RequestParam(value = "id", required = false) Long paramId,
+            @RequestParam(value = "cashflowTypeCode", required = false) String cashflowTypeCode,
+            @PathVariable(value = "itemId", required = false) Long pathItemId,
+            @RequestParam(value = "itemId", required = false) Long paramItemId) {
         try {
-            forecastService.deleteItem(cid, uid, id, cashflowTypeCode, itemId);
+            Long headerId = pathId != null ? pathId : paramId;
+            Long targetItemId = pathItemId != null ? pathItemId : paramItemId;
+            forecastService.deleteItem(cid, uid, headerId, cashflowTypeCode, targetItemId);
             return ResponseUtils.handlerSuccess("Xóa dòng chứng từ dự báo thành công");
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
     }
 
-    @GetMapping("/{id}/available-documents")
+    @GetMapping(value = {"/{id}/available-documents", "/available-documents"})
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Tra cứu danh sách chứng từ từ các nguồn (AR, AP, PO, SO, LOAN...) khả dụng đưa vào dự báo")
     public ResponseEntity<?> getAvailableDocuments(
             @RequestHeader(name = "cid") Long cid,
             @RequestHeader(name = "uid", required = false) String uid,
-            @PathVariable("id") Long id,
+            @PathVariable(value = "id", required = false) Long pathId,
+            @RequestParam(value = "id", required = false) Long paramId,
             @RequestParam(name = "source", required = false) String source,
             @RequestParam(name = "cashflowTypeCode", required = false) String cashflowTypeCode,
             @RequestParam(name = "keyword", required = false) String keyword,
@@ -192,32 +233,34 @@ public class CashflowForecastApi {
             @RequestParam(name = "toDate", required = false) String toDate,
             @RequestParam(name = "includeOverdue", required = false, defaultValue = "false") Boolean includeOverdue) {
         try {
+            Long headerId = pathId != null ? pathId : paramId;
             Instant fromDateInstant = DateTimeUtils.parseInstant(fromDate);
             Instant toDateInstant = DateTimeUtils.parseInstant(toDate);
-            List<AvailableForecastDocumentDTO> results = forecastService.getAvailableDocuments(cid, uid, id, source, cashflowTypeCode, keyword, fromDateInstant, toDateInstant, includeOverdue);
+            List<AvailableForecastDocumentDTO> results = forecastService.getAvailableDocuments(cid, uid, headerId, source, cashflowTypeCode, keyword, fromDateInstant, toDateInstant, includeOverdue);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
     }
 
-    @PostMapping("/{id}/items/bulk-update")
+    @PostMapping(value = {"/{id}/items/bulk-update", "/items/bulk-update"})
     @ActionMapping(action = Permission.UPDATE)
     @Operation(summary = "Cập nhật hàng loạt chứng từ chi tiết: Thêm nhiều chứng từ, cập nhật trạng thái sử dụng, xóa chứng từ")
     public ResponseEntity<?> bulkUpdateItems(
             @RequestHeader(name = "cid") Long cid,
             @RequestHeader(name = "uid") String uid,
-            @PathVariable("id") Long id,
-            @RequestBody com.xdp.erp.accounting.new_feature.dto.request.BulkUpdateForecastItemsReq req) {
+            @PathVariable(value = "id", required = false) Long pathId,
+            @RequestBody @Valid BulkUpdateForecastItemsReq req) {
         try {
-            forecastService.bulkUpdateItems(cid, uid, id, req);
+            Long headerId = pathId != null ? pathId : (req != null ? req.getForecastHeaderId() : null);
+            forecastService.bulkUpdateItems(cid, uid, headerId, req);
             return ResponseUtils.handlerSuccess("Cập nhật danh sách chứng từ thành công");
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
     }
 
-    @PostMapping("/export-data")
+    @PostMapping(value = {"/export-data", "/export-excel"})
     @ActionMapping(action = Permission.VIEW)
     @Operation(
             summary = "ERP_CASHFLOW_FORECAST - Export Data",

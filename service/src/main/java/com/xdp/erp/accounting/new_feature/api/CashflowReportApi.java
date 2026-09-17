@@ -9,6 +9,7 @@ import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,13 +24,13 @@ public class CashflowReportApi {
     private final CashflowReportService reportService;
     private final CashflowReportExcelExportService exportService;
 
-    @PostMapping
+    @PostMapping(value = {"", "/matrix"})
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Lấy dữ liệu Báo cáo Dòng tiền Ma trận đa kỳ (Dự báo vs Thực tế)")
     public ResponseEntity<?> getReport(
             @RequestHeader(name = "cid") Long cid,
             @RequestHeader(name = "uid") String uid,
-            @RequestBody(required = false) CashflowReportFilterReq req) {
+            @RequestBody(required = false) @Valid CashflowReportFilterReq req) {
         try {
             if (req == null) {
                 req = new CashflowReportFilterReq();

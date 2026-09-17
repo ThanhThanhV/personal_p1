@@ -52,6 +52,7 @@ public class ForecastDocumentSourceRegistry {
                 return providers.stream()
                         .filter(p -> "HISTORICAL".equalsIgnoreCase(p.getSource()))
                         .collect(Collectors.toList());
+            case MANUAL:
             default:
                 return java.util.Collections.emptyList();
         }

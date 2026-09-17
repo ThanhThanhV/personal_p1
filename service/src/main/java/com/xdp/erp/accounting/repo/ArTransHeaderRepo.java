@@ -667,6 +667,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
            "AND ar.status = 1 " +
            "AND ar.transStage = 3 " +
            "AND (ar.cancelStatus IS NULL OR ar.cancelStatus = 0) " +
+           "AND (ar.arDocType IS NULL OR ar.arDocType IN (1, 5)) " +
+           "AND (ar.isClearing IS NULL OR ar.isClearing = false) " +
            "AND (cast(:fromDate as timestamp) IS NULL OR COALESCE(ar.dueDate, ar.baseLineDate, ar.postingDate, ar.docDate) >= :fromDate) " +
            "AND (cast(:toDate as timestamp) IS NULL OR COALESCE(ar.dueDate, ar.baseLineDate, ar.postingDate, ar.docDate) <= :toDate) " +
            "ORDER BY COALESCE(ar.dueDate, ar.baseLineDate, ar.postingDate, ar.docDate, ar.createDate) ASC")

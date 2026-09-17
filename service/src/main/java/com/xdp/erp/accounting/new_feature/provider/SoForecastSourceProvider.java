@@ -4,9 +4,11 @@ import com.xdp.erp.accounting.model.ArTransHeader;
 import com.xdp.erp.accounting.new_feature.client.ScmSoShareService;
 import com.xdp.erp.accounting.new_feature.dto.AvailableForecastDocumentDTO;
 import com.xdp.erp.accounting.new_feature.dto.ExternalOrderForecastDto;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
+import com.xdp.erp.accounting.new_feature.helper.ForecastDocumentFilterUtils;
+import com.xdp.erp.accounting.new_feature.helper.ForecastOrderFilterUtils;
 import com.xdp.erp.accounting.repo.ArTransHeaderRepo;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
-import com.xdp.md.sdk.dto.erp.TransactionTypeDTO;
 import com.xdp.md.sdk.enums.ForecastingMethod;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,55 +43,28 @@ public class SoForecastSourceProvider implements ForecastDocumentSourceProvider 
     @Override
     public List<AvailableForecastDocumentDTO> fetchDocuments(DocumentSearchCriteria criteria) {
         try {
-            Instant queryFromDate = criteria.getFromDate();
+            Instant queryFromDate = criteria.isIncludeOverdue() ? null : criteria.getFromDate();
 
-            // 1. Thu thập các SO ID đã có hóa đơn AR hoặc đã nằm trong danh sách loại trừ
-            Set<String> referencedSoIds = new HashSet<>();
-            if (!CollectionUtils.isEmpty(criteria.getExcludedRefIds())) {
-                referencedSoIds.addAll(criteria.getExcludedRefIds());
-            }
-
+            // 1. Thu thập các hóa đơn AR đã duyệt để xác định số tiền đã lập hóa đơn theo từng SO
             List<ArTransHeader> arInvoices = arTransHeaderRepo.findApprovedInvoicesForForecast(
                     criteria.getCompanyId(), null, criteria.getToDate()
             );
-            if (!CollectionUtils.isEmpty(arInvoices)) {
-                for (ArTransHeader inv : arInvoices) {
-                    if (StringUtils.hasText(inv.getReferenceDocument())) {
-                        referencedSoIds.add(inv.getReferenceDocument().trim());
-                    }
-                    if (StringUtils.hasText(inv.getDeliveryOrderIds())) {
-                        for (String doId : inv.getDeliveryOrderIds().split("[,;\\s]+")) {
-                            if (StringUtils.hasText(doId)) {
-                                referencedSoIds.add(doId.trim());
-                            }
-                        }
-                    }
-                }
-            }
+            Map<String, Set<ArTransHeader>> invoicesBySoKey = ForecastOrderFilterUtils.indexInvoicesByOrderKey(
+                    arInvoices, ArTransHeader::getReferenceDocument, ArTransHeader::getDeliveryOrderIds
+            );
 
-            // 2. Gọi SCM lấy đơn bán hàng SO đã duyệt chưa có hóa đơn
+            // 2. Gọi SCM lấy đơn bán hàng SO đã duyệt (chỉ loại trừ các ID mà người dùng chủ động bỏ chọn trên giao diện)
+            Set<String> excludedRefIds = !CollectionUtils.isEmpty(criteria.getExcludedRefIds())
+                    ? new HashSet<>(criteria.getExcludedRefIds()) : Collections.emptySet();
+
             List<ExternalOrderForecastDto> openSos = scmSoShareService.fetchApprovedSalesOrders(
-                    criteria.getCompanyId(), criteria.getUid(), queryFromDate, criteria.getToDate(), referencedSoIds
+                    criteria.getCompanyId(), criteria.getUid(), queryFromDate, criteria.getToDate(), excludedRefIds
             );
             if (CollectionUtils.isEmpty(openSos)) {
                 return Collections.emptyList();
             }
 
-            // Chuẩn bị map loại giao dịch để tra cứu mã/tên
-            Map<String, TransactionTypeDTO> transTypeByCodeMap = new HashMap<>();
-            Map<Long, TransactionTypeDTO> transTypeByIdMap = new HashMap<>();
-            List<TransactionTypeDTO> allTrans = erpMdModuleService.getTransactionTypeDTOs(criteria.getCompanyId(), criteria.getUid());
-            if (!CollectionUtils.isEmpty(allTrans)) {
-                for (TransactionTypeDTO t : allTrans) {
-                    if (t.getId() != null) {
-                        transTypeByIdMap.put(t.getId(), t);
-                        if (StringUtils.hasText(t.getTransactionTypeCode())) {
-                            transTypeByCodeMap.put(t.getTransactionTypeCode().trim().toUpperCase(), t);
-                        }
-                    }
-                }
-            }
-
+            Instant todayStart = DateTimeUtils.getTodayStartInstant();
             List<AvailableForecastDocumentDTO> result = new ArrayList<>();
             for (ExternalOrderForecastDto so : openSos) {
                 if (so.getAmount() == null || so.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
@@ -99,63 +74,54 @@ public class SoForecastSourceProvider implements ForecastDocumentSourceProvider 
                 String docNo = so.getOrderCode();
                 String refId = so.getOrderId();
 
-                // Loại trừ chứng từ đã có
-                if (docNo != null && criteria.getExcludedDocNos() != null && criteria.getExcludedDocNos().contains(docNo.trim().toLowerCase())) {
-                    continue;
-                }
-                if (refId != null && criteria.getExcludedRefIds() != null && criteria.getExcludedRefIds().contains(refId.trim())) {
+                // Loại trừ chứng từ đã có trên giao diện
+                if (ForecastDocumentFilterUtils.isExcluded(docNo, refId, criteria.getExcludedDocNos(), criteria.getExcludedRefIds())) {
                     continue;
                 }
 
                 // Chỉ lấy chứng từ đã phê duyệt, loại bỏ các đơn bị hủy/từ chối/nháp
-                if (so.getStatus() != null && ("CANCELLED".equalsIgnoreCase(so.getStatus()) || "REJECTED".equalsIgnoreCase(so.getStatus()) || "DRAFT".equalsIgnoreCase(so.getStatus()))) {
+                if (!ForecastOrderFilterUtils.isOrderActiveAndApproved(so.getStatus())) {
                     continue;
                 }
 
-                // Lọc theo Loại giao dịch nếu có yêu cầu strict
-                Long matchedTransTypeId = so.getTransactionTypeId();
-                TransactionTypeDTO matched = null;
-                if (matchedTransTypeId != null) {
-                    matched = transTypeByIdMap.get(matchedTransTypeId);
+                // Tính toán số tiền đã lập hóa đơn AR cho đơn SO này
+                Set<ArTransHeader> matchedInvoices = new HashSet<>();
+                if (refId != null && invoicesBySoKey.containsKey(refId.trim())) {
+                    matchedInvoices.addAll(invoicesBySoKey.get(refId.trim()));
                 }
-                if (matched == null && StringUtils.hasText(so.getTransCode())) {
-                    String clean = so.getTransCode().trim().toUpperCase();
-                    matched = transTypeByCodeMap.get(clean);
-                    if (matched == null) {
-                        try {
-                            matched = transTypeByIdMap.get(Long.parseLong(clean));
-                        } catch (NumberFormatException ignored) {}
-                    }
+                if (docNo != null && invoicesBySoKey.containsKey(docNo.trim())) {
+                    matchedInvoices.addAll(invoicesBySoKey.get(docNo.trim()));
                 }
 
+                BigDecimal billedAmount = ForecastOrderFilterUtils.calculateBilledAmount(
+                        matchedInvoices,
+                        inv -> {
+                            BigDecimal debit = inv.getDebitAmount() != null ? inv.getDebitAmount() : BigDecimal.ZERO;
+                            BigDecimal credit = inv.getCreditAmount() != null ? inv.getCreditAmount() : BigDecimal.ZERO;
+                            return debit.compareTo(BigDecimal.ZERO) > 0 ? debit : credit;
+                        },
+                        ArTransHeader::getPostingType
+                );
 
-                String matchedTransTypeCode = matched != null ? matched.getTransactionTypeCode() : null;
-                String matchedTransTypeName = matched != null ? matched.getTransactionTypeName() : null;
-                if (matched != null) {
-                    matchedTransTypeId = matched.getId();
-                }
-
-                if (criteria.getFromDate() != null && so.getForecastDate() != null && so.getForecastDate().isBefore(criteria.getFromDate())) {
-                    continue;
-                }
-                if (criteria.getToDate() != null && so.getForecastDate() != null && so.getForecastDate().isAfter(criteria.getToDate())) {
+                // Số tiền dự thu còn lại của SO = Tổng giá trị SO - Số tiền đã lập hóa đơn AR
+                BigDecimal unbilledAmount = ForecastOrderFilterUtils.calculateUnbilledAmount(so.getAmount(), billedAmount);
+                if (unbilledAmount == null) {
+                    // Đã lập hóa đơn toàn bộ, hóa đơn AR sẽ đại diện cho dòng tiền dự báo này
                     continue;
                 }
 
-                Instant todayStart = java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant();
-                boolean isOverdue = so.getForecastDate() != null && so.getForecastDate().isBefore(todayStart);
-                if (isOverdue && !criteria.isIncludeOverdue()) {
+                ForecastDocumentFilterUtils.DateEvaluationResult dateEval = ForecastDocumentFilterUtils.evaluateForecastDate(
+                        so.getForecastDate(), criteria.getFromDate(), criteria.getToDate(), criteria.isIncludeOverdue(), todayStart
+                );
+                if (dateEval == null) {
                     continue;
                 }
+                Instant fDate = dateEval.getEffectiveDate();
+                boolean isOverdue = dateEval.isOverdue();
 
                 // Lọc theo từ khóa
-                if (StringUtils.hasText(criteria.getKeyword())) {
-                    String kw = criteria.getKeyword().trim().toLowerCase();
-                    boolean matchedKw = (docNo != null && docNo.toLowerCase().contains(kw))
-                            || (so.getDescription() != null && so.getDescription().toLowerCase().contains(kw));
-                    if (!matchedKw) {
-                        continue;
-                    }
+                if (!ForecastDocumentFilterUtils.matchesKeyword(criteria.getKeyword(), docNo, so.getDescription(), null)) {
+                    continue;
                 }
 
                 result.add(AvailableForecastDocumentDTO.builder()
@@ -163,13 +129,14 @@ public class SoForecastSourceProvider implements ForecastDocumentSourceProvider 
                         .documentNo(docNo)
                         .source(getSource())
                         .forecastingMethod(ForecastingMethod.AR_DIRECT_DUE_DATE.name())
-                        .transactionTypeId(matchedTransTypeId)
-                        .transactionTypeCode(matchedTransTypeCode)
-                        .transactionTypeName(matchedTransTypeName)
-                        .forecastDate(so.getForecastDate())
-                        .amount(so.getAmount())
+                        .forecastDate(fDate)
+                        .amount(unbilledAmount)
+                        .originalAmount(so.getAmount())
                         .description(so.getDescription())
                         .overdue(isOverdue)
+                        .currencyId(so.getCurrencyId())
+                        .currencyCode(so.getCurrencyCode())
+                        .exchangeRate(so.getExchangeRate())
                         .build());
             }
 

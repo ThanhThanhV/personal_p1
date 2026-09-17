@@ -3,6 +3,8 @@ package com.xdp.erp.accounting.new_feature.client;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.new_feature.dto.ExternalOrderForecastDto;
+import com.xdp.erp.accounting.utils.CommonUtils;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.lib.dto.BaseResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,17 +21,12 @@ import org.springframework.web.client.RestTemplate;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 @Component
 @RequiredArgsConstructor
 @Slf4j
 public class ScmSoShareService {
-
-    private static final DateTimeFormatter SCM_DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ")
-            .withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
 
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
@@ -66,10 +63,10 @@ public class ScmSoShareService {
             searchPayload.put("fromTotalAmount", -1);
             searchPayload.put("toTotalAmount", -1);
             if (startDate != null) {
-                searchPayload.put("fromShippingDate", SCM_DATE_FORMATTER.format(startDate));
+                searchPayload.put("fromShippingDate", DateTimeUtils.formatScmDateTime(startDate));
             }
             if (endDate != null) {
-                searchPayload.put("toShippingDate", SCM_DATE_FORMATTER.format(endDate));
+                searchPayload.put("toShippingDate", DateTimeUtils.formatScmDateTime(endDate));
             }
 
             HttpEntity<Map<String, Object>> requestEntity = new HttpEntity<>(searchPayload, headers);
@@ -110,23 +107,23 @@ public class ScmSoShareService {
                     continue;
                 }
 
-                BigDecimal amount = parseBigDecimal(node.get("totalAmountAfterTax"));
+                BigDecimal amount = CommonUtils.parseBigDecimal(node.get("totalAmountAfterTax"));
                 if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
-                    amount = parseBigDecimal(node.get("baseAmount"));
+                    amount = CommonUtils.parseBigDecimal(node.get("baseAmount"));
                 }
                 if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
-                    amount = parseBigDecimal(node.get("totalAmount"));
+                    amount = CommonUtils.parseBigDecimal(node.get("totalAmount"));
                 }
 
-                Instant forecastDate = parseInstant(node.get("paymentDeadline"));
+                Instant forecastDate = DateTimeUtils.parseInstant(node.get("paymentDeadline"));
                 if (forecastDate == null) {
-                    forecastDate = parseInstant(node.get("shippingDate"));
+                    forecastDate = DateTimeUtils.parseInstant(node.get("shippingDate"));
                 }
                 if (forecastDate == null) {
-                    forecastDate = parseInstant(node.get("documentDate"));
+                    forecastDate = DateTimeUtils.parseInstant(node.get("documentDate"));
                 }
                 if (forecastDate == null) {
-                    forecastDate = parseInstant(node.get("createDate"));
+                    forecastDate = DateTimeUtils.parseInstant(node.get("createDate"));
                 }
                 if (forecastDate == null) {
                     log.debug("Skipping SO {} because forecast/order date is missing", code);
@@ -151,6 +148,10 @@ public class ScmSoShareService {
                         : (node.hasNonNull("transTypeCode") && StringUtils.hasText(node.get("transTypeCode").asText())
                                 ? node.get("transTypeCode").asText().trim() : null);
 
+                Long currencyId = node.hasNonNull("currencyId") ? node.get("currencyId").asLong() : null;
+                String currencyCode = node.hasNonNull("currencyCode") ? node.get("currencyCode").asText() : null;
+                BigDecimal exchangeRate = CommonUtils.parseBigDecimal(node.get("exchangeRate"));
+
                 result.add(ExternalOrderForecastDto.builder()
                         .orderId(id)
                         .orderCode(code)
@@ -160,6 +161,9 @@ public class ScmSoShareService {
                         .status(status)
                         .accountCode(accountCode)
                         .transCode(transCode)
+                        .currencyId(currencyId)
+                        .currencyCode(currencyCode)
+                        .exchangeRate(exchangeRate)
                         .build());
             }
 
@@ -169,59 +173,5 @@ public class ScmSoShareService {
             log.warn("Unable to fetch SO forecast data from scm-so-service: {}", ex.getMessage());
             return Collections.emptyList();
         }
-    }
-
-    private Instant parseInstant(JsonNode node) {
-        if (node == null || node.isNull()) return null;
-        if (node.isNumber()) {
-            long val = node.asLong();
-            return val > 0 ? Instant.ofEpochMilli(val) : null;
-        }
-        if (node.isTextual()) {
-            String text = node.asText().trim();
-            if (text.isEmpty() || text.equals("#")) return null;
-            try {
-                return Instant.parse(text);
-            } catch (Exception e1) {
-                try {
-                    return SCM_DATE_FORMATTER.parse(text, Instant::from);
-                } catch (Exception e2) {
-                    try {
-                        return java.time.OffsetDateTime.parse(text).toInstant();
-                    } catch (Exception e3) {
-                        try {
-                            return Instant.ofEpochMilli(Long.parseLong(text));
-                        } catch (Exception e4) {
-                            try {
-                                return java.time.LocalDateTime.parse(text, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
-                                        .atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant();
-                            } catch (Exception e5) {
-                                try {
-                                    return java.time.LocalDate.parse(text).atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant();
-                                } catch (Exception ignored) {
-                                    return null;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        return null;
-    }
-
-    private BigDecimal parseBigDecimal(JsonNode node) {
-        if (node == null || node.isNull()) return null;
-        if (node.isNumber()) return BigDecimal.valueOf(node.asDouble());
-        if (node.isTextual()) {
-            String text = node.asText().trim();
-            if (text.isEmpty()) return null;
-            try {
-                return new BigDecimal(text);
-            } catch (Exception ignored) {
-                return null;
-            }
-        }
-        return null;
     }
 }
