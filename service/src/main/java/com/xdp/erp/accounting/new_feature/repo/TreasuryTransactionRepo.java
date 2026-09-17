@@ -228,7 +228,7 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
             t.id, t.documentNumber, t.docDate, t.postingDate,
             t.treasuryProfileId, p.code, p.name,
             t.type, t.bank, t.bankAccount,
-            t.totalDue, t.principalDue, t.interestDue,
+            t.totalDue,
             t.description, t.state
         )
         from TreasuryTransaction t

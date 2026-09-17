@@ -1174,8 +1174,6 @@ public class TreasuryTransactionService {
             rowData.put("bankAccount", transaction.getBankAccount());
             rowData.put("paymentPeriod", transaction.getPaymentPeriod());
             rowData.put("totalDue", transaction.getTotalDue());
-            rowData.put("principalDue", transaction.getPrincipalDue());
-            rowData.put("interestDue", transaction.getInterestDue());
             rowData.put("description", transaction.getDescription());
             rowData.put("stateLabel", transaction.getStateLabel());
 
@@ -1197,15 +1195,11 @@ public class TreasuryTransactionService {
     private void appendSumRow(List<TreasuryTransactionReportDTO> data, List<ExcelRow> excelRows) {
 
         BigDecimal totalDue = sum(data, TreasuryTransactionReportDTO::getTotalDue);
-        BigDecimal principalDue = sum(data, TreasuryTransactionReportDTO::getPrincipalDue);
-        BigDecimal interestDue = sum(data, TreasuryTransactionReportDTO::getInterestDue);
 
         Map<String, Object> sumRow = new LinkedHashMap<>();
 
         sumRow.put("stt", "Tổng cộng");
         sumRow.put("totalDue", totalDue);
-        sumRow.put("principalDue", principalDue);
-        sumRow.put("interestDue", interestDue);
 
         Map<String, Object> style = Map.of(
                 "mergeColumn", 9,
@@ -1268,8 +1262,6 @@ public class TreasuryTransactionService {
         addHeader(renderHeaderExcel, "bankAccount", "Tài khoản ngân hàng", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "paymentPeriod", "Kỳ thanh toán", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "totalDue", "Tổng tiền thanh toán", styleWidthAlignRight, styleWidthRow);
-        addHeader(renderHeaderExcel, "principalDue", "Tổng tiền gốc", styleWidthAlignRight, styleWidthRow);
-        addHeader(renderHeaderExcel, "interestDue", "Tổng tiền lãi", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "description", "Diễn giải", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "stateLabel", "Trạng thái", styleAlignLeft, styleWidthRow);
 
