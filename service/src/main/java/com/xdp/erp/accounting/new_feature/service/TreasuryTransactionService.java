@@ -524,8 +524,12 @@ public class TreasuryTransactionService {
                 // Dao amount
                 if (dto.getRecordType() == 2){
                     dto.setLocalAmount(dto.getLocalAmount().negate());
-                    dto.setBaseAmount(dto.getBaseAmount().negate());
-                    dto.setTransactionAmount(dto.getTransactionAmount().negate());
+                    dto.setBaseAmount(dto.getBaseAmount() != null
+                            ? dto.getBaseAmount().negate()
+                            : dto.getLocalAmount().negate());
+                    dto.setTransactionAmount(dto.getTransactionAmount() != null
+                            ? dto.getTransactionAmount().negate()
+                            : dto.getLocalAmount().negate());
                 }
             }
         }
