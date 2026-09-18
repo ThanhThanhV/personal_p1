@@ -572,7 +572,7 @@ public class TreasuryTransactionService {
 
         BigDecimal exchangeRate = profile.getExchangeRate();
 
-        if ("PRINCIPAL".equals(transaction.getType())) {
+        if (Constants.TREASURY_TRANSACTION_TYPE.principal.v().equals(transaction.getType())) {
             // Tổng tiền gốc đã trả (nguyên tệ)
             BigDecimal totalPrincipalPaidFcy = profile.getTotalPrincipalPaidFcy().add(history.getAmount());
             // Tổng tiền gốc đã trả (bản tệ)
@@ -587,7 +587,7 @@ public class TreasuryTransactionService {
             profile.setRemainingPrincipalFcy(remainingPrincipalFcy);
         }
 
-        if ("INTEREST".equals(transaction.getType())) {
+        if (Constants.TREASURY_TRANSACTION_TYPE.interest.v().equals(transaction.getType())) {
             // Tổng tiền lãi đã trả (nguyên tệ)
             BigDecimal totalInterestPaidFcy = profile.getTotalInterestPaidFcy().add(history.getAmount());
             // Tổng tiền lãi đã trả (bản tệ)
@@ -596,13 +596,21 @@ public class TreasuryTransactionService {
             profile.setTotalInterestPaidFcy(totalInterestPaidFcy);
         }
 
-        if ("PENALTY".equals(transaction.getType())) {
+        if (Constants.TREASURY_TRANSACTION_TYPE.penalty.v().equals(transaction.getType())) {
             // Tổng tiền lãi phạt đã trả (nguyên tệ)
-            BigDecimal totalPenaltyInterestPaidFcy = profile.getTotalPenaltyInterestPaidLcy().add(history.getAmount());
+            BigDecimal totalPenaltyInterestPaidFcy = profile.getTotalPenaltyInterestPaidFcy().add(history.getAmount());
             // Tổng tiền lãi phạt đã trả (bản tệ)
             BigDecimal totalPenaltyInterestPaidLcy = totalPenaltyInterestPaidFcy.multiply(exchangeRate);
             profile.setTotalPenaltyInterestLcy(totalPenaltyInterestPaidLcy);
             profile.setTotalPenaltyInterestFcy(totalPenaltyInterestPaidFcy);
+        }
+
+        if (Constants.TREASURY_TRANSACTION_TYPE.disbursement.v().equals(transaction.getType())) {
+            // // Tổng tiền đã giải ngân
+            BigDecimal totalDisbursedAmountFcy = profile.getTotalDisbursedAmountFcy().add(history.getAmount());
+            BigDecimal totalDisbursedAmountLcy = totalDisbursedAmountFcy.multiply(exchangeRate);
+            profile.setTotalDisbursedAmountFcy(totalDisbursedAmountFcy);
+            profile.setTotalDisbursedAmountLcy(totalDisbursedAmountLcy);
         }
 
         profile.setUpdateBy(uid);
