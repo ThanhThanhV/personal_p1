@@ -102,7 +102,7 @@ public class TreasuryTransactionDTO extends BaseDTO {
     private Integer treasuryTransactionState;
     // id thanh toán
     private Long treasuryPaymentId;
-    // Flag period
+    // Flag to find period
     private Long refForecastId;
     // Phuc vu phe duyet
     private String rootType;

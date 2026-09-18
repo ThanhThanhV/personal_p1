@@ -866,6 +866,7 @@ public class TreasuryForecastService {
 
         TreasuryTransaction transaction = TreasuryTransaction.builder()
                 .forecastId(forecast.getId())
+                .refForecastId(forecast.getId())
                 .treasuryProfileId(profile.getId())
                 .description(profile.getCode())
                 .productTypeId(profile.getProductTypeId())

@@ -106,6 +106,9 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
 
     private Long treasuryPaymentId;
 
+    // Flag to find period
+    private Long refForecastId;
+
     // Trạng thái hủy chứng từ: NORMAL/OPEN (là chứng từ hủy)/CANCEL (đã bị hủy)/ADJUSTED - xem
     // Constants.CANCEL_STATUS_*. Mirror ApTransHeader/ArTransHeader/GlTransHeader.
     private Integer cancelStatus;
@@ -157,6 +160,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .cancelStatus(dto.getCancelStatus())
                 .cancelFromId(dto.getCancelFromId())
                 .rootDocumentNumber(dto.getRootDocumentNumber())
+                .refForecastId(dto.getRefForecastId())
                 .companyId(cid)
                 .createBy(uid)
                 .updateBy(uid)
@@ -206,6 +210,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .cancelStatus(entity.getCancelStatus())
                 .cancelFromId(entity.getCancelFromId())
                 .rootDocumentNumber(entity.getRootDocumentNumber())
+                .refForecastId(entity.getRefForecastId())
                 .status(entity.getStatus())
                 .createBy(entity.getCreateBy())
                 .createDate(entity.getCreateDate())
