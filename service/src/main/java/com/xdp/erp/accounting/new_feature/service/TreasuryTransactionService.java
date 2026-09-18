@@ -610,11 +610,19 @@ public class TreasuryTransactionService {
         }
 
         if (Constants.TREASURY_TRANSACTION_TYPE.disbursement.v().equals(transaction.getType())) {
-            // // Tổng tiền đã giải ngân
+            // Tổng tiền đã giải ngân
             BigDecimal totalDisbursedAmountFcy = profile.getTotalDisbursedAmountFcy().add(history.getAmount());
             BigDecimal totalDisbursedAmountLcy = totalDisbursedAmountFcy.multiply(exchangeRate);
             profile.setTotalDisbursedAmountFcy(totalDisbursedAmountFcy);
             profile.setTotalDisbursedAmountLcy(totalDisbursedAmountLcy);
+        }
+
+        if (Constants.TREASURY_TRANSACTION_TYPE.fee.v().equals(transaction.getType())) {
+            // Tổng tiền phí phát sinh khác đã trả
+            BigDecimal totalFeePaidFcy = profile.getTotalFeePaidFcy().add(history.getAmount());
+            BigDecimal totalFeePaidLcy = totalFeePaidFcy.multiply(exchangeRate);
+            profile.setTotalFeePaidFcy(totalFeePaidFcy);
+            profile.setTotalFeePaidLcy(totalFeePaidLcy);
         }
 
         profile.setUpdateBy(uid);

@@ -592,29 +592,21 @@ public class TreasuryForecastService {
 
         Map<Long, AtomicInteger> periodCounter = new HashMap<>();
 
-        forecasts.sort(
-                Comparator.comparing(TreasuryForecast::getTreasuryProfileId)
-                        .thenComparing(TreasuryForecast::getPeriodFrom)
-        );
+        forecasts.sort(Comparator.comparing(TreasuryForecast::getTreasuryProfileId)
+                        .thenComparing(TreasuryForecast::getPeriodFrom));
 
         return forecasts.stream()
                 .map(item -> {
                     int periodNo = periodCounter
-                            .computeIfAbsent(
-                                    item.getTreasuryProfileId(),
-                                    k -> new AtomicInteger(0))
+                            .computeIfAbsent(item.getTreasuryProfileId(), k -> new AtomicInteger(0))
                             .incrementAndGet();
 
                     return TreasuryForecastPeriodResponse.builder()
                             .refForecastId(item.getId())
                             .periodFrom(item.getPeriodFrom())
                             .periodTo(item.getPeriodTo())
-                            .periodName(String.format(
-                                    "Kỳ %d (%s - %s)",
-                                    periodNo,
-                                    DateTimeUtils.formatDate(item.getPeriodFrom(), "dd/MM/yyyy"),
-                                    DateTimeUtils.formatDate(item.getPeriodTo(), "dd/MM/yyyy")
-                            )).build();
+                            .periodName(String.format("Kỳ %d", periodNo))
+                            .build();
                 }).toList();
     }
 
