@@ -236,6 +236,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
             this.customerId = dto.getCustomerId();
             this.vendorId = dto.getVendorId();
             this.currencyId = dto.getCurrencyId();
+            this.refForecastId = dto.getRefForecastId();
         }
         // Create from forecast
         this.documentNumber = dto.getDocumentNumber();

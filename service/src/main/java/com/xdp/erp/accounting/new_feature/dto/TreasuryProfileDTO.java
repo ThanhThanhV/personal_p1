@@ -147,6 +147,10 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     private BigDecimal totalPenaltyInterestPaidLcy;
     // Tổng tiền lãi phạt đã trả (nguyên tệ)
     private BigDecimal totalPenaltyInterestPaidFcy;
+    // Tổng tiền phí phát sinh khác (bản tệ)
+    private BigDecimal totalFeePaidLcy;
+    // Tổng tiền phí phát sinh khác (nguyên tệ)
+    private BigDecimal totalFeePaidFcy;
 
     // Tổng tiền đã giải ngân
     private BigDecimal totalDisbursedAmountLcy;
