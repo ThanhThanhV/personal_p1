@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.new_feature.dto;
 
 import com.xdp.md.sdk.dto.erp.XDPBaseDTO;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -20,6 +21,7 @@ public class TreasuryHeaderDTO extends XDPBaseDTO {
     // Loại sản phẩm tài chính
     private Long productTypeId;
     // So ke toan
+    @NotNull
     private Long sobId;
     private Integer postingType;
     // Ho so vay

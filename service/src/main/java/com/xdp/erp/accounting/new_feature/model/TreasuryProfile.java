@@ -147,6 +147,10 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
     // Tổng tiền lãi phạt đã trả (nguyên tệ)
     private BigDecimal totalPenaltyInterestPaidFcy;
 
+    // Tổng tiền đã giải ngân
+    private BigDecimal totalDisbursedAmountLcy;
+    private BigDecimal totalDisbursedAmountFcy;
+
     public static TreasuryProfile of(Long cid, String uid, TreasuryProfileDTO dto) {
         return TreasuryProfile.builder()
                 .id(dto.getId())
@@ -208,6 +212,8 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .totalPenaltyInterestFcy(BigDecimal.ZERO)
                 .totalPenaltyInterestPaidLcy(BigDecimal.ZERO)
                 .totalPenaltyInterestPaidFcy(BigDecimal.ZERO)
+                .totalDisbursedAmountLcy(BigDecimal.ZERO)
+                .totalDisbursedAmountFcy(BigDecimal.ZERO)
 
                 .companyId(cid)
                 .createBy(uid)
@@ -340,6 +346,9 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .totalPenaltyInterestFcy(entity.getTotalPenaltyInterestFcy())
                 .totalPenaltyInterestPaidLcy(entity.getTotalPenaltyInterestPaidLcy())
                 .totalPenaltyInterestPaidFcy(entity.getTotalPenaltyInterestPaidFcy())
+
+                .totalDisbursedAmountLcy(entity.getTotalDisbursedAmountLcy())
+                .totalDisbursedAmountFcy(entity.getTotalDisbursedAmountFcy())
 
                 .status(entity.getStatus())
                 .createBy(entity.getCreateBy())
