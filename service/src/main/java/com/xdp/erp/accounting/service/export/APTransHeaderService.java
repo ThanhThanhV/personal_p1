@@ -1151,16 +1151,15 @@ public class APTransHeaderService {
 
         APReportRequest reportRequest = convertJsonToRequest(jsonData);
 
-        /*if (ObjectUtils.isEmpty(reportRequest.getVendorIds())) {
-            reportRequest.setVendorIds(Set.of(0L));
-        }*/
-
-        String vendorIds = CommonUtils.arrayToString(reportRequest.getVendorIds().toArray(), ",");
+        String vendorIds = null;
+        if (reportRequest != null && !ObjectUtils.isEmpty(reportRequest.getVendorIds())) {
+            vendorIds = CommonUtils.arrayToString(reportRequest.getVendorIds().toArray(), ",");
+        }
 
         Page<ApVendorDTO> vendorDTOPage = apTransHeaderService.searchApVendor(
                 cid, uid,
                 vendorIds,
-                search, pageable
+                search, Pageable.unpaged()
         );
 
         List<ApVendorDTO> reportDTOs = vendorDTOPage.getContent();

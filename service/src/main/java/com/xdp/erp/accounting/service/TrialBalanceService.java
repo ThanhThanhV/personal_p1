@@ -565,6 +565,11 @@ public class TrialBalanceService {
             if (accountDTO.getId() == 653089055563008L) {
                 log.info("debug");
             }
+            for (DetailAccountDTO detailAccountDTO : detailAccountDTOS) {
+                if (detailAccountDTO.getCreditAccountId() == null) {
+                    log.info("debug");
+                }
+            }
             List<DetailAccountDTO> detailAccountDTOList = detailAccountDTOS
                     .stream()
                     .filter(d -> d.getDebitAccountId().equals(accountDTO.getId()) || d.getCreditAccountId().equals(accountDTO.getId()))
