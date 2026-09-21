@@ -27,4 +27,6 @@ public class GlCostEntryLineShareDto implements Serializable {
     /** Ma TK (vd "6271", "6218") - luon thuoc 1 trong 3 dau TK 621/622/627 (da loc san o backend). */
     private String accountCode;
     private BigDecimal amount;
+    /** 1 = No (Debit), 2 = Co (Credit) - xem Constants.TRANSACTION_RECORD_TYPE_DEBIT/CREDIT ben erp-accounting-service. */
+    private Integer recordType;
 }

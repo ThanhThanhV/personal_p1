@@ -15,4 +15,6 @@ public interface GlCostEntryProjection {
     String getAccountCode();
 
     BigDecimal getAmount();
+
+    Integer getRecordType();
 }

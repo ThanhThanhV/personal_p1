@@ -3173,6 +3173,7 @@ public class GlTransHeaderService {
                         .description(row.getDescription())
                         .accountCode(row.getAccountCode())
                         .amount(row.getAmount())
+                        .recordType(row.getRecordType())
                         .build())
                 .toList();
     }

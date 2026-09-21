@@ -166,9 +166,10 @@ WHERE h.companyId = :cid
     /**
      * B3.2 (mrp-service, gia thanh SX) - danh sach chung tu/but toan GL cac TK 621/622/627 DA DUYET
      * (transactionStage=3, xem Constants.STATE.approve) trong khoang [fromDate,toDate), accountCode
-     * da resolve qua md_service.erp_account. Chi tra du lieu tho (chung tu da duyet) - KHONG gom/xu
-     * ly gi them; viec tong hop theo costCenter/CostPool la cua mrp-service (dung costPool da khai
-     * bao ben do, xem SharedGlCostEntryApi).
+     * da resolve qua md_service.erp_account. recordType = Constants.TRANSACTION_RECORD_TYPE_DEBIT (1,
+     * No) / TRANSACTION_RECORD_TYPE_CREDIT (2, Co). Chi tra du lieu tho (chung tu da duyet) - KHONG
+     * gom/xu ly gi them; viec tong hop theo costCenter/CostPool la cua mrp-service (dung costPool da
+     * khai bao ben do, xem SharedGlCostEntryApi).
      */
     @Query(value = """
         SELECT
@@ -177,7 +178,8 @@ WHERE h.companyId = :cid
             gth.document_number AS documentNumber,
             gtd.description AS description,
             a.account_code AS accountCode,
-            gtd.local_amount AS amount
+            gtd.local_amount AS amount,
+            gtd.record_type AS recordType
         FROM {h-schema}gl_trans_details gtd
         JOIN {h-schema}gl_trans_header gth ON gth.id = gtd.gl_trans_header_id
         JOIN md_service.erp_account a ON a.id = gtd.account_id
