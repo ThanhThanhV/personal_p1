@@ -23,6 +23,10 @@ public class GlCostEntryLineShareDto implements Serializable {
     private Long glTransHeaderId;
     private Long glTransDetailId;
     private String documentNumber;
+    /** "Loai nguon" (SCR-GT-08) - loai chung tu (gl_trans_header.document_type_id), da resolve ten
+     *  qua md-service. documentTypeName rong neu md-service khong tra ten (id khong hop le/da xoa). */
+    private Long documentTypeId;
+    private String documentTypeName;
     private String description;
     /** Ma TK (vd "6271", "6218") - luon thuoc 1 trong 3 dau TK 621/622/627 (da loc san o backend). */
     private String accountCode;

@@ -10,6 +10,8 @@ public interface GlCostEntryProjection {
 
     String getDocumentNumber();
 
+    Long getDocumentTypeId();
+
     String getDescription();
 
     String getAccountCode();

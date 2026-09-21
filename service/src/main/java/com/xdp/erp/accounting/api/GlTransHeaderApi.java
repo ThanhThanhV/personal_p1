@@ -676,7 +676,7 @@ public class GlTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody GlCostEntrySearchShareDto request) {
         try {
-            return ResponseUtils.handlerSuccess(service.searchCostEntries(cid, request));
+            return ResponseUtils.handlerSuccess(service.searchCostEntries(cid, uid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

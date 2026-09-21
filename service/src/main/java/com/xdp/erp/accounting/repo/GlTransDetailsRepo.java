@@ -167,15 +167,18 @@ WHERE h.companyId = :cid
      * B3.2 (mrp-service, gia thanh SX) - danh sach chung tu/but toan GL cac TK 621/622/627 DA DUYET
      * (transactionStage=3, xem Constants.STATE.approve) trong khoang [fromDate,toDate), accountCode
      * da resolve qua md_service.erp_account. recordType = Constants.TRANSACTION_RECORD_TYPE_DEBIT (1,
-     * No) / TRANSACTION_RECORD_TYPE_CREDIT (2, Co). Chi tra du lieu tho (chung tu da duyet) - KHONG
-     * gom/xu ly gi them; viec tong hop theo costCenter/CostPool la cua mrp-service (dung costPool da
-     * khai bao ben do, xem SharedGlCostEntryApi).
+     * No) / TRANSACTION_RECORD_TYPE_CREDIT (2, Co). documentTypeId chua resolve ten o day (goi
+     * ErpMdModuleService o tang Service, xem GlTransHeaderService#searchCostEntries) vi day la HTTP
+     * call sang md-service, khong lam duoc trong native query. Chi tra du lieu tho (chung tu da
+     * duyet) - KHONG gom/xu ly gi them; viec tong hop theo costCenter/CostPool la cua mrp-service
+     * (dung costPool da khai bao ben do, xem SharedGlCostEntryApi).
      */
     @Query(value = """
         SELECT
             gtd.gl_trans_header_id AS glTransHeaderId,
             gtd.id AS glTransDetailId,
             gth.document_number AS documentNumber,
+            gth.document_type_id AS documentTypeId,
             gtd.description AS description,
             a.account_code AS accountCode,
             gtd.local_amount AS amount,

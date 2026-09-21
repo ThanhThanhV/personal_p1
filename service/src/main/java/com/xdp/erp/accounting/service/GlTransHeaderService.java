@@ -3163,19 +3163,49 @@ public class GlTransHeaderService {
      * 621/622/627 theo khoang [fromDate,toDate), dung boi mrp-service (productCost B3.2) de thay the
      * input thu cong costEntries. Xem javadoc {@link GlTransDetailsRepo#searchCostEntries}.
      */
-    public List<GlCostEntryLineShareDto> searchCostEntries(Long cid, GlCostEntrySearchShareDto request) {
+    public List<GlCostEntryLineShareDto> searchCostEntries(Long cid, String uid, GlCostEntrySearchShareDto request) {
         List<GlCostEntryProjection> rows = glTransDetailsRepo.searchCostEntries(cid, request.getFromDate(), request.getToDate());
+        Map<Long, String> documentTypeNameById = resolveDocumentTypeNames(cid, uid, rows);
         return rows.stream()
                 .map(row -> GlCostEntryLineShareDto.builder()
                         .glTransHeaderId(row.getGlTransHeaderId())
                         .glTransDetailId(row.getGlTransDetailId())
                         .documentNumber(row.getDocumentNumber())
+                        .documentTypeId(row.getDocumentTypeId())
+                        .documentTypeName(documentTypeNameById.get(row.getDocumentTypeId()))
                         .description(row.getDescription())
                         .accountCode(row.getAccountCode())
                         .amount(row.getAmount())
                         .recordType(row.getRecordType())
                         .build())
                 .toList();
+    }
+
+    /**
+     * "Loai nguon" (SCR-GT-08) - resolve documentTypeId -> ten qua md-service. Bao ve bang try/catch
+     * rieng (KHONG nem loi) - day chi la du lieu hien thi them, md-service loi/cham KHONG duoc lam
+     * chan ca API cost-entries/search ma B3.2 dang phu thuoc.
+     */
+    private Map<Long, String> resolveDocumentTypeNames(Long cid, String uid, List<GlCostEntryProjection> rows) {
+        Set<Long> documentTypeIds = rows.stream()
+                .map(GlCostEntryProjection::getDocumentTypeId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (documentTypeIds.isEmpty()) {
+            return Map.of();
+        }
+        try {
+            List<DocumentTypeDTO> documentTypes = erpMdModuleService.getListDocumentTypes(cid, uid, documentTypeIds);
+            if (documentTypes == null) {
+                return Map.of();
+            }
+            return documentTypes.stream()
+                    .filter(dt -> dt.getId() != null)
+                    .collect(Collectors.toMap(DocumentTypeDTO::getId, DocumentTypeDTO::getTypeName, (a, b) -> a));
+        } catch (Exception ex) {
+            log.error("---> resolveDocumentTypeNames loi khi goi md-service: {}", ex.getMessage(), ex);
+            return Map.of();
+        }
     }
 
     public List<Map<String, Object>> GLGeneralLedger(Long cid, String uid, GLGeneralLedgerReq req) {
