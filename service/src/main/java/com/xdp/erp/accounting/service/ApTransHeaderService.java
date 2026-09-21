@@ -2943,13 +2943,13 @@ public class ApTransHeaderService {
             apVendorDTOS.add(apVendorDTO);
         }
         calculateApVendor(apVendorDTOS, cid, uid);
-        int start = (int) pageable.getOffset();
+        if (pageable.isPaged()) {
+            int start = (int) pageable.getOffset();
+            final int end = Math.min((start + pageable.getPageSize()), apVendorDTOS.size());
+            return new PageImpl<>(apVendorDTOS.subList(start, end), pageable, apVendorDTOS.size());
+        }
 
-        final int end = Math.min((start + pageable.getPageSize()), apVendorDTOS.size());
-
-        final Page<ApVendorDTO> result = new PageImpl<>(apVendorDTOS.subList(start, end), pageable, apVendorDTOS.size());
-
-        return result;
+        return new PageImpl<>(apVendorDTOS, pageable, apVendorDTOS.size());
     }
 
     private void calculateApVendor(List<ApVendorDTO> apVendorDTOS, Long cid, String uid) {
