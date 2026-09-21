@@ -3182,20 +3182,18 @@ public class GlTransHeaderService {
     }
 
     /**
-     * "Loai nguon" (SCR-GT-08) - resolve documentTypeId -> ten qua md-service. Bao ve bang try/catch
-     * rieng (KHONG nem loi) - day chi la du lieu hien thi them, md-service loi/cham KHONG duoc lam
-     * chan ca API cost-entries/search ma B3.2 dang phu thuoc.
+     * "Loai nguon" (SCR-GT-08) - resolve documentTypeId -> ten qua md-service (toan bo danh muc loai
+     * chung tu cua company, giong cach GLTransHeaderService export dang dung documentTypeDTO.getTypeName()).
+     * Bao ve bang try/catch rieng (KHONG nem loi) - day chi la du lieu hien thi them, md-service loi/
+     * cham KHONG duoc lam chan ca API cost-entries/search ma B3.2 dang phu thuoc.
      */
     private Map<Long, String> resolveDocumentTypeNames(Long cid, String uid, List<GlCostEntryProjection> rows) {
-        Set<Long> documentTypeIds = rows.stream()
-                .map(GlCostEntryProjection::getDocumentTypeId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-        if (documentTypeIds.isEmpty()) {
+        boolean hasDocumentType = rows.stream().anyMatch(row -> row.getDocumentTypeId() != null);
+        if (!hasDocumentType) {
             return Map.of();
         }
         try {
-            List<DocumentTypeDTO> documentTypes = erpMdModuleService.getListDocumentTypes(cid, uid, documentTypeIds);
+            List<DocumentTypeDTO> documentTypes = erpMdModuleService.getAllDocumentType(cid, uid);
             if (documentTypes == null) {
                 return Map.of();
             }
