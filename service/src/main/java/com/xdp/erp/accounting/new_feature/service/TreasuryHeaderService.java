@@ -15,9 +15,11 @@ import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryHeaderFilter;
 import com.xdp.erp.accounting.new_feature.dto.request.TreasuryPaymentDetailReportRequest;
 import com.xdp.erp.accounting.new_feature.dto.response.TreasuryPaymentDetailLineDTO;
 import com.xdp.erp.accounting.new_feature.model.TreasuryDetails;
+import com.xdp.erp.accounting.new_feature.model.TreasuryForecast;
 import com.xdp.erp.accounting.new_feature.model.TreasuryHeader;
 import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryDetailsRepo;
+import com.xdp.erp.accounting.new_feature.repo.TreasuryForecastRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryHeaderRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
 import com.xdp.erp.accounting.process.ExcelHeader;
@@ -69,10 +71,12 @@ public class TreasuryHeaderService {
 
     private final TreasuryHeaderRepo treasuryHeaderRepo;
     private final TreasuryDetailsRepo treasuryDetailsRepo;
+    private final TreasuryForecastRepo treasuryForecastRepo;
     private final CoElementRepo coElementRepo;
     private final CoElementDetailRepo coElementDetailRepo;
     private final WorkflowService workflowService;
     private final TreasuryTransactionService treasuryTransactionService;
+    private final TreasuryForecastService treasuryForecastService;
     private final GlTransHeaderService glTransHeaderService;
     private final SupportService supportService;
     private final ErpMdModuleService erpMdModuleService;
@@ -211,6 +215,8 @@ public class TreasuryHeaderService {
         }
 
         treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.TREASURY_HEADER.v(), form.getId(), form.getTransactionStage());
+
+        processForecast(cid, uid, form.getTreasuryProfileId());
     }
 
     /**
@@ -1198,6 +1204,17 @@ public class TreasuryHeaderService {
             totalAmount = totalAmount.add(transactionDTO.getPayAmount());
         }
         header.setTotalAmount(totalAmount);
+    }
+
+    private void processForecast(Long cid, String uid, Long profileId){
+        // gen forecast
+        List<TreasuryForecast> existingForecasts = treasuryForecastRepo
+                .findByTreasuryProfileIdOrderByPaymentDateAsc(profileId);
+        if (existingForecasts.isEmpty()){
+            treasuryForecastService.generate(cid, uid, profileId);
+        }else {
+            treasuryForecastService.reGenerate(cid, uid, profileId);
+        }
     }
 
 }
