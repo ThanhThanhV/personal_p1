@@ -163,6 +163,39 @@ WHERE h.companyId = :cid
             @Param("date") Instant date
     );
 
+    /**
+     * B3.2 (mrp-service, gia thanh SX) - danh sach chung tu/but toan GL cac TK 621/622/627 DA DUYET
+     * (transactionStage=3, xem Constants.STATE.approve) trong khoang [fromDate,toDate), accountCode
+     * da resolve qua md_service.erp_account. Chi tra du lieu tho (chung tu da duyet) - KHONG gom/xu
+     * ly gi them; viec tong hop theo costCenter/CostPool la cua mrp-service (dung costPool da khai
+     * bao ben do, xem SharedGlCostEntryApi).
+     */
+    @Query(value = """
+        SELECT
+            gtd.gl_trans_header_id AS glTransHeaderId,
+            gtd.id AS glTransDetailId,
+            gth.document_number AS documentNumber,
+            gtd.description AS description,
+            a.account_code AS accountCode,
+            gtd.local_amount AS amount
+        FROM {h-schema}gl_trans_details gtd
+        JOIN {h-schema}gl_trans_header gth ON gth.id = gtd.gl_trans_header_id
+        JOIN md_service.erp_account a ON a.id = gtd.account_id
+        WHERE gtd.company_id = :cid
+          AND gtd.status = 1
+          AND gth.status = 1
+          AND gth.transaction_stage = 3
+          AND (gth.cancel_status IS NULL OR gth.cancel_status = 0)
+          AND gth.posting_date >= :fromDate
+          AND gth.posting_date < :toDate
+          AND (a.account_code LIKE '621%' OR a.account_code LIKE '622%' OR a.account_code LIKE '627%')
+        ORDER BY gth.posting_date, gtd.id
+        """, nativeQuery = true)
+    List<GlCostEntryProjection> searchCostEntries(
+            @Param("cid") Long cid,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate);
+
     @Query("SELECT COALESCE(SUM(d.localAmount), 0) FROM GlTransDetails d " +
            "WHERE d.companyId = :companyId AND d.status = 1 " +
            "AND EXISTS (" +

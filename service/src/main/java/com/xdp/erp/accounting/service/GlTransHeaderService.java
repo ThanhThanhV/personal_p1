@@ -3158,6 +3158,25 @@ public class GlTransHeaderService {
         return !foundValid;  // nếu không tìm thấy bất kỳ segment hợp lệ nào → invalid
     }
 
+    /**
+     * SCR: SharedGlCostEntryApi (erp-accounting-share) - danh sach chung tu GL DA DUYET cac TK
+     * 621/622/627 theo khoang [fromDate,toDate), dung boi mrp-service (productCost B3.2) de thay the
+     * input thu cong costEntries. Xem javadoc {@link GlTransDetailsRepo#searchCostEntries}.
+     */
+    public List<GlCostEntryLineShareDto> searchCostEntries(Long cid, GlCostEntrySearchShareDto request) {
+        List<GlCostEntryProjection> rows = glTransDetailsRepo.searchCostEntries(cid, request.getFromDate(), request.getToDate());
+        return rows.stream()
+                .map(row -> GlCostEntryLineShareDto.builder()
+                        .glTransHeaderId(row.getGlTransHeaderId())
+                        .glTransDetailId(row.getGlTransDetailId())
+                        .documentNumber(row.getDocumentNumber())
+                        .description(row.getDescription())
+                        .accountCode(row.getAccountCode())
+                        .amount(row.getAmount())
+                        .build())
+                .toList();
+    }
+
     public List<Map<String, Object>> GLGeneralLedger(Long cid, String uid, GLGeneralLedgerReq req) {
         validateGLGeneralLedgerReq(req);
 

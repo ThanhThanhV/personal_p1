@@ -663,6 +663,25 @@ public class GlTransHeaderApi {
         }
     }
 
+    @PostMapping("/cost-entries/search")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Tim but toan GL cac TK 621/622/627 theo khoang ngay"
+            , description = "Dung boi mrp-service (productCost B3.2 - Tong hop CP phat sinh) qua SharedGlCostEntryApi"
+            , tags = {"GlTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity searchCostEntries(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @RequestBody GlCostEntrySearchShareDto request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.searchCostEntries(cid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @PostMapping("/gl-general-ledger")
     @ActionMapping(action = Permission.VIEW)
     protected ResponseEntity GLGeneralLedger(
