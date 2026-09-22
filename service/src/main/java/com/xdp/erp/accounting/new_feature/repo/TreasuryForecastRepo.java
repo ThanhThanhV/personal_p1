@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.new_feature.repo;
 
+import com.xdp.erp.accounting.new_feature.dto.TreasuryForecastDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryForecastFilter;
 import com.xdp.erp.accounting.new_feature.model.TreasuryForecast;
 import com.xdp.lib.repo.BaseRepo;
@@ -33,6 +34,50 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
                                                                                     Long companyId,
                                                                                     List<Long> treasuryProfileId,
                                                                                     List<String> states);
+
+    @Query("""
+            select new com.xdp.erp.accounting.new_feature.dto.TreasuryForecastDTO(
+            tf.id,
+            tf.treasuryProfileId,
+            tf.installmentNo,
+            tf.periodFrom,
+            tf.periodTo,
+            tf.effectiveDate,
+            tf.paymentDate,
+            tf.interestDays,
+            tf.interestType,
+            tf.interestCalculationMethodId,
+            tf.interestCalculationDetail,
+            tf.interestBaseDays,
+            tf.openingPrincipalBalance,
+            tf.principalDue,
+            tf.interestDue,
+            tf.feeDue,
+            tf.penaltyDue,
+            tf.totalDue,
+            tf.paidAmount,
+            tf.remainingAmount,
+            tf.actualPaymentDate,
+            tf.documentNumbers,
+            tf.state,
+            tf.description,
+            tf.overdueDays,
+            principal.code,
+            principal.treasuryTransactionState,
+            interest.code,
+            interest.treasuryTransactionState
+        )
+        from TreasuryForecast tf
+        left join TreasuryTransaction principal on tf.id = principal.forecastId and principal.type = 'PRINCIPAL'
+        left join TreasuryTransaction interest on tf.id = interest.forecastId and interest.type = 'INTEREST'
+        where tf.companyId = :cid
+        and (tf.treasuryProfileId IN :treasuryProfileIds or 0 in :treasuryProfileIds)
+        and (tf.state IN :states)
+        order by tf.periodFrom asc
+        """)
+    List<TreasuryForecastDTO> getByTreasuryProfile(@Param("cid") Long cid,
+                                                   @Param("treasuryProfileIds") List<Long> treasuryProfileIds,
+                                                   @Param("states") List<String> states);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
