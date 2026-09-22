@@ -155,7 +155,7 @@ public class ARAccountCustomerHistoryService {
                 rowData.put( "openDebitAmount", currentOpenDebitAmount);
 
                 BigDecimal currentOpenCreditAmount = ObjectUtils.isNotEmpty(dto.getOpenCreditAmount())
-                        ? dto.getOpenCreditAmount().abs()
+                        ? dto.getOpenCreditAmount()
                         : BigDecimal.ZERO;
                 rowData.put("openCreditAmount", currentOpenCreditAmount);
 
@@ -163,7 +163,7 @@ public class ARAccountCustomerHistoryService {
                 rowData.put( "debitAmount", currentDebitAmount);
 
                 BigDecimal currentCreditAmount = ObjectUtils.isNotEmpty(dto.getCreditAmount())
-                        ? dto.getCreditAmount().abs()
+                        ? dto.getCreditAmount()
                         : BigDecimal.ZERO;
                 rowData.put( "creditAmount", currentCreditAmount);
 
@@ -171,7 +171,7 @@ public class ARAccountCustomerHistoryService {
                 rowData.put( "closeDebitAmount", currentCloseDebitAmount);
 
                 BigDecimal currentCloseCreditAmount = ObjectUtils.isNotEmpty(dto.getCloseCreditAmount())
-                        ? dto.getCloseCreditAmount().abs()
+                        ? dto.getCloseCreditAmount()
                         : BigDecimal.ZERO;
                 rowData.put( "closeCreditAmount", currentCloseCreditAmount);
 
@@ -435,18 +435,18 @@ public class ARAccountCustomerHistoryService {
             rowData.put("accountId", dto.getAccountId());
             rowData.put("accountCode", accountCodeName);
             rowData.put("openDebitAmount", dto.getOpenDebitAmount());
-            rowData.put("openCreditAmount", ObjectUtils.isNotEmpty(dto.getOpenCreditAmount()) ? dto.getOpenCreditAmount().abs() : BigDecimal.ZERO);
+            rowData.put("openCreditAmount", ObjectUtils.isNotEmpty(dto.getOpenCreditAmount()) ? dto.getOpenCreditAmount() : BigDecimal.ZERO);
             rowData.put("debitAmount", dto.getDebitAmount());
-            rowData.put("creditAmount", ObjectUtils.isNotEmpty(dto.getCreditAmount()) ? dto.getCreditAmount().abs() : BigDecimal.ZERO);
+            rowData.put("creditAmount", ObjectUtils.isNotEmpty(dto.getCreditAmount()) ? dto.getCreditAmount() : BigDecimal.ZERO);
             rowData.put("closeDebitAmount", dto.getCloseDebitAmount());
-            rowData.put("closeCreditAmount", ObjectUtils.isNotEmpty(dto.getCloseCreditAmount()) ? dto.getCloseCreditAmount().abs() : BigDecimal.ZERO);
+            rowData.put("closeCreditAmount", ObjectUtils.isNotEmpty(dto.getCloseCreditAmount()) ? dto.getCloseCreditAmount() : BigDecimal.ZERO);
 
             totalOpenDebitAmount = totalOpenDebitAmount.add(dto.getOpenDebitAmount() != null ? dto.getOpenDebitAmount() : BigDecimal.ZERO);
-            totalOpenCreditAmount = totalOpenCreditAmount.add(dto.getOpenCreditAmount() != null ? dto.getOpenCreditAmount().abs() : BigDecimal.ZERO);
+            totalOpenCreditAmount = totalOpenCreditAmount.add(dto.getOpenCreditAmount() != null ? dto.getOpenCreditAmount() : BigDecimal.ZERO);
             totalDebitAmount = totalDebitAmount.add(dto.getDebitAmount() != null ? dto.getDebitAmount() : BigDecimal.ZERO);
-            totalCreditAmount = totalCreditAmount.add(dto.getCreditAmount() != null ? dto.getCreditAmount().abs() : BigDecimal.ZERO);
+            totalCreditAmount = totalCreditAmount.add(dto.getCreditAmount() != null ? dto.getCreditAmount() : BigDecimal.ZERO);
             totalCloseDebitAmount = totalCloseDebitAmount.add(dto.getCloseDebitAmount() != null ? dto.getCloseDebitAmount() : BigDecimal.ZERO);
-            totalCloseCreditAmount = totalCloseCreditAmount.add(dto.getCloseCreditAmount() != null ? dto.getCloseCreditAmount().abs() : BigDecimal.ZERO);
+            totalCloseCreditAmount = totalCloseCreditAmount.add(dto.getCloseCreditAmount() != null ? dto.getCloseCreditAmount() : BigDecimal.ZERO);
 
             ExcelRow excelRow = new ExcelRow();
             excelRow.setStyle(styleAlignLeft);

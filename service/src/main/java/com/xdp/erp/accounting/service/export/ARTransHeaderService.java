@@ -168,7 +168,7 @@ public class ARTransHeaderService {
                         totalEndDebit = totalEndDebit.add(dto.getDebitAmount());
                     }
                     if (dto.getCreditAmount() != null) {
-                        totalEndCredit = totalEndCredit.add(dto.getCreditAmount().abs());
+                        totalEndCredit = totalEndCredit.add(dto.getCreditAmount());
                     }
                 }
                 ErpAccountDTO account = accountDTOByMap.getOrDefault(dto.getAccountId(), new ErpAccountDTO());
@@ -187,7 +187,7 @@ public class ARTransHeaderService {
                 row.put( "debitAmount", dto.getDebitAmount());
                 row.put("creditAmount",
                         ObjectUtils.isNotEmpty(dto.getCreditAmount())
-                                ? dto.getCreditAmount().abs()
+                                ? dto.getCreditAmount()
                                 : BigDecimal.ZERO
                 );
                 mapDescription(row, dto.getDescription());
@@ -315,7 +315,7 @@ public class ARTransHeaderService {
                         totalEndDebit = totalEndDebit.add(dto.getDebitAmount());
                     }
                     if (dto.getCreditAmount() != null) {
-                        totalEndCredit = totalEndCredit.add(dto.getCreditAmount().abs());
+                        totalEndCredit = totalEndCredit.add(dto.getCreditAmount());
                     }
                 }
                 CustomerDTO customer = customerDTOMap.get(dto.getCustomerId());
@@ -335,7 +335,7 @@ public class ARTransHeaderService {
                 row.put("debitAmount", dto.getDebitAmount());
                 row.put("creditAmount",
                         ObjectUtils.isNotEmpty(dto.getCreditAmount())
-                                ? dto.getCreditAmount().abs()
+                                ? dto.getCreditAmount()
                                 : BigDecimal.ZERO
                 );
                 mapDescription(row, dto.getDescription());
