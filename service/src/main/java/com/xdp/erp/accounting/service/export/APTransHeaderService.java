@@ -159,7 +159,7 @@ public class APTransHeaderService {
                     }
 
                     if (dto.getCreditAmount() != null) {
-                        totalEndCredit = totalEndCredit.add(dto.getCreditAmount().abs());
+                        totalEndCredit = totalEndCredit.add(dto.getCreditAmount());
                     }
                 }
                 ErpAccountDTO account = accountDTOByMap.getOrDefault(dto.getAccountId(), new ErpAccountDTO());
@@ -179,7 +179,7 @@ public class APTransHeaderService {
                 row.put("debitAmount", dto.getDebitAmount());
                 row.put("creditAmount",
                         ObjectUtils.isNotEmpty(dto.getCreditAmount())
-                                ? dto.getCreditAmount().abs()
+                                ? dto.getCreditAmount()
                                 : BigDecimal.ZERO);
                 mapDescription(row, dto.getDescription());
                 listResult.add(row);
@@ -297,7 +297,7 @@ public class APTransHeaderService {
                     }
 
                     if (dto.getCreditAmount() != null) {
-                        totalEndCredit = totalEndCredit.add(dto.getCreditAmount().abs());
+                        totalEndCredit = totalEndCredit.add(dto.getCreditAmount());
                     }
                 }
                 VendorDTO vendor = vendorDTOMap.get(dto.getVendorId());
@@ -318,7 +318,7 @@ public class APTransHeaderService {
                 row.put("debitAmount", dto.getDebitAmount());
                 row.put("creditAmount",
                         ObjectUtils.isNotEmpty(dto.getCreditAmount())
-                                ? dto.getCreditAmount().abs()
+                                ? dto.getCreditAmount()
                                 : BigDecimal.ZERO);
                 mapDescription(row, dto.getDescription());
                 listResult.add(row);
