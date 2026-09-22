@@ -11,7 +11,6 @@ import com.xdp.erp.accounting.new_feature.model.*;
 import com.xdp.erp.accounting.new_feature.repo.*;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.Constants;
-import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.dto.erp.AccountRefDTO;
 
@@ -54,9 +53,9 @@ public class TreasuryForecastService {
     private final TreasuryCalculator calculator;
     private final TreasuryTransactionService treasuryTransactionService;
 
-    public Page<Map<String, Object>> search(TreasuryForecastFilter filter, Pageable pageable) {
+    public Page<TreasuryForecastDTO> search(TreasuryForecastFilter filter, Pageable pageable) {
         filter.normalize();
-        return treasuryForecastRepo.search(filter, pageable);
+        return treasuryForecastRepo.search(filter, filter.getCid(), pageable);
     }
 
     @Transactional

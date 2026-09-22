@@ -66,7 +66,7 @@ public class TreasuryForecastApi {
         try {
             filter.setCid(cid);
             filter.setUid(uid);
-            Page<Map<String, Object>> results = treasuryForecastService.search(filter, pageable);
+            Page<TreasuryForecastDTO> results = treasuryForecastService.search(filter, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);

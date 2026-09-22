@@ -21,6 +21,9 @@ public class TreasuryForecastDTO extends XDPBaseDTO {
     // FK hồ sơ vay
     private Long treasuryProfileId;
 
+    // Ma Ho so vay
+    private String treasuryProfileCode;
+
     // Kỳ thanh toán
     private Integer installmentNo;
 
@@ -92,8 +95,15 @@ public class TreasuryForecastDTO extends XDPBaseDTO {
     // So ngay qua han
     private Long overdueDays;
 
+    // Ma giao dich goc
     private String principalCode;
+
+    // Trang thai phe duyet goc
     private Integer principalState;
+
+    // Ma giao dich lai
     private String interestCode;
+
+    // Trang thai phe duyet lai
     private Integer interestState;
 }
