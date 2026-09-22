@@ -543,8 +543,6 @@ public class TreasuryForecastService {
 
     public List<TreasuryForecastDTO> getByProfileIds(Long cid, String uid,
                                                      TreasuryForecastRequest request) {
-        List<TreasuryForecastDTO> result = new ArrayList<>();
-
         // normalized states
         if (request.getStates() == null || request.getStates().isEmpty()) {
             request.setStates(List.of(Constants.TREASURY_STATE.pending.v(),
@@ -552,20 +550,8 @@ public class TreasuryForecastService {
                     Constants.TREASURY_STATE.overdue.v(),
                     Constants.TREASURY_STATE.partial.v()));
         }
-        List<TreasuryForecast> forecasts = treasuryForecastRepo
-                .findByStatusAndCompanyIdAndTreasuryProfileIdInAndStateInOrderByPeriodFromAsc(
-                        Constants.ENTITY_ACTIVE,
-                        cid,
-                        request.getProfileIds(),
-                        request.getStates()
-                );
 
-        if (forecasts.isEmpty()){
-            return result;
-        }
-
-        return TreasuryForecast.toListDTO(forecasts);
-
+        return treasuryForecastRepo.getByTreasuryProfile(cid, request.getProfileIds(), request.getStates());
     }
 
 
