@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.utils;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 
@@ -280,6 +281,54 @@ public class CommonUtils {
                 return isS1Numeric ? -1 : (isS2Numeric ? 1 : s2.compareTo(s1));
             }
         }));
+    }
+
+    public static Long parseLongSafely(String str) {
+        if (str == null || str.isBlank()) {
+            return null;
+        }
+        try {
+            return Long.parseLong(str.trim());
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    public static BigDecimal parseBigDecimal(JsonNode node) {
+        if (node == null || node.isNull()) {
+            return null;
+        }
+        if (node.isNumber()) {
+            String text = node.asText();
+            if (StringUtils.isNotBlank(text)) {
+                try {
+                    return new BigDecimal(text.trim());
+                } catch (Exception ignored) {
+                    double d = node.asDouble();
+                    if (Double.isNaN(d) || Double.isInfinite(d)) {
+                        return null;
+                    }
+                    return BigDecimal.valueOf(d);
+                }
+            }
+            double d = node.asDouble();
+            if (Double.isNaN(d) || Double.isInfinite(d)) {
+                return null;
+            }
+            return BigDecimal.valueOf(d);
+        }
+        if (node.isTextual()) {
+            String text = node.asText().trim();
+            if (text.isEmpty()) {
+                return null;
+            }
+            try {
+                return new BigDecimal(text);
+            } catch (Exception ignored) {
+                return null;
+            }
+        }
+        return null;
     }
 
 }

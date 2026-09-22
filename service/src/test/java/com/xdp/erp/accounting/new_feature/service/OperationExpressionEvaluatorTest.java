@@ -98,4 +98,32 @@ class OperationExpressionEvaluatorTest {
 
         assertEquals(BigDecimal.ZERO, result);
     }
+
+    @Test
+    @DisplayName("Should handle division by zero safely without throwing NumberFormatException")
+    void testEvaluate_DivisionByZeroHandledGracefully() {
+        Map<String, BigDecimal> values = new HashMap<>();
+        values.put("A", new BigDecimal("1000000.00"));
+        values.put("B", BigDecimal.ZERO);
+
+        String operation = "[A] / [B]";
+        BigDecimal result = evaluator.evaluate(operation, values);
+
+        assertNotNull(result);
+        assertEquals(0, BigDecimal.ZERO.compareTo(result));
+    }
+
+    @Test
+    @DisplayName("Should preserve exact BigDecimal precision without IEEE-754 double truncation")
+    void testEvaluate_HighPrecisionPreserved() {
+        Map<String, BigDecimal> values = new HashMap<>();
+        values.put("REV", new BigDecimal("12345678901234.56"));
+        values.put("EXP", new BigDecimal("10000000000000.12"));
+
+        String operation = "[REV] - [EXP]";
+        BigDecimal result = evaluator.evaluate(operation, values);
+
+        assertNotNull(result);
+        assertEquals(new BigDecimal("2345678901234.44"), result);
+    }
 }

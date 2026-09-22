@@ -41,8 +41,8 @@ public class OffsettingAccountHistoryApi {
     ) {
         try {
             RebuildOffsettingAccountHistoryRequest req = request != null ? request : new RebuildOffsettingAccountHistoryRequest();
-            return ResponseUtils.handlerSuccess(
-                    service.rebuildOffsettingAccountHistory(cid, uid, req.getAccountIds(), req.getDryRun()));
+            service.computeAllPendingPeriodsByCid(cid);
+            return ResponseUtils.handlerSuccess();
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

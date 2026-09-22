@@ -3,11 +3,12 @@ package com.xdp.erp.accounting.new_feature.provider;
 import com.xdp.erp.accounting.model.GlTransDetails;
 import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.erp.accounting.new_feature.dto.AvailableForecastDocumentDTO;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
+import com.xdp.erp.accounting.new_feature.helper.ForecastDocumentFilterUtils;
 import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
 import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.md.sdk.dto.erp.CashflowTypeDTO;
-import com.xdp.md.sdk.dto.erp.TransactionTypeDTO;
 import com.xdp.md.sdk.enums.ForecastingMethod;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -44,7 +45,7 @@ public class GlForecastSourceProvider implements ForecastDocumentSourceProvider 
     @Override
     public List<AvailableForecastDocumentDTO> fetchDocuments(DocumentSearchCriteria criteria) {
         try {
-            Instant queryFromDate = criteria.getFromDate();
+            Instant queryFromDate = criteria.isIncludeOverdue() ? null : criteria.getFromDate();
             List<GlTransHeader> glHeaders = glTransHeaderRepo.findApprovedGlTransactionsForForecast(
                     criteria.getCompanyId(), queryFromDate, criteria.getToDate()
             );
@@ -69,20 +70,6 @@ public class GlForecastSourceProvider implements ForecastDocumentSourceProvider 
                 }
             }
 
-            Map<Long, TransactionTypeDTO> transTypeMap = new HashMap<>();
-            try {
-                List<TransactionTypeDTO> allTrans = erpMdModuleService.getTransactionTypeDTOs(criteria.getCompanyId(), criteria.getUid());
-                if (!CollectionUtils.isEmpty(allTrans)) {
-                    for (TransactionTypeDTO t : allTrans) {
-                        if (t.getId() != null) {
-                            transTypeMap.put(t.getId(), t);
-                        }
-                    }
-                }
-            } catch (Exception ex) {
-                log.debug("Get transaction types for GL provider error: {}", ex.getMessage());
-            }
-
             Map<Long, CashflowTypeDTO> cfTypeMap = new HashMap<>();
             try {
                 List<CashflowTypeDTO> allCfTypes = erpMdModuleService.getAllCashflowTypes(criteria.getCompanyId(), criteria.getUid());
@@ -97,7 +84,7 @@ public class GlForecastSourceProvider implements ForecastDocumentSourceProvider 
                 log.debug("Get cashflow types for GL provider error: {}", ex.getMessage());
             }
 
-            Instant startOfToday = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant();
+            Instant startOfToday = DateTimeUtils.getTodayStartInstant();
             List<AvailableForecastDocumentDTO> result = new ArrayList<>();
 
             for (GlTransHeader gl : glHeaders) {
@@ -194,23 +181,16 @@ public class GlForecastSourceProvider implements ForecastDocumentSourceProvider 
                 }
 
                 // 6. Xác định ngày chứng từ và kiểm tra quá hạn
-                Instant forecastDate = gl.getDocDate() != null ? gl.getDocDate()
+                Instant rawForecastDate = gl.getDocDate() != null ? gl.getDocDate()
                         : (gl.getPostingDate() != null ? gl.getPostingDate() : gl.getCreateDate());
-                if (forecastDate == null) {
+                ForecastDocumentFilterUtils.DateEvaluationResult dateEval = ForecastDocumentFilterUtils.evaluateForecastDate(
+                        rawForecastDate, criteria.getFromDate(), criteria.getToDate(), criteria.isIncludeOverdue(), startOfToday
+                );
+                if (dateEval == null) {
                     continue;
                 }
-
-                if (criteria.getFromDate() != null && forecastDate.isBefore(criteria.getFromDate())) {
-                    continue;
-                }
-                if (criteria.getToDate() != null && forecastDate.isAfter(criteria.getToDate())) {
-                    continue;
-                }
-
-                boolean isOverdue = forecastDate.isBefore(startOfToday);
-                if (!criteria.isIncludeOverdue() && isOverdue) {
-                    continue;
-                }
+                Instant forecastDate = dateEval.getEffectiveDate();
+                boolean isOverdue = dateEval.isOverdue();
 
                 // 7. Lọc theo từ khóa keyword nếu có
                 if (StringUtils.hasText(criteria.getKeyword())) {
@@ -222,8 +202,6 @@ public class GlForecastSourceProvider implements ForecastDocumentSourceProvider 
                         continue;
                     }
                 }
-
-                TransactionTypeDTO trans = gl.getTransactionTypeId() != null ? transTypeMap.get(gl.getTransactionTypeId()) : null;
 
                 String method = criteria.getForecastingMethod() != null ? criteria.getForecastingMethod().name() : null;
                 if (method == null) {
@@ -237,9 +215,6 @@ public class GlForecastSourceProvider implements ForecastDocumentSourceProvider 
                         .documentNo(docNo)
                         .source("GL")
                         .forecastingMethod(method)
-                        .transactionTypeId(gl.getTransactionTypeId())
-                        .transactionTypeCode(trans != null ? trans.getTransactionTypeCode() : null)
-                        .transactionTypeName(trans != null ? trans.getTransactionTypeName() : null)
                         .partnerId(gl.getObjectId())
                         .partnerCode(gl.getObjectCode())
                         .partnerName(gl.getNamePartner())
@@ -247,6 +222,9 @@ public class GlForecastSourceProvider implements ForecastDocumentSourceProvider 
                         .amount(totalAmount)
                         .description(gl.getDescription())
                         .overdue(isOverdue)
+                        .currencyId(gl.getCurrencyId())
+                        .exchangeRate(gl.getExchangeRate())
+                        .originalAmount(totalAmount)
                         .build());
             }
 

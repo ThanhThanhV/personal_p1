@@ -1,7 +1,10 @@
 package com.xdp.erp.accounting.new_feature.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.xdp.erp.accounting.request.export.ReportRequest;
 import com.xdp.erp.accounting.utils.Constants;
+import jakarta.persistence.Temporal;
+import jakarta.persistence.TemporalType;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -23,10 +26,37 @@ public class TreasuryProfileReportRequest extends ReportRequest {
     //Bên đi vay
     Set<Long> borrowerIds;
     // Ngày giải ngân
+    @Temporal(TemporalType.TIMESTAMP)
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
     Instant disbursementDateFrom;
+
+    @Temporal(TemporalType.TIMESTAMP)
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
     Instant disbursementDateTo;
+
     // Ngày đáo hạn
+    @Temporal(TemporalType.TIMESTAMP)
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
     Instant maturityDateFrom;
+
+    @Temporal(TemporalType.TIMESTAMP)
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
     Instant maturityDateTo;
     // Loại tiền
     Set<Long> currencyIds;

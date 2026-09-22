@@ -164,26 +164,30 @@ public class HistoricalForecastSourceProvider implements ForecastDocumentSourceP
             for (CashflowForecastHeader h : headers) {
                 if (criteria.getCashflowTypeId() != null) {
                     Optional<CashflowForecastDetail> detailOpt = detailRepo.findFirstByForecastHeaderIdAndCashflowTypeIdAndStatus(h.getId(), criteria.getCashflowTypeId(), 1);
-                    if (detailOpt.isPresent() && detailOpt.get().getForecastAmount() != null) {
-                        return detailOpt.get().getForecastAmount();
+                    if (detailOpt.isPresent()) {
+                        CashflowForecastDetail detail = detailOpt.get();
+                        BigDecimal amt = detail.getActualAmount() != null ? detail.getActualAmount() : detail.getForecastAmount();
+                        if (amt != null) {
+                            return amt;
+                        }
                     }
                 }
                 if (StringUtils.hasText(criteria.getCashflowTypeCode())) {
                     Optional<CashflowForecastDetail> detailOpt = detailRepo.findFirstByForecastHeaderIdAndCashflowTypeCodeAndStatus(h.getId(), criteria.getCashflowTypeCode(), 1);
-                    if (detailOpt.isPresent() && detailOpt.get().getForecastAmount() != null) {
-                        return detailOpt.get().getForecastAmount();
+                    if (detailOpt.isPresent()) {
+                        CashflowForecastDetail detail = detailOpt.get();
+                        BigDecimal amt = detail.getActualAmount() != null ? detail.getActualAmount() : detail.getForecastAmount();
+                        if (amt != null) {
+                            return amt;
+                        }
                     }
                 }
             }
         }
 
-        // 2. Fallback: Query tổng phát sinh thực tế từ Sổ cái GL
+        // 2. Fallback: Query tổng phát sinh thực tế từ Sổ cái GL theo cashflowTypeId
         try {
-            Collection<Long> transTypeIds = !CollectionUtils.isEmpty(criteria.getTransactionTypeIds())
-                    ? criteria.getTransactionTypeIds()
-                    : null;
-
-            BigDecimal glAmount = glTransDetailsRepo.sumActualAmountByTransactionTypes(cid, transTypeIds, periodStart, periodEnd);
+            BigDecimal glAmount = glTransDetailsRepo.sumActualAmountByCashflowType(cid, criteria.getCashflowTypeId(), periodStart, periodEnd);
             if (glAmount != null) {
                 return glAmount;
             }

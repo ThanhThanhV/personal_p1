@@ -6,7 +6,6 @@ import com.xdp.erp.accounting.new_feature.provider.DocumentSearchCriteria;
 import com.xdp.erp.accounting.new_feature.provider.ForecastDocumentSourceProvider;
 import com.xdp.erp.accounting.new_feature.provider.ForecastDocumentSourceRegistry;
 import com.xdp.md.sdk.dto.erp.CashflowTypeDTO;
-import com.xdp.md.sdk.dto.erp.TransactionTypeDTO;
 import com.xdp.md.sdk.enums.ForecastingMethod;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,21 +28,13 @@ public class ForecastStrategyRegistry {
         if (method == null) {
             return Optional.empty();
         }
-        return Optional.of(new ForecastDataProviderStrategy() {
-            @Override
-            public boolean supports(ForecastingMethod m) {
-                return method.equals(m);
-            }
+        return Optional.of((companyId, uid, startDate, endDate, cashflowType) -> {
+            boolean shouldIncludeOverdue = cashflowType != null && (
+                        (!CollectionUtils.isEmpty(cashflowType.getForecastSources())
+                                && cashflowType.getForecastSources().stream().anyMatch(s -> s != null && s.toUpperCase().contains("OVERDUE")))
+                        || (cashflowType.getCashflowTypeCode() != null && cashflowType.getCashflowTypeCode().toUpperCase().contains("OVERDUE"))
+                );
 
-            @Override
-            public List<CashflowForecastItemDTO> collectForecastItems(
-                    Long companyId,
-                    String uid,
-                    Instant startDate,
-                    Instant endDate,
-                    CashflowTypeDTO cashflowType,
-                    List<TransactionTypeDTO> mappedTransactionTypes
-            ) {
                 DocumentSearchCriteria criteria = DocumentSearchCriteria.builder()
                         .companyId(companyId)
                         .uid(uid)
@@ -53,7 +44,7 @@ public class ForecastStrategyRegistry {
                         .cashflowTypeId(cashflowType != null ? cashflowType.getId() : null)
                         .cashflowTypeCode(cashflowType != null ? cashflowType.getCashflowTypeCode() : null)
                         .forecastingMethod(method)
-                        .includeOverdue(true)
+                        .includeOverdue(shouldIncludeOverdue)
                         .build();
 
                 List<ForecastDocumentSourceProvider> providers = documentSourceRegistry.getProvidersForMethod(method);
@@ -64,6 +55,7 @@ public class ForecastStrategyRegistry {
                             .map(String::trim)
                             .map(String::toUpperCase)
                             .filter(StringUtils::hasText)
+                            .filter(s -> !s.contains("OVERDUE"))
                             .collect(Collectors.toSet());
                     if (!allowedSources.isEmpty()) {
                         providers = providers.stream()
@@ -83,9 +75,6 @@ public class ForecastStrategyRegistry {
                                         .cashflowTypeId(cashflowType != null ? cashflowType.getId() : null)
                                         .cashflowTypeCode(cashflowType != null ? cashflowType.getCashflowTypeCode() : null)
                                         .cashflowTypeName(cashflowType != null ? cashflowType.getCashflowTypeName() : null)
-                                        .transactionTypeId(doc.getTransactionTypeId())
-                                        .transactionTypeCode(doc.getTransactionTypeCode())
-                                        .transactionTypeName(doc.getTransactionTypeName())
                                         .forecastDate(doc.getForecastDate())
                                         .documentNo(doc.getDocumentNo())
                                         .refDocumentId(doc.getRefDocumentId())
@@ -93,6 +82,10 @@ public class ForecastStrategyRegistry {
                                         .forecastingMethod(method.name())
                                         .amount(doc.getAmount())
                                         .description(doc.getDescription())
+                                        .currencyId(doc.getCurrencyId())
+                                        .currencyCode(doc.getCurrencyCode())
+                                        .exchangeRate(doc.getExchangeRate())
+                                        .originalAmount(doc.getOriginalAmount())
                                         .status(1)
                                         .build());
                             }
@@ -102,7 +95,6 @@ public class ForecastStrategyRegistry {
                     }
                 }
                 return items;
-            }
         });
     }
 }

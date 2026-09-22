@@ -502,8 +502,6 @@ public class TreasuryTransactionService {
         TreasuryProfile profile = profileRepo.findByIdAndStatus(dto.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
                 .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_obj_not_found));
         dto.setState("PENDING");
-        dto.setForecastId(null);
-        dto.setTreasuryPaymentId(null);
         dto.setTreasuryTransactionState(Constants.WORKFLOW_STATUS.draft.v());
         dto.setStatus(Constants.ENTITY_ACTIVE);
         dto.setRootType("TREASURY_TRANSACTION");
@@ -526,8 +524,12 @@ public class TreasuryTransactionService {
                 // Dao amount
                 if (dto.getRecordType() == 2){
                     dto.setLocalAmount(dto.getLocalAmount().negate());
-                    dto.setBaseAmount(dto.getBaseAmount().negate());
-                    dto.setTransactionAmount(dto.getTransactionAmount().negate());
+                    dto.setBaseAmount(dto.getBaseAmount() != null
+                            ? dto.getBaseAmount().negate()
+                            : dto.getLocalAmount().negate());
+                    dto.setTransactionAmount(dto.getTransactionAmount() != null
+                            ? dto.getTransactionAmount().negate()
+                            : dto.getLocalAmount().negate());
                 }
             }
         }
@@ -574,7 +576,7 @@ public class TreasuryTransactionService {
 
         BigDecimal exchangeRate = profile.getExchangeRate();
 
-        if ("PRINCIPAL".equals(transaction.getType())) {
+        if (Constants.TREASURY_TRANSACTION_TYPE.principal.v().equals(transaction.getType())) {
             // Tổng tiền gốc đã trả (nguyên tệ)
             BigDecimal totalPrincipalPaidFcy = profile.getTotalPrincipalPaidFcy().add(history.getAmount());
             // Tổng tiền gốc đã trả (bản tệ)
@@ -589,7 +591,7 @@ public class TreasuryTransactionService {
             profile.setRemainingPrincipalFcy(remainingPrincipalFcy);
         }
 
-        if ("INTEREST".equals(transaction.getType())) {
+        if (Constants.TREASURY_TRANSACTION_TYPE.interest.v().equals(transaction.getType())) {
             // Tổng tiền lãi đã trả (nguyên tệ)
             BigDecimal totalInterestPaidFcy = profile.getTotalInterestPaidFcy().add(history.getAmount());
             // Tổng tiền lãi đã trả (bản tệ)
@@ -598,13 +600,29 @@ public class TreasuryTransactionService {
             profile.setTotalInterestPaidFcy(totalInterestPaidFcy);
         }
 
-        if ("PENALTY".equals(transaction.getType())) {
+        if (Constants.TREASURY_TRANSACTION_TYPE.penalty.v().equals(transaction.getType())) {
             // Tổng tiền lãi phạt đã trả (nguyên tệ)
-            BigDecimal totalPenaltyInterestPaidFcy = profile.getTotalPenaltyInterestPaidLcy().add(history.getAmount());
+            BigDecimal totalPenaltyInterestPaidFcy = profile.getTotalPenaltyInterestPaidFcy().add(history.getAmount());
             // Tổng tiền lãi phạt đã trả (bản tệ)
             BigDecimal totalPenaltyInterestPaidLcy = totalPenaltyInterestPaidFcy.multiply(exchangeRate);
             profile.setTotalPenaltyInterestLcy(totalPenaltyInterestPaidLcy);
             profile.setTotalPenaltyInterestFcy(totalPenaltyInterestPaidFcy);
+        }
+
+        if (Constants.TREASURY_TRANSACTION_TYPE.disbursement.v().equals(transaction.getType())) {
+            // Tổng tiền đã giải ngân
+            BigDecimal totalDisbursedAmountFcy = profile.getTotalDisbursedAmountFcy().add(history.getAmount());
+            BigDecimal totalDisbursedAmountLcy = totalDisbursedAmountFcy.multiply(exchangeRate);
+            profile.setTotalDisbursedAmountFcy(totalDisbursedAmountFcy);
+            profile.setTotalDisbursedAmountLcy(totalDisbursedAmountLcy);
+        }
+
+        if (Constants.TREASURY_TRANSACTION_TYPE.fee.v().equals(transaction.getType())) {
+            // Tổng tiền phí phát sinh khác đã trả
+            BigDecimal totalFeePaidFcy = profile.getTotalFeePaidFcy().add(history.getAmount());
+            BigDecimal totalFeePaidLcy = totalFeePaidFcy.multiply(exchangeRate);
+            profile.setTotalFeePaidFcy(totalFeePaidFcy);
+            profile.setTotalFeePaidLcy(totalFeePaidLcy);
         }
 
         profile.setUpdateBy(uid);
@@ -1176,8 +1194,6 @@ public class TreasuryTransactionService {
             rowData.put("bankAccount", transaction.getBankAccount());
             rowData.put("paymentPeriod", transaction.getPaymentPeriod());
             rowData.put("totalDue", transaction.getTotalDue());
-            rowData.put("principalDue", transaction.getPrincipalDue());
-            rowData.put("interestDue", transaction.getInterestDue());
             rowData.put("description", transaction.getDescription());
             rowData.put("stateLabel", transaction.getStateLabel());
 
@@ -1199,15 +1215,11 @@ public class TreasuryTransactionService {
     private void appendSumRow(List<TreasuryTransactionReportDTO> data, List<ExcelRow> excelRows) {
 
         BigDecimal totalDue = sum(data, TreasuryTransactionReportDTO::getTotalDue);
-        BigDecimal principalDue = sum(data, TreasuryTransactionReportDTO::getPrincipalDue);
-        BigDecimal interestDue = sum(data, TreasuryTransactionReportDTO::getInterestDue);
 
         Map<String, Object> sumRow = new LinkedHashMap<>();
 
         sumRow.put("stt", "Tổng cộng");
         sumRow.put("totalDue", totalDue);
-        sumRow.put("principalDue", principalDue);
-        sumRow.put("interestDue", interestDue);
 
         Map<String, Object> style = Map.of(
                 "mergeColumn", 9,
@@ -1270,8 +1282,6 @@ public class TreasuryTransactionService {
         addHeader(renderHeaderExcel, "bankAccount", "Tài khoản ngân hàng", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "paymentPeriod", "Kỳ thanh toán", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "totalDue", "Tổng tiền thanh toán", styleWidthAlignRight, styleWidthRow);
-        addHeader(renderHeaderExcel, "principalDue", "Tổng tiền gốc", styleWidthAlignRight, styleWidthRow);
-        addHeader(renderHeaderExcel, "interestDue", "Tổng tiền lãi", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "description", "Diễn giải", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "stateLabel", "Trạng thái", styleAlignLeft, styleWidthRow);
 

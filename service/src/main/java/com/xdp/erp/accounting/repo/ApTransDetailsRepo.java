@@ -217,4 +217,16 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
             @Param("clearingStatus") Integer clearingStatus,
             @Param("transHeaderIds") List<Long> transHeaderIds
     );
+
+    @Query("SELECT d.referenceItemId, SUM(COALESCE(d.localAmount, 0)) " +
+           "FROM ApTransDetails d INNER JOIN ApTransHeader h ON h.id = d.apTransHeaderId " +
+           "WHERE d.companyId = :cid AND d.status = 1 " +
+           "AND (h.cancelStatus IS NULL OR h.cancelStatus = 0) " +
+           "AND h.transStage = 3 AND h.status = 1 " +
+           "AND d.referenceItemId IN :referenceItemIds AND d.referenceItemId <> d.id " +
+           "GROUP BY d.referenceItemId")
+    List<Object[]> sumPaidAmountByReferenceItemIds(
+            @Param("cid") Long cid,
+            @Param("referenceItemIds") Collection<Long> referenceItemIds
+    );
 }

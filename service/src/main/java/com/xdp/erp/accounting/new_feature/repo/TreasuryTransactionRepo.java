@@ -13,6 +13,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
 
@@ -228,7 +229,7 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
             t.id, t.documentNumber, t.docDate, t.postingDate,
             t.treasuryProfileId, p.code, p.name,
             t.type, t.bank, t.bankAccount,
-            t.totalDue, t.principalDue, t.interestDue,
+            t.totalDue,
             t.description, t.state
         )
         from TreasuryTransaction t
@@ -284,4 +285,12 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
             @Param("cancelFromId") Long cancelFromId,
             @Param("transactionStage") Integer transactionStage
     );
+
+    @Query("""
+        SELECT COALESCE(SUM(t.paidAmount), 0)
+        FROM TreasuryTransaction t
+        WHERE t.forecastId = :forecastId
+          AND t.type = :type
+    """)
+    BigDecimal sumPaidAmountByForecastIdAndType(@Param("forecastId") Long forecastId, @Param("type") String type);
 }

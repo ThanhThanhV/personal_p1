@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.new_feature.strategy;
 
 import com.xdp.erp.accounting.new_feature.dto.AvailableForecastDocumentDTO;
 import com.xdp.erp.accounting.new_feature.dto.CashflowForecastItemDTO;
+import com.xdp.erp.accounting.new_feature.provider.DocumentSearchCriteria;
 import com.xdp.erp.accounting.new_feature.provider.ForecastDocumentSourceProvider;
 import com.xdp.erp.accounting.new_feature.provider.ForecastDocumentSourceRegistry;
 import com.xdp.md.sdk.dto.erp.CashflowTypeDTO;
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -81,7 +83,7 @@ class ForecastStrategyRegistryTest {
         assertTrue(strategyOpt.isPresent());
 
         List<CashflowForecastItemDTO> items = strategyOpt.get().collectForecastItems(
-                companyId, uid, now, now.plusSeconds(86400), cfType, Collections.emptyList()
+                companyId, uid, now, now.plusSeconds(86400), cfType
         );
 
         assertEquals(1, items.size());
@@ -117,11 +119,86 @@ class ForecastStrategyRegistryTest {
         assertTrue(strategyOpt.isPresent());
 
         strategyOpt.get().collectForecastItems(
-                companyId, uid, now, now.plusSeconds(86400), cfType, Collections.emptyList()
+                companyId, uid, now, now.plusSeconds(86400), cfType
         );
 
         // Cả 2 đều được gọi
         verify(arProvider).fetchDocuments(any());
         verify(soProvider).fetchDocuments(any());
+    }
+
+    @Test
+    @DisplayName("Should detect includeOverdue when forecastSources contains OVERDUE")
+    void testCollectForecastItems_OverdueFromForecastSources() {
+        when(documentSourceRegistry.getProvidersForMethod(ForecastingMethod.AR_DIRECT_DUE_DATE))
+                .thenReturn(List.of(arProvider));
+        when(arProvider.getSource()).thenReturn("AR");
+        when(arProvider.fetchDocuments(any())).thenReturn(Collections.emptyList());
+
+        CashflowTypeDTO cfType = CashflowTypeDTO.builder()
+                .id(10L)
+                .cashflowTypeCode("CF_THU_QUAHAN")
+                .forecastingMethod(ForecastingMethod.AR_DIRECT_DUE_DATE)
+                .forecastSources(List.of("AR", "OVERDUE"))
+                .build();
+
+        Optional<ForecastDataProviderStrategy> strategyOpt = registry.getStrategy(ForecastingMethod.AR_DIRECT_DUE_DATE);
+        assertTrue(strategyOpt.isPresent());
+
+        strategyOpt.get().collectForecastItems(companyId, uid, now, now.plusSeconds(86400), cfType);
+
+        ArgumentCaptor<DocumentSearchCriteria> captor = ArgumentCaptor.forClass(DocumentSearchCriteria.class);
+        verify(arProvider).fetchDocuments(captor.capture());
+        assertTrue(captor.getValue().isIncludeOverdue());
+    }
+
+    @Test
+    @DisplayName("Should detect includeOverdue when cashflowTypeCode contains OVERDUE")
+    void testCollectForecastItems_OverdueFromCashflowTypeCode() {
+        when(documentSourceRegistry.getProvidersForMethod(ForecastingMethod.AR_DIRECT_DUE_DATE))
+                .thenReturn(List.of(arProvider));
+        when(arProvider.getSource()).thenReturn("AR");
+        when(arProvider.fetchDocuments(any())).thenReturn(Collections.emptyList());
+
+        CashflowTypeDTO cfType = CashflowTypeDTO.builder()
+                .id(10L)
+                .cashflowTypeCode("AR_OVERDUE")
+                .forecastingMethod(ForecastingMethod.AR_DIRECT_DUE_DATE)
+                .forecastSources(List.of("AR"))
+                .build();
+
+        Optional<ForecastDataProviderStrategy> strategyOpt = registry.getStrategy(ForecastingMethod.AR_DIRECT_DUE_DATE);
+        assertTrue(strategyOpt.isPresent());
+
+        strategyOpt.get().collectForecastItems(companyId, uid, now, now.plusSeconds(86400), cfType);
+
+        ArgumentCaptor<DocumentSearchCriteria> captor = ArgumentCaptor.forClass(DocumentSearchCriteria.class);
+        verify(arProvider).fetchDocuments(captor.capture());
+        assertTrue(captor.getValue().isIncludeOverdue());
+    }
+
+    @Test
+    @DisplayName("Should NOT includeOverdue when neither forecastSources nor cashflowTypeCode contains OVERDUE")
+    void testCollectForecastItems_NotOverdue() {
+        when(documentSourceRegistry.getProvidersForMethod(ForecastingMethod.AR_DIRECT_DUE_DATE))
+                .thenReturn(List.of(arProvider));
+        when(arProvider.getSource()).thenReturn("AR");
+        when(arProvider.fetchDocuments(any())).thenReturn(Collections.emptyList());
+
+        CashflowTypeDTO cfType = CashflowTypeDTO.builder()
+                .id(10L)
+                .cashflowTypeCode("CF_NORMAL_REVENUE")
+                .forecastingMethod(ForecastingMethod.AR_DIRECT_DUE_DATE)
+                .forecastSources(List.of("AR"))
+                .build();
+
+        Optional<ForecastDataProviderStrategy> strategyOpt = registry.getStrategy(ForecastingMethod.AR_DIRECT_DUE_DATE);
+        assertTrue(strategyOpt.isPresent());
+
+        strategyOpt.get().collectForecastItems(companyId, uid, now, now.plusSeconds(86400), cfType);
+
+        ArgumentCaptor<DocumentSearchCriteria> captor = ArgumentCaptor.forClass(DocumentSearchCriteria.class);
+        verify(arProvider).fetchDocuments(captor.capture());
+        assertFalse(captor.getValue().isIncludeOverdue());
     }
 }

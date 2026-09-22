@@ -19,9 +19,6 @@ public class CashflowForecastItemDTO {
     private Long cashflowTypeId;
     private String cashflowTypeCode;
     private String cashflowTypeName;
-    private Long transactionTypeId;
-    private String transactionTypeCode;
-    private String transactionTypeName;
     private Instant forecastDate;
     private String documentNo;
     private String refDocumentId;
@@ -32,4 +29,8 @@ public class CashflowForecastItemDTO {
     private Long accountId;
     private String accountCode;
     private Integer status;
+    private Long currencyId;
+    private String currencyCode;
+    private BigDecimal exchangeRate;
+    private BigDecimal originalAmount;
 }

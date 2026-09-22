@@ -23,7 +23,7 @@ public class TreasuryTransactionDTO extends BaseDTO {
     private String code;
     private Long forecastId;
 
-    @NotNull(message = "Treasury Profile is required")
+    @NotNull
     private Long treasuryProfileId;
 
     // Diễn giải
@@ -37,6 +37,7 @@ public class TreasuryTransactionDTO extends BaseDTO {
     // Loại tỷ giá
     private String exchangeRateType;
     // Tỷ giá
+    @NotNull
     private BigDecimal exchangeRate;
 
     private Long exchangeRateId;
@@ -101,7 +102,7 @@ public class TreasuryTransactionDTO extends BaseDTO {
     private Integer treasuryTransactionState;
     // id thanh toán
     private Long treasuryPaymentId;
-    // Flag period
+    // Flag to find period
     private Long refForecastId;
     // Phuc vu phe duyet
     private String rootType;

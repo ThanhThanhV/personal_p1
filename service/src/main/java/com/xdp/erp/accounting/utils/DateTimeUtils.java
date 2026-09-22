@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.utils;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import org.apache.commons.lang3.StringUtils;
 
 import java.time.*;
@@ -294,6 +295,78 @@ public class DateTimeUtils {
                 }
             }
         }
+    }
+
+    public static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    public static final DateTimeFormatter SCM_DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ")
+            .withZone(VN_ZONE);
+    public static final DateTimeFormatter STANDARD_DATETIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+            .withZone(VN_ZONE);
+
+    public static String formatScmDateTime(Instant instant) {
+        if (instant == null) {
+            return null;
+        }
+        return SCM_DATE_FORMATTER.format(instant);
+    }
+
+    public static Instant getTodayStartInstant() {
+        return LocalDate.now().atStartOfDay(DEFAULT_ZONE).toInstant();
+    }
+
+    public static Instant parseInstant(JsonNode node) {
+        if (node == null || node.isNull()) {
+            return null;
+        }
+        if (node.isNumber()) {
+            long val = node.asLong();
+            return val > 0 ? Instant.ofEpochMilli(val) : null;
+        }
+        if (node.isTextual()) {
+            String text = node.asText();
+            if (StringUtils.isBlank(text) || "#".equals(text.trim())) {
+                return null;
+            }
+            String clean = text.trim();
+            Instant parsed = parseInstant(clean);
+            if (parsed != null) {
+                return parsed;
+            }
+            try {
+                return SCM_DATE_FORMATTER.parse(clean, Instant::from);
+            } catch (Exception ignored) {}
+            try {
+                return OffsetDateTime.parse(clean).toInstant();
+            } catch (Exception ignored) {}
+            try {
+                return Instant.ofEpochMilli(Long.parseLong(clean));
+            } catch (Exception ignored) {}
+            try {
+                return LocalDateTime.parse(clean, STANDARD_DATETIME_FORMATTER).atZone(VN_ZONE).toInstant();
+            } catch (Exception ignored) {}
+            try {
+                return LocalDate.parse(clean).atStartOfDay(VN_ZONE).toInstant();
+            } catch (Exception ignored) {}
+            return null;
+        }
+        return null;
+    }
+
+    public static YearMonth parseYearMonth(String str) {
+        if (str == null || str.isBlank()) {
+            return null;
+        }
+        String[] parts = str.trim().split("/");
+        if (parts.length == 2) {
+            try {
+                int m = Integer.parseInt(parts[0].replaceAll("[^0-9]", ""));
+                int y = Integer.parseInt(parts[1].replaceAll("[^0-9]", ""));
+                if (m >= 1 && m <= 12 && y >= 1900 && y <= 3000) {
+                    return YearMonth.of(y, m);
+                }
+            } catch (Exception ignored) {}
+        }
+        return null;
     }
 
 }
