@@ -89,7 +89,6 @@ public final class CashflowCommonUtils {
     public static boolean isBalanceRow(String rowKey) {
         return "OPENING_BALANCE".equals(rowKey)
                 || "NET_CASHFLOW".equals(rowKey)
-                || "CLOSING_BALANCE".equals(rowKey)
-                || "CLOSING_BALANCE_TOP".equals(rowKey);
+                || "CLOSING_BALANCE".equals(rowKey);
     }
 }

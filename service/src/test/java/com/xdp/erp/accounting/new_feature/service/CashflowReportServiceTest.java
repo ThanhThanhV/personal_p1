@@ -365,14 +365,13 @@ class CashflowReportServiceTest {
         CashflowReportMatrixRow outflowRow = findRow(response.getRows(), "OUTFLOW_TOTAL");
         CashflowReportMatrixRow netRow = findRow(response.getRows(), "NET_CASHFLOW");
         CashflowReportMatrixRow closeRow = findRow(response.getRows(), "CLOSING_BALANCE");
-        CashflowReportMatrixRow closeTopRow = findRow(response.getRows(), "CLOSING_BALANCE_TOP");
 
         assertNotNull(openRow);
         assertNotNull(inflowRow);
         assertNotNull(outflowRow);
         assertNotNull(netRow);
         assertNotNull(closeRow);
-        assertNotNull(closeTopRow);
+        assertNull(findRow(response.getRows(), "CLOSING_BALANCE_TOP"), "Không còn dòng tóm tắt SỐ DƯ CUỐI KỲ ở đầu bảng");
 
         // Tháng 1:
         // Dự báo: Đầu kỳ 100tr, Thu 50tr, Chi (30 + 10 = 40tr), Net 10tr, Cuối kỳ 110tr
@@ -394,11 +393,6 @@ class CashflowReportServiceTest {
         assertEquals(0, new BigDecimal("35000000.00").compareTo(m1Out.getActualAmount()), "Thực tế chi phải là 25tr + 10tr = 35tr");
         assertEquals(0, new BigDecimal("5000000.00").compareTo(m1Net.getActualAmount()));
         assertEquals(0, new BigDecimal("105000000.00").compareTo(m1Close.getActualAmount()));
-
-        // Kiểm tra Hàng tóm tắt số dư cuối kỳ ở đầu bảng bằng với hàng ở cuối bảng:
-        CashflowPeriodAmountDTO m1CloseTop = closeTopRow.getValues().get("M01");
-        assertEquals(m1Close.getForecastAmount(), m1CloseTop.getForecastAmount());
-        assertEquals(m1Close.getActualAmount(), m1CloseTop.getActualAmount());
 
         // Tháng 2:
         // ĐẦU KỲ Tháng 2 PHẢI BẰNG CUỐI KỲ Tháng 1 (cả Dự báo và Thực tế)!
@@ -932,7 +926,8 @@ class CashflowReportServiceTest {
                 .openingBalance(new BigDecimal("80000000.00"))
                 .closingBalance(new BigDecimal("100000000.00"))
                 .status(1).build();
-        when(headerRepo.findAllBeforeStartDate(eq(CID), eq(julStart)))
+        Instant fiscalYearStart = LocalDate.of(2026, 1, 1).atStartOfDay(VN_ZONE).toInstant();
+        when(headerRepo.findHeadersInDateRange(eq(CID), eq(fiscalYearStart), any(Instant.class)))
                 .thenReturn(Collections.singletonList(hPrev));
 
         CashflowForecastDetail dPrevThu = CashflowForecastDetail.builder()

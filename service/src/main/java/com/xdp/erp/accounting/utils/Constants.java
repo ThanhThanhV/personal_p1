@@ -954,4 +954,13 @@ public class Constants extends com.xdp.lib.utils.Constants {
         public String v(){return value;}
     }
 
+    public enum COMMON_ERR_TYPE {
+        create_transaction_batch("CREATE_TRANSACTION_BATCH");
+        String value;
+        COMMON_ERR_TYPE(String v){
+            this.value = v;
+        }
+        public String v(){return value;}
+    }
+
 }
