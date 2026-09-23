@@ -11,10 +11,14 @@ import com.xdp.erp.accounting.new_feature.dto.AvailableForecastDocumentDTO;
 import com.xdp.erp.accounting.new_feature.dto.ExternalOrderForecastDto;
 import com.xdp.erp.accounting.new_feature.model.CashflowForecastDetail;
 import com.xdp.erp.accounting.new_feature.model.CashflowForecastHeader;
+import com.xdp.erp.accounting.new_feature.model.TreasuryForecast;
 import com.xdp.erp.accounting.new_feature.model.TreasuryPayment;
+import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
 import com.xdp.erp.accounting.new_feature.repo.CashflowForecastDetailRepo;
 import com.xdp.erp.accounting.new_feature.repo.CashflowForecastHeaderRepo;
+import com.xdp.erp.accounting.new_feature.repo.TreasuryForecastRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryPaymentRepo;
+import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
 import com.xdp.erp.accounting.repo.ApTransDetailsRepo;
 import com.xdp.erp.accounting.repo.ApTransHeaderRepo;
 import com.xdp.erp.accounting.repo.ArTransDetailsRepo;
@@ -81,6 +85,12 @@ class ForecastDocumentSourceProviderTest {
     @Mock
     private ErpMdModuleService erpMdModuleService;
 
+    @Mock
+    private TreasuryForecastRepo treasuryForecastRepo;
+
+    @Mock
+    private TreasuryProfileRepo treasuryProfileRepo;
+
     private ArForecastSourceProvider arProvider;
     private ApForecastSourceProvider apProvider;
     private SoForecastSourceProvider soProvider;
@@ -108,7 +118,7 @@ class ForecastDocumentSourceProviderTest {
         apProvider = new ApForecastSourceProvider(apTransHeaderRepo, apTransDetailsRepo, erpMdModuleService);
         soProvider = new SoForecastSourceProvider(scmSoShareService, arTransHeaderRepo, erpMdModuleService);
         poProvider = new PoForecastSourceProvider(scmPoShareService, apTransHeaderRepo, erpMdModuleService);
-        treasuryProvider = new TreasuryForecastSourceProvider(treasuryPaymentRepo);
+        treasuryProvider = new TreasuryForecastSourceProvider(treasuryPaymentRepo, treasuryForecastRepo, treasuryProfileRepo);
         historicalProvider = new HistoricalForecastSourceProvider(cashflowForecastHeaderRepo, cashflowForecastDetailRepo, glTransDetailsRepo);
         glProvider = new GlForecastSourceProvider(glTransHeaderRepo, glTransDetailsRepo, erpMdModuleService);
 
@@ -367,6 +377,89 @@ class ForecastDocumentSourceProviderTest {
         assertEquals("UNC-TRA-NO", docs.get(0).getDocumentNo());
         assertEquals(new BigDecimal("2000"), docs.get(0).getAmount());
         assertEquals("LOAN_SCHEDULE", docs.get(0).getSource());
+    }
+
+    @Test
+    @DisplayName("TreasuryForecastSourceProvider - Should fetch installments from treasury_forecast and join treasury_profile")
+    void testTreasuryProvider_FetchFromTreasuryForecast() {
+        TreasuryProfile profile = TreasuryProfile.builder()
+                .id(801L)
+                .code("HSV000011")
+                .name("Vay ngắn hạn tiêu dùng cá nhân")
+                .treasuryType(0) // 0: Đi vay -> kỳ trả nợ là outflow
+                .cashFlowTypeId(679981186081280L)
+                .build();
+
+        TreasuryForecast tf = TreasuryForecast.builder()
+                .id(901L)
+                .treasuryProfileId(801L)
+                .installmentNo(1)
+                .paymentDate(now)
+                .principalDue(new BigDecimal("54166666.67"))
+                .interestDue(new BigDecimal("8547945.21"))
+                .totalDue(new BigDecimal("62714611.88"))
+                .remainingAmount(new BigDecimal("62714611.88"))
+                .state("PENDING")
+                .build();
+
+        when(treasuryForecastRepo.findForecastsForCashflow(eq(companyId), any(), eq(toDate)))
+                .thenReturn(List.of(tf));
+        when(treasuryProfileRepo.findAllById(eq(Set.of(801L))))
+                .thenReturn(List.of(profile));
+
+        DocumentSearchCriteria criteriaOutflow = DocumentSearchCriteria.builder()
+                .companyId(companyId)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .nature("outflow")
+                .excludedDocNos(Set.of())
+                .excludedRefIds(Set.of())
+                .build();
+
+        List<AvailableForecastDocumentDTO> docs = treasuryProvider.fetchDocuments(criteriaOutflow);
+        assertFalse(docs.isEmpty());
+        AvailableForecastDocumentDTO doc = docs.stream().filter(d -> "901".equals(d.getRefDocumentId())).findFirst().orElse(null);
+        assertNotNull(doc);
+        assertEquals("HSV000011 - Kỳ 1", doc.getDocumentNo());
+        assertEquals(new BigDecimal("62714611.88"), doc.getAmount());
+        assertEquals("LOAN_SCHEDULE", doc.getSource());
+        assertEquals("LOAN_AMORTIZATION_SCHEDULE", doc.getForecastingMethod());
+        assertEquals("Vay ngắn hạn tiêu dùng cá nhân", doc.getPartnerName());
+    }
+
+    @Test
+    @DisplayName("TreasuryForecastSourceProvider - Should fetch disbursements from treasury_profile")
+    void testTreasuryProvider_FetchFromTreasuryProfile_Disbursement() {
+        TreasuryProfile profileDisb = TreasuryProfile.builder()
+                .id(802L)
+                .code("HSV000009")
+                .name("Vay vốn lưu động")
+                .amount(new BigDecimal("1300000000.00"))
+                .disbursementDate(now)
+                .treasuryType(0) // 0: Đi vay -> giải ngân là inflow
+                .cashFlowTypeId(679981186081280L)
+                .build();
+
+        when(treasuryProfileRepo.findApprovedDisbursementsForForecast(eq(companyId), any(), eq(toDate)))
+                .thenReturn(List.of(profileDisb));
+
+        DocumentSearchCriteria criteriaInflow = DocumentSearchCriteria.builder()
+                .companyId(companyId)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .nature("inflow")
+                .excludedDocNos(Set.of())
+                .excludedRefIds(Set.of())
+                .build();
+
+        List<AvailableForecastDocumentDTO> docs = treasuryProvider.fetchDocuments(criteriaInflow);
+        assertFalse(docs.isEmpty());
+        AvailableForecastDocumentDTO doc = docs.stream().filter(d -> "DISB_802".equals(d.getRefDocumentId())).findFirst().orElse(null);
+        assertNotNull(doc);
+        assertEquals("HSV000009 - Giải ngân", doc.getDocumentNo());
+        assertEquals(new BigDecimal("1300000000.00"), doc.getAmount());
+        assertEquals("LOAN", doc.getSource());
+        assertEquals("AR_DIRECT_DUE_DATE", doc.getForecastingMethod());
     }
 
     @Test
