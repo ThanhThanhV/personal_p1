@@ -128,15 +128,17 @@ public class ApForecastSourceProvider implements ForecastDocumentSourceProvider 
                 Instant rawDate = ForecastDocumentFilterUtils.resolveInvoiceForecastDate(
                         inv.getDueDate(), inv.getBaseLineDate(), inv.getPostingDate(), inv.getDocDate(), inv.getCreateDate()
                 );
+                boolean isPriorPeriod = criteria.getFromDate() != null && rawDate != null && rawDate.isBefore(criteria.getFromDate());
+                boolean allowInPeriodDateEval = criteria.isIncludePaidInPeriod() && !isPriorPeriod;
+
                 ForecastDocumentFilterUtils.DateEvaluationResult dateEval = ForecastDocumentFilterUtils.evaluateForecastDate(
-                        rawDate, criteria.getFromDate(), criteria.getToDate(), criteria.isIncludeOverdue(), todayStart
+                        rawDate, criteria.getFromDate(), criteria.getToDate(), criteria.isIncludeOverdue() || allowInPeriodDateEval, todayStart
                 );
                 if (dateEval == null) {
                     continue;
                 }
                 Instant fDate = dateEval.getEffectiveDate();
                 boolean isOverdue = dateEval.isOverdue();
-                boolean isPriorPeriod = criteria.getFromDate() != null && rawDate != null && rawDate.isBefore(criteria.getFromDate());
 
                 List<ApTransDetails> details = detailsByHeaderId.getOrDefault(inv.getId(), Collections.emptyList());
                 boolean allDetailsCleared = !details.isEmpty() && details.stream().allMatch(d -> d.getClearingStatus() != null && d.getClearingStatus() == 0);
@@ -193,21 +195,40 @@ public class ApForecastSourceProvider implements ForecastDocumentSourceProvider 
                         realtimePaid = realtimePaid.add(paidByDetailId.get(d.getId()));
                     }
                 }
+                BigDecimal fullAmount = (matchedDetailAmount.compareTo(BigDecimal.ZERO) > 0) ? matchedDetailAmount : total;
                 BigDecimal headerPaid = inv.getPaymentAmount() != null ? inv.getPaymentAmount() : BigDecimal.ZERO;
                 BigDecimal paid = headerPaid.max(realtimePaid);
                 BigDecimal remaining = ForecastDocumentFilterUtils.calculateRemainingAmount(total, paid, matchedDetailAmount);
 
                 boolean isFullyPaidOrCleared = isHeaderClearing || allDetailsCleared || (remaining != null && remaining.compareTo(BigDecimal.ZERO) <= 0);
 
+                BigDecimal docAmount;
                 if (isFullyPaidOrCleared) {
                     if (isPriorPeriod || !criteria.isIncludePaidInPeriod()) {
                         continue;
                     }
-                    remaining = BigDecimal.ZERO;
+                    // Chứng từ trong kỳ đã thanh toán: Giữ lại chứng từ và cộng vào cả dự báo và thực tế
+                    docAmount = ForecastDocumentFilterUtils.applyAdjustmentDecrease(fullAmount, inv.getPostingType());
+                    if (docAmount == null) {
+                        continue;
+                    }
                 } else {
+                    // Nếu là chứng từ chưa thanh toán nhưng đã quá hạn mà tiêu chí không bao gồm nợ quá hạn: loại trừ
+                    if (isOverdue && !criteria.isIncludeOverdue()) {
+                        continue;
+                    }
                     remaining = ForecastDocumentFilterUtils.applyAdjustmentDecrease(remaining, inv.getPostingType());
                     if (remaining == null) {
                         continue;
+                    }
+                    // Nếu là chứng từ trong kỳ và có bao gồm thanh toán: lấy fullAmount của chứng từ để Dự báo >= Thực tế
+                    if (!isPriorPeriod && criteria.isIncludePaidInPeriod()) {
+                        docAmount = ForecastDocumentFilterUtils.applyAdjustmentDecrease(fullAmount, inv.getPostingType());
+                        if (docAmount == null) {
+                            continue;
+                        }
+                    } else {
+                        docAmount = remaining;
                     }
                 }
 
@@ -236,7 +257,7 @@ public class ApForecastSourceProvider implements ForecastDocumentSourceProvider 
 
                 if (origAmount == null || origAmount.compareTo(BigDecimal.ZERO) == 0) {
                     origAmount = inv.getDebitAmount() != null && inv.getDebitAmount().compareTo(BigDecimal.ZERO) > 0
-                            ? inv.getDebitAmount() : (inv.getCreditAmount() != null ? inv.getCreditAmount() : (total.compareTo(BigDecimal.ZERO) > 0 ? total : remaining));
+                            ? inv.getDebitAmount() : (inv.getCreditAmount() != null ? inv.getCreditAmount() : (total.compareTo(BigDecimal.ZERO) > 0 ? total : docAmount));
                 }
 
                 result.add(AvailableForecastDocumentDTO.builder()
@@ -246,7 +267,7 @@ public class ApForecastSourceProvider implements ForecastDocumentSourceProvider 
                         .forecastingMethod(ForecastingMethod.AP_DIRECT_DUE_DATE.name())
                         .partnerId(inv.getVendorId())
                         .forecastDate(fDate)
-                        .amount(remaining)
+                        .amount(docAmount)
                         .description(inv.getDescription())
                         .overdue(isOverdue)
                         .currencyId(inv.getFromCurrencyId())

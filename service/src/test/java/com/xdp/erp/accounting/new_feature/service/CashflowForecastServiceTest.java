@@ -992,8 +992,9 @@ class CashflowForecastServiceTest {
 
         // Verify each distinct cashflow detail has exact matched amount and invoice source
         CashflowForecastDetail dThuHang = saved.stream().filter(d -> "THU_BAN_HANG".equals(d.getCashflowTypeCode())).findFirst().orElseThrow();
-        assertEquals(0, BigDecimal.valueOf(80000000.0).compareTo(dThuHang.getForecastAmount()));
+        assertEquals(0, BigDecimal.valueOf(130000000.0).compareTo(dThuHang.getForecastAmount()));
         assertTrue(dThuHang.getSource().contains("HD-BAN-01"));
+        assertTrue(dThuHang.getSource().contains("HD-PAID-01"));
         assertFalse(dThuHang.getSource().contains("HD-DV-01"));
         assertFalse(dThuHang.getSource().contains("HD-PAST-MONTH"));
 
@@ -1003,7 +1004,7 @@ class CashflowForecastServiceTest {
         assertFalse(dThuDV.getSource().contains("HD-BAN-01"));
 
         CashflowForecastDetail dChiHang = saved.stream().filter(d -> "CHI_MUA_HANG".equals(d.getCashflowTypeCode())).findFirst().orElseThrow();
-        assertEquals(0, BigDecimal.valueOf(50000000.0).compareTo(dChiHang.getForecastAmount()));
+        assertEquals(0, BigDecimal.valueOf(60000000.0).compareTo(dChiHang.getForecastAmount()));
         assertTrue(dChiHang.getSource().contains("HD-MUA-01"));
         assertFalse(dChiHang.getSource().contains("HD-DIEN-01"));
 
@@ -1012,14 +1013,14 @@ class CashflowForecastServiceTest {
         assertTrue(dChiDien.getSource().contains("HD-DIEN-01"));
         assertFalse(dChiDien.getSource().contains("HD-MUA-01"));
 
-        // Net SpEL: 80,000,000 + 50,000,000 - 50,000,000 - 15,000,000 = 65,000,000
+        // Net SpEL: 130,000,000 + 50,000,000 - 60,000,000 - 15,000,000 = 105,000,000
         CashflowForecastDetail dLCTT = saved.stream().filter(d -> "LCTT_THUAN".equals(d.getCashflowTypeCode())).findFirst().orElseThrow();
-        assertEquals(0, BigDecimal.valueOf(65000000.0).compareTo(dLCTT.getForecastAmount()));
+        assertEquals(0, BigDecimal.valueOf(105000000.0).compareTo(dLCTT.getForecastAmount()));
 
-        // Header Net Flow: (80M + 50M) - (50M + 15M) = 65,000,000
-        // Header Closing: 10,000,000 (Opening) + 65,000,000 = 75,000,000
-        assertEquals(0, BigDecimal.valueOf(65000000.0).compareTo(mockHeader.getNetCashflow()));
-        assertEquals(0, BigDecimal.valueOf(75000000.0).compareTo(mockHeader.getClosingBalance()));
+        // Header Net Flow: (130M + 50M) - (60M + 15M) = 105,000,000
+        // Header Closing: 10,000,000 (Opening) + 105,000,000 = 115,000,000
+        assertEquals(0, BigDecimal.valueOf(105000000.0).compareTo(mockHeader.getNetCashflow()));
+        assertEquals(0, BigDecimal.valueOf(115000000.0).compareTo(mockHeader.getClosingBalance()));
     }
 
     @Test
