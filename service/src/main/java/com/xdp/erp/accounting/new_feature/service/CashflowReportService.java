@@ -387,17 +387,7 @@ public class CashflowReportService {
     private List<CashflowReportMatrixRow> buildMatrixRows(List<CashflowTypeDTO> allCashflowTypes) {
         List<CashflowReportMatrixRow> rows = new ArrayList<>();
 
-        // 1. SỐ DƯ CUỐI KỲ (Hàng tóm tắt ở đầu bảng theo mockup)
-        rows.add(CashflowReportMatrixRow.builder()
-                .rowKey("CLOSING_BALANCE_TOP")
-                .displayName("SỐ DƯ CUỐI KỲ")
-                .nature("closing_balance")
-                .level(1)
-                .isBold(true)
-                .isGroup(false)
-                .build());
-
-        // 2. SỐ DƯ TIỀN ĐẦU KỲ
+        // 1. SỐ DƯ TIỀN ĐẦU KỲ
         rows.add(CashflowReportMatrixRow.builder()
                 .rowKey("OPENING_BALANCE")
                 .displayName("SỐ DƯ TIỀN ĐẦU KỲ")
@@ -407,7 +397,7 @@ public class CashflowReportService {
                 .isGroup(false)
                 .build());
 
-        // 3. DÒNG TIỀN THU (Parent row)
+        // 2. DÒNG TIỀN THU (Parent row)
         CashflowReportMatrixRow inflowTotalRow = CashflowReportMatrixRow.builder()
                 .rowKey("INFLOW_TOTAL")
                 .displayName("DÒNG TIỀN THU")
@@ -427,7 +417,7 @@ public class CashflowReportService {
             rows.add(buildRowFromCashflowType(c, 2));
         }
 
-        // 4. DÒNG TIỀN CHI (Parent row)
+        // 3. DÒNG TIỀN CHI (Parent row)
         CashflowReportMatrixRow outflowTotalRow = CashflowReportMatrixRow.builder()
                 .rowKey("OUTFLOW_TOTAL")
                 .displayName("DÒNG TIỀN CHI")
@@ -475,7 +465,7 @@ public class CashflowReportService {
             }
         }
 
-        // 5. DÒNG TIỀN TRONG KỲ (Net Cashflow)
+        // 4. DÒNG TIỀN TRONG KỲ (Net Cashflow)
         rows.add(CashflowReportMatrixRow.builder()
                 .rowKey("NET_CASHFLOW")
                 .displayName("DÒNG TIỀN TRONG KỲ")
@@ -485,7 +475,7 @@ public class CashflowReportService {
                 .isGroup(false)
                 .build());
 
-        // 6. SỐ DƯ CUỐI KỲ (Hàng tổng kết cuối bảng)
+        // 5. SỐ DƯ CUỐI KỲ (Hàng tổng kết cuối bảng)
         rows.add(CashflowReportMatrixRow.builder()
                 .rowKey("CLOSING_BALANCE")
                 .displayName("SỐ DƯ CUỐI KỲ")
@@ -793,11 +783,6 @@ public class CashflowReportService {
         CashflowReportMatrixRow closeRow = findRow(rows, "CLOSING_BALANCE");
         if (closeRow != null) {
             closeRow.setValues(new LinkedHashMap<>(closingBalanceMap));
-        }
-
-        CashflowReportMatrixRow closeTopRow = findRow(rows, "CLOSING_BALANCE_TOP");
-        if (closeTopRow != null) {
-            closeTopRow.setValues(new LinkedHashMap<>(closingBalanceMap));
         }
     }
 

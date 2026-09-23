@@ -323,7 +323,9 @@ public class ArTransHeaderService {
 
             request.setDocumentNumber(obj.getDocumentNumber());
 
+            Long oldHeaderCustomerId = obj.getCustomerId();
             MapperUtils.copyWithoutAudit(request, obj);
+            Long headerCustomerId = obj.getCustomerId() != null ? obj.getCustomerId() : oldHeaderCustomerId;
 
             //inactive items
             var inactiveIds = new ArrayList<Long>();
@@ -340,6 +342,15 @@ public class ArTransHeaderService {
             }
             for (var itemDTO : request.getItems()) {
                 var existItems = arTransDetailsRepo.findByCompanyIdAndId(cid, itemDTO.getId()).orElse(new ArTransDetails());
+                // FE có thể không truyền customerId ở dòng: dòng đang giữ khách hàng riêng (khác header cũ) thì giữ nguyên,
+                // còn lại (dòng mới, hoặc trước đó được điền theo header) thì lấy theo dòng tham chiếu / header mới.
+                if (Objects.isNull(itemDTO.getCustomerId())) {
+                    Long existCustomerId = existItems.getCustomerId();
+                    Long referenceItemId = itemDTO.getReferenceItemId() != null ? itemDTO.getReferenceItemId() : existItems.getReferenceItemId();
+                    itemDTO.setCustomerId(existCustomerId != null && !existCustomerId.equals(oldHeaderCustomerId)
+                            ? existCustomerId
+                            : resolveDetailCustomerId(cid, referenceItemId, existItems.getId(), headerCustomerId));
+                }
                 if (existItems.isNew()) {
                     // clearingStatus/blockStatus có thể không được FE truyền — mặc định 1 (open) khi thiếu.
                     if (Objects.isNull(itemDTO.getClearingStatus())) {
@@ -444,6 +455,11 @@ public class ArTransHeaderService {
                 for (var item : listItem) {
                     if (item.getId().equals(itemDTO.getId())) {
 
+                        if (Objects.isNull(itemDTO.getCustomerId())) {
+                            itemDTO.setCustomerId(item.getCustomerId() != null
+                                    ? item.getCustomerId()
+                                    : resolveDetailCustomerId(cid, item.getReferenceItemId(), item.getId(), obj.getCustomerId()));
+                        }
                         MapperUtils.copyWithoutAudit(itemDTO, item);
 
                         if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
@@ -765,6 +781,9 @@ public class ArTransHeaderService {
         for (var item : request.getDetails()) {
             ArTransDetails transDetail = MapperUtils.copy(item, new ArTransDetails());
             transDetail.setArTransHeaderId(obj.getId());
+            if (transDetail.getCustomerId() == null) {
+                transDetail.setCustomerId(resolveDetailCustomerId(cid, transDetail.getReferenceItemId(), null, obj.getCustomerId()));
+            }
             if (item.getInvoiceId() == null && !request.getArDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v()) && !request.getArDocType().equals(Constants.AP_DOC_TYPE.downPayment.v()))
                 transDetail.setInvoiceId(resultInvoice.getId());
             transDetail.setCompanyId(cid);
@@ -931,7 +950,9 @@ public class ArTransHeaderService {
             if (request.getArDocType() == Constants.AR_DOC_TYPE.customerInvoice.v()) {
                 transDetail.setDueDate(request.getDueDate());
             }
-            transDetail.setCustomerId(item.getCustomerId());
+            transDetail.setCustomerId(item.getCustomerId() != null
+                    ? item.getCustomerId()
+                    : resolveDetailCustomerId(cid, item.getReferenceItemId(), null, request.getCustomerId()));
             transDetail.setCompanyId(cid);
             transDetail.setCreateBy(uid);
             transDetail.setUpdateBy(uid);
@@ -1290,7 +1311,9 @@ public class ArTransHeaderService {
             if (Objects.equals(request.getArDocType(), Constants.AR_DOC_TYPE.customerInvoice.v())) {
                 transDetail.setDueDate(request.getDueDate());
             }
-            transDetail.setCustomerId(item.getCustomerId());
+            transDetail.setCustomerId(item.getCustomerId() != null
+                    ? item.getCustomerId()
+                    : resolveDetailCustomerId(cid, item.getReferenceItemId(), null, request.getCustomerId()));
             transDetail.setCompanyId(cid);
             transDetail.setCreateBy(uid);
             transDetail.setUpdateBy(uid);
@@ -1707,6 +1730,24 @@ public class ArTransHeaderService {
      */
     private static boolean isRealReference(Long refId, Long ownId) {
         return refId != null && !refId.equals(ownId);
+    }
+
+    /**
+     * customerId cho dòng khi FE không truyền: ưu tiên dòng được tham chiếu (chứng từ bù trừ có thể
+     * tham chiếu công nợ của khách hàng khác header), không có mới lấy theo header.
+     */
+    private Long resolveDetailCustomerId(Long cid, Long referenceItemId, Long ownId, Long headerCustomerId) {
+        if (isRealReference(referenceItemId, ownId)) {
+            Long refCustomerId = arTransDetailsRepo.findByCompanyIdAndId(cid, referenceItemId)
+                    .map(ArTransDetails::getCustomerId)
+                    .orElseGet(() -> apTransDetailsRepo.findByCompanyIdAndId(cid, referenceItemId)
+                            .map(ApTransDetails::getCustomerId)
+                            .orElse(null));
+            if (refCustomerId != null) {
+                return refCustomerId;
+            }
+        }
+        return headerCustomerId;
     }
 
     public ArTransHeaderDTO changeStage(Long cid, String uid, ApproveRequest request) throws ParseException {

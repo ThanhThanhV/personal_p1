@@ -724,7 +724,9 @@ public class ApTransHeaderService {
         List<ApTransDetailDTO> currentItems = new ArrayList<>();
         if (obj.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
             request.setDocumentNumber(obj.getDocumentNumber());
+            Long oldHeaderVendorId = obj.getVendorId();
             MapperUtils.copyWithoutAudit(request, obj);
+            Long headerVendorId = obj.getVendorId() != null ? obj.getVendorId() : oldHeaderVendorId;
             //inactive items
             var inactiveIds = new ArrayList<Long>();
             for (var item : request.getItems()) {
@@ -742,6 +744,15 @@ public class ApTransHeaderService {
             for (var itemDTO : request.getItems()) {
 
                 var existItems = apTransDetailsRepo.findByCompanyIdAndId(cid, itemDTO.getId()).orElse(new ApTransDetails());
+                // FE có thể không truyền vendorId ở dòng: dòng đang giữ NCC riêng (khác header cũ) thì giữ nguyên,
+                // còn lại (dòng mới, hoặc trước đó được điền theo header) thì lấy theo dòng tham chiếu / header mới.
+                if (Objects.isNull(itemDTO.getVendorId())) {
+                    Long existVendorId = existItems.getVendorId();
+                    Long referenceItemId = itemDTO.getReferenceItemId() != null ? itemDTO.getReferenceItemId() : existItems.getReferenceItemId();
+                    itemDTO.setVendorId(existVendorId != null && !existVendorId.equals(oldHeaderVendorId)
+                            ? existVendorId
+                            : resolveDetailVendorId(cid, referenceItemId, existItems.getId(), headerVendorId));
+                }
                 if (existItems.isNew()) {
                     ApTransDetails item = ApTransDetails.of(cid, uid, itemDTO);
                     item.setApTransHeaderId(obj.getId());
@@ -859,6 +870,11 @@ public class ApTransHeaderService {
                 for (var item : listItem) {
                     if (Objects.equals(item.getId(), itemDTO.getId())) {
 
+                        if (Objects.isNull(itemDTO.getVendorId())) {
+                            itemDTO.setVendorId(item.getVendorId() != null
+                                    ? item.getVendorId()
+                                    : resolveDetailVendorId(cid, item.getReferenceItemId(), item.getId(), obj.getVendorId()));
+                        }
                         MapperUtils.copyWithoutAudit(itemDTO, item);
 
                         if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
@@ -1381,7 +1397,9 @@ public class ApTransHeaderService {
             if (Objects.equals(request.getApDocType(), Constants.AP_DOC_TYPE.vendorInvoice.v())) {
                 transDetail.setDueDate(request.getDueDate());
             }
-            transDetail.setVendorId(item.getVendorId());
+            transDetail.setVendorId(item.getVendorId() != null
+                    ? item.getVendorId()
+                    : resolveDetailVendorId(cid, item.getReferenceItemId(), null, request.getVendorId()));
             transDetail.setCompanyId(cid);
             transDetail.setCreateBy(uid);
             transDetail.setUpdateBy(uid);
@@ -2386,6 +2404,24 @@ public class ApTransHeaderService {
      */
     private static boolean isRealReference(Long refId, Long ownId) {
         return refId != null && !refId.equals(ownId);
+    }
+
+    /**
+     * vendorId cho dòng khi FE không truyền: ưu tiên dòng được tham chiếu (chứng từ bù trừ có thể
+     * tham chiếu công nợ của NCC khác header), không có mới lấy theo header.
+     */
+    private Long resolveDetailVendorId(Long cid, Long referenceItemId, Long ownId, Long headerVendorId) {
+        if (isRealReference(referenceItemId, ownId)) {
+            Long refVendorId = apTransDetailsRepo.findByCompanyIdAndId(cid, referenceItemId)
+                    .map(ApTransDetails::getVendorId)
+                    .orElseGet(() -> arTransDetailsRepo.findByCompanyIdAndId(cid, referenceItemId)
+                            .map(ArTransDetails::getVendorId)
+                            .orElse(null));
+            if (refVendorId != null) {
+                return refVendorId;
+            }
+        }
+        return headerVendorId;
     }
 
     public ApTransHeaderDTO changeStage(Long cid, String uid, ApproveRequest request) throws ParseException {
@@ -5751,7 +5787,9 @@ public class ApTransHeaderService {
             if (Objects.equals(request.getApDocType(), Constants.AP_DOC_TYPE.vendorInvoice.v())) {
                 transDetail.setDueDate(request.getDueDate());
             }
-            transDetail.setVendorId(item.getVendorId());
+            transDetail.setVendorId(item.getVendorId() != null
+                    ? item.getVendorId()
+                    : resolveDetailVendorId(cid, item.getReferenceItemId(), null, request.getVendorId()));
             transDetail.setCompanyId(cid);
             transDetail.setCreateBy(uid);
             transDetail.setUpdateBy(uid);

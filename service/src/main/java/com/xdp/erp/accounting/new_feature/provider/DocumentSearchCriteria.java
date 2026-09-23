@@ -17,7 +17,7 @@ public class DocumentSearchCriteria {
     private String uid;
     private Instant fromDate;
     private Instant toDate;
-    private String source;              // AR, AP, SO, PO, LOAN hoặc null cho tất cả
+    private String source;              // AR, AP, SO, PO, LOAN, LENDING hoặc null cho tất cả
     private String nature;              // inflow, outflow hoặc null cho tất cả
     private Long cashflowTypeId;        // chỉ định id loại dòng tiền/ loại chỉ tiêu
     private String cashflowTypeCode;    // chỉ định code loại dòng tiền/ loại chỉ tiêu

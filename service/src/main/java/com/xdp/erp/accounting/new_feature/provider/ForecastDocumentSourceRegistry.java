@@ -58,12 +58,13 @@ public class ForecastDocumentSourceRegistry {
         }
     }
 
-    private boolean matchesSource(ForecastDocumentSourceProvider provider, String source) {
+    public boolean matchesSource(ForecastDocumentSourceProvider provider, String source) {
         if (!StringUtils.hasText(source)) {
             return true;
         }
         String s = source.trim().toUpperCase();
-        if ("LOAN".equals(s) || "LOAN_SCHEDULE".equals(s) || "TREASURY".equals(s) || "LENDING".equals(s)) {
+        if ("LOAN".equals(s) || "LOAN_SCHEDULE".equals(s) || "TREASURY".equals(s) || "TREASURY_FORECAST".equals(s)
+                || "LENDING".equals(s) || "LENDING_SCHEDULE".equals(s)) {
             return "LOAN".equalsIgnoreCase(provider.getSource())
                     || "TREASURY".equalsIgnoreCase(provider.getSource())
                     || "LOAN_SCHEDULE".equalsIgnoreCase(provider.getSource());

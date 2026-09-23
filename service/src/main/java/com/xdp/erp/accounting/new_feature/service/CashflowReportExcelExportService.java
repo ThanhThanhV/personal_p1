@@ -241,7 +241,7 @@ public class CashflowReportExcelExportService {
 
                 // Cột STT
                 String sttStr = "";
-                if (!"CLOSING_BALANCE_TOP".equals(rowData.getRowKey()) && !"OPENING_BALANCE".equals(rowData.getRowKey())
+                if (!"OPENING_BALANCE".equals(rowData.getRowKey())
                         && !"CLOSING_BALANCE".equals(rowData.getRowKey()) && !"NET_CASHFLOW".equals(rowData.getRowKey())) {
                     sttStr = String.valueOf(stt++);
                 }

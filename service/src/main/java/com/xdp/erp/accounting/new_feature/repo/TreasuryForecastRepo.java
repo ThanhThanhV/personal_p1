@@ -39,6 +39,7 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
             select new com.xdp.erp.accounting.new_feature.dto.TreasuryForecastDTO(
             tf.id,
             tf.treasuryProfileId,
+            tp.code,
             tf.installmentNo,
             tf.periodFrom,
             tf.periodTo,
@@ -65,11 +66,19 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
             principal.code,
             principal.treasuryTransactionState,
             interest.code,
-            interest.treasuryTransactionState
+            interest.treasuryTransactionState,
+            case when exists (
+            select 1
+            from CommonErrorLog err
+            where err.referenceId = tf.id
+        ) then true else false end
         )
         from TreasuryForecast tf
-        left join TreasuryTransaction principal on tf.id = principal.forecastId and principal.type = 'PRINCIPAL'
-        left join TreasuryTransaction interest on tf.id = interest.forecastId and interest.type = 'INTEREST'
+        left join TreasuryProfile tp on tf.treasuryProfileId = tp.id
+        left join TreasuryTransaction principal 
+        on tf.id = principal.forecastId and principal.type = 'PRINCIPAL' and principal.cancelStatus IN (0, 2)
+        left join TreasuryTransaction interest 
+        on tf.id = interest.forecastId and interest.type = 'INTEREST' and interest.cancelStatus IN (0, 2)
         where tf.companyId = :cid
         and (tf.treasuryProfileId IN :treasuryProfileIds or 0 in :treasuryProfileIds)
         and (tf.state IN :states)
@@ -90,47 +99,102 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
     List<TreasuryForecast> findByTreasuryProfileIdOrderByPaymentDateAsc(Long profileId);
 
     @Query("""
-       select
-           tr.id as id,
-           tr.treasuryProfileId as treasuryProfileId,
-           tr.installmentNo as installmentNo,
-           tr.periodFrom as periodFrom,
-           tr.periodTo as periodTo,
-           tr.effectiveDate as effectiveDate,
-           tr.paymentDate as paymentDate,
-           tr.interestDays as interestDays,
-           tr.interestType as interestType,
-           tr.interestCalculationMethodId as interestCalculationMethodId,
-           tr.interestCalculationDetail as interestCalculationDetail,
-           tr.interestBaseDays as interestBaseDays,
-           tr.openingPrincipalBalance as openingPrincipalBalance,
-           tr.principalDue as principalDue,
-           tr.interestDue as interestDue,
-           tr.feeDue as feeDue,
-           tr.penaltyDue as penaltyDue,
-           tr.totalDue as totalDue,
-           tr.paidAmount as paidAmount,
-           tr.remainingAmount as remainingAmount,
-           tr.actualPaymentDate as actualPaymentDate,
-           tr.documentNumbers as documentNumbers,
-           tr.state as state,
-           tr.description as description
-       from TreasuryForecast tr
-       where tr.status = 1
-       and (
-            :#{#filter.treasuryProfileIds} is null
-            or tr.treasuryProfileId in :#{#filter.treasuryProfileIds}
-       )
-       and (
-            :#{#filter.periodFrom == null} = true
-            or tr.periodFrom >= :#{#filter.periodFrom}
-       )
-       and (
-            :#{#filter.periodTo == null} = true
-            or tr.periodTo <= :#{#filter.periodTo}
-       )
+    select new com.xdp.erp.accounting.new_feature.dto.TreasuryForecastDTO(
+        tr.id,
+        tr.treasuryProfileId,
+        tp.code,
+        tr.installmentNo,
+        tr.periodFrom,
+        tr.periodTo,
+        tr.effectiveDate,
+        tr.paymentDate,
+        tr.interestDays,
+        tr.interestType,
+        tr.interestCalculationMethodId,
+        tr.interestCalculationDetail,
+        tr.interestBaseDays,
+        tr.openingPrincipalBalance,
+        tr.principalDue,
+        tr.interestDue,
+        tr.feeDue,
+        tr.penaltyDue,
+        tr.totalDue,
+        tr.paidAmount,
+        tr.remainingAmount,
+        tr.actualPaymentDate,
+        tr.documentNumbers,
+        tr.state,
+        tr.description,
+        tr.overdueDays,
+        principal.code,
+        principal.treasuryTransactionState,
+        interest.code,
+        interest.treasuryTransactionState,
+        case when exists (
+            select 1
+            from CommonErrorLog err
+            where err.referenceId = tr.id
+        ) then true else false end
+
+    )
+    from TreasuryForecast tr
+    left join TreasuryProfile tp on tr.treasuryProfileId = tp.id
+    left join TreasuryTransaction principal
+    on tr.id = principal.forecastId and principal.type = 'PRINCIPAL' and principal.cancelStatus IN (0, 2)
+    left join TreasuryTransaction interest 
+    on tr.id = interest.forecastId and interest.type = 'INTEREST' and interest.cancelStatus IN (0, 2)
+    where tr.companyId = :cid
+    
+    and (
+        :#{#filter.keyword == null} = true
+        or lower(tp.code) like lower(concat('%', :#{#filter.keyword}, '%'))
+        or lower(tp.description) like lower(concat('%', :#{#filter.keyword}, '%'))
+        or lower(principal.code) like lower(concat('%', :#{#filter.keyword}, '%'))
+        or lower(principal.description) like lower(concat('%', :#{#filter.keyword}, '%'))
+        or lower(interest.code) like lower(concat('%', :#{#filter.keyword}, '%'))
+        or lower(interest.description) like lower(concat('%', :#{#filter.keyword}, '%'))
+    )
+
+    and (
+        :#{#filter.profileIds == null} = true
+        or tr.treasuryProfileId in :#{#filter.profileIds}
+    )
+
+    and (
+        :#{#filter.periodFrom == null} = true
+        or tr.periodFrom >= :#{#filter.periodFrom}
+    )
+
+    and (
+        :#{#filter.periodTo == null} = true
+        or tr.periodTo <= :#{#filter.periodTo}
+    )
+    
+    and (:#{#filter.existingTransaction == null} = true
+            or (:#{#filter.existingTransaction} = true
+            and exists (
+                select 1
+                from TreasuryTransaction tt
+                where tt.forecastId = tr.id
+            )
+        )
+    
+    or (:#{#filter.existingTransaction} = false
+            and not exists (
+                select 1
+                from TreasuryTransaction tt
+                where tt.forecastId = tr.id
+            )
+        )
+    )
+
+    order by tr.periodFrom asc
     """)
-    Page<Map<String, Object>> search(@Param("filter") TreasuryForecastFilter filter, Pageable pageable);
+    Page<TreasuryForecastDTO> search(
+            @Param("filter") TreasuryForecastFilter filter,
+            @Param("cid") Long cid,
+            Pageable pageable
+    );
 
     @Query("""
     SELECT t
@@ -151,5 +215,17 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
     findByTreasuryProfileIdAndPeriodToLessThanEqualOrderByPeriodToAsc(
             Long treasuryProfileId,
             Instant periodTo
+    );
+
+    @Query("SELECT tf FROM TreasuryForecast tf WHERE tf.companyId = :companyId " +
+           "AND tf.status = 1 " +
+           "AND (tf.state IS NULL OR tf.state NOT IN ('PAID', 'CANCELLED')) " +
+           "AND (cast(:fromDate as timestamp) IS NULL OR COALESCE(tf.paymentDate, tf.periodTo, tf.periodFrom) >= :fromDate) " +
+           "AND (cast(:toDate as timestamp) IS NULL OR COALESCE(tf.paymentDate, tf.periodTo, tf.periodFrom) <= :toDate) " +
+           "ORDER BY COALESCE(tf.paymentDate, tf.periodTo, tf.periodFrom) ASC")
+    List<TreasuryForecast> findForecastsForCashflow(
+            @Param("companyId") Long companyId,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate
     );
 }

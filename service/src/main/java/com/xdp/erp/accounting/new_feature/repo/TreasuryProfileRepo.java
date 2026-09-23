@@ -12,6 +12,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.data.domain.Pageable;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -354,5 +355,17 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
             @Param("request") TreasuryProfileReportRequest request,
             @Param("cid") Long cid,
             Pageable pageable
+    );
+
+    @Query("SELECT tp FROM TreasuryProfile tp WHERE tp.companyId = :companyId " +
+           "AND tp.status = 1 " +
+           "AND tp.disbursementDate IS NOT NULL " +
+           "AND (cast(:fromDate as timestamp) IS NULL OR tp.disbursementDate >= :fromDate) " +
+           "AND (cast(:toDate as timestamp) IS NULL OR tp.disbursementDate <= :toDate) " +
+           "ORDER BY tp.disbursementDate ASC")
+    List<TreasuryProfile> findApprovedDisbursementsForForecast(
+            @Param("companyId") Long companyId,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate
     );
 }

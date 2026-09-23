@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.new_feature.api;
 
+import com.xdp.erp.accounting.new_feature.dto.CommonErrorLogDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryForecastDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryForecastFilter;
@@ -18,7 +19,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
+
 
 @RestController
 @RequestMapping("/treasury-forecast")
@@ -66,7 +67,7 @@ public class TreasuryForecastApi {
         try {
             filter.setCid(cid);
             filter.setUid(uid);
-            Page<Map<String, Object>> results = treasuryForecastService.search(filter, pageable);
+            Page<TreasuryForecastDTO> results = treasuryForecastService.search(filter, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -81,6 +82,34 @@ public class TreasuryForecastApi {
             @RequestBody List<Long> ids) {
         try {
             List<TreasuryTransactionDTO> result = treasuryForecastService.createTreasuryTransactions(cid, uid, ids);
+            return ResponseUtils.handlerSuccess(result);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/create-transaction-batch")
+    @ActionMapping(action = Permission.CREATE)
+    public ResponseEntity<?> createTransactionBatch(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @RequestBody List<Long> ids) {
+        try {
+            treasuryForecastService.processCreateMultiTransaction(cid, uid, ids);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/create-transaction-err-log")
+    @ActionMapping(action = Permission.CREATE)
+    public ResponseEntity<?> createTransactionBatchErrLog(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @RequestBody Long referenceId) {
+        try {
+            CommonErrorLogDTO result = treasuryForecastService.getErrLogByForecastId(cid, referenceId);
             return ResponseUtils.handlerSuccess(result);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
