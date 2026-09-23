@@ -1364,5 +1364,94 @@ class ForecastDocumentSourceProviderTest {
         assertEquals(2L, doc.getCurrencyId());
         assertEquals(BigDecimal.valueOf(25000), doc.getExchangeRate());
     }
+
+    @Test
+    @DisplayName("AP Provider: includePaidInPeriod = true captures cleared invoices in the period with 0 amount")
+    void testApProvider_IncludePaidInPeriod_InPeriodClearedInvoice() {
+        Long companyId = 1L;
+        Instant fromDate = Instant.parse("2026-09-01T00:00:00Z");
+        Instant toDate = Instant.parse("2026-09-30T23:59:59Z");
+        Instant postingDate = Instant.parse("2026-09-23T12:00:00Z");
+
+        ApTransHeader clearedInv = new ApTransHeader();
+        clearedInv.setId(686745985516800L);
+        clearedInv.setDocumentNumber("PKT-202609-000029");
+        clearedInv.setApDocType(1);
+        clearedInv.setTransStage(3);
+        clearedInv.setCancelStatus(0);
+        clearedInv.setIsPaymentBlock(false);
+        clearedInv.setIsClearing(true);
+        clearedInv.setCashflowTypeId(686690993303808L);
+        clearedInv.setCreditAmount(new BigDecimal("37800000.00"));
+        clearedInv.setPaymentAmount(new BigDecimal("37800000.00"));
+        clearedInv.setPostingDate(postingDate);
+
+        when(apTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), eq(toDate)))
+                .thenReturn(List.of(clearedInv));
+
+        // When includePaidInPeriod = false (e.g. available-documents modal) -> strictly excluded
+        DocumentSearchCriteria criteriaDefault = DocumentSearchCriteria.builder()
+                .companyId(companyId)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .cashflowTypeId(686690993303808L)
+                .includePaidInPeriod(false)
+                .build();
+
+        List<AvailableForecastDocumentDTO> defaultDocs = apProvider.fetchDocuments(criteriaDefault);
+        assertTrue(defaultDocs.isEmpty(), "Cleared invoice should be excluded when includePaidInPeriod is false");
+
+        // When includePaidInPeriod = true (e.g. generateForecast) -> included with amount = 0 and originalAmount = 37,800,000
+        DocumentSearchCriteria criteriaWithPaid = DocumentSearchCriteria.builder()
+                .companyId(companyId)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .cashflowTypeId(686690993303808L)
+                .includePaidInPeriod(true)
+                .build();
+
+        List<AvailableForecastDocumentDTO> paidDocs = apProvider.fetchDocuments(criteriaWithPaid);
+        assertEquals(1, paidDocs.size(), "Cleared invoice in period should be included when includePaidInPeriod is true");
+        AvailableForecastDocumentDTO doc = paidDocs.get(0);
+        assertEquals("PKT-202609-000029", doc.getDocumentNo());
+        assertEquals(BigDecimal.ZERO, doc.getAmount(), "Remaining forecast amount must be 0");
+        assertEquals(new BigDecimal("37800000.00"), doc.getOriginalAmount(), "Original amount must be 37,800,000");
+    }
+
+    @Test
+    @DisplayName("AP Provider: includePaidInPeriod = true does NOT roll forward past period cleared invoices")
+    void testApProvider_IncludePaidInPeriod_PriorPeriodClearedInvoice_Excluded() {
+        Long companyId = 1L;
+        Instant fromDate = Instant.parse("2026-09-01T00:00:00Z");
+        Instant toDate = Instant.parse("2026-09-30T23:59:59Z");
+        Instant pastDate = Instant.parse("2026-08-15T12:00:00Z");
+
+        ApTransHeader pastClearedInv = new ApTransHeader();
+        pastClearedInv.setId(686745985516801L);
+        pastClearedInv.setDocumentNumber("PKT-202608-000001");
+        pastClearedInv.setApDocType(1);
+        pastClearedInv.setTransStage(3);
+        pastClearedInv.setCancelStatus(0);
+        pastClearedInv.setIsClearing(true);
+        pastClearedInv.setCashflowTypeId(686690993303808L);
+        pastClearedInv.setCreditAmount(new BigDecimal("20000000.00"));
+        pastClearedInv.setPaymentAmount(new BigDecimal("20000000.00"));
+        pastClearedInv.setPostingDate(pastDate);
+
+        when(apTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), eq(toDate)))
+                .thenReturn(List.of(pastClearedInv));
+
+        DocumentSearchCriteria criteriaWithPaidAndOverdue = DocumentSearchCriteria.builder()
+                .companyId(companyId)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .cashflowTypeId(686690993303808L)
+                .includeOverdue(true)
+                .includePaidInPeriod(true)
+                .build();
+
+        List<AvailableForecastDocumentDTO> docs = apProvider.fetchDocuments(criteriaWithPaidAndOverdue);
+        assertTrue(docs.isEmpty(), "Past period cleared invoice should be excluded even with includeOverdue and includePaidInPeriod");
+    }
 }
 

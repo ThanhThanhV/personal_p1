@@ -45,6 +45,7 @@ public class ForecastStrategyRegistry {
                         .cashflowTypeCode(cashflowType != null ? cashflowType.getCashflowTypeCode() : null)
                         .forecastingMethod(method)
                         .includeOverdue(shouldIncludeOverdue)
+                        .includePaidInPeriod(true)
                         .build();
 
                 List<ForecastDocumentSourceProvider> providers = new ArrayList<>(documentSourceRegistry.getProvidersForMethod(method));
@@ -88,6 +89,7 @@ public class ForecastStrategyRegistry {
                                         .currencyCode(doc.getCurrencyCode())
                                         .exchangeRate(doc.getExchangeRate())
                                         .originalAmount(doc.getOriginalAmount())
+                                        .overdue(doc.getOverdue())
                                         .status(1)
                                         .build());
                             }
