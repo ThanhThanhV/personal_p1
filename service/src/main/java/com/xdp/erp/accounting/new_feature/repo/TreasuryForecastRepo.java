@@ -216,4 +216,16 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
             Long treasuryProfileId,
             Instant periodTo
     );
+
+    @Query("SELECT tf FROM TreasuryForecast tf WHERE tf.companyId = :companyId " +
+           "AND tf.status = 1 " +
+           "AND (tf.state IS NULL OR tf.state NOT IN ('PAID', 'CANCELLED')) " +
+           "AND (cast(:fromDate as timestamp) IS NULL OR COALESCE(tf.paymentDate, tf.periodTo, tf.periodFrom) >= :fromDate) " +
+           "AND (cast(:toDate as timestamp) IS NULL OR COALESCE(tf.paymentDate, tf.periodTo, tf.periodFrom) <= :toDate) " +
+           "ORDER BY COALESCE(tf.paymentDate, tf.periodTo, tf.periodFrom) ASC")
+    List<TreasuryForecast> findForecastsForCashflow(
+            @Param("companyId") Long companyId,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate
+    );
 }

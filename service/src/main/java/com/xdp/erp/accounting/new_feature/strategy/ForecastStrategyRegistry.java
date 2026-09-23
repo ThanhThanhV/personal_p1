@@ -47,7 +47,7 @@ public class ForecastStrategyRegistry {
                         .includeOverdue(shouldIncludeOverdue)
                         .build();
 
-                List<ForecastDocumentSourceProvider> providers = documentSourceRegistry.getProvidersForMethod(method);
+                List<ForecastDocumentSourceProvider> providers = new ArrayList<>(documentSourceRegistry.getProvidersForMethod(method));
                 if (cashflowType != null && !CollectionUtils.isEmpty(cashflowType.getForecastSources())) {
                     Set<String> allowedSources = cashflowType.getForecastSources().stream()
                             .filter(StringUtils::hasText)
@@ -59,7 +59,9 @@ public class ForecastStrategyRegistry {
                             .collect(Collectors.toSet());
                     if (!allowedSources.isEmpty()) {
                         providers = providers.stream()
-                                .filter(p -> allowedSources.contains(p.getSource().toUpperCase()))
+                                .filter(p -> allowedSources.contains(p.getSource().toUpperCase())
+                                        || (("LOAN".equalsIgnoreCase(p.getSource()) || "TREASURY".equalsIgnoreCase(p.getSource()))
+                                            && allowedSources.stream().anyMatch(s -> s.contains("LOAN") || s.contains("TREASURY"))))
                                 .collect(Collectors.toList());
                     }
                 }
