@@ -394,7 +394,12 @@ public class CashflowActualAmountService {
             if (ar != null) {
                 BigDecimal headerPaid = ar.getPaymentAmount() != null ? ar.getPaymentAmount() : BigDecimal.ZERO;
                 BigDecimal rtPaid = ar.getId() != null ? arRealtimePaidByHeaderId.getOrDefault(ar.getId(), BigDecimal.ZERO) : BigDecimal.ZERO;
-                return headerPaid.max(rtPaid);
+                BigDecimal paid = headerPaid.max(rtPaid);
+                if (paid.compareTo(BigDecimal.ZERO) <= 0 && Boolean.TRUE.equals(ar.getIsClearing())) {
+                    paid = ar.getDebitAmount() != null && ar.getDebitAmount().compareTo(BigDecimal.ZERO) > 0
+                            ? ar.getDebitAmount() : (ar.getCreditAmount() != null ? ar.getCreditAmount() : BigDecimal.ZERO);
+                }
+                return paid;
             }
         } else if ("AP".equals(src)) {
             ApTransHeader ap = numId != null ? apById.get(numId) : null;
@@ -402,7 +407,12 @@ public class CashflowActualAmountService {
             if (ap != null) {
                 BigDecimal headerPaid = ap.getPaymentAmount() != null ? ap.getPaymentAmount() : BigDecimal.ZERO;
                 BigDecimal rtPaid = ap.getId() != null ? apRealtimePaidByHeaderId.getOrDefault(ap.getId(), BigDecimal.ZERO) : BigDecimal.ZERO;
-                return headerPaid.max(rtPaid);
+                BigDecimal paid = headerPaid.max(rtPaid);
+                if (paid.compareTo(BigDecimal.ZERO) <= 0 && Boolean.TRUE.equals(ap.getIsClearing())) {
+                    paid = ap.getCreditAmount() != null && ap.getCreditAmount().compareTo(BigDecimal.ZERO) > 0
+                            ? ap.getCreditAmount() : (ap.getDebitAmount() != null ? ap.getDebitAmount() : BigDecimal.ZERO);
+                }
+                return paid;
             }
         } else if ("GL".equals(src)) {
             GlTransHeader gl = numId != null ? glById.get(numId) : null;
@@ -469,5 +479,215 @@ public class CashflowActualAmountService {
             return soActual;
         }
         return BigDecimal.ZERO;
+    }
+
+    /**
+     * Tính toán tổng số phát sinh thực tế trực tiếp từ chứng từ kế toán trong khoảng thời gian [fromDate, toDate]
+     * theo từng loại dòng tiền (CashflowType ID).
+     * Đảm bảo các cột Thực tế trên Báo cáo Dòng tiền luôn hiển thị đầy đủ ngay cả khi kỳ đó chưa tạo dự báo
+     * hoặc chứng từ phát sinh ngoài danh mục dự báo ban đầu.
+     */
+    public Map<Long, BigDecimal> calculateDirectActualAmounts(Long cid, Instant fromDate, Instant toDate) {
+        Map<Long, BigDecimal> resultMap = new HashMap<>();
+        if (cid == null || fromDate == null || toDate == null) {
+            return resultMap;
+        }
+
+        try {
+            // 1. AP Invoices (Chi tiền mua hàng / nhà cung cấp)
+            List<ApTransHeader> apInvoices = apTransHeaderRepo.findApprovedInvoicesForForecast(cid, fromDate, toDate);
+            if (!CollectionUtils.isEmpty(apInvoices)) {
+                List<Long> apHeaderIds = apInvoices.stream().map(ApTransHeader::getId).filter(Objects::nonNull).collect(Collectors.toList());
+                Map<Long, List<ApTransDetails>> apDetailsByHeader = new HashMap<>();
+                Map<Long, BigDecimal> apPaidByDetailId = new HashMap<>();
+
+                if (apTransDetailsRepo != null && !apHeaderIds.isEmpty()) {
+                    try {
+                        List<ApTransDetails> apDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdInAndStatus(cid, apHeaderIds, 1);
+                        if (!CollectionUtils.isEmpty(apDetails)) {
+                            apDetailsByHeader = apDetails.stream()
+                                    .filter(d -> d.getApTransHeaderId() != null)
+                                    .collect(Collectors.groupingBy(ApTransDetails::getApTransHeaderId));
+
+                            List<Long> apDetailIds = apDetails.stream().map(ApTransDetails::getId).filter(Objects::nonNull).collect(Collectors.toList());
+                            if (!apDetailIds.isEmpty()) {
+                                List<Object[]> paidRows = apTransDetailsRepo.sumPaidAmountByReferenceItemIds(cid, apDetailIds);
+                                if (!CollectionUtils.isEmpty(paidRows)) {
+                                    for (Object[] r : paidRows) {
+                                        if (r != null && r.length >= 2 && r[0] != null && r[1] != null) {
+                                            apPaidByDetailId.put((Long) r[0], (BigDecimal) r[1]);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } catch (Exception ex) {
+                        log.debug("Get AP details for direct actual error: {}", ex.getMessage());
+                    }
+                }
+
+                for (ApTransHeader ap : apInvoices) {
+                    List<ApTransDetails> details = apDetailsByHeader.getOrDefault(ap.getId(), Collections.emptyList());
+                    BigDecimal rtPaid = BigDecimal.ZERO;
+                    for (ApTransDetails d : details) {
+                        if (d.getId() != null && apPaidByDetailId.containsKey(d.getId())) {
+                            rtPaid = rtPaid.add(apPaidByDetailId.get(d.getId()));
+                        }
+                    }
+                    BigDecimal headerPaid = ap.getPaymentAmount() != null ? ap.getPaymentAmount() : BigDecimal.ZERO;
+                    BigDecimal paid = headerPaid.max(rtPaid);
+                    if (paid.compareTo(BigDecimal.ZERO) <= 0 && Boolean.TRUE.equals(ap.getIsClearing())) {
+                        paid = ap.getCreditAmount() != null && ap.getCreditAmount().compareTo(BigDecimal.ZERO) > 0
+                                ? ap.getCreditAmount() : (ap.getDebitAmount() != null ? ap.getDebitAmount() : BigDecimal.ZERO);
+                    }
+
+                    if (paid.compareTo(BigDecimal.ZERO) > 0) {
+                        if (ap.getCashflowTypeId() != null) {
+                            resultMap.merge(ap.getCashflowTypeId(), paid, BigDecimal::add);
+                        } else {
+                            for (ApTransDetails d : details) {
+                                if (d.getCashflowTypeId() != null) {
+                                    BigDecimal lineAmt = d.getLocalAmount() != null ? d.getLocalAmount().abs()
+                                            : (d.getBaseAmount() != null ? d.getBaseAmount().abs() : BigDecimal.ZERO);
+                                    if (lineAmt.compareTo(BigDecimal.ZERO) > 0) {
+                                        resultMap.merge(d.getCashflowTypeId(), lineAmt.min(paid), BigDecimal::add);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception ex) {
+            log.warn("Calculate direct AP actual error: {}", ex.getMessage());
+        }
+
+        try {
+            // 2. AR Invoices (Thu tiền bán hàng / khách hàng)
+            List<ArTransHeader> arInvoices = arTransHeaderRepo.findApprovedInvoicesForForecast(cid, fromDate, toDate);
+            if (!CollectionUtils.isEmpty(arInvoices)) {
+                List<Long> arHeaderIds = arInvoices.stream().map(ArTransHeader::getId).filter(Objects::nonNull).collect(Collectors.toList());
+                Map<Long, List<ArTransDetails>> arDetailsByHeader = new HashMap<>();
+                Map<Long, BigDecimal> arPaidByDetailId = new HashMap<>();
+
+                if (arTransDetailsRepo != null && !arHeaderIds.isEmpty()) {
+                    try {
+                        List<ArTransDetails> arDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdInAndStatus(cid, arHeaderIds, 1);
+                        if (!CollectionUtils.isEmpty(arDetails)) {
+                            arDetailsByHeader = arDetails.stream()
+                                    .filter(d -> d.getArTransHeaderId() != null)
+                                    .collect(Collectors.groupingBy(ArTransDetails::getArTransHeaderId));
+
+                            List<Long> arDetailIds = arDetails.stream().map(ArTransDetails::getId).filter(Objects::nonNull).collect(Collectors.toList());
+                            if (!arDetailIds.isEmpty()) {
+                                List<Object[]> paidRows = arTransDetailsRepo.sumPaidAmountByReferenceItemIds(cid, arDetailIds);
+                                if (!CollectionUtils.isEmpty(paidRows)) {
+                                    for (Object[] r : paidRows) {
+                                        if (r != null && r.length >= 2 && r[0] != null && r[1] != null) {
+                                            arPaidByDetailId.put((Long) r[0], (BigDecimal) r[1]);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } catch (Exception ex) {
+                        log.debug("Get AR details for direct actual error: {}", ex.getMessage());
+                    }
+                }
+
+                for (ArTransHeader ar : arInvoices) {
+                    List<ArTransDetails> details = arDetailsByHeader.getOrDefault(ar.getId(), Collections.emptyList());
+                    BigDecimal rtPaid = BigDecimal.ZERO;
+                    for (ArTransDetails d : details) {
+                        if (d.getId() != null && arPaidByDetailId.containsKey(d.getId())) {
+                            rtPaid = rtPaid.add(arPaidByDetailId.get(d.getId()));
+                        }
+                    }
+                    BigDecimal headerPaid = ar.getPaymentAmount() != null ? ar.getPaymentAmount() : BigDecimal.ZERO;
+                    BigDecimal paid = headerPaid.max(rtPaid);
+                    if (paid.compareTo(BigDecimal.ZERO) <= 0 && Boolean.TRUE.equals(ar.getIsClearing())) {
+                        paid = ar.getDebitAmount() != null && ar.getDebitAmount().compareTo(BigDecimal.ZERO) > 0
+                                ? ar.getDebitAmount() : (ar.getCreditAmount() != null ? ar.getCreditAmount() : BigDecimal.ZERO);
+                    }
+
+                    if (paid.compareTo(BigDecimal.ZERO) > 0) {
+                        if (ar.getCashflowTypeId() != null) {
+                            resultMap.merge(ar.getCashflowTypeId(), paid, BigDecimal::add);
+                        } else {
+                            for (ArTransDetails d : details) {
+                                if (d.getCashflowTypeId() != null) {
+                                    BigDecimal lineAmt = d.getLocalAmount() != null ? d.getLocalAmount().abs()
+                                            : (d.getBaseAmount() != null ? d.getBaseAmount().abs() : BigDecimal.ZERO);
+                                    if (lineAmt.compareTo(BigDecimal.ZERO) > 0) {
+                                        resultMap.merge(d.getCashflowTypeId(), lineAmt.min(paid), BigDecimal::add);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception ex) {
+            log.warn("Calculate direct AR actual error: {}", ex.getMessage());
+        }
+
+        try {
+            // 3. GL Journals (Sổ cái / Các phiếu thu chi tiền mặt, tiền gửi)
+            List<GlTransHeader> glHeaders = glTransHeaderRepo.findApprovedGlTransactionsForForecast(cid, fromDate, toDate);
+            if (!CollectionUtils.isEmpty(glHeaders)) {
+                List<Long> glHeaderIds = glHeaders.stream().map(GlTransHeader::getId).filter(Objects::nonNull).collect(Collectors.toList());
+                Map<Long, List<GlTransDetails>> glDetailsByHeader = new HashMap<>();
+                if (glTransDetailsRepo != null && !glHeaderIds.isEmpty()) {
+                    try {
+                        List<GlTransDetails> gldList = glTransDetailsRepo.findByCompanyIdAndGlTransHeaderIdInAndStatus(cid, glHeaderIds, 1);
+                        if (!CollectionUtils.isEmpty(gldList)) {
+                            glDetailsByHeader = gldList.stream()
+                                    .filter(d -> d.getGlTransHeaderId() != null)
+                                    .collect(Collectors.groupingBy(GlTransDetails::getGlTransHeaderId));
+                        }
+                    } catch (Exception ex) {
+                        log.debug("Get GL details for direct actual error: {}", ex.getMessage());
+                    }
+                }
+
+                for (GlTransHeader gl : glHeaders) {
+                    List<GlTransDetails> details = glDetailsByHeader.getOrDefault(gl.getId(), Collections.emptyList());
+                    if (!details.isEmpty()) {
+                        for (GlTransDetails d : details) {
+                            Long cfId = d.getCashflowTypeId() != null ? d.getCashflowTypeId() : gl.getCashflowTypeId();
+                            if (cfId != null) {
+                                BigDecimal lineAmt = d.getLocalAmount() != null ? d.getLocalAmount().abs()
+                                        : (d.getTransactionAmount() != null ? d.getTransactionAmount().abs() : BigDecimal.ZERO);
+                                if (lineAmt.compareTo(BigDecimal.ZERO) > 0) {
+                                    resultMap.merge(cfId, lineAmt, BigDecimal::add);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception ex) {
+            log.warn("Calculate direct GL actual error: {}", ex.getMessage());
+        }
+
+        try {
+            // 4. Treasury Payments (Tiền vay, cho vay, nợ gốc/lãi)
+            List<TreasuryPayment> treasuryPayments = treasuryPaymentRepo.findApprovedPaymentsInDateRange(cid, fromDate, toDate);
+            if (!CollectionUtils.isEmpty(treasuryPayments)) {
+                for (TreasuryPayment tp : treasuryPayments) {
+                    if (tp.getCashFlowTypeId() != null) {
+                        BigDecimal amt = tp.getLocalAmount() != null ? tp.getLocalAmount().abs()
+                                : (tp.getTransactionAmount() != null ? tp.getTransactionAmount().abs() : BigDecimal.ZERO);
+                        if (amt.compareTo(BigDecimal.ZERO) > 0) {
+                            resultMap.merge(tp.getCashFlowTypeId(), amt, BigDecimal::add);
+                        }
+                    }
+                }
+            }
+        } catch (Exception ex) {
+            log.warn("Calculate direct Treasury actual error: {}", ex.getMessage());
+        }
+
+        return resultMap;
     }
 }
