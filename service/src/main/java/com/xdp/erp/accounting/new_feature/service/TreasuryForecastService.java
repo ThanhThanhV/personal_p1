@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.new_feature.service;
 
 import com.xdp.erp.accounting.new_feature.constant.SequenceCode;
+import com.xdp.erp.accounting.new_feature.dto.CommonErrorLogDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryForecastDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryForecastFilter;
@@ -21,11 +22,16 @@ import com.xdp.md.sdk.dto.erp.TransCoaDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.CollectionUtils;
+import org.springframework.context.ApplicationContext;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -52,13 +58,15 @@ public class TreasuryForecastService {
     private final ErpMdModuleService erpMdModuleService;
     private final TreasuryCalculator calculator;
     private final TreasuryTransactionService treasuryTransactionService;
+    private final ApplicationContext applicationContext;
+    private final CommonErrorLogRepo commonErrorLogRepo;
 
     public Page<TreasuryForecastDTO> search(TreasuryForecastFilter filter, Pageable pageable) {
         filter.normalize();
         return treasuryForecastRepo.search(filter, filter.getCid(), pageable);
     }
 
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public List<TreasuryTransactionDTO> createTreasuryTransactions(Long cid, String uid, List<Long> forecastIds) {
         if (CollectionUtils.isEmpty(forecastIds)) {
             throw new BusinessException(Constants.ValidationCode.treasury_forecast_empty);
@@ -91,11 +99,49 @@ public class TreasuryForecastService {
             }
 
             List<TreasuryTransactionDTO> transactions = createFromForecastAndProfile(cid, uid, forecast, profile);
+            deleteOldErrorLog(cid, forecastId, Constants.COMMON_ERR_TYPE.create_transaction_batch.v());
 
             result.addAll(transactions);
         }
 
         return result;
+    }
+
+    @Async
+    public void processCreateMultiTransaction(Long cid, String uid, List<Long> forecastIds) {
+
+        if (CollectionUtils.isEmpty(forecastIds)) {
+            return;
+        }
+
+        TreasuryForecastService self = applicationContext.getBean(TreasuryForecastService.class);
+
+        for (Long forecastId : forecastIds) {
+            try {
+                self.createTreasuryTransactions(cid, uid, List.of(forecastId));
+            } catch (Exception e) {
+                log.error("Create treasury transaction failed, forecastId={}", forecastId, e);
+                // delete old err
+                deleteOldErrorLog(cid, forecastId, Constants.COMMON_ERR_TYPE.create_transaction_batch.v());
+                // create new err
+                CommonErrorLog log = new CommonErrorLog();
+                log.setType(Constants.COMMON_ERR_TYPE.create_transaction_batch.v());
+                log.setReferenceId(forecastId);
+                log.setErrorMessage(e.getMessage());
+                log.setStackTrace(getStackTrace(e));
+                log.setCompanyId(cid);
+                log.setCreateBy(uid);
+                log.setCreateDate(Instant.now());
+                commonErrorLogRepo.save(log);
+            }
+        }
+    }
+
+    public CommonErrorLogDTO getErrLogByForecastId(Long cid, Long forecastId) {
+        CommonErrorLog errorLog = commonErrorLogRepo
+                .findFirstByCompanyIdAndReferenceIdAndTypeOrderByCreateDateDesc(cid,
+                        forecastId, Constants.COMMON_ERR_TYPE.create_transaction_batch.v());
+        return CommonErrorLog.toDTO(errorLog);
     }
 
     @Transactional
@@ -1131,6 +1177,19 @@ public class TreasuryForecastService {
 
     private BigDecimal round(BigDecimal value) {
         return value == null ? BigDecimal.ZERO : value.setScale(0, RoundingMode.HALF_UP);
+    }
+
+    private String getStackTrace(Exception e) {
+        StringWriter sw = new StringWriter();
+        e.printStackTrace(new PrintWriter(sw));
+        return sw.toString();
+    }
+
+    private void deleteOldErrorLog(Long cid, Long referenceId, String type){
+        commonErrorLogRepo.deleteByCompanyIdAndReferenceIdAndType(
+                cid,
+                referenceId,
+                type);
     }
 
 }

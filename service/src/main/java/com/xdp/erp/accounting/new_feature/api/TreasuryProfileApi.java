@@ -55,7 +55,7 @@ public class TreasuryProfileApi {
     public ResponseEntity<?> update(
             @RequestHeader(name = "cid") Long cid,
             @RequestHeader(name = "uid") String uid,
-            @RequestBody TreasuryProfileDTO headerDTO
+            @Valid @RequestBody TreasuryProfileDTO headerDTO
     ) {
         try {
             TreasuryProfileDTO result = treasuryProfileService.update(cid, uid, headerDTO);

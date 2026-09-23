@@ -106,4 +106,7 @@ public class TreasuryForecastDTO extends XDPBaseDTO {
 
     // Trang thai phe duyet lai
     private Integer interestState;
+
+    // Co loi khi tao transaction hay khong
+    private Boolean errorYn;
 }
