@@ -189,6 +189,7 @@ public class TreasuryTransactionService {
                 rootTransaction.setCancelFromId(form.getId());
                 rootTransaction.setUpdateBy(uid);
                 rootTransaction.setModifiedDate(Instant.now());
+                rootTransaction.setTreasuryTransactionState(Constants.WORKFLOW_STATUS.draft.v());
                 transactionRepo.save(rootTransaction);
             });
         }
