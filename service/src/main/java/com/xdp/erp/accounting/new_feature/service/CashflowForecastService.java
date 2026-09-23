@@ -252,7 +252,14 @@ public class CashflowForecastService {
                 ? DateTimeUtils.getEndOfDate(header.getEndDate())
                 : null;
 
-        // 2. Dọn dẹp chi tiết cũ
+        // 2. Lưu trữ các items hiện có để bảo toàn các khoản nhập/điều chỉnh thủ công khi quét lại
+        List<CashflowForecastDetail> existingDetails = detailRepo.findByForecastHeaderIdAndStatusOrderBySortAsc(headerId, 1);
+        Map<String, List<CashflowForecastItemDTO>> existingItemsByCode = new HashMap<>();
+        for (CashflowForecastDetail d : existingDetails) {
+            if (StringUtils.hasText(d.getCashflowTypeCode())) {
+                existingItemsByCode.put(d.getCashflowTypeCode().trim().toUpperCase(), parseItemsJson(d.getSource()));
+            }
+        }
         detailRepo.deleteByForecastHeaderId(headerId);
 
         List<CashflowForecastDetail> allDetails = new ArrayList<>();
@@ -385,10 +392,28 @@ public class CashflowForecastService {
                             .forecastSources(forecastSources)
                             .build();
 
-                    itemDtos = strategyOpt.get().collectForecastItems(
+                    List<CashflowForecastItemDTO> scannedItems = strategyOpt.get().collectForecastItems(
                             cid, uid, header.getStartDate(), effectiveEndDate,
                             cfProxy
                     );
+                    if (!CollectionUtils.isEmpty(scannedItems)) {
+                        itemDtos.addAll(scannedItems);
+                    }
+
+                    // Bảo toàn các item thủ công mà người dùng đã thêm/chỉnh sửa từ trước nếu có
+                    String codeKey = indicator.getCode() != null ? indicator.getCode().trim().toUpperCase() : null;
+                    List<CashflowForecastItemDTO> prevItems = codeKey != null && existingItemsByCode.containsKey(codeKey)
+                            ? existingItemsByCode.get(codeKey) : parseItemsJson(indicator.getSource());
+                    if (!CollectionUtils.isEmpty(prevItems)) {
+                        List<CashflowForecastItemDTO> manualItems = prevItems.stream()
+                                .filter(it -> "MANUAL".equalsIgnoreCase(it.getSource()))
+                                .collect(Collectors.toList());
+                        for (CashflowForecastItemDTO m : manualItems) {
+                            if (itemDtos.stream().noneMatch(it -> Objects.equals(it.getId(), m.getId()))) {
+                                itemDtos.add(m);
+                            }
+                        }
+                    }
                 }
 
                 for (CashflowForecastItemDTO itemDto : itemDtos) {
@@ -847,40 +872,49 @@ public class CashflowForecastService {
         List<ForecastDocumentSourceProvider> activeProviders;
         if (StringUtils.hasText(source)) {
             activeProviders = documentSourceRegistry.getProviders(source, targetNature);
-        } else if (targetMethod != null) {
-            activeProviders = new ArrayList<>(documentSourceRegistry.getProvidersForMethod(targetMethod).stream()
-                    .filter(p -> !"HISTORICAL".equalsIgnoreCase(p.getSource()))
-                    .collect(Collectors.toList()));
-            boolean isLoanRelated = (StringUtils.hasText(cashflowTypeCode) && (cashflowTypeCode.toUpperCase().contains("VAY") || cashflowTypeCode.toUpperCase().contains("LOAN") || cashflowTypeCode.toUpperCase().contains("TREASURY")))
-                    || (matchedCf != null && matchedCf.getForecastSources() != null && matchedCf.getForecastSources().stream().anyMatch(s -> s != null && (s.toUpperCase().contains("LOAN") || s.toUpperCase().contains("TREASURY"))));
-            if (isLoanRelated) {
-                List<ForecastDocumentSourceProvider> treasuryProviders = documentSourceRegistry.getProviders("TREASURY", targetNature);
-                for (ForecastDocumentSourceProvider tp : treasuryProviders) {
-                    if (!activeProviders.contains(tp)) {
-                        activeProviders.add(tp);
+        } else {
+            Set<String> allowedSources = Collections.emptySet();
+            if (matchedCf != null && !CollectionUtils.isEmpty(matchedCf.getForecastSources())) {
+                allowedSources = matchedCf.getForecastSources().stream()
+                        .filter(StringUtils::hasText)
+                        .flatMap(s -> Arrays.stream(s.split(",")))
+                        .map(String::trim)
+                        .map(String::toUpperCase)
+                        .filter(StringUtils::hasText)
+                        .filter(s -> !s.contains("OVERDUE"))
+                        .collect(Collectors.toSet());
+            }
+
+            if (!allowedSources.isEmpty()) {
+                // Có nguồn dự báo cấu hình: lấy các provider theo nguồn dự báo
+                List<ForecastDocumentSourceProvider> candidates = targetMethod != null
+                        ? new ArrayList<>(documentSourceRegistry.getProvidersForMethod(targetMethod))
+                        : new ArrayList<>(documentSourceRegistry.getProviders(null, targetNature));
+                for (String allowed : allowedSources) {
+                    List<ForecastDocumentSourceProvider> extra = documentSourceRegistry.getProviders(allowed, targetNature);
+                    if (!CollectionUtils.isEmpty(extra)) {
+                        for (ForecastDocumentSourceProvider ep : extra) {
+                            if (!candidates.contains(ep)) {
+                                candidates.add(ep);
+                            }
+                        }
                     }
                 }
-            }
-        } else {
-            activeProviders = documentSourceRegistry.getProviders(null, targetNature).stream()
-                    .filter(p -> !"HISTORICAL".equalsIgnoreCase(p.getSource()))
-                    .collect(Collectors.toList());
-        }
-
-        // Lọc theo forecastSources được cấu hình nếu không chỉ định param source
-        if (!StringUtils.hasText(source) && matchedCf != null && !CollectionUtils.isEmpty(matchedCf.getForecastSources())) {
-            Set<String> allowedSources = matchedCf.getForecastSources().stream()
-                    .filter(StringUtils::hasText)
-                    .flatMap(s -> Arrays.stream(s.split(",")))
-                    .map(String::trim)
-                    .map(String::toUpperCase)
-                    .filter(StringUtils::hasText)
-                    .collect(Collectors.toSet());
-            if (!allowedSources.isEmpty()) {
-                activeProviders = activeProviders.stream()
-                        .filter(p -> allowedSources.contains(p.getSource().toUpperCase())
+                final Set<String> filterSet = allowedSources;
+                activeProviders = candidates.stream()
+                        .filter(p -> !"HISTORICAL".equalsIgnoreCase(p.getSource()))
+                        .filter(p -> filterSet.contains(p.getSource().toUpperCase())
                                 || (("LOAN".equalsIgnoreCase(p.getSource()) || "TREASURY".equalsIgnoreCase(p.getSource()))
-                                    && allowedSources.stream().anyMatch(s -> s.contains("LOAN") || s.contains("TREASURY"))))
+                                    && filterSet.stream().anyMatch(s -> s.contains("LOAN") || s.contains("TREASURY"))))
+                        .collect(Collectors.toList());
+            } else {
+                // Không có source VÀ không có nguồn dự báo -> LẤY HẾT TẤT CẢ CÁC NGUỒN
+                List<ForecastDocumentSourceProvider> allProviders = documentSourceRegistry.getProviders(null, targetNature);
+                if (CollectionUtils.isEmpty(allProviders) && targetMethod != null) {
+                    allProviders = documentSourceRegistry.getProvidersForMethod(targetMethod);
+                }
+                activeProviders = allProviders.stream()
+                        .filter(p -> !"HISTORICAL".equalsIgnoreCase(p.getSource()))
                         .collect(Collectors.toList());
             }
         }

@@ -95,7 +95,17 @@ public final class ForecastDocumentFilterUtils {
         }
 
         Instant fDate = rawForecastDate;
-        boolean isOverdue = todayStart != null && fDate.isBefore(todayStart);
+        boolean isPastPeriod = todayStart != null && toDate != null && todayStart.isAfter(toDate);
+
+        boolean isOverdue;
+        if (isPastPeriod) {
+            // For a past forecast period, documents within [fromDate, toDate] are normal in-period documents.
+            // Only documents due before fromDate were overdue for this period.
+            isOverdue = fromDate != null && fDate.isBefore(fromDate);
+        } else {
+            // For current or future periods, any document due before todayStart is overdue.
+            isOverdue = todayStart != null && fDate.isBefore(todayStart);
+        }
 
         if (isOverdue && !includeOverdue) {
             return null;

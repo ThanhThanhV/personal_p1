@@ -106,6 +106,11 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
                     continue;
                 }
 
+                // 1b. Chỉ lấy từ hồ sơ vay đã được phê duyệt (treasuryProfileState = 3)
+                if (tp != null && tp.getTreasuryProfileState() != null && !Integer.valueOf(3).equals(tp.getTreasuryProfileState())) {
+                    continue;
+                }
+
                 // Trạng thái kỳ thanh toán: bỏ qua PAID và CANCELLED
                 if (tf.getState() != null) {
                     String stateUpper = tf.getState().trim().toUpperCase();
@@ -220,6 +225,11 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
                 String refId = "DISB_" + tp.getId();
 
                 if (ForecastDocumentFilterUtils.isExcluded(docNo, refId, criteria.getExcludedDocNos(), criteria.getExcludedRefIds())) {
+                    continue;
+                }
+
+                // Chỉ lấy hồ sơ vay/cho vay đã được phê duyệt (treasuryProfileState = 3)
+                if (tp.getTreasuryProfileState() != null && !Integer.valueOf(3).equals(tp.getTreasuryProfileState())) {
                     continue;
                 }
 
