@@ -66,7 +66,12 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
             principal.code,
             principal.treasuryTransactionState,
             interest.code,
-            interest.treasuryTransactionState
+            interest.treasuryTransactionState,
+            case when exists (
+            select 1
+            from CommonErrorLog err
+            where err.referenceId = tf.id
+        ) then true else false end
         )
         from TreasuryForecast tf
         left join TreasuryProfile tp on tf.treasuryProfileId = tp.id
@@ -122,7 +127,13 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
         principal.code,
         principal.treasuryTransactionState,
         interest.code,
-        interest.treasuryTransactionState
+        interest.treasuryTransactionState,
+        case when exists (
+            select 1
+            from CommonErrorLog err
+            where err.referenceId = tr.id
+        ) then true else false end
+
     )
     from TreasuryForecast tr
     left join TreasuryProfile tp on tr.treasuryProfileId = tp.id
