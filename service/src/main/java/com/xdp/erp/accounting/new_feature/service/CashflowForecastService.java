@@ -317,6 +317,61 @@ public class CashflowForecastService {
                     cashflowTypeMap = allCashflowTypes.stream()
                             .filter(c -> c.getId() != null)
                             .collect(Collectors.toMap(CashflowTypeDTO::getId, c -> c, (a, b) -> a));
+
+                    // Đồng bộ các loại dòng tiền mới được thêm từ Master Data vào danh sách indicators của kỳ này
+                    Set<Long> existingTypeIds = indicators.stream()
+                            .map(ForecastingIndicator::getCashflowTypeId)
+                            .filter(Objects::nonNull)
+                            .collect(Collectors.toSet());
+                    Set<String> existingCodes = indicators.stream()
+                            .map(ForecastingIndicator::getCode)
+                            .filter(StringUtils::hasText)
+                            .map(String::toUpperCase)
+                            .collect(Collectors.toSet());
+
+                    List<ForecastingIndicator> newIndicators = new ArrayList<>();
+                    for (CashflowTypeDTO cfType : allCashflowTypes) {
+                        boolean alreadyExists = (cfType.getId() != null && existingTypeIds.contains(cfType.getId()))
+                                || (cfType.getCashflowTypeCode() != null && existingCodes.contains(cfType.getCashflowTypeCode().toUpperCase()));
+                        if (!alreadyExists) {
+                            ForecastingIndicator newInd = ForecastingIndicator.builder()
+                                    .companyId(cid)
+                                    .forecastHeaderId(headerId)
+                                    .forecastPeriod(header.getForecastPeriod())
+                                    .periodType(header.getPeriodType())
+                                    .startDate(header.getStartDate())
+                                    .endDate(header.getEndDate())
+                                    .code(cfType.getCashflowTypeCode())
+                                    .name(cfType.getCashflowTypeName())
+                                    .description(cfType.getDescription())
+                                    .cashflowTypeId(cfType.getId())
+                                    .cashflowTypeCode(cfType.getCashflowTypeCode())
+                                    .cashflowTypeName(cfType.getCashflowTypeName())
+                                    .cashflowTypeGroup(cfType.getCashflowTypeGroup())
+                                    .cashflowTypeGroupName(cfType.getCashflowTypeGroupName())
+                                    .nature(cfType.getNature())
+                                    .natureName(cfType.getNatureName())
+                                    .type(cfType.getType())
+                                    .operation(cfType.getOperation())
+                                    .forecastingMethod(cfType.getForecastingMethod())
+                                    .sort(cfType.getSort() != null ? cfType.getSort() : 999)
+                                    .isBold(cfType.getIsBold() != null ? cfType.getIsBold() : 0)
+                                    .isCustom(false)
+                                    .status(1)
+                                    .createBy(uid)
+                                    .updateBy(uid)
+                                    .createDate(Instant.now())
+                                    .modifiedDate(Instant.now())
+                                    .build();
+                            newIndicators.add(newInd);
+                        }
+                    }
+                    if (!newIndicators.isEmpty()) {
+                        indicatorRepo.saveAll(newIndicators);
+                        indicators = new ArrayList<>(indicators);
+                        indicators.addAll(newIndicators);
+                        indicators.sort(Comparator.comparing(i -> i.getSort() != null ? i.getSort() : 999));
+                    }
                 }
             } catch (Exception ex) {
                 log.debug("Get cashflow types for existing indicators error: {}", ex.getMessage());

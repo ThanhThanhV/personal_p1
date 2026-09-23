@@ -32,4 +32,8 @@ public class DocumentSearchCriteria {
     // nếu true, gom cả những chứng từ quá hạn (đã quá hạn thanh toán) trong khoảng fromDate - toDate
     @Builder.Default
     private boolean includeOverdue = false;
+
+    // nếu true, gom cả những chứng từ đã tất toán/thanh toán trong kỳ dự báo (amount = 0 để không đội dự báo, nhưng ghi nhận thực tế)
+    @Builder.Default
+    private boolean includePaidInPeriod = false;
 }

@@ -719,7 +719,6 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
            "AND (ap.cancelStatus IS NULL OR ap.cancelStatus = 0) " +
            "AND (ap.apDocType IS NULL OR ap.apDocType IN (1, 5)) " +
            "AND (ap.isPaymentBlock IS NULL OR ap.isPaymentBlock = false) " +
-           "AND (ap.isClearing IS NULL OR ap.isClearing = false) " +
            "AND (cast(:fromDate as timestamp) IS NULL OR COALESCE(ap.dueDate, ap.baseLineDate, ap.postingDate, ap.docDate) >= :fromDate) " +
            "AND (cast(:toDate as timestamp) IS NULL OR COALESCE(ap.dueDate, ap.baseLineDate, ap.postingDate, ap.docDate) <= :toDate) " +
            "ORDER BY COALESCE(ap.dueDate, ap.baseLineDate, ap.postingDate, ap.docDate, ap.createDate) ASC")

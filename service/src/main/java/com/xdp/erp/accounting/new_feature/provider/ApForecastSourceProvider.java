@@ -114,8 +114,8 @@ public class ApForecastSourceProvider implements ForecastDocumentSourceProvider 
                     continue;
                 }
 
-                // 1c. Loại trừ chứng từ bị chặn thanh toán hoặc đã tất toán
-                if (ForecastDocumentFilterUtils.isBlockedOrClearing(inv.getIsPaymentBlock(), inv.getIsClearing())) {
+                // 1c. Loại trừ chứng từ bị chặn thanh toán
+                if (Boolean.TRUE.equals(inv.getIsPaymentBlock())) {
                     continue;
                 }
 
@@ -124,11 +124,30 @@ public class ApForecastSourceProvider implements ForecastDocumentSourceProvider 
                     continue;
                 }
 
-                List<ApTransDetails> details = detailsByHeaderId.getOrDefault(inv.getId(), Collections.emptyList());
-
-                // 1e. Nếu tất cả các dòng chi tiết đều đã cấn trừ/tất toán (clearingStatus = 0) -> bỏ qua
-                if (!details.isEmpty() && details.stream().allMatch(d -> d.getClearingStatus() != null && d.getClearingStatus() == 0)) {
+                // 4. Xác định ngày dự kiến chi tiền và đánh giá quá hạn / cuốn nợ
+                Instant rawDate = ForecastDocumentFilterUtils.resolveInvoiceForecastDate(
+                        inv.getDueDate(), inv.getBaseLineDate(), inv.getPostingDate(), inv.getDocDate(), inv.getCreateDate()
+                );
+                ForecastDocumentFilterUtils.DateEvaluationResult dateEval = ForecastDocumentFilterUtils.evaluateForecastDate(
+                        rawDate, criteria.getFromDate(), criteria.getToDate(), criteria.isIncludeOverdue(), todayStart
+                );
+                if (dateEval == null) {
                     continue;
+                }
+                Instant fDate = dateEval.getEffectiveDate();
+                boolean isOverdue = dateEval.isOverdue();
+                boolean isPriorPeriod = criteria.getFromDate() != null && rawDate != null && rawDate.isBefore(criteria.getFromDate());
+
+                List<ApTransDetails> details = detailsByHeaderId.getOrDefault(inv.getId(), Collections.emptyList());
+                boolean allDetailsCleared = !details.isEmpty() && details.stream().allMatch(d -> d.getClearingStatus() != null && d.getClearingStatus() == 0);
+                boolean isHeaderClearing = Boolean.TRUE.equals(inv.getIsClearing());
+
+                // Nếu là chứng từ từ kỳ trước (quá hạn) hoặc không yêu cầu lấy chứng từ đã thanh toán (includePaidInPeriod = false):
+                // Loại trừ ngay nếu chứng từ đã tất toán/cấn trừ
+                if (isPriorPeriod || !criteria.isIncludePaidInPeriod()) {
+                    if (isHeaderClearing || allDetailsCleared) {
+                        continue;
+                    }
                 }
 
                 // 2. Lọc theo CashflowTypeId
@@ -178,24 +197,19 @@ public class ApForecastSourceProvider implements ForecastDocumentSourceProvider 
                 BigDecimal paid = headerPaid.max(realtimePaid);
                 BigDecimal remaining = ForecastDocumentFilterUtils.calculateRemainingAmount(total, paid, matchedDetailAmount);
 
-                // Xử lý hóa đơn điều chỉnh giảm (postingType = 2, 3) hoặc loại bỏ hóa đơn đã tất toán
-                remaining = ForecastDocumentFilterUtils.applyAdjustmentDecrease(remaining, inv.getPostingType());
-                if (remaining == null) {
-                    continue;
-                }
+                boolean isFullyPaidOrCleared = isHeaderClearing || allDetailsCleared || (remaining != null && remaining.compareTo(BigDecimal.ZERO) <= 0);
 
-                // 4. Xác định ngày dự kiến chi tiền và đánh giá quá hạn / cuốn nợ
-                Instant rawDate = ForecastDocumentFilterUtils.resolveInvoiceForecastDate(
-                        inv.getDueDate(), inv.getBaseLineDate(), inv.getPostingDate(), inv.getDocDate(), inv.getCreateDate()
-                );
-                ForecastDocumentFilterUtils.DateEvaluationResult dateEval = ForecastDocumentFilterUtils.evaluateForecastDate(
-                        rawDate, criteria.getFromDate(), criteria.getToDate(), criteria.isIncludeOverdue(), todayStart
-                );
-                if (dateEval == null) {
-                    continue;
+                if (isFullyPaidOrCleared) {
+                    if (isPriorPeriod || !criteria.isIncludePaidInPeriod()) {
+                        continue;
+                    }
+                    remaining = BigDecimal.ZERO;
+                } else {
+                    remaining = ForecastDocumentFilterUtils.applyAdjustmentDecrease(remaining, inv.getPostingType());
+                    if (remaining == null) {
+                        continue;
+                    }
                 }
-                Instant fDate = dateEval.getEffectiveDate();
-                boolean isOverdue = dateEval.isOverdue();
 
                 // 5. Lọc từ khóa
                 if (!ForecastDocumentFilterUtils.matchesKeyword(criteria.getKeyword(), docNo, inv.getDescription(), null)) {
@@ -222,7 +236,7 @@ public class ApForecastSourceProvider implements ForecastDocumentSourceProvider 
 
                 if (origAmount == null || origAmount.compareTo(BigDecimal.ZERO) == 0) {
                     origAmount = inv.getDebitAmount() != null && inv.getDebitAmount().compareTo(BigDecimal.ZERO) > 0
-                            ? inv.getDebitAmount() : (inv.getCreditAmount() != null ? inv.getCreditAmount() : remaining);
+                            ? inv.getDebitAmount() : (inv.getCreditAmount() != null ? inv.getCreditAmount() : (total.compareTo(BigDecimal.ZERO) > 0 ? total : remaining));
                 }
 
                 result.add(AvailableForecastDocumentDTO.builder()
