@@ -200,6 +200,9 @@ public class CashflowReportService {
                 mergeDirectActuals(directActuals, cashflowTypeById, typeCodeMap, typeIdMap);
             }
 
+            // Chuẩn hóa: Đảm bảo số Dự báo không nhỏ hơn Thực tế trên toàn bộ các chỉ tiêu lá của tháng
+            normalizeForecastNotLessThanActual(typeCodeMap, typeIdMap, allCashflowTypes);
+
             // Xử lý các dòng công thức SpEL (Summary indicators) nếu có
             evaluateFormulasForMonth(allCashflowTypes, typeCodeMap, typeIdMap);
 
@@ -385,6 +388,11 @@ public class CashflowReportService {
                     ? existing.getActualAmount().max(directAmt)
                     : directAmt;
 
+            // Đảm bảo số Dự báo không nhỏ hơn Thực tế để tránh hiểu lầm chi/thu thực tế vượt dự báo
+            if (fAmt.compareTo(aAmt) < 0) {
+                fAmt = aAmt;
+            }
+
             CashflowPeriodAmountDTO updated = CashflowPeriodAmountDTO.of(fAmt, aAmt);
             typeIdMap.put(cfId, updated);
             if (cfCode != null) {
@@ -408,6 +416,51 @@ public class CashflowReportService {
                 .operation(c.getOperation())
                 .type(c.getType())
                 .build();
+    }
+
+    private void normalizeForecastNotLessThanActual(Map<String, CashflowPeriodAmountDTO> typeCodeMap,
+                                                   Map<Long, CashflowPeriodAmountDTO> typeIdMap,
+                                                   List<CashflowTypeDTO> allCashflowTypes) {
+        if (CollectionUtils.isEmpty(allCashflowTypes)) {
+            return;
+        }
+
+        Set<String> formulaCodes = allCashflowTypes.stream()
+                .filter(c -> StringUtils.hasText(c.getOperation()))
+                .map(CashflowTypeDTO::getCashflowTypeCode)
+                .filter(StringUtils::hasText)
+                .map(String::toUpperCase)
+                .collect(Collectors.toSet());
+
+        Set<Long> formulaIds = allCashflowTypes.stream()
+                .filter(c -> StringUtils.hasText(c.getOperation()))
+                .map(CashflowTypeDTO::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        for (Map.Entry<Long, CashflowPeriodAmountDTO> entry : typeIdMap.entrySet()) {
+            if (formulaIds.contains(entry.getKey())) {
+                continue;
+            }
+            CashflowPeriodAmountDTO dto = entry.getValue();
+            if (dto != null && dto.getForecastAmount() != null && dto.getActualAmount() != null) {
+                if (dto.getForecastAmount().compareTo(dto.getActualAmount()) < 0) {
+                    entry.setValue(CashflowPeriodAmountDTO.of(dto.getActualAmount(), dto.getActualAmount()));
+                }
+            }
+        }
+
+        for (Map.Entry<String, CashflowPeriodAmountDTO> entry : typeCodeMap.entrySet()) {
+            if (formulaCodes.contains(entry.getKey())) {
+                continue;
+            }
+            CashflowPeriodAmountDTO dto = entry.getValue();
+            if (dto != null && dto.getForecastAmount() != null && dto.getActualAmount() != null) {
+                if (dto.getForecastAmount().compareTo(dto.getActualAmount()) < 0) {
+                    entry.setValue(CashflowPeriodAmountDTO.of(dto.getActualAmount(), dto.getActualAmount()));
+                }
+            }
+        }
     }
 
     private void evaluateFormulasForMonth(List<CashflowTypeDTO> allTypes,

@@ -538,13 +538,17 @@ public class CashflowForecastService {
                                          String uid) {
         Long cid = header.getCompanyId();
 
-        // 1. Map giá trị khởi tạo
+        // 1. Map giá trị khởi tạo và chuẩn hóa Dự báo không nhỏ hơn Thực tế trên các chỉ tiêu lá
         Map<String, BigDecimal> cashflowValues = new HashMap<>();
         Map<String, BigDecimal> actualValues = new HashMap<>();
         for (CashflowForecastDetail d : allDetails) {
             if (StringUtils.hasText(d.getCashflowTypeCode())) {
                 BigDecimal amt = d.getForecastAmount() != null ? d.getForecastAmount() : BigDecimal.ZERO;
                 BigDecimal actAmt = d.getActualAmount() != null ? d.getActualAmount() : BigDecimal.ZERO;
+                if (!StringUtils.hasText(d.getOperation()) && actAmt.compareTo(amt) > 0) {
+                    amt = actAmt;
+                    d.setForecastAmount(amt);
+                }
                 cashflowValues.put(d.getCashflowTypeCode(), amt);
                 cashflowValues.put(d.getCashflowTypeCode().toUpperCase(), amt);
                 actualValues.put(d.getCashflowTypeCode(), actAmt);
