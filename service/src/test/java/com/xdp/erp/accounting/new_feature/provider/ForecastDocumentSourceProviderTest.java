@@ -1401,7 +1401,7 @@ class ForecastDocumentSourceProviderTest {
         List<AvailableForecastDocumentDTO> defaultDocs = apProvider.fetchDocuments(criteriaDefault);
         assertTrue(defaultDocs.isEmpty(), "Cleared invoice should be excluded when includePaidInPeriod is false");
 
-        // When includePaidInPeriod = true (e.g. generateForecast) -> included with amount = 0 and originalAmount = 37,800,000
+        // When includePaidInPeriod = true (e.g. generateForecast) -> included with amount = 37,800,000 and originalAmount = 37,800,000
         DocumentSearchCriteria criteriaWithPaid = DocumentSearchCriteria.builder()
                 .companyId(companyId)
                 .fromDate(fromDate)
@@ -1414,7 +1414,7 @@ class ForecastDocumentSourceProviderTest {
         assertEquals(1, paidDocs.size(), "Cleared invoice in period should be included when includePaidInPeriod is true");
         AvailableForecastDocumentDTO doc = paidDocs.get(0);
         assertEquals("PKT-202609-000029", doc.getDocumentNo());
-        assertEquals(BigDecimal.ZERO, doc.getAmount(), "Remaining forecast amount must be 0");
+        assertEquals(new BigDecimal("37800000.00"), doc.getAmount(), "In-period paid document retains full amount in forecast");
         assertEquals(new BigDecimal("37800000.00"), doc.getOriginalAmount(), "Original amount must be 37,800,000");
     }
 
