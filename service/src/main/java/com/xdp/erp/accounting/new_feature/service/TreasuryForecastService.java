@@ -592,47 +592,6 @@ public class TreasuryForecastService {
                 .build();
     }
 
-    @Transactional
-    public List<TreasuryTransactionDTO> createTreasuryTransactions(Long cid, String uid, List<Long> forecastIds) {
-        if (CollectionUtils.isEmpty(forecastIds)) {
-            throw new BusinessException(Constants.ValidationCode.treasury_forecast_empty);
-        }
-
-        List<TreasuryTransactionDTO> result = new ArrayList<>();
-        for (Long forecastId : forecastIds) {
-
-            TreasuryForecast forecast = treasuryForecastRepo.findByIdForUpdate(forecastId)
-                    .orElseThrow(() -> new BusinessException(Constants.ValidationCode.forecast_not_found));
-
-            if (Constants.TREASURY_STATE.paid.v().equals(forecast.getState())) {
-                throw new BusinessException(errorMessage("forecast-already-paid", forecastId));
-            }
-
-            List<TreasuryTransaction> exists = treasuryTransactionRepo.findByForecastIdAndCancelStatus(
-                    forecastId, Constants.CANCEL_STATUS_NORMAL);
-            if (!exists.isEmpty()) {
-                throw new BusinessException(errorMessage("transaction-already-exists-for-forecast", forecastId));
-            }
-
-            TreasuryProfile profile = treasuryProfileRepo
-                    .findByIdAndStatus(forecast.getTreasuryProfileId(), Constants.STATUS_ACTIVE)
-                    .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_not_found));
-
-            // refresh current period compound before create transaction
-            updateDueForecast(profile.getId());
-
-            if (!profile.getTreasuryProfileState().equals(Constants.WORKFLOW_STATUS.approved.v())) {
-                throw new BusinessException(Constants.ValidationCode.treasury_profile_not_approved);
-            }
-
-            List<TreasuryTransactionDTO> transactions = createFromForecastAndProfile(cid, uid, forecast, profile);
-
-            result.addAll(transactions);
-        }
-
-        return result;
-    }
-
     public void updateDueForecast(Long treasuryProfileId) {
 
         Instant now = Instant.now();
