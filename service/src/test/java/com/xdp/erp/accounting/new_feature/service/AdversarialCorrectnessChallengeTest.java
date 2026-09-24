@@ -269,7 +269,7 @@ public class AdversarialCorrectnessChallengeTest {
                     .id(32L).forecastHeaderId(403L).cashflowTypeId(201L).cashflowTypeCode("CHI").nature("outflow")
                     .forecastAmount(new BigDecimal("5000000.00")).status(1).build();
 
-            when(headerRepo.findAllBeforeStartDate(eq(CID), any())).thenReturn(Collections.emptyList());
+            lenient().when(headerRepo.findAllBeforeStartDate(eq(CID), any())).thenReturn(Collections.emptyList());
             when(headerRepo.findHeadersInDateRange(eq(CID), any(), any()))
                     .thenReturn(List.of(h1, h3));
             when(detailRepo.findByForecastHeaderIdInAndStatusOrderBySortAsc(anyCollection(), eq(1)))

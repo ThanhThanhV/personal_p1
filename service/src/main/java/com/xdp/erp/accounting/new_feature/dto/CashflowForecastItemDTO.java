@@ -33,4 +33,5 @@ public class CashflowForecastItemDTO {
     private String currencyCode;
     private BigDecimal exchangeRate;
     private BigDecimal originalAmount;
+    private Boolean overdue;
 }

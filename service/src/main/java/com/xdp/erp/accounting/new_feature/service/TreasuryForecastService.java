@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.new_feature.service;
 
 import com.xdp.erp.accounting.new_feature.constant.SequenceCode;
+import com.xdp.erp.accounting.new_feature.dto.CommonErrorLogDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryForecastDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryForecastFilter;
@@ -21,11 +22,16 @@ import com.xdp.md.sdk.dto.erp.TransCoaDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.CollectionUtils;
+import org.springframework.context.ApplicationContext;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -52,10 +58,90 @@ public class TreasuryForecastService {
     private final ErpMdModuleService erpMdModuleService;
     private final TreasuryCalculator calculator;
     private final TreasuryTransactionService treasuryTransactionService;
+    private final ApplicationContext applicationContext;
+    private final CommonErrorLogRepo commonErrorLogRepo;
 
-    public Page<Map<String, Object>> search(TreasuryForecastFilter filter, Pageable pageable) {
+    public Page<TreasuryForecastDTO> search(TreasuryForecastFilter filter, Pageable pageable) {
         filter.normalize();
-        return treasuryForecastRepo.search(filter, pageable);
+        return treasuryForecastRepo.search(filter, filter.getCid(), pageable);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public List<TreasuryTransactionDTO> createTreasuryTransactions(Long cid, String uid, List<Long> forecastIds) {
+        if (CollectionUtils.isEmpty(forecastIds)) {
+            throw new BusinessException(Constants.ValidationCode.treasury_forecast_empty);
+        }
+
+        List<TreasuryTransactionDTO> result = new ArrayList<>();
+        for (Long forecastId : forecastIds) {
+
+            TreasuryForecast forecast = treasuryForecastRepo.findByIdForUpdate(forecastId)
+                            .orElseThrow(() -> new BusinessException(Constants.ValidationCode.forecast_not_found));
+
+            if (Constants.TREASURY_STATE.paid.v().equals(forecast.getState())) {
+                throw new BusinessException(errorMessage("forecast-already-paid", forecastId));
+            }
+
+            List<TreasuryTransaction> exists = treasuryTransactionRepo.findByForecastIdAndCancelStatus(forecastId, Constants.CANCEL_STATUS_NORMAL);
+            if (!exists.isEmpty()) {
+                throw new BusinessException(errorMessage("transaction-already-exists-for-forecast", forecastId));
+            }
+
+            TreasuryProfile profile = treasuryProfileRepo
+                    .findByIdAndStatus(forecast.getTreasuryProfileId(), Constants.STATUS_ACTIVE)
+                    .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_not_found));
+
+            // refresh current period compound before create transaction
+            updateDueForecast(profile.getId());
+
+            if (!profile.getTreasuryProfileState().equals(Constants.WORKFLOW_STATUS.approved.v())) {
+                throw new BusinessException(Constants.ValidationCode.treasury_profile_not_approved);
+            }
+
+            List<TreasuryTransactionDTO> transactions = createFromForecastAndProfile(cid, uid, forecast, profile);
+            deleteOldErrorLog(cid, forecastId, Constants.COMMON_ERR_TYPE.create_transaction_batch.v());
+
+            result.addAll(transactions);
+        }
+
+        return result;
+    }
+
+    @Async
+    public void processCreateMultiTransaction(Long cid, String uid, List<Long> forecastIds) {
+
+        if (CollectionUtils.isEmpty(forecastIds)) {
+            return;
+        }
+
+        TreasuryForecastService self = applicationContext.getBean(TreasuryForecastService.class);
+
+        for (Long forecastId : forecastIds) {
+            try {
+                self.createTreasuryTransactions(cid, uid, List.of(forecastId));
+            } catch (Exception e) {
+                log.error("Create treasury transaction failed, forecastId={}", forecastId, e);
+                // delete old err
+                deleteOldErrorLog(cid, forecastId, Constants.COMMON_ERR_TYPE.create_transaction_batch.v());
+                // create new err
+                CommonErrorLog log = new CommonErrorLog();
+                log.setType(Constants.COMMON_ERR_TYPE.create_transaction_batch.v());
+                log.setReferenceId(forecastId);
+                log.setErrorMessage(e.getMessage());
+                log.setStackTrace(getStackTrace(e));
+                log.setCompanyId(cid);
+                log.setCreateBy(uid);
+                log.setCreateDate(Instant.now());
+                commonErrorLogRepo.save(log);
+            }
+        }
+    }
+
+    public CommonErrorLogDTO getErrLogByForecastId(Long cid, Long forecastId) {
+        CommonErrorLog errorLog = commonErrorLogRepo
+                .findFirstByCompanyIdAndReferenceIdAndTypeOrderByCreateDateDesc(cid,
+                        forecastId, Constants.COMMON_ERR_TYPE.create_transaction_batch.v());
+        return CommonErrorLog.toDTO(errorLog);
     }
 
     @Transactional
@@ -569,8 +655,6 @@ public class TreasuryForecastService {
 
     public List<TreasuryForecastDTO> getByProfileIds(Long cid, String uid,
                                                      TreasuryForecastRequest request) {
-        List<TreasuryForecastDTO> result = new ArrayList<>();
-
         // normalized states
         if (request.getStates() == null || request.getStates().isEmpty()) {
             request.setStates(List.of(Constants.TREASURY_STATE.pending.v(),
@@ -578,20 +662,8 @@ public class TreasuryForecastService {
                     Constants.TREASURY_STATE.overdue.v(),
                     Constants.TREASURY_STATE.partial.v()));
         }
-        List<TreasuryForecast> forecasts = treasuryForecastRepo
-                .findByStatusAndCompanyIdAndTreasuryProfileIdInAndStateInOrderByPeriodFromAsc(
-                        Constants.ENTITY_ACTIVE,
-                        cid,
-                        request.getProfileIds(),
-                        request.getStates()
-                );
 
-        if (forecasts.isEmpty()){
-            return result;
-        }
-
-        return TreasuryForecast.toListDTO(forecasts);
-
+        return treasuryForecastRepo.getByTreasuryProfile(cid, request.getProfileIds(), request.getStates());
     }
 
 
@@ -776,16 +848,11 @@ public class TreasuryForecastService {
         List<TreasuryTransactionDTO> result = new ArrayList<>();
 
         // Create transaction header
-        TreasuryTransaction principal = createTransactionByType(cid, uid, forecast, profile,
-                Constants.TREASURY_TRANSACTION_TYPE.principal.v());
-        TreasuryTransaction interest = createTransactionByType(cid, uid, forecast, profile,
-                Constants.TREASURY_TRANSACTION_TYPE.interest.v());
+        TreasuryTransaction principal = createTransactionByType(cid, uid, forecast, profile, Constants.TREASURY_TRANSACTION_TYPE.principal.v());
+        TreasuryTransaction interest = createTransactionByType(cid, uid, forecast, profile, Constants.TREASURY_TRANSACTION_TYPE.interest.v());
 
-        boolean hasPrincipal = principal.getTotalDue() != null
-                && principal.getTotalDue().compareTo(BigDecimal.ZERO) > 0;
-
-        boolean hasInterest = interest.getTotalDue() != null
-                && interest.getTotalDue().compareTo(BigDecimal.ZERO) > 0;
+        boolean hasPrincipal = principal.getTotalDue() != null && principal.getTotalDue().compareTo(BigDecimal.ZERO) > 0;
+        boolean hasInterest = interest.getTotalDue() != null && interest.getTotalDue().compareTo(BigDecimal.ZERO) > 0;
 
         // Save transaction header
         if (hasPrincipal) {
@@ -818,8 +885,7 @@ public class TreasuryForecastService {
 
     private List<TreasuryTransactionDetail> createTreasuryDetail(TreasuryTransaction header){
 
-        TreasuryProfile profile = treasuryProfileRepo
-                .findByIdAndStatus(header.getTreasuryProfileId(), Constants.STATUS_ACTIVE)
+        TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(header.getTreasuryProfileId(), Constants.STATUS_ACTIVE)
                 .orElseThrow(() -> new BusinessException(Constants.ValidationCode.profile_not_found));
 
         List<TransCoaDTO> transCoaDTOS = erpMdModuleService
@@ -927,7 +993,7 @@ public class TreasuryForecastService {
         if(period == null){ throw new BusinessException(Constants.ValidationCode.period_default_not_found);}
         transaction.setPeriodId(period.getId());
         transaction.setFiscalYearId(period.getFiscalYearId());
-        transaction.setCode(sequenceService.nextTreasuryProfileCode(cid, SequenceCode.TREASURY_TRANSACTION));
+        transaction.setCode(sequenceService.nextTreasuryProfileCode(profile.getCompanyId(), SequenceCode.TREASURY_TRANSACTION));
         transaction.setDocumentNumber(treasuryTransactionService.generateCode(cid, uid, transaction.getPostingDate()));
         transaction.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
         if (Constants.TREASURY_TRANSACTION_TYPE.principal.v().equals(type)) {
@@ -1178,6 +1244,19 @@ public class TreasuryForecastService {
 
     private BigDecimal round(BigDecimal value) {
         return value == null ? BigDecimal.ZERO : value.setScale(0, RoundingMode.HALF_UP);
+    }
+
+    private String getStackTrace(Exception e) {
+        StringWriter sw = new StringWriter();
+        e.printStackTrace(new PrintWriter(sw));
+        return sw.toString();
+    }
+
+    private void deleteOldErrorLog(Long cid, Long referenceId, String type){
+        commonErrorLogRepo.deleteByCompanyIdAndReferenceIdAndType(
+                cid,
+                referenceId,
+                type);
     }
 
 }

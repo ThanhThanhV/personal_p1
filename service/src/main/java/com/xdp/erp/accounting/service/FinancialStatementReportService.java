@@ -257,11 +257,11 @@ public class FinancialStatementReportService {
         String strFromPeriod = "", strToPeriod = "";
         if (fromPeriodId != null) {
             PeriodDTO fromPeriod = erpMdModuleService.getPeriod(cid, uid, fromPeriodId);
-            if (fromPeriod != null) strFromPeriod = fromPeriod.getPeriodName();
+            if (fromPeriod != null) strFromPeriod = ExcelUtils.getDateString(fromPeriod.getStartDate());
         }
         if (toPeriodId != null) {
             PeriodDTO toPeriod = erpMdModuleService.getPeriod(cid, uid, toPeriodId);
-            if (toPeriod != null) strToPeriod = toPeriod.getPeriodName();
+            if (toPeriod != null) strToPeriod = ExcelUtils.getDateString(toPeriod.getEndDate());
         }
 
         String upperReportName = reportName == null ? "" : reportName.toUpperCase();
@@ -272,8 +272,8 @@ public class FinancialStatementReportService {
         listDataFieldsTemplate.put("localCurrency", currencyName);
         listDataFieldsTemplate.put("reportName", upperReportName);
         listDataFieldsTemplate.put("reportTitle", upperReportName);
-        listDataFieldsTemplate.put("fromDate", strFromPeriod);
-        listDataFieldsTemplate.put("toDate", strToPeriod);
+        listDataFieldsTemplate.put("fromDate", strFromPeriod == null ? "" : strFromPeriod);
+        listDataFieldsTemplate.put("toDate", strToPeriod == null ? "" : strToPeriod);
         listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
         listDataFieldsTemplate.put("signDate", DateTimeUtils.getDateTimeNow());
 

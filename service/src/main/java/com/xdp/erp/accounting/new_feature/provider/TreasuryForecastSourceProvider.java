@@ -1,12 +1,17 @@
 package com.xdp.erp.accounting.new_feature.provider;
 
 import com.xdp.erp.accounting.new_feature.dto.AvailableForecastDocumentDTO;
-import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.new_feature.helper.ForecastDocumentFilterUtils;
+import com.xdp.erp.accounting.new_feature.model.TreasuryForecast;
 import com.xdp.erp.accounting.new_feature.model.TreasuryPayment;
+import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
+import com.xdp.erp.accounting.new_feature.repo.TreasuryForecastRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryPaymentRepo;
-import lombok.RequiredArgsConstructor;
+import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
+import com.xdp.md.sdk.enums.ForecastingMethod;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
@@ -14,16 +19,29 @@ import org.springframework.util.StringUtils;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Component
-@RequiredArgsConstructor
 @Slf4j
 public class TreasuryForecastSourceProvider implements ForecastDocumentSourceProvider {
 
     private final TreasuryPaymentRepo treasuryPaymentRepo;
+    private final TreasuryForecastRepo treasuryForecastRepo;
+    private final TreasuryProfileRepo treasuryProfileRepo;
+
+    @Autowired
+    public TreasuryForecastSourceProvider(TreasuryPaymentRepo treasuryPaymentRepo,
+                                          @Autowired(required = false) TreasuryForecastRepo treasuryForecastRepo,
+                                          @Autowired(required = false) TreasuryProfileRepo treasuryProfileRepo) {
+        this.treasuryPaymentRepo = treasuryPaymentRepo;
+        this.treasuryForecastRepo = treasuryForecastRepo;
+        this.treasuryProfileRepo = treasuryProfileRepo;
+    }
+
+    public TreasuryForecastSourceProvider(TreasuryPaymentRepo treasuryPaymentRepo) {
+        this(treasuryPaymentRepo, null, null);
+    }
 
     @Override
     public String getSource() {
@@ -32,23 +50,264 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
 
     @Override
     public boolean supportsNature(String nature) {
-        // Treasury hỗ trợ cả Thu (Giải ngân - Inflow) và Chi (Trả nợ gốc/lãi - Outflow)
+        // Treasury hỗ trợ cả Thu (Giải ngân đi vay, thu nợ cho vay) và Chi (Trả nợ gốc/lãi, giải ngân cho vay)
         return true;
     }
 
     @Override
     public List<AvailableForecastDocumentDTO> fetchDocuments(DocumentSearchCriteria criteria) {
+        List<AvailableForecastDocumentDTO> result = new ArrayList<>();
+        Instant todayStart = DateTimeUtils.getTodayStartInstant();
+        Instant queryFromDate = criteria.isIncludeOverdue() ? null : criteria.getFromDate();
+
+        // 1. Quét lịch dự báo định kỳ từ bảng treasury_forecast (lịch trả nợ gốc/lãi các khoản vay & tiền gửi)
+        fetchFromTreasuryForecast(criteria, queryFromDate, todayStart, result);
+
+        // 2. Quét các khoản giải ngân khoản vay từ bảng treasury_profile
+        fetchFromTreasuryDisbursements(criteria, queryFromDate, todayStart, result);
+
+        // 3. Quét các lệnh/phiếu thanh toán ngân quỹ đã duyệt từ bảng treasury_payment
+        fetchFromTreasuryPayments(criteria, queryFromDate, todayStart, result);
+
+        return result;
+    }
+
+    private void fetchFromTreasuryForecast(DocumentSearchCriteria criteria, Instant queryFromDate, Instant todayStart, List<AvailableForecastDocumentDTO> result) {
+        if (treasuryForecastRepo == null) {
+            return;
+        }
         try {
-            Instant queryFromDate = criteria.isIncludeOverdue() ? null : criteria.getFromDate();
+            List<TreasuryForecast> forecasts = treasuryForecastRepo.findForecastsForCashflow(
+                    criteria.getCompanyId(), queryFromDate, criteria.getToDate()
+            );
+            if (CollectionUtils.isEmpty(forecasts)) {
+                return;
+            }
+
+            Set<Long> profileIds = forecasts.stream()
+                    .map(TreasuryForecast::getTreasuryProfileId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+
+            Map<Long, TreasuryProfile> profileMap = Collections.emptyMap();
+            if (treasuryProfileRepo != null && !profileIds.isEmpty()) {
+                profileMap = treasuryProfileRepo.findAllById(profileIds).stream()
+                        .collect(Collectors.toMap(TreasuryProfile::getId, p -> p, (a, b) -> a));
+            }
+
+            for (TreasuryForecast tf : forecasts) {
+                TreasuryProfile tp = profileMap.get(tf.getTreasuryProfileId());
+                String profileCode = (tp != null && StringUtils.hasText(tp.getCode())) ? tp.getCode() : "TF-" + tf.getTreasuryProfileId();
+                String docNo = profileCode + " - Kỳ " + (tf.getInstallmentNo() != null ? tf.getInstallmentNo() : 1);
+                String refId = String.valueOf(tf.getId());
+
+                // 1. Loại trừ chứng từ đã có trong dự báo
+                if (ForecastDocumentFilterUtils.isExcluded(docNo, refId, criteria.getExcludedDocNos(), criteria.getExcludedRefIds())) {
+                    continue;
+                }
+
+                // 1b. Chỉ lấy từ hồ sơ vay đã được phê duyệt (treasuryProfileState = 3)
+                if (tp != null && tp.getTreasuryProfileState() != null && !Integer.valueOf(3).equals(tp.getTreasuryProfileState())) {
+                    continue;
+                }
+
+                // Trạng thái kỳ thanh toán: bỏ qua PAID và CANCELLED
+                if (tf.getState() != null) {
+                    String stateUpper = tf.getState().trim().toUpperCase();
+                    if ("PAID".equals(stateUpper) || "CANCELLED".equals(stateUpper)) {
+                        continue;
+                    }
+                }
+
+                // 2. Tính chất: 1 - Cho vay (Thu nợ: inflow), 0 - Đi vay (Trả nợ: outflow)
+                int tType = (tp != null && tp.getTreasuryType() != null) ? tp.getTreasuryType() : 0;
+                String itemNature = (tType == 1) ? "inflow" : "outflow";
+
+                if (StringUtils.hasText(criteria.getNature())) {
+                    if (!criteria.getNature().trim().equalsIgnoreCase(itemNature)) {
+                        continue;
+                    }
+                }
+
+                // 2b. Lọc theo cashflowTypeId nếu có
+                if (criteria.getCashflowTypeId() != null && tp != null && tp.getCashFlowTypeId() != null) {
+                    boolean matchesCfId = criteria.getCashflowTypeId().equals(tp.getCashFlowTypeId());
+                    boolean isLoanRelated = criteria.getCashflowTypeCode() != null
+                            && criteria.getCashflowTypeCode().toUpperCase().contains("VAY");
+                    if (!matchesCfId && !isLoanRelated) {
+                        continue;
+                    }
+                }
+
+                // 3. Ngày chứng từ và kiểm tra quá hạn
+                Instant rawDate = tf.getPaymentDate() != null ? tf.getPaymentDate()
+                        : (tf.getPeriodTo() != null ? tf.getPeriodTo() : tf.getEffectiveDate());
+                ForecastDocumentFilterUtils.DateEvaluationResult dateEval = ForecastDocumentFilterUtils.evaluateForecastDate(
+                        rawDate, criteria.getFromDate(), criteria.getToDate(), criteria.isIncludeOverdue(), todayStart
+                );
+                if (dateEval == null) {
+                    continue;
+                }
+                Instant pDate = dateEval.getEffectiveDate();
+                boolean isOverdue = dateEval.isOverdue();
+
+                // 4. Số tiền: Ưu tiên remainingAmount, fallback totalDue, fallback principalDue
+                BigDecimal amount = tf.getRemainingAmount();
+                if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+                    amount = tf.getTotalDue();
+                }
+                if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+                    amount = tf.getPrincipalDue();
+                }
+
+                // Nếu chỉ định cụ thể nợ gốc hoặc lãi
+                if (criteria.getCashflowTypeCode() != null) {
+                    String cfCodeUpper = criteria.getCashflowTypeCode().toUpperCase();
+                    if (cfCodeUpper.contains("GOC") && tf.getPrincipalDue() != null && tf.getPrincipalDue().compareTo(BigDecimal.ZERO) > 0) {
+                        amount = tf.getPrincipalDue();
+                    } else if (cfCodeUpper.contains("LAI") && tf.getInterestDue() != null && tf.getInterestDue().compareTo(BigDecimal.ZERO) > 0) {
+                        amount = tf.getInterestDue();
+                    }
+                }
+
+                if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+                    continue;
+                }
+
+                String partnerName = tp != null ? tp.getName() : null;
+                String desc = StringUtils.hasText(tf.getDescription()) ? tf.getDescription()
+                        : (tp != null ? tp.getName() + " (Kỳ " + tf.getInstallmentNo() + ")" : "Kỳ " + tf.getInstallmentNo());
+
+                // 5. Lọc từ khóa
+                if (!ForecastDocumentFilterUtils.matchesKeyword(criteria.getKeyword(), docNo, desc, partnerName)) {
+                    continue;
+                }
+
+                String src = (tType == 1) ? "LENDING_SCHEDULE" : "LOAN_SCHEDULE";
+                String method = (tType == 1)
+                        ? ForecastingMethod.LENDING_AMORTIZATION_SCHEDULE.name()
+                        : ForecastingMethod.LOAN_AMORTIZATION_SCHEDULE.name();
+
+                result.add(AvailableForecastDocumentDTO.builder()
+                        .refDocumentId(refId)
+                        .documentNo(docNo)
+                        .source(src)
+                        .forecastingMethod(method)
+                        .partnerName(partnerName)
+                        .forecastDate(pDate)
+                        .amount(amount)
+                        .description(desc)
+                        .overdue(isOverdue)
+                        .currencyId(tp != null ? tp.getCurrencyId() : null)
+                        .exchangeRate(tp != null ? tp.getExchangeRate() : null)
+                        .originalAmount(amount)
+                        .build());
+            }
+        } catch (Exception ex) {
+            log.warn("Fetch documents from treasury_forecast error: {}", ex.getMessage());
+        }
+    }
+
+    private void fetchFromTreasuryDisbursements(DocumentSearchCriteria criteria, Instant queryFromDate, Instant todayStart, List<AvailableForecastDocumentDTO> result) {
+        if (treasuryProfileRepo == null) {
+            return;
+        }
+        try {
+            List<TreasuryProfile> disbProfiles = treasuryProfileRepo.findApprovedDisbursementsForForecast(
+                    criteria.getCompanyId(), queryFromDate, criteria.getToDate()
+            );
+            if (CollectionUtils.isEmpty(disbProfiles)) {
+                return;
+            }
+
+            for (TreasuryProfile tp : disbProfiles) {
+                String docNo = tp.getCode() + " - Giải ngân";
+                String refId = "DISB_" + tp.getId();
+
+                if (ForecastDocumentFilterUtils.isExcluded(docNo, refId, criteria.getExcludedDocNos(), criteria.getExcludedRefIds())) {
+                    continue;
+                }
+
+                // Chỉ lấy hồ sơ vay/cho vay đã được phê duyệt (treasuryProfileState = 3)
+                if (tp.getTreasuryProfileState() != null && !Integer.valueOf(3).equals(tp.getTreasuryProfileState())) {
+                    continue;
+                }
+
+                // Đi vay (0) giải ngân là Thu (inflow); Cho vay (1) giải ngân là Chi (outflow)
+                int tType = tp.getTreasuryType() != null ? tp.getTreasuryType() : 0;
+                String itemNature = (tType == 1) ? "outflow" : "inflow";
+
+                if (StringUtils.hasText(criteria.getNature())) {
+                    if (!criteria.getNature().trim().equalsIgnoreCase(itemNature)) {
+                        continue;
+                    }
+                }
+
+                if (criteria.getCashflowTypeId() != null && tp.getCashFlowTypeId() != null) {
+                    if (!criteria.getCashflowTypeId().equals(tp.getCashFlowTypeId())) {
+                        continue;
+                    }
+                }
+
+                Instant rawDate = tp.getDisbursementDate();
+                ForecastDocumentFilterUtils.DateEvaluationResult dateEval = ForecastDocumentFilterUtils.evaluateForecastDate(
+                        rawDate, criteria.getFromDate(), criteria.getToDate(), criteria.isIncludeOverdue(), todayStart
+                );
+                if (dateEval == null) {
+                    continue;
+                }
+                Instant pDate = dateEval.getEffectiveDate();
+                boolean isOverdue = dateEval.isOverdue();
+
+                BigDecimal amount = tp.getAmount();
+                if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+                    continue;
+                }
+
+                String partnerName = tp.getName();
+                String desc = "Giải ngân khoản vay " + tp.getCode() + (StringUtils.hasText(tp.getName()) ? " - " + tp.getName() : "");
+
+                if (!ForecastDocumentFilterUtils.matchesKeyword(criteria.getKeyword(), docNo, desc, partnerName)) {
+                    continue;
+                }
+
+                String src = (tType == 1) ? "LENDING_SCHEDULE" : "LOAN";
+                String method = (tType == 1)
+                        ? ForecastingMethod.AP_DIRECT_DUE_DATE.name()
+                        : ForecastingMethod.AR_DIRECT_DUE_DATE.name();
+
+                result.add(AvailableForecastDocumentDTO.builder()
+                        .refDocumentId(refId)
+                        .documentNo(docNo)
+                        .source(src)
+                        .forecastingMethod(method)
+                        .partnerName(partnerName)
+                        .forecastDate(pDate)
+                        .amount(amount)
+                        .description(desc)
+                        .overdue(isOverdue)
+                        .currencyId(tp.getCurrencyId())
+                        .exchangeRate(tp.getExchangeRate())
+                        .originalAmount(amount)
+                        .build());
+            }
+        } catch (Exception ex) {
+            log.warn("Fetch documents from treasury_profile disbursements error: {}", ex.getMessage());
+        }
+    }
+
+    private void fetchFromTreasuryPayments(DocumentSearchCriteria criteria, Instant queryFromDate, Instant todayStart, List<AvailableForecastDocumentDTO> result) {
+        if (treasuryPaymentRepo == null) {
+            return;
+        }
+        try {
             List<TreasuryPayment> payments = treasuryPaymentRepo.findApprovedPaymentsForForecast(
                     criteria.getCompanyId(), queryFromDate, criteria.getToDate()
             );
             if (CollectionUtils.isEmpty(payments)) {
-                return Collections.emptyList();
+                return;
             }
 
-            Instant todayStart = DateTimeUtils.getTodayStartInstant();
-            List<AvailableForecastDocumentDTO> result = new ArrayList<>();
             for (TreasuryPayment tp : payments) {
                 String docNo = tp.getDocumentNumber();
                 String refId = String.valueOf(tp.getId());
@@ -106,8 +365,8 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
 
                 String src = (tp.getTreasuryType() != null && tp.getTreasuryType() == 1) ? "LENDING_SCHEDULE" : "LOAN_SCHEDULE";
                 String method = (tp.getTreasuryType() != null && tp.getTreasuryType() == 1)
-                        ? com.xdp.md.sdk.enums.ForecastingMethod.LENDING_AMORTIZATION_SCHEDULE.name()
-                        : com.xdp.md.sdk.enums.ForecastingMethod.LOAN_AMORTIZATION_SCHEDULE.name();
+                        ? ForecastingMethod.LENDING_AMORTIZATION_SCHEDULE.name()
+                        : ForecastingMethod.LOAN_AMORTIZATION_SCHEDULE.name();
 
                 BigDecimal exchangeRate = null;
                 if (tp.getTransactionAmount() != null && tp.getLocalAmount() != null
@@ -130,11 +389,8 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
                         .originalAmount(tp.getTransactionAmount() != null ? tp.getTransactionAmount() : amount)
                         .build());
             }
-
-            return result;
         } catch (Exception ex) {
-            log.warn("Fetch Treasury documents error: {}", ex.getMessage());
-            return Collections.emptyList();
+            log.warn("Fetch Treasury payments error: {}", ex.getMessage());
         }
     }
 }

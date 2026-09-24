@@ -171,6 +171,10 @@ public class CashflowReportService {
         // Map<periodKey, Map<cashflowTypeId, CashflowPeriodAmountDTO>>
         Map<String, Map<Long, CashflowPeriodAmountDTO>> monthlyDataByTypeId = new HashMap<>();
 
+        Map<Long, CashflowTypeDTO> cashflowTypeById = !CollectionUtils.isEmpty(allCashflowTypes)
+                ? allCashflowTypes.stream().filter(t -> t.getId() != null).collect(Collectors.toMap(CashflowTypeDTO::getId, t -> t, (a, b) -> a))
+                : Collections.emptyMap();
+
         for (CashflowReportPeriodDTO mp : monthPeriods) {
             String pKey = mp.getPeriodKey();
             YearMonth ym = YearMonth.of(mp.getYear(), mp.getMonth());
@@ -185,6 +189,19 @@ public class CashflowReportService {
                     accumulateDetail(d, actualAmountByDetailId.getOrDefault(d.getId(), BigDecimal.ZERO), typeCodeMap, typeIdMap);
                 }
             }
+
+            // Bổ sung số liệu Thực tế trực tiếp từ chứng từ (AP, AR, GL, Treasury) phát sinh trong tháng:
+            // 1. Những tháng không có ForecastHeader vẫn hiển thị đầy đủ số tiền thực tế
+            // 2. Những chứng từ thanh toán thực tế không nằm trong dự báo (hoặc dự báo chưa đồng bộ loại dòng tiền mới) vẫn được tính
+            Instant mStart = ym.atDay(1).atStartOfDay(VN_ZONE).toInstant();
+            Instant mEnd = ym.atEndOfMonth().atTime(23, 59, 59, 999999999).atZone(VN_ZONE).toInstant();
+            Map<Long, BigDecimal> directActuals = actualAmountService.calculateDirectActualAmounts(cid, mStart, mEnd);
+            if (directActuals != null && !directActuals.isEmpty()) {
+                mergeDirectActuals(directActuals, cashflowTypeById, typeCodeMap, typeIdMap);
+            }
+
+            // Chuẩn hóa: Đảm bảo số Dự báo không nhỏ hơn Thực tế trên toàn bộ các chỉ tiêu lá của tháng
+            normalizeForecastNotLessThanActual(typeCodeMap, typeIdMap, allCashflowTypes);
 
             // Xử lý các dòng công thức SpEL (Summary indicators) nếu có
             evaluateFormulasForMonth(allCashflowTypes, typeCodeMap, typeIdMap);
@@ -340,6 +357,50 @@ public class CashflowReportService {
         }
     }
 
+    private void mergeDirectActuals(Map<Long, BigDecimal> directActuals,
+                                    Map<Long, CashflowTypeDTO> cashflowTypeById,
+                                    Map<String, CashflowPeriodAmountDTO> typeCodeMap,
+                                    Map<Long, CashflowPeriodAmountDTO> typeIdMap) {
+        if (directActuals == null || directActuals.isEmpty()) {
+            return;
+        }
+        for (Map.Entry<Long, BigDecimal> entry : directActuals.entrySet()) {
+            Long cfId = entry.getKey();
+            BigDecimal directAmt = entry.getValue() != null ? entry.getValue() : BigDecimal.ZERO;
+            if (directAmt.compareTo(BigDecimal.ZERO) <= 0) {
+                continue;
+            }
+
+            CashflowTypeDTO cfType = cashflowTypeById.get(cfId);
+            String cfCode = cfType != null && StringUtils.hasText(cfType.getCashflowTypeCode())
+                    ? cfType.getCashflowTypeCode().toUpperCase()
+                    : null;
+
+            CashflowPeriodAmountDTO existing = typeIdMap.get(cfId);
+            if (existing == null && cfCode != null) {
+                existing = typeCodeMap.get(cfCode);
+            }
+
+            BigDecimal fAmt = existing != null && existing.getForecastAmount() != null
+                    ? existing.getForecastAmount()
+                    : BigDecimal.ZERO;
+            BigDecimal aAmt = existing != null && existing.getActualAmount() != null
+                    ? existing.getActualAmount().max(directAmt)
+                    : directAmt;
+
+            // Đảm bảo số Dự báo không nhỏ hơn Thực tế để tránh hiểu lầm chi/thu thực tế vượt dự báo
+            if (fAmt.compareTo(aAmt) < 0) {
+                fAmt = aAmt;
+            }
+
+            CashflowPeriodAmountDTO updated = CashflowPeriodAmountDTO.of(fAmt, aAmt);
+            typeIdMap.put(cfId, updated);
+            if (cfCode != null) {
+                typeCodeMap.put(cfCode, updated);
+            }
+        }
+    }
+
     private CashflowReportMatrixRow buildRowFromCashflowType(CashflowTypeDTO c, int level) {
         return CashflowReportMatrixRow.builder()
                 .rowKey("CF_" + c.getCashflowTypeCode())
@@ -355,6 +416,51 @@ public class CashflowReportService {
                 .operation(c.getOperation())
                 .type(c.getType())
                 .build();
+    }
+
+    private void normalizeForecastNotLessThanActual(Map<String, CashflowPeriodAmountDTO> typeCodeMap,
+                                                   Map<Long, CashflowPeriodAmountDTO> typeIdMap,
+                                                   List<CashflowTypeDTO> allCashflowTypes) {
+        if (CollectionUtils.isEmpty(allCashflowTypes)) {
+            return;
+        }
+
+        Set<String> formulaCodes = allCashflowTypes.stream()
+                .filter(c -> StringUtils.hasText(c.getOperation()))
+                .map(CashflowTypeDTO::getCashflowTypeCode)
+                .filter(StringUtils::hasText)
+                .map(String::toUpperCase)
+                .collect(Collectors.toSet());
+
+        Set<Long> formulaIds = allCashflowTypes.stream()
+                .filter(c -> StringUtils.hasText(c.getOperation()))
+                .map(CashflowTypeDTO::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        for (Map.Entry<Long, CashflowPeriodAmountDTO> entry : typeIdMap.entrySet()) {
+            if (formulaIds.contains(entry.getKey())) {
+                continue;
+            }
+            CashflowPeriodAmountDTO dto = entry.getValue();
+            if (dto != null && dto.getForecastAmount() != null && dto.getActualAmount() != null) {
+                if (dto.getForecastAmount().compareTo(dto.getActualAmount()) < 0) {
+                    entry.setValue(CashflowPeriodAmountDTO.of(dto.getActualAmount(), dto.getActualAmount()));
+                }
+            }
+        }
+
+        for (Map.Entry<String, CashflowPeriodAmountDTO> entry : typeCodeMap.entrySet()) {
+            if (formulaCodes.contains(entry.getKey())) {
+                continue;
+            }
+            CashflowPeriodAmountDTO dto = entry.getValue();
+            if (dto != null && dto.getForecastAmount() != null && dto.getActualAmount() != null) {
+                if (dto.getForecastAmount().compareTo(dto.getActualAmount()) < 0) {
+                    entry.setValue(CashflowPeriodAmountDTO.of(dto.getActualAmount(), dto.getActualAmount()));
+                }
+            }
+        }
     }
 
     private void evaluateFormulasForMonth(List<CashflowTypeDTO> allTypes,
@@ -387,17 +493,7 @@ public class CashflowReportService {
     private List<CashflowReportMatrixRow> buildMatrixRows(List<CashflowTypeDTO> allCashflowTypes) {
         List<CashflowReportMatrixRow> rows = new ArrayList<>();
 
-        // 1. SỐ DƯ CUỐI KỲ (Hàng tóm tắt ở đầu bảng theo mockup)
-        rows.add(CashflowReportMatrixRow.builder()
-                .rowKey("CLOSING_BALANCE_TOP")
-                .displayName("SỐ DƯ CUỐI KỲ")
-                .nature("closing_balance")
-                .level(1)
-                .isBold(true)
-                .isGroup(false)
-                .build());
-
-        // 2. SỐ DƯ TIỀN ĐẦU KỲ
+        // 1. SỐ DƯ TIỀN ĐẦU KỲ
         rows.add(CashflowReportMatrixRow.builder()
                 .rowKey("OPENING_BALANCE")
                 .displayName("SỐ DƯ TIỀN ĐẦU KỲ")
@@ -407,7 +503,7 @@ public class CashflowReportService {
                 .isGroup(false)
                 .build());
 
-        // 3. DÒNG TIỀN THU (Parent row)
+        // 2. DÒNG TIỀN THU (Parent row)
         CashflowReportMatrixRow inflowTotalRow = CashflowReportMatrixRow.builder()
                 .rowKey("INFLOW_TOTAL")
                 .displayName("DÒNG TIỀN THU")
@@ -427,7 +523,7 @@ public class CashflowReportService {
             rows.add(buildRowFromCashflowType(c, 2));
         }
 
-        // 4. DÒNG TIỀN CHI (Parent row)
+        // 3. DÒNG TIỀN CHI (Parent row)
         CashflowReportMatrixRow outflowTotalRow = CashflowReportMatrixRow.builder()
                 .rowKey("OUTFLOW_TOTAL")
                 .displayName("DÒNG TIỀN CHI")
@@ -475,7 +571,7 @@ public class CashflowReportService {
             }
         }
 
-        // 5. DÒNG TIỀN TRONG KỲ (Net Cashflow)
+        // 4. DÒNG TIỀN TRONG KỲ (Net Cashflow)
         rows.add(CashflowReportMatrixRow.builder()
                 .rowKey("NET_CASHFLOW")
                 .displayName("DÒNG TIỀN TRONG KỲ")
@@ -485,7 +581,7 @@ public class CashflowReportService {
                 .isGroup(false)
                 .build());
 
-        // 6. SỐ DƯ CUỐI KỲ (Hàng tổng kết cuối bảng)
+        // 5. SỐ DƯ CUỐI KỲ (Hàng tổng kết cuối bảng)
         rows.add(CashflowReportMatrixRow.builder()
                 .rowKey("CLOSING_BALANCE")
                 .displayName("SỐ DƯ CUỐI KỲ")
@@ -653,15 +749,20 @@ public class CashflowReportService {
 
         // 1. TÍNH CỘT LŨY KẾ ĐẾN TRƯỚC KỲ BẮT ĐẦU (prevPeriodKey)
         List<CashflowForecastHeader> pastHeaders;
+        Instant pastStart;
+        Instant pastEnd;
         if (hasCustomDateRange) {
-            Instant fiscalYearStart = YearMonth.of(reportYear, 1).atDay(1).atStartOfDay(VN_ZONE).toInstant();
-            if (rangeStart.isAfter(fiscalYearStart)) {
-                List<CashflowForecastHeader> fetched = headerRepo.findHeadersInDateRange(cid, fiscalYearStart, rangeStart.minusMillis(1));
+            pastStart = YearMonth.of(reportYear, 1).atDay(1).atStartOfDay(VN_ZONE).toInstant();
+            pastEnd = rangeStart.minusMillis(1);
+            if (rangeStart.isAfter(pastStart)) {
+                List<CashflowForecastHeader> fetched = headerRepo.findHeadersInDateRange(cid, pastStart, pastEnd);
                 pastHeaders = fetched != null ? new ArrayList<>(fetched) : new ArrayList<>();
             } else {
                 pastHeaders = Collections.emptyList();
             }
         } else {
+            pastStart = YearMonth.of(reportYear - 1, 1).atDay(1).atStartOfDay(VN_ZONE).toInstant();
+            pastEnd = YearMonth.of(reportYear - 1, 12).atEndOfMonth().atTime(23, 59, 59, 999999999).atZone(VN_ZONE).toInstant();
             pastHeaders = headerRepo.findAllBeforeStartDate(cid, rangeStart);
             if (pastHeaders == null) {
                 pastHeaders = Collections.emptyList();
@@ -703,12 +804,27 @@ public class CashflowReportService {
                         : lazyPastActuals.getOrDefault(d.getId(), BigDecimal.ZERO);
                 accumulateDetail(d, actAmt, pastDataByTypeCode, pastDataByTypeId);
             }
-
-            evaluateFormulasForMonth(allCashflowTypes, pastDataByTypeCode, pastDataByTypeId);
         } else {
             pastForecastOpening = BigDecimal.ZERO;
-            pastActualOpening = BigDecimal.ZERO;
+            if (pastStart != null && pastEnd != null && !pastStart.isAfter(pastEnd)) {
+                pastActualOpening = resolveInitialActualOpeningBalance(cid, uid, pastStart);
+            } else {
+                pastActualOpening = BigDecimal.ZERO;
+            }
         }
+
+        // Bổ sung số thực tế trực tiếp từ chứng từ phát sinh trong giai đoạn trước kỳ bắt đầu
+        if (pastStart != null && pastEnd != null && !pastStart.isAfter(pastEnd)) {
+            Map<Long, BigDecimal> directPastActuals = actualAmountService.calculateDirectActualAmounts(cid, pastStart, pastEnd);
+            if (directPastActuals != null && !directPastActuals.isEmpty()) {
+                Map<Long, CashflowTypeDTO> cashflowTypeById = !CollectionUtils.isEmpty(allCashflowTypes)
+                        ? allCashflowTypes.stream().filter(t -> t.getId() != null).collect(Collectors.toMap(CashflowTypeDTO::getId, t -> t, (a, b) -> a))
+                        : Collections.emptyMap();
+                mergeDirectActuals(directPastActuals, cashflowTypeById, pastDataByTypeCode, pastDataByTypeId);
+            }
+        }
+
+        evaluateFormulasForMonth(allCashflowTypes, pastDataByTypeCode, pastDataByTypeId);
 
         // Điền giá trị cho từng hàng chỉ tiêu lá của cột lũy kế trước
         for (CashflowReportMatrixRow row : matrixRows) {
@@ -793,11 +909,6 @@ public class CashflowReportService {
         CashflowReportMatrixRow closeRow = findRow(rows, "CLOSING_BALANCE");
         if (closeRow != null) {
             closeRow.setValues(new LinkedHashMap<>(closingBalanceMap));
-        }
-
-        CashflowReportMatrixRow closeTopRow = findRow(rows, "CLOSING_BALANCE_TOP");
-        if (closeTopRow != null) {
-            closeTopRow.setValues(new LinkedHashMap<>(closingBalanceMap));
         }
     }
 

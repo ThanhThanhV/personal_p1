@@ -11,10 +11,14 @@ import com.xdp.erp.accounting.new_feature.dto.AvailableForecastDocumentDTO;
 import com.xdp.erp.accounting.new_feature.dto.ExternalOrderForecastDto;
 import com.xdp.erp.accounting.new_feature.model.CashflowForecastDetail;
 import com.xdp.erp.accounting.new_feature.model.CashflowForecastHeader;
+import com.xdp.erp.accounting.new_feature.model.TreasuryForecast;
 import com.xdp.erp.accounting.new_feature.model.TreasuryPayment;
+import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
 import com.xdp.erp.accounting.new_feature.repo.CashflowForecastDetailRepo;
 import com.xdp.erp.accounting.new_feature.repo.CashflowForecastHeaderRepo;
+import com.xdp.erp.accounting.new_feature.repo.TreasuryForecastRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryPaymentRepo;
+import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
 import com.xdp.erp.accounting.repo.ApTransDetailsRepo;
 import com.xdp.erp.accounting.repo.ApTransHeaderRepo;
 import com.xdp.erp.accounting.repo.ArTransDetailsRepo;
@@ -81,6 +85,12 @@ class ForecastDocumentSourceProviderTest {
     @Mock
     private ErpMdModuleService erpMdModuleService;
 
+    @Mock
+    private TreasuryForecastRepo treasuryForecastRepo;
+
+    @Mock
+    private TreasuryProfileRepo treasuryProfileRepo;
+
     private ArForecastSourceProvider arProvider;
     private ApForecastSourceProvider apProvider;
     private SoForecastSourceProvider soProvider;
@@ -108,7 +118,7 @@ class ForecastDocumentSourceProviderTest {
         apProvider = new ApForecastSourceProvider(apTransHeaderRepo, apTransDetailsRepo, erpMdModuleService);
         soProvider = new SoForecastSourceProvider(scmSoShareService, arTransHeaderRepo, erpMdModuleService);
         poProvider = new PoForecastSourceProvider(scmPoShareService, apTransHeaderRepo, erpMdModuleService);
-        treasuryProvider = new TreasuryForecastSourceProvider(treasuryPaymentRepo);
+        treasuryProvider = new TreasuryForecastSourceProvider(treasuryPaymentRepo, treasuryForecastRepo, treasuryProfileRepo);
         historicalProvider = new HistoricalForecastSourceProvider(cashflowForecastHeaderRepo, cashflowForecastDetailRepo, glTransDetailsRepo);
         glProvider = new GlForecastSourceProvider(glTransHeaderRepo, glTransDetailsRepo, erpMdModuleService);
 
@@ -367,6 +377,89 @@ class ForecastDocumentSourceProviderTest {
         assertEquals("UNC-TRA-NO", docs.get(0).getDocumentNo());
         assertEquals(new BigDecimal("2000"), docs.get(0).getAmount());
         assertEquals("LOAN_SCHEDULE", docs.get(0).getSource());
+    }
+
+    @Test
+    @DisplayName("TreasuryForecastSourceProvider - Should fetch installments from treasury_forecast and join treasury_profile")
+    void testTreasuryProvider_FetchFromTreasuryForecast() {
+        TreasuryProfile profile = TreasuryProfile.builder()
+                .id(801L)
+                .code("HSV000011")
+                .name("Vay ngắn hạn tiêu dùng cá nhân")
+                .treasuryType(0) // 0: Đi vay -> kỳ trả nợ là outflow
+                .cashFlowTypeId(679981186081280L)
+                .build();
+
+        TreasuryForecast tf = TreasuryForecast.builder()
+                .id(901L)
+                .treasuryProfileId(801L)
+                .installmentNo(1)
+                .paymentDate(now)
+                .principalDue(new BigDecimal("54166666.67"))
+                .interestDue(new BigDecimal("8547945.21"))
+                .totalDue(new BigDecimal("62714611.88"))
+                .remainingAmount(new BigDecimal("62714611.88"))
+                .state("PENDING")
+                .build();
+
+        when(treasuryForecastRepo.findForecastsForCashflow(eq(companyId), any(), eq(toDate)))
+                .thenReturn(List.of(tf));
+        when(treasuryProfileRepo.findAllById(eq(Set.of(801L))))
+                .thenReturn(List.of(profile));
+
+        DocumentSearchCriteria criteriaOutflow = DocumentSearchCriteria.builder()
+                .companyId(companyId)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .nature("outflow")
+                .excludedDocNos(Set.of())
+                .excludedRefIds(Set.of())
+                .build();
+
+        List<AvailableForecastDocumentDTO> docs = treasuryProvider.fetchDocuments(criteriaOutflow);
+        assertFalse(docs.isEmpty());
+        AvailableForecastDocumentDTO doc = docs.stream().filter(d -> "901".equals(d.getRefDocumentId())).findFirst().orElse(null);
+        assertNotNull(doc);
+        assertEquals("HSV000011 - Kỳ 1", doc.getDocumentNo());
+        assertEquals(new BigDecimal("62714611.88"), doc.getAmount());
+        assertEquals("LOAN_SCHEDULE", doc.getSource());
+        assertEquals("LOAN_AMORTIZATION_SCHEDULE", doc.getForecastingMethod());
+        assertEquals("Vay ngắn hạn tiêu dùng cá nhân", doc.getPartnerName());
+    }
+
+    @Test
+    @DisplayName("TreasuryForecastSourceProvider - Should fetch disbursements from treasury_profile")
+    void testTreasuryProvider_FetchFromTreasuryProfile_Disbursement() {
+        TreasuryProfile profileDisb = TreasuryProfile.builder()
+                .id(802L)
+                .code("HSV000009")
+                .name("Vay vốn lưu động")
+                .amount(new BigDecimal("1300000000.00"))
+                .disbursementDate(now)
+                .treasuryType(0) // 0: Đi vay -> giải ngân là inflow
+                .cashFlowTypeId(679981186081280L)
+                .build();
+
+        when(treasuryProfileRepo.findApprovedDisbursementsForForecast(eq(companyId), any(), eq(toDate)))
+                .thenReturn(List.of(profileDisb));
+
+        DocumentSearchCriteria criteriaInflow = DocumentSearchCriteria.builder()
+                .companyId(companyId)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .nature("inflow")
+                .excludedDocNos(Set.of())
+                .excludedRefIds(Set.of())
+                .build();
+
+        List<AvailableForecastDocumentDTO> docs = treasuryProvider.fetchDocuments(criteriaInflow);
+        assertFalse(docs.isEmpty());
+        AvailableForecastDocumentDTO doc = docs.stream().filter(d -> "DISB_802".equals(d.getRefDocumentId())).findFirst().orElse(null);
+        assertNotNull(doc);
+        assertEquals("HSV000009 - Giải ngân", doc.getDocumentNo());
+        assertEquals(new BigDecimal("1300000000.00"), doc.getAmount());
+        assertEquals("LOAN", doc.getSource());
+        assertEquals("AR_DIRECT_DUE_DATE", doc.getForecastingMethod());
     }
 
     @Test
@@ -1270,6 +1363,95 @@ class ForecastDocumentSourceProviderTest {
         assertEquals(new BigDecimal("20000"), doc.getOriginalAmount());
         assertEquals(2L, doc.getCurrencyId());
         assertEquals(BigDecimal.valueOf(25000), doc.getExchangeRate());
+    }
+
+    @Test
+    @DisplayName("AP Provider: includePaidInPeriod = true captures cleared invoices in the period with 0 amount")
+    void testApProvider_IncludePaidInPeriod_InPeriodClearedInvoice() {
+        Long companyId = 1L;
+        Instant fromDate = Instant.parse("2026-09-01T00:00:00Z");
+        Instant toDate = Instant.parse("2026-09-30T23:59:59Z");
+        Instant postingDate = Instant.parse("2026-09-23T12:00:00Z");
+
+        ApTransHeader clearedInv = new ApTransHeader();
+        clearedInv.setId(686745985516800L);
+        clearedInv.setDocumentNumber("PKT-202609-000029");
+        clearedInv.setApDocType(1);
+        clearedInv.setTransStage(3);
+        clearedInv.setCancelStatus(0);
+        clearedInv.setIsPaymentBlock(false);
+        clearedInv.setIsClearing(true);
+        clearedInv.setCashflowTypeId(686690993303808L);
+        clearedInv.setCreditAmount(new BigDecimal("37800000.00"));
+        clearedInv.setPaymentAmount(new BigDecimal("37800000.00"));
+        clearedInv.setPostingDate(postingDate);
+
+        when(apTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), eq(toDate)))
+                .thenReturn(List.of(clearedInv));
+
+        // When includePaidInPeriod = false (e.g. available-documents modal) -> strictly excluded
+        DocumentSearchCriteria criteriaDefault = DocumentSearchCriteria.builder()
+                .companyId(companyId)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .cashflowTypeId(686690993303808L)
+                .includePaidInPeriod(false)
+                .build();
+
+        List<AvailableForecastDocumentDTO> defaultDocs = apProvider.fetchDocuments(criteriaDefault);
+        assertTrue(defaultDocs.isEmpty(), "Cleared invoice should be excluded when includePaidInPeriod is false");
+
+        // When includePaidInPeriod = true (e.g. generateForecast) -> included with amount = 37,800,000 and originalAmount = 37,800,000
+        DocumentSearchCriteria criteriaWithPaid = DocumentSearchCriteria.builder()
+                .companyId(companyId)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .cashflowTypeId(686690993303808L)
+                .includePaidInPeriod(true)
+                .build();
+
+        List<AvailableForecastDocumentDTO> paidDocs = apProvider.fetchDocuments(criteriaWithPaid);
+        assertEquals(1, paidDocs.size(), "Cleared invoice in period should be included when includePaidInPeriod is true");
+        AvailableForecastDocumentDTO doc = paidDocs.get(0);
+        assertEquals("PKT-202609-000029", doc.getDocumentNo());
+        assertEquals(new BigDecimal("37800000.00"), doc.getAmount(), "In-period paid document retains full amount in forecast");
+        assertEquals(new BigDecimal("37800000.00"), doc.getOriginalAmount(), "Original amount must be 37,800,000");
+    }
+
+    @Test
+    @DisplayName("AP Provider: includePaidInPeriod = true does NOT roll forward past period cleared invoices")
+    void testApProvider_IncludePaidInPeriod_PriorPeriodClearedInvoice_Excluded() {
+        Long companyId = 1L;
+        Instant fromDate = Instant.parse("2026-09-01T00:00:00Z");
+        Instant toDate = Instant.parse("2026-09-30T23:59:59Z");
+        Instant pastDate = Instant.parse("2026-08-15T12:00:00Z");
+
+        ApTransHeader pastClearedInv = new ApTransHeader();
+        pastClearedInv.setId(686745985516801L);
+        pastClearedInv.setDocumentNumber("PKT-202608-000001");
+        pastClearedInv.setApDocType(1);
+        pastClearedInv.setTransStage(3);
+        pastClearedInv.setCancelStatus(0);
+        pastClearedInv.setIsClearing(true);
+        pastClearedInv.setCashflowTypeId(686690993303808L);
+        pastClearedInv.setCreditAmount(new BigDecimal("20000000.00"));
+        pastClearedInv.setPaymentAmount(new BigDecimal("20000000.00"));
+        pastClearedInv.setPostingDate(pastDate);
+
+        when(apTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), eq(toDate)))
+                .thenReturn(List.of(pastClearedInv));
+
+        DocumentSearchCriteria criteriaWithPaidAndOverdue = DocumentSearchCriteria.builder()
+                .companyId(companyId)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .cashflowTypeId(686690993303808L)
+                .includeOverdue(true)
+                .includePaidInPeriod(true)
+                .build();
+
+        List<AvailableForecastDocumentDTO> docs = apProvider.fetchDocuments(criteriaWithPaidAndOverdue);
+        assertTrue(docs.isEmpty(), "Past period cleared invoice should be excluded even with includeOverdue and includePaidInPeriod");
     }
 }
 

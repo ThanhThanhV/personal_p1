@@ -189,6 +189,7 @@ public class TreasuryTransactionService {
                 rootTransaction.setCancelFromId(form.getId());
                 rootTransaction.setUpdateBy(uid);
                 rootTransaction.setModifiedDate(Instant.now());
+                rootTransaction.setTreasuryTransactionState(Constants.WORKFLOW_STATUS.draft.v());
                 transactionRepo.save(rootTransaction);
             });
         }
@@ -536,9 +537,6 @@ public class TreasuryTransactionService {
     }
 
     private void updateHeader(Long cid, String uid, TreasuryTransaction header, TreasuryTransactionDTO dto) {
-        if (!Objects.equals("PENDING", dto.getState())) {
-            throw new BusinessException(Constants.ValidationCode.invalid_state_expected_pending);
-        }
         header.updateFromDTO(cid, uid, dto);
         header.setFiscalYearId(getFiscalYearId(cid, uid, dto.getPeriodId()));
         updatePeriod(header, dto);

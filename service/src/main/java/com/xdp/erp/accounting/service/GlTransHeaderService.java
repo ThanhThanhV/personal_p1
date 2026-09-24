@@ -3165,14 +3165,14 @@ public class GlTransHeaderService {
      */
     public List<GlCostEntryLineShareDto> searchCostEntries(Long cid, String uid, GlCostEntrySearchShareDto request) {
         List<GlCostEntryProjection> rows = glTransDetailsRepo.searchCostEntries(cid, request.getFromDate(), request.getToDate());
-        Map<Long, String> documentTypeNameById = resolveDocumentTypeNames(cid, uid, rows);
+        Map<Long, String> documentTypeNameById = Objects.requireNonNullElse(resolveDocumentTypeNames(cid, uid, rows), Map.of());
         return rows.stream()
                 .map(row -> GlCostEntryLineShareDto.builder()
                         .glTransHeaderId(row.getGlTransHeaderId())
                         .glTransDetailId(row.getGlTransDetailId())
                         .documentNumber(row.getDocumentNumber())
                         .documentTypeId(row.getDocumentTypeId())
-                        .documentTypeName(documentTypeNameById.get(row.getDocumentTypeId()))
+                        .documentTypeName(!documentTypeNameById.isEmpty()? documentTypeNameById.getOrDefault(row.getDocumentTypeId(), "") : "")
                         .description(row.getDescription())
                         .accountCode(row.getAccountCode())
                         .amount(row.getAmount())

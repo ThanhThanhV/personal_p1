@@ -365,14 +365,13 @@ class CashflowReportServiceTest {
         CashflowReportMatrixRow outflowRow = findRow(response.getRows(), "OUTFLOW_TOTAL");
         CashflowReportMatrixRow netRow = findRow(response.getRows(), "NET_CASHFLOW");
         CashflowReportMatrixRow closeRow = findRow(response.getRows(), "CLOSING_BALANCE");
-        CashflowReportMatrixRow closeTopRow = findRow(response.getRows(), "CLOSING_BALANCE_TOP");
 
         assertNotNull(openRow);
         assertNotNull(inflowRow);
         assertNotNull(outflowRow);
         assertNotNull(netRow);
         assertNotNull(closeRow);
-        assertNotNull(closeTopRow);
+        assertNull(findRow(response.getRows(), "CLOSING_BALANCE_TOP"), "Không còn dòng tóm tắt SỐ DƯ CUỐI KỲ ở đầu bảng");
 
         // Tháng 1:
         // Dự báo: Đầu kỳ 100tr, Thu 50tr, Chi (30 + 10 = 40tr), Net 10tr, Cuối kỳ 110tr
@@ -394,11 +393,6 @@ class CashflowReportServiceTest {
         assertEquals(0, new BigDecimal("35000000.00").compareTo(m1Out.getActualAmount()), "Thực tế chi phải là 25tr + 10tr = 35tr");
         assertEquals(0, new BigDecimal("5000000.00").compareTo(m1Net.getActualAmount()));
         assertEquals(0, new BigDecimal("105000000.00").compareTo(m1Close.getActualAmount()));
-
-        // Kiểm tra Hàng tóm tắt số dư cuối kỳ ở đầu bảng bằng với hàng ở cuối bảng:
-        CashflowPeriodAmountDTO m1CloseTop = closeTopRow.getValues().get("M01");
-        assertEquals(m1Close.getForecastAmount(), m1CloseTop.getForecastAmount());
-        assertEquals(m1Close.getActualAmount(), m1CloseTop.getActualAmount());
 
         // Tháng 2:
         // ĐẦU KỲ Tháng 2 PHẢI BẰNG CUỐI KỲ Tháng 1 (cả Dự báo và Thực tế)!
@@ -932,7 +926,8 @@ class CashflowReportServiceTest {
                 .openingBalance(new BigDecimal("80000000.00"))
                 .closingBalance(new BigDecimal("100000000.00"))
                 .status(1).build();
-        when(headerRepo.findAllBeforeStartDate(eq(CID), eq(julStart)))
+        Instant fiscalYearStart = LocalDate.of(2026, 1, 1).atStartOfDay(VN_ZONE).toInstant();
+        when(headerRepo.findHeadersInDateRange(eq(CID), eq(fiscalYearStart), any(Instant.class)))
                 .thenReturn(Collections.singletonList(hPrev));
 
         CashflowForecastDetail dPrevThu = CashflowForecastDetail.builder()
@@ -1210,5 +1205,135 @@ class CashflowReportServiceTest {
                     openRow.getValues().get(nextKey).getForecastAmount(),
                     "Multi-period cascade invariant violated: Period " + nextKey + " Opening must equal Period " + currentKey + " Closing");
         }
+    }
+
+    @Test
+    @DisplayName("Test Báo cáo Dòng tiền: Hiển thị số thực tế cho các tháng không có Header dự báo hoặc chứng từ thực tế chưa được dự báo")
+    void testGenerateReport_DisplaysDirectActualAmountsWhenNoForecastHeaderOrUnforecastedPaidDocs() {
+        int year = 2026;
+
+        CashflowTypeDTO cfThu = CashflowTypeDTO.builder()
+                .id(101L)
+                .cashflowTypeCode("THU_01")
+                .cashflowTypeName("Thu tiền bán hàng")
+                .nature("inflow")
+                .sort(1)
+                .build();
+
+        CashflowTypeDTO cfChiHdmh = CashflowTypeDTO.builder()
+                .id(686690993303808L)
+                .cashflowTypeCode("CHI_TU_HDMH")
+                .cashflowTypeName("Chi tiền từ hợp đồng mua hàng")
+                .nature("outflow")
+                .cashflowTypeGroup("HD")
+                .cashflowTypeGroupName("Chi hoạt động mua hàng")
+                .sort(2)
+                .build();
+
+        when(erpMdModuleService.getAllCashflowTypes(eq(CID), eq(UID))).thenReturn(Arrays.asList(cfThu, cfChiHdmh));
+
+        // Giả sử chỉ có header cho Tháng 07/2026, các tháng 1..6, 8, 9, 10..12 không có Header
+        CashflowForecastHeader h7 = CashflowForecastHeader.builder()
+                .id(1007L)
+                .companyId(CID)
+                .forecastPeriod("07/2026")
+                .startDate(LocalDate.of(year, 7, 1).atStartOfDay(VN_ZONE).toInstant())
+                .endDate(LocalDate.of(year, 7, 31).atTime(23, 59, 59).atZone(VN_ZONE).toInstant())
+                .openingBalance(new BigDecimal("10000000.00"))
+                .status(1)
+                .build();
+
+        when(headerRepo.findHeadersInDateRangeAsc(eq(CID), any(Instant.class), any(Instant.class), anyString()))
+                .thenReturn(Collections.singletonList(h7));
+        when(detailRepo.findByForecastHeaderIdInAndStatusOrderBySortAsc(anyCollection(), eq(1)))
+                .thenReturn(Collections.emptyList());
+
+        // Mock chứng từ AP thanh toán thực tế trong Tháng 9 (PKT-202609-000029) với số tiền 37,800,000 cho CHI_TU_HDMH
+        ApTransHeader apSep = ApTransHeader.builder()
+                .id(9029L)
+                .documentNumber("PKT-202609-000029")
+                .companyId(CID)
+                .cashflowTypeId(686690993303808L)
+                .paymentAmount(new BigDecimal("37800000.00"))
+                .transStage(3)
+                .status(1)
+                .cancelStatus(0)
+                .postingDate(LocalDate.of(year, 9, 15).atStartOfDay(VN_ZONE).toInstant())
+                .build();
+
+        // Mock chứng từ AR thu tiền thực tế trong Tháng 8 (chưa có header dự báo) với số tiền 50,000,000 cho THU_01
+        ArTransHeader arAug = ArTransHeader.builder()
+                .id(8001L)
+                .documentNumber("PT-202608-000001")
+                .companyId(CID)
+                .cashflowTypeId(101L)
+                .paymentAmount(new BigDecimal("50000000.00"))
+                .transStage(3)
+                .status(1)
+                .cancelStatus(0)
+                .postingDate(LocalDate.of(year, 8, 10).atStartOfDay(VN_ZONE).toInstant())
+                .build();
+
+        when(apTransHeaderRepo.findApprovedInvoicesForForecast(eq(CID), any(Instant.class), any(Instant.class)))
+                .thenAnswer(inv -> {
+                    Instant from = inv.getArgument(1);
+                    Instant to = inv.getArgument(2);
+                    Instant sepStart = LocalDate.of(year, 9, 1).atStartOfDay(VN_ZONE).toInstant();
+                    Instant sepEnd = LocalDate.of(year, 9, 30).atTime(23, 59, 59, 999999999).atZone(VN_ZONE).toInstant();
+                    if (from != null && to != null && !from.isAfter(sepEnd) && !sepStart.isAfter(to)) {
+                        return Collections.singletonList(apSep);
+                    }
+                    return Collections.emptyList();
+                });
+
+        when(arTransHeaderRepo.findApprovedInvoicesForForecast(eq(CID), any(Instant.class), any(Instant.class)))
+                .thenAnswer(inv -> {
+                    Instant from = inv.getArgument(1);
+                    Instant to = inv.getArgument(2);
+                    Instant augStart = LocalDate.of(year, 8, 1).atStartOfDay(VN_ZONE).toInstant();
+                    Instant augEnd = LocalDate.of(year, 8, 31).atTime(23, 59, 59, 999999999).atZone(VN_ZONE).toInstant();
+                    if (from != null && to != null && !from.isAfter(augEnd) && !augStart.isAfter(to)) {
+                        return Collections.singletonList(arAug);
+                    }
+                    return Collections.emptyList();
+                });
+
+        CashflowReportFilterReq req = CashflowReportFilterReq.builder().year(year).build();
+        CashflowReportMatrixResponse response = reportService.generateReport(CID, UID, req);
+
+        assertNotNull(response);
+
+        // Kiểm tra dòng CHI_TU_HDMH trong Tháng 9 (M09)
+        CashflowReportMatrixRow chiHdmhRow = findRow(response.getRows(), "CF_CHI_TU_HDMH");
+        assertNotNull(chiHdmhRow);
+        CashflowPeriodAmountDTO m9ChiHdmh = chiHdmhRow.getValues().get("M09");
+        assertNotNull(m9ChiHdmh);
+        assertEquals(0, new BigDecimal("37800000.00").compareTo(m9ChiHdmh.getActualAmount()),
+                "Số thực tế cột M09 của CHI_TU_HDMH phải là 37,800,000");
+
+        // Kiểm tra dòng DÒNG TIỀN CHI (OUTFLOW_TOTAL) trong Tháng 9
+        CashflowReportMatrixRow outflowRow = findRow(response.getRows(), "OUTFLOW_TOTAL");
+        assertNotNull(outflowRow);
+        CashflowPeriodAmountDTO m9Outflow = outflowRow.getValues().get("M09");
+        assertEquals(0, new BigDecimal("37800000.00").compareTo(m9Outflow.getActualAmount()));
+
+        // Kiểm tra dòng THU_01 trong Tháng 8 (M08) dù tháng 8 không có Header dự báo
+        CashflowReportMatrixRow thuRow = findRow(response.getRows(), "CF_THU_01");
+        assertNotNull(thuRow);
+        CashflowPeriodAmountDTO m8Thu = thuRow.getValues().get("M08");
+        assertNotNull(m8Thu);
+        assertEquals(0, new BigDecimal("50000000.00").compareTo(m8Thu.getActualAmount()),
+                "Số thực tế cột M08 của THU_01 phải là 50,000,000 dù không có header dự báo");
+
+        // Kiểm tra cột Tổng cộng (TOTAL)
+        CashflowPeriodAmountDTO totalChiHdmh = chiHdmhRow.getValues().get("TOTAL");
+        assertNotNull(totalChiHdmh);
+        assertEquals(0, new BigDecimal("37800000.00").compareTo(totalChiHdmh.getActualAmount()),
+                "Cột Tổng cộng Thực tế phải bao gồm số thực tế của CHI_TU_HDMH");
+
+        CashflowPeriodAmountDTO totalThu = thuRow.getValues().get("TOTAL");
+        assertNotNull(totalThu);
+        assertEquals(0, new BigDecimal("50000000.00").compareTo(totalThu.getActualAmount()),
+                "Cột Tổng cộng Thực tế phải bao gồm số thực tế của THU_01");
     }
 }
