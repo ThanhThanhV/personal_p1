@@ -225,13 +225,13 @@ public class TreasuryProfileService {
                 .orElseThrow(() -> new EntityNotFoundException(TreasuryProfile.class, rootId));
         form.setTreasuryProfileState(state);
         // gen forecast
-        List<TreasuryForecast> existingForecasts = treasuryForecastRepo
+        /*List<TreasuryForecast> existingForecasts = treasuryForecastRepo
                 .findByTreasuryProfileIdOrderByPaymentDateAsc(form.getId());
         if (existingForecasts.isEmpty()){
             treasuryForecastService.generate(cid, uid, form.getId());
         }else {
             treasuryForecastService.reGenerate(cid, uid, form.getId());
-        }
+        }*/
         // create disbursement
         treasuryTransactionService.createDisbursement(cid, uid, form.getId());
     }

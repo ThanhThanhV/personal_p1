@@ -162,8 +162,7 @@ public class TreasuryCalculator {
             Instant targetDate
     ) {
 
-        BigDecimal remainingPrincipal =
-                profile.getAmount();
+        BigDecimal remainingPrincipal = profile.getTotalDisbursedAmountFcy();
 
         for (Instant principalDate : principalDates) {
 
@@ -171,18 +170,14 @@ public class TreasuryCalculator {
             // trước targetDate
             if (principalDate.isBefore(targetDate)) {
 
-                BigDecimal principalDue =
-                        calculatePrincipalDue(
+                BigDecimal principalDue = calculatePrincipalDue(
                                 profile,
                                 principalDate,
                                 principalDates,
                                 remainingPrincipal
                         );
 
-                remainingPrincipal =
-                        remainingPrincipal.subtract(
-                                principalDue
-                        );
+                remainingPrincipal = remainingPrincipal.subtract(principalDue);
             }
         }
 
@@ -195,25 +190,34 @@ public class TreasuryCalculator {
             List<Instant> principalDates,
             BigDecimal remainingPrincipal
     ) {
-
-        if (!principalDates.contains(paymentDate)) {
+        // Kiểm tra kỳ hiện tại có phải kỳ trả gốc và còn dư nợ để trả hay không
+        if (!principalDates.contains(paymentDate)
+                || remainingPrincipal == null
+                || remainingPrincipal.compareTo(BigDecimal.ZERO) <= 0) {
             return BigDecimal.ZERO;
         }
 
-        int totalPrincipalInstallments = principalDates.size();
+        // Số kỳ trả gốc còn lại, tính từ kỳ hiện tại
+        long remainingInstallments = principalDates.stream()
+                .filter(date -> !date.isBefore(paymentDate))
+                .count();
 
-        BigDecimal principalPerInstallment = profile.getAmount()
-                .divide(BigDecimal.valueOf(totalPrincipalInstallments),
-                        2,
-                        RoundingMode.HALF_UP
-                );
+        // Không còn kỳ trả gốc nào thì không có gốc phải trả
+        if (remainingInstallments <= 0) {
+            return BigDecimal.ZERO;
+        }
 
-        // Last principal payment
-       /* if (paymentDate.equals(principalDates.getLast())) {
+        // Nếu là kỳ cuối thì trả toàn bộ dư nợ gốc còn lại
+        if (remainingInstallments == 1) {
             return remainingPrincipal;
-        }*/
+        }
 
-        return principalPerInstallment;
+        // Chia đều dư nợ gốc còn lại cho các kỳ trả gốc còn lại
+        return remainingPrincipal.divide(
+                BigDecimal.valueOf(remainingInstallments),
+                2,
+                RoundingMode.HALF_UP
+        );
     }
 
     public BigDecimal calculateInterestDue(
@@ -222,78 +226,104 @@ public class TreasuryCalculator {
             Instant periodTo,
             List<TreasuryInterest> interests,
             List<Instant> principalDates,
+            BigDecimal openingPrincipal,
             Integer baseDays
     ) {
 
         ZoneId zoneId = ZoneId.systemDefault();
         BigDecimal totalInterest = BigDecimal.ZERO;
 
-        // Những điểm cần cắt nhỏ kỳ tính lãi
+        // Tạo các mốc thời gian để chia nhỏ kỳ tính lãi
         SortedSet<Instant> breakPoints = new TreeSet<>();
 
+        // Thêm thời điểm bắt đầu và kết thúc kỳ tính lãi
         breakPoints.add(periodFrom);
         breakPoints.add(periodTo);
 
-        // Split theo ngày trả gốc
+        // Thêm các ngày trả gốc nằm giữa kỳ để tính lãi theo từng phần dư nợ
         for (Instant principalDate : principalDates) {
             if (principalDate.isAfter(periodFrom) && principalDate.isBefore(periodTo)) {
                 breakPoints.add(principalDate);
             }
         }
 
-        // Split theo ngày đổi lãi suất
+        // Xác định ngày bắt đầu và kết thúc của kỳ tính lãi
+        LocalDate fromDate = periodFrom.atZone(zoneId).toLocalDate();
+        LocalDate toDate = periodTo.atZone(zoneId).toLocalDate();
+
+        // Thêm các ngày thay đổi lãi suất nằm trong kỳ
         for (TreasuryInterest interest : interests) {
-            LocalDate fromDate = periodFrom.atZone(zoneId).toLocalDate();
-            LocalDate toDate = periodTo.atZone(zoneId).toLocalDate();
-            LocalDate effectiveDate = interest.getEffectiveDate().atZone(zoneId).toLocalDate();
+
+            LocalDate effectiveDate = interest.getEffectiveDate()
+                    .atZone(zoneId)
+                    .toLocalDate();
+
             if (effectiveDate.isAfter(fromDate) && effectiveDate.isBefore(toDate)) {
+                // Thêm thời điểm bắt đầu ngày hiệu lực của lãi suất mới
                 breakPoints.add(effectiveDate.atStartOfDay(zoneId).toInstant());
             }
         }
 
+        // Chuyển các mốc thời gian thành timeline để xử lý từng đoạn
         List<Instant> timeline = new ArrayList<>(breakPoints);
 
-        // Dư nợ đầu kỳ
-        BigDecimal currentPrincipal = calculateOpeningPrincipal(profile, principalDates, periodFrom);
+        // Lấy dư nợ gốc đầu kỳ
+        BigDecimal currentPrincipal = Optional
+                .ofNullable(openingPrincipal)
+                .orElse(BigDecimal.ZERO);
 
-        // Chạy từng segment
+        // Tính lãi cho từng đoạn trong timeline
         for (int i = 0; i < timeline.size() - 1; i++) {
 
+            // Xác định thời điểm bắt đầu và kết thúc của đoạn hiện tại
             Instant from = timeline.get(i);
             Instant to = timeline.get(i + 1);
 
-            // Skip invalid segment
-            if (!to.isAfter(from)) {
+            // Bỏ qua đoạn không hợp lệ hoặc đã hết dư nợ
+            if (!to.isAfter(from) || currentPrincipal.compareTo(BigDecimal.ZERO) <= 0) {
                 continue;
             }
 
-            /*
-             * Nếu segment bắt đầu đúng ngày trả gốc
-             * thì khoản gốc trả trong ngày đó không
-             * còn chịu lãi cho segment tiếp theo.
-             */
+            // Dư nợ dùng để tính lãi cho đoạn hiện tại
             BigDecimal segmentPrincipal = currentPrincipal;
-
-            if (containsDate(principalDates, from)) {
-                BigDecimal principalDue = calculatePrincipalDue(profile, from, principalDates, currentPrincipal);
-                segmentPrincipal = segmentPrincipal.subtract(principalDue);
-            }
 
             // Lấy cấu hình lãi suất tại đầu segment
             TreasuryInterest config = resolveInterestConfig(interests, from);
 
-            LocalDate fromDate = from.atZone(zoneId).toLocalDate();
-            LocalDate toDate = to.atZone(zoneId).toLocalDate();
-            long days = ChronoUnit.DAYS.between(fromDate, toDate);
+            // Xác định ngày bắt đầu và kết thúc của đoạn
+            LocalDate segmentFromDate = from.atZone(zoneId).toLocalDate();
+            LocalDate segmentToDate = to.atZone(zoneId).toLocalDate();
 
-            InterestParameterDTO parameter = resolveInterestParameter(config, segmentPrincipal, days, baseDays);
+            // Tính số ngày chịu lãi của đoạn
+            long days = ChronoUnit.DAYS.between(segmentFromDate, segmentToDate);
 
+            InterestParameterDTO parameter = resolveInterestParameter(
+                            config,
+                            segmentPrincipal,
+                            days,
+                            baseDays
+                    );
+
+            // Tính tiền lãi của đoạn hiện tại
             BigDecimal interest = calculateInterest(parameter);
-
+            // Cộng tiền lãi của đoạn vào tổng tiền lãi
             totalInterest = totalInterest.add(interest);
 
-            // Dư nợ của segment tiếp theo
-            currentPrincipal = segmentPrincipal;
+            /*
+             * Nếu kết thúc đoạn là ngày trả gốc,
+             * giảm dư nợ sau khi đã tính lãi cho đoạn hiện tại.
+             */
+            if (containsDate(principalDates, to)) {
+                // Tính số gốc phải trả tại ngày này
+                BigDecimal principalDue = calculatePrincipalDue(
+                                profile,
+                                to,
+                                principalDates,
+                                currentPrincipal
+                        );
+                // Giảm dư nợ sau khi trả gốc
+                currentPrincipal = currentPrincipal.subtract(principalDue).max(BigDecimal.ZERO);
+            }
         }
 
         return totalInterest;
@@ -307,22 +337,24 @@ public class TreasuryCalculator {
             throw new BusinessException(Constants.ValidationCode.interest_type_required);
         }
 
+        // Xử lý lãi suất cố định
         if (Constants.INTEREST_TYPE.fixed.v().equals(interestType)) {
 
             if (config.getInterestRate() == null) {
                 throw new BusinessException(Constants.ValidationCode.interest_rate_required);
             }
-
+            // Chuyển lãi suất từ dạng phần trăm sang dạng thập phân
             return config.getInterestRate().movePointLeft(2);
         }
 
+        // Xử lý lãi suất thả nổi
         if (Constants.INTEREST_TYPE.floating.v().equals(interestType)) {
 
             if (config.getReferenceRate() == null || config.getMarginRate() == null) {
 
                 throw new BusinessException(Constants.ValidationCode.floating_interest_rate_config_required);
             }
-
+            // Cộng lãi suất tham chiếu với biên độ rồi chuyển sang dạng thập phân
             return config.getReferenceRate().add(config.getMarginRate()).movePointLeft(2);
         }
 
@@ -346,7 +378,7 @@ public class TreasuryCalculator {
 
         if (Constants.CAL_INTEREST_METHOD.compound.v().equals(method)) {
 
-            return calculateCompoundInterest(parameter);
+            return calculateSimpleInterest(parameter);
         }
 
         throw new BusinessException(Constants.ValidationCode.unsupported_interest_calculation_method);
@@ -376,40 +408,20 @@ public class TreasuryCalculator {
             throw new BusinessException(Constants.ValidationCode.invalid_compound_frequency);
         }
 
-        /*
-         * Lãi suất của một kỳ compound
-         *
-         * ratePerPeriod =
-         *     annualRate × compoundDays / baseDays
-         */
         BigDecimal ratePerPeriod = parameter.getRate()
                         .multiply(BigDecimal.valueOf(compoundDays))
                         .divide(BigDecimal.valueOf(parameter.getBaseDays()), 10, RoundingMode.HALF_UP);
 
-        /*
-         * Số kỳ compound đầy đủ
-         */
         int fullPeriods = (int) (parameter.getDays() / compoundDays);
 
-        /*
-         * Số ngày còn dư
-         */
         long remainingDays = parameter.getDays() % compoundDays;
 
-        /*
-         * Amount sau khi compound các kỳ đầy đủ
-         */
         BigDecimal amount = parameter.getPrincipal().multiply(BigDecimal.ONE.add(ratePerPeriod).pow(fullPeriods));
 
-        /*
-         * Interest của các kỳ đầy đủ
-         */
+
         BigDecimal interest = amount.subtract(parameter.getPrincipal());
 
-        /*
-         * Nếu còn ngày lẻ thì tính simple
-         * trên amount hiện tại.
-         */
+
         if (remainingDays > 0) {
 
             BigDecimal remainingInterest = amount

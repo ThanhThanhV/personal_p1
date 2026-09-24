@@ -64,8 +64,10 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
             tf.description,
             tf.overdueDays,
             principal.code,
+            principal.id,
             principal.treasuryTransactionState,
             interest.code,
+            interest.id,
             interest.treasuryTransactionState,
             case when exists (
             select 1
@@ -127,8 +129,10 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
         tr.description,
         tr.overdueDays,
         principal.code,
+        principal.id,
         principal.treasuryTransactionState,
         interest.code,
+        interest.id,
         interest.treasuryTransactionState,
         case when exists (
             select 1
