@@ -329,7 +329,9 @@ public class Constants extends com.xdp.lib.utils.Constants {
         treasury_transaction_report_date_range_is_required("2222", "treasury_transaction_report_date_range_is_required", "treasury-transaction-report-date-range-is-required"),
         treasury_transaction_already_paid("2223", "treasury_transaction_already_paid", "treasury-transaction-already-paid"),
         treasury_transaction_state_invalid("2224", "treasury_transaction_state_invalid", "treasury-transaction_state-invalid"),
-        treasury_transaction_cancel_status_invalid("2225", "treasury_transaction_cancel_status_invalid", "treasury-transaction-cancel-status-invalid");
+        treasury_transaction_cancel_status_invalid("2225", "treasury_transaction_cancel_status_invalid", "treasury-transaction-cancel-status-invalid"),
+        contract_balance_not_enough("2226", "contract_balance_not_enough", "contract-balance-not-enough");
+
 
         final String code;
         final String title;
