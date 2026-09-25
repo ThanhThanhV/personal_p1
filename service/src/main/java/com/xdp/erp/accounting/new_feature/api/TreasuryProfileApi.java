@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.new_feature.api;
 
+import com.xdp.erp.accounting.new_feature.dto.EContractBalanceDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryProfileDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryProfileHistoryDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryProfileReportDTO;
@@ -89,6 +90,19 @@ public class TreasuryProfileApi {
                                        @PathVariable("id") Long id) {
         try {
             TreasuryProfileDTO result = treasuryProfileService.getDetail(id, cid);
+            return ResponseUtils.handlerSuccess(result);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/contract-balance/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> getContractBalanceDetail(@RequestHeader(name = "cid") Long cid,
+                                       @RequestHeader(name = "uid") String uid,
+                                       @PathVariable("id") Long id) {
+        try {
+            EContractBalanceDTO result = treasuryProfileService.getByContractId(cid, uid, id);
             return ResponseUtils.handlerSuccess(result);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);

@@ -35,6 +35,8 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
     private Long cashFlowTypeId;
     // Mã hợp đồng vay/tiền gửi
     private String contractCode;
+    // id hop dong vay
+    private Long contractId;
     // Mã loại sản phẩm tài chính
     private Long productTypeId;
     // Ngày hiệu lực
@@ -154,6 +156,10 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
     // Tổng tiền đã giải ngân
     private BigDecimal totalDisbursedAmountLcy;
     private BigDecimal totalDisbursedAmountFcy;
+    // Han muc hop dong
+    private BigDecimal limitAmount;
+    // Han muc kha dung
+    private BigDecimal balance;
 
     public static TreasuryProfile of(Long cid, String uid, TreasuryProfileDTO dto) {
         return TreasuryProfile.builder()
@@ -162,6 +168,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .name(dto.getName())
                 .cashFlowTypeId(dto.getCashFlowTypeId())
                 .contractCode(dto.getContractCode())
+                .contractId(dto.getContractId())
                 .productTypeId(dto.getProductTypeId())
                 .effectiveDate(dto.getEffectiveDate())
                 .disbursementMethod(dto.getDisbursementMethod())
@@ -220,6 +227,9 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .totalDisbursedAmountFcy(BigDecimal.ZERO)
                 .totalFeePaidLcy(BigDecimal.ZERO)
                 .totalFeePaidFcy(BigDecimal.ZERO)
+
+                .limitAmount(dto.getLimitAmount())
+                .balance(dto.getBalance())
 
                 .companyId(cid)
                 .createBy(uid)
@@ -285,6 +295,9 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .totalPenaltyInterestFcy(dto.getTotalPenaltyInterestFcy())
                 .totalPenaltyInterestPaidLcy(dto.getTotalPenaltyInterestPaidLcy())
                 .totalPenaltyInterestPaidFcy(dto.getTotalPenaltyInterestPaidFcy())
+                .limitAmount(dto.getLimitAmount())
+                .balance(dto.getBalance())
+                .contractId(dto.getContractId())
 
                 .companyId(cid)
                 .createBy(uid)
@@ -299,6 +312,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .name(entity.getName())
                 .cashFlowTypeId(entity.getCashFlowTypeId())
                 .contractCode(entity.getContractCode())
+                .contractId(entity.getContractId())
                 .productTypeId(entity.getProductTypeId())
                 .effectiveDate(entity.getEffectiveDate())
                 .disbursementMethod(entity.getDisbursementMethod())
@@ -358,6 +372,9 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .totalDisbursedAmountLcy(entity.getTotalDisbursedAmountLcy())
                 .totalDisbursedAmountFcy(entity.getTotalDisbursedAmountFcy())
 
+                .limitAmount(entity.getLimitAmount())
+                .balance(entity.getBalance())
+
                 .status(entity.getStatus())
                 .createBy(entity.getCreateBy())
                 .updateBy(entity.getUpdateBy())
@@ -372,6 +389,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
         this.setName(dto.getName());
         this.setCashFlowTypeId(dto.getCashFlowTypeId());
         this.setContractCode(dto.getContractCode());
+        this.setContractId(dto.getContractId());
         this.setProductTypeId(dto.getProductTypeId());
 
         this.setEffectiveDate(dto.getEffectiveDate());
@@ -429,6 +447,9 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
 
         this.setRemainingPrincipalLcy(loanAmountLcy.subtract(totalPrincipalPaidLcy));
         this.setRemainingPrincipalFcy(amount.subtract(totalPrincipalPaidFcy));
+
+        this.setLimitAmount(dto.getLimitAmount());
+        this.setBalance(dto.getBalance());
 
         this.setCompanyId(cid);
         this.setUpdateBy(uid);

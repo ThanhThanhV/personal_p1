@@ -1,7 +1,6 @@
 package com.xdp.erp.accounting.new_feature.dto;
 
 import com.xdp.md.sdk.dto.erp.XDPBaseDTO;
-import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -31,6 +30,8 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     private Long cashFlowTypeId;
     // Mã hợp đồng vay/tiền gửi
     private String contractCode;
+    // id hop dong vay
+    private Long contractId;
     // Mã loại sản phẩm tài chính
     @NotNull
     private Long productTypeId;
@@ -155,6 +156,11 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     // Tổng tiền đã giải ngân
     private BigDecimal totalDisbursedAmountLcy;
     private BigDecimal totalDisbursedAmountFcy;
+
+    // Han muc hop dong
+    private BigDecimal limitAmount;
+    // Han muc kha dung
+    private BigDecimal balance;
 
     private List<TreasuryInterestDTO> treasuryInterests;
     private Map<String, Object> workflowConfig;

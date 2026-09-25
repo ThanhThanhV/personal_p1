@@ -65,6 +65,7 @@ public class TreasuryTransactionService {
     private final TreasuryForecastRepo forecastRepo;
     private final SequenceService sequenceService;
     private final TreasuryProfileRepo treasuryProfileRepo;
+    private final EContractBalanceRepo contractBalanceRepo;
     private final CoElementRepo coElementRepo;
     private final CoElementDetailRepo coElementDetailRepo;
     private final WorkflowService workflowService;
@@ -727,6 +728,7 @@ public class TreasuryTransactionService {
                     cid,
                     uid,
                     profile.getId(),
+                    profile.getContractId(),
                     dto.getId(),
                     treasuryHeaderId,
                     amount,
@@ -756,6 +758,15 @@ public class TreasuryTransactionService {
             transaction.setState("PAID");
         } else {
             transaction.setState("PARTIAL");
+        }
+
+        // tang han muc kha dung neu la tra goc
+        if (Constants.TREASURY_TRANSACTION_TYPE.principal.v().equals(transaction.getType())){
+            EContractBalance contractBalance = contractBalanceRepo
+                    .findByCompanyIdAndContractId(history.getCompanyId(), history.getContractId());
+            BigDecimal balance = contractBalance.getBalance().add(history.getAmount());
+            contractBalance.setBalance(balance);
+            contractBalanceRepo.save(contractBalance);
         }
     }
 
@@ -893,7 +904,7 @@ public class TreasuryTransactionService {
 
         for (TransactionPaymentHistory history : histories) {
             TreasuryTransaction transaction = transactionMap.get(history.getTreasuryTransactionId());
-            // Update transaction
+            // Update transaction, update han muc kha dung hop dong
             updateTransactionPayment(transaction, history);
             history.setState("ACTIVE");
             // update remaining profile
