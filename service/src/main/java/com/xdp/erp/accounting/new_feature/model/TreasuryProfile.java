@@ -158,7 +158,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
     private BigDecimal totalDisbursedAmountFcy;
     // Han muc hop dong
     private BigDecimal limitAmount;
-    // Han muc kha dung
+    // Han muc kha dung tại thời điểm tạo HSV (Không phai hạn mưc thực tế)
     private BigDecimal balance;
 
     public static TreasuryProfile of(Long cid, String uid, TreasuryProfileDTO dto) {

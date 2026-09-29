@@ -159,7 +159,7 @@ public class ApTransHeaderService {
         obj.setUpdateBy(uid);
         obj.setType("AP");
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
-        if (!ObjectUtils.isEmpty(request.getDocumentNumber()) && !Objects.isNull(request.getId())) {
+        if (!ObjectUtils.isEmpty(request.getDocumentNumber())) { // need to check impact id request
             obj.setDocumentNumber(request.getDocumentNumber());
         } else {
             String documentNumber = generateCode(cid, uid, obj.getPostingDate());
@@ -6229,7 +6229,7 @@ public class ApTransHeaderService {
     // REQUIRES_NEW: each call (single API hit or one item of finishRequestMulti) is its own atomic
     // unit of work — GL creation and the header state change must commit or roll back together, and
     // one item's failure must never affect another item's already-committed transaction.
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional // check impact requires new
     public void finishRequest(Long cid, String uid, Map<String, Object> payload, Integer state) {
         Long rootId = org.apache.commons.collections.MapUtils.getLong(payload, "rootId", 0L);
         Long processInstanceId = org.apache.commons.collections.MapUtils.getLong(payload, "processInstanceId", 0L);
@@ -6336,9 +6336,9 @@ public class ApTransHeaderService {
                     );
                     var coElement = coElementMap.getOrDefault(
                             apToGlItem.getId(),
-                            new CoElement()
+                            null
                     );
-                    if (!coElement.isNew()) {
+                    if (coElement != null) {
                         List<CoElementDetail> coElementDetails =
                                 coElementDetailRepo.findByCompanyIdAndCoElementIdAndTypeAndStatus(
                                         cid,
