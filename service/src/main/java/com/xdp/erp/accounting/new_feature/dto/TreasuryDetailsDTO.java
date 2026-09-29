@@ -37,6 +37,8 @@ public class TreasuryDetailsDTO extends XDPBaseDTO {
     private Boolean isTax;
     // id loại thuế
     private Long taxId;
+    // nha cung cap
+    private Long vendorId;
 
     @Builder.Default
     private Integer indexItem = 0;
@@ -115,6 +117,7 @@ public class TreasuryDetailsDTO extends XDPBaseDTO {
                 .referenceItemId(transDetails.getReferenceItemId())
                 .indexItem(transDetails.getIndexItem())
                 .treasuryTransactionId(transDetails.getTreasuryTransactionId())
+                .vendorId(transDetails.getVendorId())
                 .controllingAreaId(coElement.getControllingAreaId())
                 .secondaryCostElementId(coElement.getSecondaryCostElementId())
                 .segments(coElementDetailDTOS)
