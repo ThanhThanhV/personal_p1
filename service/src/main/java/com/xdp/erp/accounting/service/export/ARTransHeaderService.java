@@ -688,7 +688,7 @@ public class ARTransHeaderService {
             // Tao dong Tax
             Map<String, Object> taxRow = new LinkedHashMap<>();
             taxRow.put("stt", ObjectUtils.isNotEmpty(taxDTO) ? taxDTO.getTaxName() : StringUtils.EMPTY);
-            taxRow.put("mergeColumn", 11);  // Danh dau Merge tu Column 1 den Column 6 cua dong
+            taxRow.put("mergeColumn", 12);  // Merge tu Column 1 den cot Thue GTGT
             listResult.add(taxRow);
             BigDecimal sumRevenueNonTax = BigDecimal.valueOf(0L);
             BigDecimal sumGtgtHaveDeducted = BigDecimal.valueOf(0L);
@@ -714,6 +714,8 @@ public class ARTransHeaderService {
                 rowData.put("taxId", dto.getTaxId());
                 rowData.put("taxName", taxDTO.getTaxName());
                 rowData.put("revenueNonTax", dto.getRevenueNonTax());
+                BigDecimal taxRate = dto.getTaxRate();
+                rowData.put("taxRate", taxRate != null ? taxRate.stripTrailingZeros().toPlainString() + "%" : "KCT");
                 rowData.put("gtgtHaveDeducted", dto.getGtgtHaveDeducted());
                 rowData.put("documentNumber", dto.getDocumentNumber());
                 rowData.put("invoiceFormat", dto.getInvoiceFormat());
@@ -2043,6 +2045,7 @@ public class ARTransHeaderService {
         renderHeaderExcel.put("address", new ExcelHeaderDTO("Địa chỉ người mua", styleAlignLeft));
         renderHeaderExcel.put("salesPersonTaxCode", new ExcelHeaderDTO("Mã số thuế người mua", styleAlignLeft));
         renderHeaderExcel.put("revenueNonTax", new ExcelHeaderDTO("Doanh số bán chưa có thuế GTGT", styleAlignRightNumberWidth));
+        renderHeaderExcel.put("taxRate", new ExcelHeaderDTO("Thuế suất", styleAlignLeft));
         renderHeaderExcel.put("gtgtHaveDeducted", new ExcelHeaderDTO("Thuế GTGT", styleAlignRightNumberWidth));
         renderHeaderExcel.put("totalAmount", new ExcelHeaderDTO("Tổng cộng", styleAlignRightNumberWidth));
         renderHeaderExcel.put("noted", new ExcelHeaderDTO("Ghi chú", styleAlignLeftAndWidth));

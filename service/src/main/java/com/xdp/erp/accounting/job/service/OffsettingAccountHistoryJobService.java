@@ -2,14 +2,19 @@ package com.xdp.erp.accounting.job.service;
 
 import com.xdp.erp.accounting.dto.HistoryReconcileChangeDTO;
 import com.xdp.erp.accounting.dto.HistoryReconcileResultDTO;
+import com.xdp.erp.accounting.model.GlTransDetails;
 import com.xdp.erp.accounting.model.OahJobLog;
+import com.xdp.erp.accounting.model.OffsettingAccountHeader;
 import com.xdp.erp.accounting.model.OffsettingAccountHistory;
 import com.xdp.erp.accounting.model.OffsettingAccountItem;
+import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
 import com.xdp.erp.accounting.repo.OffsettingAccountHistoryRepo;
+import com.xdp.erp.accounting.repo.OffsettingHeaderRepo;
 import com.xdp.erp.accounting.repo.OffsettingItemRepo;
 import com.xdp.erp.accounting.service.AccountHistoryLockService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.Constants;
+import com.xdp.erp.accounting.utils.GlSignedAmountResolver;
 import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
 import com.xdp.md.sdk.dto.erp.PeriodDTO;
 import lombok.extern.slf4j.Slf4j;
@@ -36,17 +41,23 @@ public class OffsettingAccountHistoryJobService {
     private final ErpMdModuleService erpMdModuleService;
     private final OahJobLogService jobLogService;
     private final AccountHistoryLockService accountHistoryLockService;
+    private final OffsettingHeaderRepo offsettingHeaderRepo;
+    private final GlTransDetailsRepo glTransDetailsRepo;
 
     public OffsettingAccountHistoryJobService(OffsettingItemRepo offsettingItemRepo,
                                               OffsettingAccountHistoryRepo historyRepo,
                                               ErpMdModuleService erpMdModuleService,
                                               OahJobLogService jobLogService,
-                                              AccountHistoryLockService accountHistoryLockService) {
+                                              AccountHistoryLockService accountHistoryLockService,
+                                              OffsettingHeaderRepo offsettingHeaderRepo,
+                                              GlTransDetailsRepo glTransDetailsRepo) {
         this.offsettingItemRepo = offsettingItemRepo;
         this.historyRepo = historyRepo;
         this.erpMdModuleService = erpMdModuleService;
         this.jobLogService = jobLogService;
         this.accountHistoryLockService = accountHistoryLockService;
+        this.offsettingHeaderRepo = offsettingHeaderRepo;
+        this.glTransDetailsRepo = glTransDetailsRepo;
     }
 
     // =========================================================================
@@ -94,7 +105,7 @@ public class OffsettingAccountHistoryJobService {
      * Dùng cho trigger thủ công hoặc backfill toàn bộ dữ liệu cũ.
      */
     public void computeAllPendingPeriodsByCid(Long cid) {
-        List<Long> companyIds = offsettingItemRepo.findDistinctCompanyIds(Constants.ENTITY_ACTIVE);
+//        List<Long> companyIds = offsettingItemRepo.findDistinctCompanyIds(Constants.ENTITY_ACTIVE);
         List<Object[]> pairs = offsettingItemRepo.findDistinctFiscalYearAndPeriodByCompanyId(cid, Constants.ENTITY_ACTIVE);
         for (Object[] row : pairs) {
             Long fiscalYearId = toLong(row[0]);
@@ -171,9 +182,10 @@ public class OffsettingAccountHistoryJobService {
 
         List<OffsettingAccountItem> items = offsettingItemRepo.findValidItemsForReconcile(cid, scopeAccountIds, Constants.ENTITY_ACTIVE);
 
+        Map<Long, BigDecimal> signedAmounts = resolveSignedAmounts(cid, items);
         Map<OahKey, BigDecimal[]> correctMap = new HashMap<>();
         for (OffsettingAccountItem item : items) {
-            BigDecimal amount = item.getLocalAmount() != null ? item.getLocalAmount().abs() : BigDecimal.ZERO;
+            BigDecimal amount = signedAmounts.get(item.getId());
             if (item.getPeriodId() == null || item.getFiscalYearId() == null) {
                 continue;
             }
@@ -391,10 +403,9 @@ public class OffsettingAccountHistoryJobService {
         Map<Long, BigDecimal> periodDebitMap = new HashMap<>();
         Map<Long, BigDecimal> periodCreditMap = new HashMap<>();
 
+        Map<Long, BigDecimal> signedAmounts = resolveSignedAmounts(cid, items);
         for (OffsettingAccountItem item : items) {
-            BigDecimal amount = item.getLocalAmount() != null
-                    ? item.getLocalAmount().abs()
-                    : BigDecimal.ZERO;
+            BigDecimal amount = signedAmounts.get(item.getId());
 
             if (item.getDebitAcct() != null) {
                 periodDebitMap.merge(item.getDebitAcct(), amount, BigDecimal::add);
@@ -664,9 +675,10 @@ public class OffsettingAccountHistoryJobService {
         Map<Long, BigDecimal> debitToSubtract  = new HashMap<>();
         Map<Long, BigDecimal> creditToSubtract = new HashMap<>();
 
+        // Cùng quy tắc dấu với doCompute — trừ ngược đúng giá trị đã được cộng vào history.
+        Map<Long, BigDecimal> signedAmounts = resolveSignedAmounts(cid, items);
         for (OffsettingAccountItem item : items) {
-            BigDecimal amount = item.getLocalAmount() != null
-                    ? item.getLocalAmount().abs() : BigDecimal.ZERO;
+            BigDecimal amount = signedAmounts.get(item.getId());
             if (item.getDebitAcct() != null) {
                 debitToSubtract.merge(item.getDebitAcct(), amount, BigDecimal::add);
             }
@@ -819,6 +831,78 @@ public class OffsettingAccountHistoryJobService {
             }
         }
         return nearest;
+    }
+
+    // =========================================================================
+    // Helpers – Dấu số tiền (hạch toán âm)
+    // =========================================================================
+
+    private static final int SIGN_RESOLVE_BATCH_SIZE = 1000;
+
+    /**
+     * Trả về map: itemId → localAmount CÓ DẤU (âm nếu dòng bị "hạch toán âm").
+     * OffsettingAccountItem.localAmount luôn dương nên không phản ánh được case hạch toán âm — tra DẤU
+     * THẬT qua GlTransDetails nguồn bằng GlSignedAmountResolver, mirror TrialBalanceService#getAmount /
+     * isReversedPosting. Nếu không mirror, history cộng abs() trong khi báo cáo trừ đi → số dư đầu kỳ
+     * sau lệch 2 × số tiền so với cuối kỳ trước trên Bảng cân đối phát sinh.
+     * Map GL details dựng RIÊNG theo từng GlTransHeader để referenceItemId của chứng từ khác (vd.
+     * chứng từ hủy clone lại referenceItemId của chứng từ gốc) không ghi đè lẫn nhau.
+     */
+    private Map<Long, BigDecimal> resolveSignedAmounts(Long cid, List<OffsettingAccountItem> items) {
+        Set<Long> offsetHeaderIds = items.stream()
+                .map(OffsettingAccountItem::getOffsetHeaderId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Map<Long, Long> transHeaderIdByOffsetHeaderId = new HashMap<>();
+        for (List<Long> chunk : chunk(new ArrayList<>(offsetHeaderIds))) {
+            for (OffsettingAccountHeader header : offsettingHeaderRepo.findAllById(chunk)) {
+                if (header.getTransHeaderId() != null) {
+                    transHeaderIdByOffsetHeaderId.put(header.getId(), header.getTransHeaderId());
+                }
+            }
+        }
+
+        Map<Long, List<GlTransDetails>> detailsByTransHeaderId = new HashMap<>();
+        for (List<Long> chunk : chunk(new ArrayList<>(new HashSet<>(transHeaderIdByOffsetHeaderId.values())))) {
+            for (GlTransDetails detail : glTransDetailsRepo.findByCompanyIdAndGlTransHeaderIdInAndStatus(cid, chunk, Constants.STATUS_ACTIVE)) {
+                detailsByTransHeaderId.computeIfAbsent(detail.getGlTransHeaderId(), k -> new ArrayList<>()).add(detail);
+            }
+        }
+
+        Map<Long, Map<Long, Map<Integer, GlTransDetails>>> refMapByTransHeaderId = new HashMap<>();
+        Map<Long, Map<Long, GlTransDetails>> idMapByTransHeaderId = new HashMap<>();
+
+        Map<Long, BigDecimal> result = new HashMap<>();
+        for (OffsettingAccountItem item : items) {
+            BigDecimal magnitude = item.getLocalAmount() != null ? item.getLocalAmount().abs() : BigDecimal.ZERO;
+            boolean fallbackReversed = Constants.TRANSACTION_POSTING_TYPE.negative.v().equals(item.getPostingType());
+
+            Long transHeaderId = transHeaderIdByOffsetHeaderId.get(item.getOffsetHeaderId());
+            List<GlTransDetails> details = transHeaderId != null
+                    ? detailsByTransHeaderId.getOrDefault(transHeaderId, Collections.emptyList())
+                    : Collections.emptyList();
+            Map<Long, Map<Integer, GlTransDetails>> refMap = refMapByTransHeaderId.computeIfAbsent(
+                    transHeaderId, k -> GlSignedAmountResolver.buildRefItemIdRecordTypeMap(details));
+            Map<Long, GlTransDetails> idMap = idMapByTransHeaderId.computeIfAbsent(
+                    transHeaderId, k -> GlSignedAmountResolver.buildGlDetailsByIdMap(details));
+
+            boolean reversed = GlSignedAmountResolver.resolvePair(
+                    refMap, idMap,
+                    item.getReferenceDebitId(), item.getReferenceCreditId(),
+                    magnitude, fallbackReversed
+            ).reversed();
+            result.put(item.getId(), reversed ? magnitude.negate() : magnitude);
+        }
+        return result;
+    }
+
+    private static <T> List<List<T>> chunk(List<T> list) {
+        List<List<T>> chunks = new ArrayList<>();
+        for (int i = 0; i < list.size(); i += SIGN_RESOLVE_BATCH_SIZE) {
+            chunks.add(list.subList(i, Math.min(i + SIGN_RESOLVE_BATCH_SIZE, list.size())));
+        }
+        return chunks;
     }
 
     private char resolveAccountNature(Long accountId, Map<Long, ErpAccountDTO> accountMap) {
