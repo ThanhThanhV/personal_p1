@@ -28,6 +28,49 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
 
     Optional<ApTransHeader> findByCompanyIdAndId(long cid, Long id);
 
+    // Chứng từ huỷ (cancelStatus = 1) chưa bị từ chối của chứng từ gốc rootDocumentNumber trong kỳ periodId
+    boolean existsByCompanyIdAndStatusAndRootDocumentNumberAndPeriodIdAndCancelStatusAndTransStageNot(
+            Long cid, Integer status, String rootDocumentNumber, Long periodId, Integer cancelStatus, Integer transStage);
+
+    // Chứng từ đủ điều kiện huỷ hàng loạt: tương đương ApTransHeaderService.checkCancel
+    @Query(value = " select th from ApTransHeader th " +
+            " where th.status = 1 " +
+            " and th.companyId = :companyId " +
+            " and th.transStage = :approvedStage " +
+            " and (th.cancelStatus is null or th.cancelStatus = :cancelStatusNormal) " +
+            " and (cast(:fromDate as timestamp) is null or th.postingDate >= :fromDate)" +
+            " and (cast(:toDate as timestamp) is null or th.postingDate < :toDate)" +
+            // đã có chứng từ huỷ chưa bị từ chối
+            " and not exists (select 1 from ApTransHeader c " +
+            "       where c.companyId = th.companyId and c.status = 1 " +
+            "       and c.rootDocumentNumber = th.documentNumber and c.periodId = th.periodId " +
+            "       and c.cancelStatus = :cancelStatusOpen and c.transStage <> :rejectStage) " +
+            // chứng từ đã được thanh toán/cấn trừ bởi chứng từ AP khác còn hiệu lực
+            " and not exists (select 1 from ApTransDetails d, ApTransDetails x, ApTransHeader hx " +
+            "       where d.companyId = th.companyId and d.status = 1 and d.apTransHeaderId = th.id " +
+            "       and x.companyId = th.companyId and x.status = 1 and x.referenceItemId = d.id " +
+            "       and x.referenceItemId <> x.id and x.apTransHeaderId <> th.id " +
+            "       and hx.id = x.apTransHeaderId and hx.companyId = th.companyId and hx.status = 1 " +
+            "       and hx.cancelStatus = :cancelStatusNormal and hx.transStage <> :rejectStage) " +
+            // chứng từ đã được thanh toán/cấn trừ bởi chứng từ AR khác còn hiệu lực
+            " and not exists (select 1 from ApTransDetails d, ArTransDetails x, ArTransHeader hx " +
+            "       where d.companyId = th.companyId and d.status = 1 and d.apTransHeaderId = th.id " +
+            "       and x.companyId = th.companyId and x.status = 1 and x.referenceItemId = d.id " +
+            "       and x.referenceItemId <> x.id and x.arTransHeaderId <> th.id " +
+            "       and hx.id = x.arTransHeaderId and hx.companyId = th.companyId and hx.status = 1 " +
+            "       and hx.cancelStatus = :cancelStatusNormal and hx.transStage <> :rejectStage) " +
+            " order by th.postingDate desc, th.id desc ")
+    Page<ApTransHeader> listCancelableDocuments(
+            @Param("companyId") Long cid
+            , @Param("approvedStage") Integer approvedStage
+            , @Param("rejectStage") Integer rejectStage
+            , @Param("cancelStatusNormal") Integer cancelStatusNormal
+            , @Param("cancelStatusOpen") Integer cancelStatusOpen
+            , @Param("fromDate") Instant fromDate
+            , @Param("toDate") Instant toDate
+            , Pageable pageable
+    );
+
     List<ApTransHeader> findByCompanyIdAndDocumentNumber(Long cid, String documentNumber);
 
 //    Optional<ApTransHeader> findByCompanyIdAndProcessInstanceId(Long cid, Long id);

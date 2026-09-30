@@ -104,6 +104,46 @@ public class FaTransHeaderApi {
         }
     }
 
+    @GetMapping("/cancelable-documents")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "List cancelable FaTransHeader"
+            , description = "Danh sách chứng từ FA có thể huỷ hàng loạt (cùng điều kiện với cancel-multi), lọc theo ngày hạch toán"
+            , tags = {"FaTransHeader"}
+    )
+    protected ResponseEntity listCancelableDocuments(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @RequestParam(value = "startDate", required = false) String startDate
+            , @RequestParam(value = "endDate", required = false) String endDate
+            , Pageable pageable) {
+        try {
+            Instant fromDateInstant = DateTimeUtils.convertStringToInstant(startDate);
+            Instant toDateInstant = DateTimeUtils.convertStringToInstant(endDate);
+            return ResponseUtils.handlerSuccess(service.listCancelableDocuments(
+                    cid, DateTimeUtils.normalizeFromDate(fromDateInstant),
+                    DateTimeUtils.normalizeToDateExclusive(toDateInstant), pageable));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/cancel-multi")
+    @ActionMapping(action = Permission.CANCEL)
+    @Operation(summary = "Cancel multi FaTransHeader"
+            , description = "Tạo chứng từ huỷ nháp (ghi đảo/ghi âm) cho nhiều chứng từ FA, bỏ qua chứng từ lỗi và trả về danh sách thành công/thất bại"
+            , tags = {"FaTransHeader"}
+    )
+    protected ResponseEntity cancelMulti(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @RequestBody CancelMultiTransHeaderRequest request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.cancelMulti(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @GetMapping("/check-cancel")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "check cancel"

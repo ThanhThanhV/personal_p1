@@ -330,7 +330,16 @@ public class Constants extends com.xdp.lib.utils.Constants {
         treasury_transaction_already_paid("2223", "treasury_transaction_already_paid", "treasury-transaction-already-paid"),
         treasury_transaction_state_invalid("2224", "treasury_transaction_state_invalid", "treasury-transaction_state-invalid"),
         treasury_transaction_cancel_status_invalid("2225", "treasury_transaction_cancel_status_invalid", "treasury-transaction-cancel-status-invalid"),
-        contract_balance_not_enough("2226", "contract_balance_not_enough", "contract-balance-not-enough");
+        contract_balance_not_enough("2226", "contract_balance_not_enough", "contract-balance-not-enough"),
+
+        // Huỷ hàng loạt chứng từ AP/AR
+        cancel_multi_ids_is_empty("2227", "cancel_multi_ids_is_empty", "cancel-multi-ids-is-empty"),
+        cancel_posting_type_invalid("2228", "cancel_posting_type_invalid", "cancel-posting-type-invalid"),
+        cancel_document_not_approved("2229", "cancel_document_not_approved", "cancel-document-not-approved"),
+        cancel_document_invalid_cancel_status("2230", "cancel_document_invalid_cancel_status", "cancel-document-invalid-cancel-status"),
+        cancel_document_is_referenced("2231", "cancel_document_is_referenced", "cancel-document-is-referenced"),
+        cancel_multi_too_many_ids("2232", "cancel_multi_too_many_ids", "cancel-multi-too-many-ids"),
+        cancel_document_from_other_module("2233", "cancel_document_from_other_module", "cancel-document-from-other-module");
 
 
         final String code;

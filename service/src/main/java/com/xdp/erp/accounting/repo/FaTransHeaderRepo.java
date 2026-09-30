@@ -311,6 +311,52 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
                                                        @Param("cancelFromId") Long cancelFromId,
                                                        @Param("transactionStage") Integer transactionStage);
 
+    // Chứng từ đủ điều kiện huỷ hàng loạt: tương đương FaTransHeaderService.checkCancelMulti,
+    // các điều kiện sau điều kiện ngày tương đương getCancelBlockReason
+    @Query(value = " select th from FaTransHeader th " +
+            " where th.status = 1 " +
+            " and th.companyId = :companyId " +
+            " and th.transactionStage = :approvedStage " +
+            " and (th.cancelStatus is null or th.cancelStatus = :cancelStatusNormal) " +
+            " and (cast(:fromDate as timestamp) is null or th.postingDate >= :fromDate)" +
+            " and (cast(:toDate as timestamp) is null or th.postingDate < :toDate)" +
+            // đã có chứng từ huỷ chưa bị từ chối
+            " and not exists (select 1 from FaTransHeader c " +
+            "       where c.companyId = th.companyId and c.status = 1 " +
+            "       and c.cancelFromId = th.id and c.transactionStage <> :rejectStage) " +
+            // tài sản còn chứng từ nháp / chờ duyệt
+            " and not exists (select 1 from FaTransHeader p " +
+            "       where p.companyId = th.companyId and p.status = 1 and p.assetId = th.assetId " +
+            "       and p.transactionStage in (:pendingStages)) " +
+            // chứng từ ghi tăng: tài sản đã có chứng từ điều chỉnh đã duyệt, chưa bị huỷ
+            " and (th.funcType is null or th.funcType <> :funcAcquisition or not exists (select 1 from FaTransHeader r " +
+            "       where r.companyId = th.companyId and r.status = 1 and r.assetId = th.assetId " +
+            "       and r.funcType = :funcRevaluation and r.transactionStage = :approvedStage " +
+            "       and r.cancelStatus = :cancelStatusNormal)) " +
+            // tài sản đã trích khấu hao trong kỳ
+            " and coalesce((select sum(h.deprAmount) from AssetDeprHistory h " +
+            "       where h.companyId = th.companyId and h.status = 1 " +
+            "       and h.periodId = th.periodId and h.assetId = th.assetId), 0) = 0 " +
+            // không phải ghi giảm / thanh lý: tài sản phải tồn tại và chưa ghi giảm
+            " and (th.funcType in (:funcRetireDisposal) or exists (select 1 from AssetAccounting aa " +
+            "       where aa.companyId = th.companyId and aa.assetId = th.assetId " +
+            "       and aa.assetStatus <> :assetRetired)) " +
+            " order by th.postingDate desc, th.id desc ")
+    Page<FaTransHeader> listCancelableDocuments(
+            @Param("companyId") Long cid
+            , @Param("approvedStage") Integer approvedStage
+            , @Param("rejectStage") Integer rejectStage
+            , @Param("pendingStages") List<Integer> pendingStages
+            , @Param("cancelStatusNormal") Integer cancelStatusNormal
+            , @Param("funcAcquisition") Integer funcAcquisition
+            , @Param("funcRevaluation") Integer funcRevaluation
+            , @Param("funcRetireDisposal") List<Integer> funcRetireDisposal
+            , @Param("assetRetired") Integer assetRetired
+            , @Param("fromDate") Instant fromDate
+            , @Param("toDate") Instant toDate
+            , Pageable pageable
+    );
+
 
     Optional<FaTransHeader> findByCompanyIdAndStatusAndIdFrom(Long cid, Integer status, Long idFrom);
 

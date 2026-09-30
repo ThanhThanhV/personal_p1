@@ -4,6 +4,7 @@ import com.xdp.erp.accounting.handler.ReSyncHandlerAp;
 import com.xdp.erp.accounting.handler.ReSyncHandlerMd;
 import com.xdp.erp.accounting.service.CreateMultiApTransHeaderWfDTO;
 import com.xdp.erp.accounting.share.dto.*;
+import com.xdp.erp.accounting.request.CancelMultiTransHeaderRequest;
 import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
@@ -409,6 +410,45 @@ public class GlTransHeaderApi {
             , @RequestParam(value = "stageId") Integer stageId) {
         try {
             return ResponseUtils.handlerSuccess(service.cancel(cid, uid, id, postingTypeId, stageId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/cancel-multi")
+    @ActionMapping(action = Permission.CANCEL)
+    @Operation(summary = "Cancel multi GlTransHeader"
+            , description = "Tạo chứng từ huỷ nháp (ghi đảo/ghi âm) cho nhiều chứng từ GL, bỏ qua chứng từ lỗi và trả về danh sách thành công/thất bại"
+            , tags = {"GlTransHeader"}
+    )
+    protected ResponseEntity cancelMulti(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @RequestBody CancelMultiTransHeaderRequest request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.cancelMulti(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/cancelable-documents")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "List cancelable GlTransHeader"
+            , description = "Danh sách chứng từ GL có thể huỷ hàng loạt (cùng điều kiện với cancel-multi, funcType in 0,1,3), lọc theo ngày hạch toán"
+            , tags = {"GlTransHeader"}
+    )
+    protected ResponseEntity listCancelableDocuments(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @RequestParam(value = "startDate", required = false) String startDate
+            , @RequestParam(value = "endDate", required = false) String endDate
+            , Pageable pageable) {
+        try {
+            Instant fromDateInstant = DateTimeUtils.convertStringToInstant(startDate);
+            Instant toDateInstant = DateTimeUtils.convertStringToInstant(endDate);
+            return ResponseUtils.handlerSuccess(service.listCancelableDocuments(
+                    cid, normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant), pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
