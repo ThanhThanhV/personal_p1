@@ -687,24 +687,25 @@ public class TreasuryForecastService {
         treasuryForecastRepo.deleteAll(forecasts);
     }
 
-    private Instant addCycle(Instant instant, Long cycle) {
+    private Instant addCycle(Instant instant, Integer cycle, String unit) {
+        if (cycle == null || cycle <= 0) {
+            throw new BusinessException(Constants.ValidationCode.invalid_repayment_cycle);
+        }
 
         ZoneId zoneId = ZoneId.systemDefault();
         LocalDateTime dateTime = LocalDateTime.ofInstant(instant, zoneId);
 
-        dateTime = switch (cycle.intValue()) {
-            // Monthly
-            case 1 -> dateTime.plusMonths(1);
-            // Quarterly
-            case 3 -> dateTime.plusMonths(3);
-            // Semi annual
-            case 6 -> dateTime.plusMonths(6);
-            // Yearly
-            case 12 -> dateTime.plusYears(1);
+        return switch (unit.trim().toUpperCase()) {
+            case "MONTH" -> dateTime.plusMonths(cycle)
+                    .atZone(zoneId)
+                    .toInstant();
+
+            case "YEAR" -> dateTime.plusYears(cycle)
+                    .atZone(zoneId)
+                    .toInstant();
+
             default -> throw new BusinessException(Constants.ValidationCode.unsupported_repayment_cycle);
         };
-
-        return dateTime.atZone(zoneId).toInstant();
     }
 
     private List<Instant> generatePrincipalDates(TreasuryProfile profile) {
@@ -722,7 +723,23 @@ public class TreasuryForecastService {
         while (!current.isAfter(maturityDate)) {
             dates.add(current);
 
-            current = normalizeDate(addCycle(current, profile.getPrincipalRepaymentCycle()));
+            Instant next = normalizeDate(
+                    addCycle(
+                            current,
+                            profile.getPrincipalRepaymentCycle(),
+                            profile.getPrincipalRepaymentUnit()
+                    )
+            );
+
+            // Nếu kỳ tiếp theo vượt ngày đáo hạn thì thêm ngày đáo hạn làm kỳ cuối
+            if (next.isAfter(maturityDate)) {
+                if (!current.equals(maturityDate)) {
+                    dates.add(maturityDate);
+                }
+                break;
+            }
+
+            current = next;
         }
 
         return dates;
@@ -743,7 +760,23 @@ public class TreasuryForecastService {
         while (!current.isAfter(maturityDate)) {
             dates.add(current);
 
-            current = normalizeDate(addCycle(current, profile.getInterestRepaymentCycle()));
+            Instant next = normalizeDate(
+                    addCycle(
+                            current,
+                            profile.getInterestRepaymentCycle(),
+                            profile.getInterestRepaymentUnit()
+                    )
+            );
+
+            // Kỳ tiếp theo vượt ngày đáo hạn => ngày đáo hạn là kỳ cuối
+            if (next.isAfter(maturityDate)) {
+                if (!current.equals(maturityDate)) {
+                    dates.add(maturityDate);
+                }
+                break;
+            }
+
+            current = next;
         }
 
         return dates;

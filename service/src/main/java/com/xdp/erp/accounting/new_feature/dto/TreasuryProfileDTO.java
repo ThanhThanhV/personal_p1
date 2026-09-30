@@ -77,21 +77,32 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     private Long taxId;
 
     // Loai giao dich
+    @NotNull
     private Long transactionTypeId;
 
     // --------------Thong tin thanh toan-----------
     // Chu ky tra goc
-    private Long principalRepaymentCycle;
+    @NotNull
+    private Integer principalRepaymentCycle;
+    // Don vi thoi gian tra goc
+    @NotNull
+    private String principalRepaymentUnit;
     // Ngay thanh toan goc dau tien
     private Instant firstPrincipalPaymentDate;
     // Chu ky tra lai
-    private Long interestRepaymentCycle;
+    @NotNull
+    private Integer interestRepaymentCycle;
+    // Don vi thoi gian tra lai
+    @NotNull
+    private String interestRepaymentUnit;
     // Ngay thanh toan lai dau tien
+    @NotNull
     private Instant firstInterestPaymentDate;
     // Phương thức thanh toán
     private Long paymentMethod;
 
     // 360/365
+    @NotNull
     private Integer baseDays;
     // Loại vay/cho vay (vay:0 / cho vay:1)
     private Integer treasuryType;

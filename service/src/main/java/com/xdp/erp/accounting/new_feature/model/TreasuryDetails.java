@@ -41,6 +41,7 @@ public class TreasuryDetails extends XDPBasePersistModel<Long> {
     private Boolean isTax; // Có phải dòng thuế hay không
     private Long taxId; // id loại thuế
     private Long treasuryTransactionId;
+    private Long vendorId;
 
     public static TreasuryDetails of (Long cid, String uid, TreasuryDetailsDTO request) {
         return TreasuryDetails.builder()
@@ -64,6 +65,7 @@ public class TreasuryDetails extends XDPBasePersistModel<Long> {
                 .referenceItemId(request.getReferenceItemId())
                 .exchangeRateType(request.getExchangeRateType())
                 .exchangeRate(request.getExchangeRate())
+                .vendorId(request.getVendorId())
                 .build();
     }
 
@@ -85,6 +87,7 @@ public class TreasuryDetails extends XDPBasePersistModel<Long> {
                 .exchangeRate(entity.getExchangeRate())
                 .isTax(entity.getIsTax())
                 .taxId(entity.getTaxId())
+                .vendorId(entity.getVendorId())
                 .build();
     }
 
@@ -101,6 +104,7 @@ public class TreasuryDetails extends XDPBasePersistModel<Long> {
         this.setLocalAmount(dto.getLocalAmount());
         this.setIsAuto(dto.getIsAuto());
         this.setIndexItem(dto.getIndexItem());
+        this.setVendorId(dto.getVendorId());
         this.setExchangeRateType(dto.getExchangeRateType());
         this.setExchangeRate(dto.getExchangeRate());
         this.setUpdateBy(uid);

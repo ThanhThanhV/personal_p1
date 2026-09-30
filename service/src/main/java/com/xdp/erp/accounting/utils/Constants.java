@@ -331,6 +331,7 @@ public class Constants extends com.xdp.lib.utils.Constants {
         treasury_transaction_state_invalid("2224", "treasury_transaction_state_invalid", "treasury-transaction_state-invalid"),
         treasury_transaction_cancel_status_invalid("2225", "treasury_transaction_cancel_status_invalid", "treasury-transaction-cancel-status-invalid"),
         contract_balance_not_enough("2226", "contract_balance_not_enough", "contract-balance-not-enough"),
+        document_number_gl_already_exist("2227", "document_number_gl_already_exist", "document-number-gl-already-exist"),
 
         // Huỷ hàng loạt chứng từ AP/AR
         cancel_multi_ids_is_empty("2227", "cancel_multi_ids_is_empty", "cancel-multi-ids-is-empty"),
@@ -340,7 +341,6 @@ public class Constants extends com.xdp.lib.utils.Constants {
         cancel_document_is_referenced("2231", "cancel_document_is_referenced", "cancel-document-is-referenced"),
         cancel_multi_too_many_ids("2232", "cancel_multi_too_many_ids", "cancel-multi-too-many-ids"),
         cancel_document_from_other_module("2233", "cancel_document_from_other_module", "cancel-document-from-other-module");
-
 
         final String code;
         final String title;

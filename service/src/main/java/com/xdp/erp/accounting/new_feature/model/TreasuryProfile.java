@@ -80,12 +80,16 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
 
     // --------------Thong tin thanh toan-----------
     // Chu ky tra goc
-    private Long principalRepaymentCycle;
+    private Integer principalRepaymentCycle;
+    // Don vi thoi gian tra goc
+    private String principalRepaymentUnit;
     // Ngay thanh toan goc dau tien
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant firstPrincipalPaymentDate;
     // Chu ky tra lai
-    private Long interestRepaymentCycle;
+    private Integer interestRepaymentCycle;
+    // Don vu thoi gian tra lai
+    private String interestRepaymentUnit;
     // Ngay thanh toan lai dau tien
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant firstInterestPaymentDate;
@@ -155,10 +159,10 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
 
     // Tổng tiền đã giải ngân
     private BigDecimal totalDisbursedAmountLcy;
-    private BigDecimal totalDisbursedAmountFcy;
+        private BigDecimal totalDisbursedAmountFcy;
     // Han muc hop dong
     private BigDecimal limitAmount;
-    // Han muc kha dung
+    // Han muc kha dung tại thời điểm tạo HSV (Không phai hạn mưc thực tế)
     private BigDecimal balance;
 
     public static TreasuryProfile of(Long cid, String uid, TreasuryProfileDTO dto) {
@@ -188,8 +192,10 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .amount(dto.getAmount())
 
                 .principalRepaymentCycle(dto.getPrincipalRepaymentCycle())
+                .principalRepaymentUnit(dto.getPrincipalRepaymentUnit())
                 .firstPrincipalPaymentDate(dto.getFirstPrincipalPaymentDate())
                 .interestRepaymentCycle(dto.getInterestRepaymentCycle())
+                .interestRepaymentUnit(dto.getInterestRepaymentUnit())
                 .firstInterestPaymentDate(dto.getFirstInterestPaymentDate())
                 .paymentMethod(dto.getPaymentMethod())
 
@@ -261,8 +267,10 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .amount(dto.getAmount())
 
                 .principalRepaymentCycle(dto.getPrincipalRepaymentCycle())
+                .principalRepaymentUnit(dto.getPrincipalRepaymentUnit())
                 .firstPrincipalPaymentDate(dto.getFirstPrincipalPaymentDate())
                 .interestRepaymentCycle(dto.getInterestRepaymentCycle())
+                .interestRepaymentUnit(dto.getInterestRepaymentUnit())
                 .firstInterestPaymentDate(dto.getFirstInterestPaymentDate())
                 .paymentMethod(dto.getPaymentMethod())
 
@@ -331,8 +339,10 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .amount(entity.getAmount())
 
                 .principalRepaymentCycle(entity.getPrincipalRepaymentCycle())
+                .principalRepaymentUnit(entity.getPrincipalRepaymentUnit())
                 .firstPrincipalPaymentDate(entity.getFirstPrincipalPaymentDate())
                 .interestRepaymentCycle(entity.getInterestRepaymentCycle())
+                .interestRepaymentUnit(entity.getInterestRepaymentUnit())
                 .firstInterestPaymentDate(entity.getFirstInterestPaymentDate())
                 .paymentMethod(entity.getPaymentMethod())
 
@@ -413,9 +423,11 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
         this.setAmount(dto.getAmount());
 
         this.setPrincipalRepaymentCycle(dto.getPrincipalRepaymentCycle());
+        this.setPrincipalRepaymentUnit(dto.getPrincipalRepaymentUnit());
         this.setFirstPrincipalPaymentDate(dto.getFirstPrincipalPaymentDate());
 
         this.setInterestRepaymentCycle(dto.getInterestRepaymentCycle());
+        this.setInterestRepaymentUnit(dto.getInterestRepaymentUnit());
         this.setFirstInterestPaymentDate(dto.getFirstInterestPaymentDate());
 
         this.setPaymentMethod(dto.getPaymentMethod());

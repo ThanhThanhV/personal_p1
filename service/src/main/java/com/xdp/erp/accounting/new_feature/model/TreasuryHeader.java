@@ -64,6 +64,9 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
     // tong so tien
     private BigDecimal totalAmount;
 
+    // Loại dòng tiền
+    private Long cashFlowTypeId;
+
     private Long fiscalYearId;  // nam tai chinh
     // loai ty gia
     private String exchangeRateType;
@@ -133,6 +136,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
                 .paymentMethod(request.getPaymentMethod())
                 .billType(request.getBillType())
                 .transDocType(request.getTransDocType())
+                .cashFlowTypeId(request.getCashFlowTypeId())
                 
                 .state(request.getState())
                 .type(request.getType())
@@ -216,6 +220,8 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
                 .exchangeRate(entity.getExchangeRate())
                 .exchangeRateId(entity.getExchangeRateId())
                 .exchangeRateTypeId(entity.getExchangeRateTypeId())
+                //Loai dong tien
+                .cashFlowTypeId(entity.getCashFlowTypeId())
 
                 // Ngân hàng / sản phẩm tài chính
                 .productTypeId(entity.getProductTypeId())
@@ -277,6 +283,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
         this.setBill(dto.getBill());
         this.setTreasuryProfileId(dto.getTreasuryProfileId());
         this.setPostingType(dto.getPostingType());
+        this.setCashFlowTypeId(dto.getCashFlowTypeId());
     }
 
     public static TreasuryHeaderDTO toTreasuryHeaderDTO(ApTransHeaderDTO request) {
