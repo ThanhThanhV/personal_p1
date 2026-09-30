@@ -60,6 +60,10 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
                         lp.totalInterestFcy as totalInterestFcy,
                         lp.totalInterestPaidLcy as totalInterestPaidLcy,
                         lp.totalInterestPaidFcy as totalInterestPaidFcy,
+                        lp.totalDisbursedAmountLcy as totalDisbursedAmountLcy,
+                        lp.totalDisbursedAmountFcy as totalDisbursedAmountFcy,
+                        lp.limitAmount as limitAmount,
+                        lp.balance as balance,
                         lp.createDate as createDate,
                         lp.modifiedDate as modifiedDate
             from TreasuryProfile lp
@@ -250,7 +254,11 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
                     tp.total_penalty_interest_lcy,
                     tp.total_penalty_interest_fcy,
                     tp.total_penalty_interest_paid_lcy,
-                    tp.total_penalty_interest_paid_fcy
+                    tp.total_penalty_interest_paid_fcy,
+                    tp.total_disbursed_amount_lcy,
+                    tp.total_disbursed_amount_fcy,
+                    tp.limit_amount,
+                    tp.balance
 
                 FROM {h-schema}treasury_profile tp
                 

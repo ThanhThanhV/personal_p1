@@ -863,11 +863,13 @@ public class TreasuryProfileService {
         addHeader(renderHeaderExcel, "stt", "index", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "profileName", "Tên hồ sơ vay/tiền gửi", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "profileCode", "Mã hồ sơ vay/tiền gửi", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "contractCode", "Mã hợp đồng vayy/tiền gửi", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "limitAmount", "Hạn mức hợp đồng", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "balance", "Hạn mức khả dụng", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "productType", "Loại sản phẩm", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "disbursementDate", "Ngày giải ngân", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "maturityDate", "Ngày đáo hạn", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "currency", "Loại tiền", styleAlignLeft, styleWidthRow);
-
         addHeader(renderHeaderExcel, "exchangeRate", "Tỷ giá", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "loanAmountLcy", "Giá trị khoản vay (bản tệ)", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "loanAmountFcy", "Giá trị khoản vay (nguyên tệ)", styleWidthAlignRight, styleWidthRow);
@@ -879,8 +881,9 @@ public class TreasuryProfileService {
         addHeader(renderHeaderExcel, "totalInterestPaidFcy", "Tổng tiền lãi đã trả (nguyên tệ)", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "remainingPrincipalLcy", "Số dư nợ gốc còn lại (bản tệ)", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "remainingPrincipalFcy", "Số dư nợ gốc còn lại (nguyên tệ)", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "totalDisbursedAmountLcy", "Tổng tiền đã giải ngân (bản tệ)", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "totalDisbursedAmountFcy", "Tổng tiền đã giải ngân (nguyên tệ)", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "interestRate", "Lãi suất (%)", styleWidthAlignRight, styleWidthRow);
-
         addHeader(renderHeaderExcel, "borrower", "Bên đi vay", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "lender", "Bên cho vay", styleAlignLeft, styleWidthRow);
 
@@ -931,6 +934,9 @@ public class TreasuryProfileService {
             rowData.put("stt", rowIndex++);
             rowData.put("profileName", treasuryProfile.getName());
             rowData.put("profileCode", treasuryProfile.getCode());
+            rowData.put("contractCode", treasuryProfile.getContractCode());
+            rowData.put("limitAmount", treasuryProfile.getLimitAmount());
+            rowData.put("balance", treasuryProfile.getBalance());
             rowData.put("productType", treasuryProfile.getProductType());
             rowData.put("disbursementDate", treasuryProfile.getDisbursementDate());
             rowData.put("maturityDate", treasuryProfile.getMaturityDate());
@@ -946,6 +952,8 @@ public class TreasuryProfileService {
             rowData.put("totalInterestPaidFcy", treasuryProfile.getTotalInterestPaidFcy());
             rowData.put("remainingPrincipalLcy", treasuryProfile.getRemainingPrincipalLcy());
             rowData.put("remainingPrincipalFcy", treasuryProfile.getRemainingPrincipalFcy());
+            rowData.put("totalDisbursedAmountLcy", treasuryProfile.getTotalDisbursedAmountLcy());
+            rowData.put("totalDisbursedAmountFcy", treasuryProfile.getTotalDisbursedAmountFcy());
             rowData.put("interestRate", treasuryProfile.getInterestRate());
             rowData.put("lender", treasuryProfile.getLender());
             rowData.put("borrower", treasuryProfile.getBorrower());
