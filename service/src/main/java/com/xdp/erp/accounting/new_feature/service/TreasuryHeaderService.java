@@ -313,6 +313,12 @@ public class TreasuryHeaderService {
         item.setCreateBy(detail.getCreateBy());
         item.setCreateDate(Instant.now());
 
+        CoElement coElement = coElementMap.get(detail.getId());
+        if (coElement != null){
+            item.setControllingAreaId(coElement.getControllingAreaId());
+            item.setSecondaryCostElementId(coElement.getSecondaryCostElementId());
+        }
+
         // Build segments
         item.setSegments(buildSegments(cid, detail.getId(), coElementMap));
         return item;
@@ -1126,6 +1132,13 @@ public class TreasuryHeaderService {
         item.setReferenceItemId(detail.getReferenceItemId() != null ? detail.getReferenceItemId() : detail.getId());
         item.setTaxId(detail.getTaxId());
         item.setIsTax(detail.getIsTax());
+
+        CoElement coElement = coElementMap.get(detail.getId());
+        if (coElement != null){
+            item.setControllingAreaId(coElement.getControllingAreaId());
+            item.setSecondaryCostElementId(coElement.getSecondaryCostElementId());
+        }
+
         // Build segments
         item.setSegments(buildSegments(cid, detail.getId(), coElementMap));
 
