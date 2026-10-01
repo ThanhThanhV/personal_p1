@@ -363,8 +363,6 @@ public class TreasuryTransactionService {
                     .currencyId(profile.getCurrencyId())
                     .exchangeRateTypeId(profile.getExchangeRateTypeId())
                     .exchangeRate(profile.getExchangeRate())
-                    .exchangeRateType(profile.getExchangeRateType())
-                    .exchangeRateId(profile.getExchangeRateId())
                     .treasuryType(profile.getTreasuryType())
                     .paymentMethod(profile.getPaymentMethod())
                     .profileAmount(profile.getAmount())
@@ -513,8 +511,6 @@ public class TreasuryTransactionService {
         dto.setPostingType(dto.getPostingType() != null ? dto.getPostingType() : profile.getPostingType());
         dto.setTaxId(dto.getTaxId() != null ? dto.getTaxId() : profile.getTaxId());
         dto.setExchangeRate(dto.getExchangeRate() != null ? dto.getExchangeRate() : profile.getExchangeRate());
-        dto.setExchangeRateId(dto.getExchangeRateId() != null ? dto.getExchangeRateId() : profile.getExchangeRateId());
-        dto.setExchangeRateType(dto.getExchangeRateType() != null ? dto.getExchangeRateType() : profile.getExchangeRateType());
         dto.setExchangeRateTypeId(dto.getExchangeRateTypeId() != null ? dto.getExchangeRateTypeId() : profile.getExchangeRateTypeId());
         dto.setPostingDate(dto.getPostingDate() != null ? dto.getPostingDate() : profile.getEffectiveDate());
         dto.setCancelStatus(dto.getCancelStatus() != null ? dto.getCancelStatus() : Constants.CANCEL_STATUS_NORMAL);
@@ -993,9 +989,8 @@ public class TreasuryTransactionService {
 
         request.setFiscalYearId(header.getFiscalYearId());
 
-        request.setExchangeRateType(header.getExchangeRateType());
         request.setExchangeRate(header.getExchangeRate());
-        request.setExchangeRateId(header.getExchangeRateId());
+        request.setExchangeRateId(header.getExchangeRateTypeId());
 
         request.setFuncId(header.getId());
         request.setType(header.getType());
@@ -1057,6 +1052,12 @@ public class TreasuryTransactionService {
         item.setReferenceItemId(detail.getReferenceItemId() != null ? detail.getReferenceItemId() : detail.getId());
         item.setTaxId(detail.getTaxId());
         item.setIsTax(detail.getIsTax());
+
+        CoElement coElement = coElementMap.get(detail.getId());
+        if (coElement != null){
+            item.setControllingAreaId(coElement.getControllingAreaId());
+            item.setSecondaryCostElementId(coElement.getSecondaryCostElementId());
+        }
 
         // Build segments
         item.setSegments(buildSegments(cid, detail.getId(), coElementMap));

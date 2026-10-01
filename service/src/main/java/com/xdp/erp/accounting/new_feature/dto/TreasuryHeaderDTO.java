@@ -59,10 +59,8 @@ public class TreasuryHeaderDTO extends XDPBaseDTO {
     private Long cashFlowTypeId;
 
     private Long fiscalYearId;  // nam tai chinh
-    private String exchangeRateType;  // loai ty gia
     private BigDecimal exchangeRate;  // ty gia
-    private Long exchangeRateId;
-    private Long exchangeRateTypeId;
+    private Long exchangeRateTypeId;// loai ty gia
 
     private Long bankProductTypeId;  //ma loai dau tu tai chinh
     private Long houseBankId;  // ngan hang

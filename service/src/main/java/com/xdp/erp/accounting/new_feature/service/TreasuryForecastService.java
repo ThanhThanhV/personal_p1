@@ -957,9 +957,7 @@ public class TreasuryForecastService {
                 .transactionTypeId(profile.getTransactionTypeId())
                 .cancelStatus(Constants.CANCEL_STATUS_NORMAL)
 
-                .exchangeRateType(profile.getExchangeRateType())
                 .exchangeRate(profile.getExchangeRate())
-                .exchangeRateId(profile.getExchangeRateId())
                 .exchangeRateTypeId(profile.getExchangeRateTypeId())
 
                 .treasuryType(profile.getTreasuryType())
