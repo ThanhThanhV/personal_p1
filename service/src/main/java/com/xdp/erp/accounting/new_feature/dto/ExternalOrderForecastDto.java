@@ -21,6 +21,8 @@ public class ExternalOrderForecastDto {
     private String description;
     private String status;
     private String transCode;
+    private Long cashflowTypeId;
+    private String cashflowTypeCode;
     private Long currencyId;
     private String currencyCode;
     private BigDecimal exchangeRate;

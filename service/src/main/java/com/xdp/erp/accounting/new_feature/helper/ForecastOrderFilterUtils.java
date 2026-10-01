@@ -1,5 +1,7 @@
 package com.xdp.erp.accounting.new_feature.helper;
 
+import com.xdp.erp.accounting.new_feature.provider.DocumentSearchCriteria;
+import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
@@ -18,7 +20,37 @@ import java.util.function.Function;
  */
 public final class ForecastOrderFilterUtils {
 
+    public static final Set<String> PO_APPLICABLE_KEYWORDS = Set.of(
+            "HDMH", "MUA_HANG", "PURCHASE", "PO", "HANG_HOA", "VAT_TU"
+    );
+
+    public static final Set<String> SO_APPLICABLE_KEYWORDS = Set.of(
+            "BAN_HANG", "HDKD", "SALE", "SO", "DOANH_THU"
+    );
+
     private ForecastOrderFilterUtils() {
+    }
+
+    /**
+     * Check if an order provider is applicable for the given criteria and target keywords when order has no cashflow type assigned.
+     */
+    public static boolean isOrderApplicableForKeywords(DocumentSearchCriteria criteria,
+                                                       String expectedSource,
+                                                       Collection<String> targetKeywords) {
+        if (criteria == null) {
+            return true;
+        }
+        if (StringUtils.hasText(criteria.getSource()) && expectedSource.equalsIgnoreCase(criteria.getSource().trim())) {
+            return true;
+        }
+        if (criteria.getCashflowTypeId() == null && !StringUtils.hasText(criteria.getCashflowTypeCode())) {
+            return true;
+        }
+        if (StringUtils.hasText(criteria.getCashflowTypeCode()) && !CollectionUtils.isEmpty(targetKeywords)) {
+            String code = criteria.getCashflowTypeCode().trim().toUpperCase();
+            return targetKeywords.stream().anyMatch(code::contains);
+        }
+        return false;
     }
 
     /**
@@ -28,10 +60,12 @@ public final class ForecastOrderFilterUtils {
         if (status == null) {
             return true;
         }
-        String s = status.trim();
-        return !"CANCELLED".equalsIgnoreCase(s)
-                && !"REJECTED".equalsIgnoreCase(s)
-                && !"DRAFT".equalsIgnoreCase(s);
+        String s = status.trim().toUpperCase();
+        return !s.contains("CANCEL")
+                && !s.contains("REJECT")
+                && !s.contains("DRAFT")
+                && !s.contains("VOID")
+                && !s.contains("DELETE");
     }
 
     /**
