@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.api;
 import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
 import com.xdp.erp.accounting.request.ApListByTypeRequest;
 import com.xdp.erp.accounting.request.ApTransHeaderFilterReq;
+import com.xdp.erp.accounting.request.CancelMultiTransHeaderRequest;
 import com.xdp.erp.accounting.request.CreateApTransHeader;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
@@ -410,6 +411,45 @@ public class ApTransHeaderApi {
             , @RequestBody List<ApproveRequest> request) {
         try {
             return ResponseUtils.handlerSuccess(service.massChangeStage(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/cancelable-documents")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "List cancelable ApTransHeader"
+            , description = "Danh sách chứng từ AP có thể huỷ hàng loạt (cùng điều kiện với cancel-multi), lọc theo ngày hạch toán"
+            , tags = {"ApTransHeader"}
+    )
+    protected ResponseEntity listCancelableDocuments(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @RequestParam(value = "startDate", required = false) String startDate
+            , @RequestParam(value = "endDate", required = false) String endDate
+            , Pageable pageable) {
+        try {
+            Instant fromDateInstant = DateTimeUtils.convertStringToInstant(startDate);
+            Instant toDateInstant = DateTimeUtils.convertStringToInstant(endDate);
+            return ResponseUtils.handlerSuccess(service.listCancelableDocuments(
+                    cid, normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant), pageable));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/cancel-multi")
+    @ActionMapping(action = Permission.CANCEL)
+    @Operation(summary = "Cancel multi ApTransHeader"
+            , description = "Tạo chứng từ huỷ nháp (ghi đảo/ghi âm) cho nhiều chứng từ AP, bỏ qua chứng từ lỗi và trả về danh sách thành công/thất bại"
+            , tags = {"ApTransHeader"}
+    )
+    protected ResponseEntity cancelMulti(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @RequestBody CancelMultiTransHeaderRequest request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.cancelMulti(cid, uid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

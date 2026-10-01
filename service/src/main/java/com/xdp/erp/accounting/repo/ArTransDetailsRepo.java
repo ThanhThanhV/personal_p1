@@ -120,6 +120,18 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
     )
     List<Long> findActiveBlockingReferenceIds(@Param("cid") Long cid);
 
+    // Same rule as findActiveBlockingReferenceIds, scoped to referenceIds and ignoring rows of excludeHeaderId:
+    // > 0 means some live AR document still references (clears/pays) one of these detail rows.
+    @Query("select count(d) from ArTransDetails d " +
+            " inner join ArTransHeader h on h.id = d.arTransHeaderId " +
+            " where d.companyId = :cid and d.status = 1 and d.referenceItemId in :referenceIds " +
+            " and d.referenceItemId <> d.id and d.arTransHeaderId <> :excludeHeaderId " +
+            " and h.companyId = :cid and h.status = 1 and h.cancelStatus = 0 and h.transStage <> 4"
+    )
+    long countActiveBlockingReferences(@Param("cid") Long cid,
+                                       @Param("referenceIds") Collection<Long> referenceIds,
+                                       @Param("excludeHeaderId") Long excludeHeaderId);
+
 
     @Query(value = "select t1" +
             " from ArTransDetails t1 " +
