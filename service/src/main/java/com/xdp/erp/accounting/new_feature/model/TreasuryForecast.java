@@ -106,6 +106,8 @@ public class TreasuryForecast extends XDPBasePersistModel<Long> {
     // Ghi chú
     private String description;
 
+    private String syncTransactionState;
+
     public static TreasuryForecastDTO toDTO(TreasuryForecast entity) {
 
         return TreasuryForecastDTO.builder()
@@ -131,6 +133,7 @@ public class TreasuryForecast extends XDPBasePersistModel<Long> {
                 .remainingAmount(entity.getRemainingAmount())
                 .actualPaymentDate(entity.getActualPaymentDate())
                 .documentNumbers(entity.getDocumentNumbers())
+                .syncTransactionState(entity.getSyncTransactionState())
                 .state(entity.getState())
                 .overdueDays(entity.getOverdueDays())
                 .description(entity.getDescription())

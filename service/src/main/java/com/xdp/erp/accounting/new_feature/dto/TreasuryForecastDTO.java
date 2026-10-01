@@ -115,4 +115,7 @@ public class TreasuryForecastDTO extends XDPBaseDTO {
 
     // Co loi khi tao transaction hay khong
     private Boolean errorYn;
+    // Trang thai dong bo khi tao transaction hang loat
+    private String syncTransactionState;
+
 }
