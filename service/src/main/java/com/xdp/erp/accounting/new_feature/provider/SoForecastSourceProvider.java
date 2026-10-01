@@ -19,7 +19,6 @@ import org.springframework.util.StringUtils;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -82,6 +81,27 @@ public class SoForecastSourceProvider implements ForecastDocumentSourceProvider 
                 // Chỉ lấy chứng từ đã phê duyệt, loại bỏ các đơn bị hủy/từ chối/nháp
                 if (!ForecastOrderFilterUtils.isOrderActiveAndApproved(so.getStatus())) {
                     continue;
+                }
+
+                // Lọc theo loại dòng tiền:
+                // 1. Nếu đơn SO có gắn loại dòng tiền: phải khớp với criteria
+                if (so.getCashflowTypeId() != null && criteria.getCashflowTypeId() != null) {
+                    if (!Objects.equals(so.getCashflowTypeId(), criteria.getCashflowTypeId())) {
+                        continue;
+                    }
+                }
+                if (StringUtils.hasText(so.getCashflowTypeCode()) && StringUtils.hasText(criteria.getCashflowTypeCode())) {
+                    if (!so.getCashflowTypeCode().equalsIgnoreCase(criteria.getCashflowTypeCode().trim())) {
+                        continue;
+                    }
+                }
+
+                // 2. Nếu đơn SO CHƯA ĐƯỢC GẮN loại dòng tiền (cashflowTypeId == null):
+                // Chỉ nhận vào các chỉ tiêu bán hàng, tránh bị gán bừa bãi vào tất cả các loại dòng tiền thu khác
+                if (so.getCashflowTypeId() == null && !StringUtils.hasText(so.getCashflowTypeCode())) {
+                    if (!ForecastOrderFilterUtils.isOrderApplicableForKeywords(criteria, getSource(), ForecastOrderFilterUtils.SO_APPLICABLE_KEYWORDS)) {
+                        continue;
+                    }
                 }
 
                 // Tính toán số tiền đã lập hóa đơn AR cho đơn SO này

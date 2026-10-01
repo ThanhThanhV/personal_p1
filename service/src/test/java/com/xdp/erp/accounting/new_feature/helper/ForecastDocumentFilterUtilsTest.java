@@ -104,7 +104,15 @@ class ForecastDocumentFilterUtilsTest {
         assertEquals(normalDate, normalResult.getEffectiveDate());
         assertFalse(normalResult.isOverdue());
 
-        // Overdue date, includeOverdue = false -> excluded (null)
+        // In-range, overdue (due date < today but within [fromDate, toDate]) -> retained directly with overdue = true even when includeOverdue = false
+        Instant inRangeOverdueDate = Instant.parse("2026-09-10T00:00:00Z");
+        ForecastDocumentFilterUtils.DateEvaluationResult inRangeOverdueResult =
+                ForecastDocumentFilterUtils.evaluateForecastDate(inRangeOverdueDate, fromDate, toDate, false, today);
+        assertNotNull(inRangeOverdueResult);
+        assertEquals(inRangeOverdueDate, inRangeOverdueResult.getEffectiveDate());
+        assertTrue(inRangeOverdueResult.isOverdue());
+
+        // Overdue date before fromDate, includeOverdue = false -> excluded (null)
         Instant overdueDate = Instant.parse("2026-08-15T00:00:00Z");
         assertNull(ForecastDocumentFilterUtils.evaluateForecastDate(overdueDate, fromDate, toDate, false, today));
 

@@ -65,6 +65,7 @@ import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import com.xdp.erp.accounting.utils.ErrorUtil;
 import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 
 @Service
@@ -1722,7 +1723,7 @@ public class ApTransHeaderService {
         Constants.ValidationCode reason = checkCancel(cid, root);
         if (reason != null) {
             return TransCancelResult.builder().id(id).success(false).documentNumber(documentNumber)
-                    .errorCode(reason.getCode()).errorMessage(reason.getMsg()).build();
+                    .errorCode(reason.getCode()).errorMessage(ErrorUtil.translate(reason.getMsg())).build();
         }
         try {
             // Go through the Spring proxy so cancelSingle's @Transactional(REQUIRES_NEW) applies.
@@ -1735,7 +1736,7 @@ public class ApTransHeaderService {
         } catch (Exception e) {
             log.error("Cancel AP transaction {} failed", id, e);
             return TransCancelResult.builder().id(id).success(false).documentNumber(documentNumber)
-                    .errorMessage(e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName())
+                    .errorMessage(e.getMessage() != null ? ErrorUtil.translate(e.getMessage()) : e.getClass().getSimpleName())
                     .build();
         }
     }
