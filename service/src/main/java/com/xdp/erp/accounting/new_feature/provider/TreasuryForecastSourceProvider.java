@@ -8,6 +8,7 @@ import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryForecastRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryPaymentRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
+import com.xdp.erp.accounting.new_feature.utils.CashflowCommonUtils;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.md.sdk.enums.ForecastingMethod;
 import lombok.extern.slf4j.Slf4j;
@@ -26,9 +27,9 @@ import java.util.stream.Collectors;
 @Slf4j
 public class TreasuryForecastSourceProvider implements ForecastDocumentSourceProvider {
 
-    private final TreasuryPaymentRepo treasuryPaymentRepo;
-    private final TreasuryForecastRepo treasuryForecastRepo;
-    private final TreasuryProfileRepo treasuryProfileRepo;
+    protected final TreasuryPaymentRepo treasuryPaymentRepo;
+    protected final TreasuryForecastRepo treasuryForecastRepo;
+    protected final TreasuryProfileRepo treasuryProfileRepo;
 
     @Autowired
     public TreasuryForecastSourceProvider(TreasuryPaymentRepo treasuryPaymentRepo,
@@ -46,6 +47,28 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
     @Override
     public String getSource() {
         return "LOAN";
+    }
+
+    /**
+     * Loại hồ sơ mặc định:
+     * 0: Đi vay (LOAN)
+     * 1: Cho vay (LENDING)
+     */
+    protected int getTargetTreasuryType() {
+        return 0;
+    }
+
+    protected int resolveTargetType(DocumentSearchCriteria criteria) {
+        if (criteria != null && StringUtils.hasText(criteria.getSource())) {
+            String s = criteria.getSource().trim().toUpperCase();
+            if ("LENDING".equals(s) || "LENDING_SCHEDULE".equals(s)) {
+                return 1;
+            }
+            if ("LOAN".equals(s) || "LOAN_SCHEDULE".equals(s)) {
+                return 0;
+            }
+        }
+        return getTargetTreasuryType();
     }
 
     @Override
@@ -95,8 +118,15 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
                         .collect(Collectors.toMap(TreasuryProfile::getId, p -> p, (a, b) -> a));
             }
 
+            int targetType = resolveTargetType(criteria);
+
             for (TreasuryForecast tf : forecasts) {
                 TreasuryProfile tp = profileMap.get(tf.getTreasuryProfileId());
+                int tType = (tp != null && tp.getTreasuryType() != null) ? tp.getTreasuryType() : 0;
+                if (tType != targetType) {
+                    continue;
+                }
+
                 String profileCode = (tp != null && StringUtils.hasText(tp.getCode())) ? tp.getCode() : "TF-" + tf.getTreasuryProfileId();
                 String docNo = profileCode + " - Kỳ " + (tf.getInstallmentNo() != null ? tf.getInstallmentNo() : 1);
                 String refId = String.valueOf(tf.getId());
@@ -106,22 +136,38 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
                     continue;
                 }
 
-                // 1b. Chỉ lấy từ hồ sơ vay đã được phê duyệt (treasuryProfileState = 3)
-                if (tp != null && tp.getTreasuryProfileState() != null && !Integer.valueOf(3).equals(tp.getTreasuryProfileState())) {
+                // 1b. Chỉ lấy từ hồ sơ vay hoạt động và đã được phê duyệt (treasuryProfileState = 3)
+                if (tp == null) {
                     continue;
                 }
-
-                // Trạng thái kỳ thanh toán: bỏ qua PAID và CANCELLED
-                if (tf.getState() != null) {
-                    String stateUpper = tf.getState().trim().toUpperCase();
-                    if ("PAID".equals(stateUpper) || "CANCELLED".equals(stateUpper)) {
+                if (tp.getStatus() != null && !Integer.valueOf(1).equals(tp.getStatus())) {
+                    continue;
+                }
+                if (tp.getTreasuryProfileState() != null && !Integer.valueOf(3).equals(tp.getTreasuryProfileState())) {
+                    continue;
+                }
+                if (tp.getState() != null) {
+                    String pState = tp.getState().trim().toUpperCase();
+                    if (pState.contains("CANCEL") || pState.contains("REJECT")) {
                         continue;
                     }
                 }
 
-                // 2. Tính chất: 1 - Cho vay (Thu nợ: inflow), 0 - Đi vay (Trả nợ: outflow)
-                int tType = (tp != null && tp.getTreasuryType() != null) ? tp.getTreasuryType() : 0;
-                String itemNature = (tType == 1) ? "inflow" : "outflow";
+                // Trạng thái kỳ thanh toán: bỏ qua status != 1, PAID và CANCELLED
+                if (tf.getStatus() != null && !Integer.valueOf(1).equals(tf.getStatus())) {
+                    continue;
+                }
+                if (tf.getState() != null) {
+                    String stateUpper = tf.getState().trim().toUpperCase();
+                    if ("PAID".equals(stateUpper) || stateUpper.contains("CANCEL")) {
+                        continue;
+                    }
+                }
+
+                // 2. Tính chất:
+                // targetType = 0 (Đi vay): Lịch trả nợ là "outflow" (Chi trả nợ)
+                // targetType = 1 (Cho vay): Lịch thu nợ là "inflow" (Thu hồi nợ)
+                String itemNature = (targetType == 1) ? "inflow" : "outflow";
 
                 if (StringUtils.hasText(criteria.getNature())) {
                     if (!criteria.getNature().trim().equalsIgnoreCase(itemNature)) {
@@ -183,8 +229,8 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
                     continue;
                 }
 
-                String src = (tType == 1) ? "LENDING_SCHEDULE" : "LOAN_SCHEDULE";
-                String method = (tType == 1)
+                String src = (targetType == 1) ? "LENDING_SCHEDULE" : "LOAN_SCHEDULE";
+                String method = (targetType == 1)
                         ? ForecastingMethod.LENDING_AMORTIZATION_SCHEDULE.name()
                         : ForecastingMethod.LOAN_AMORTIZATION_SCHEDULE.name();
 
@@ -192,6 +238,7 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
                         .refDocumentId(refId)
                         .documentNo(docNo)
                         .source(src)
+                        .nature(itemNature)
                         .forecastingMethod(method)
                         .partnerName(partnerName)
                         .forecastDate(pDate)
@@ -220,22 +267,29 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
                 return;
             }
 
+            int targetType = resolveTargetType(criteria);
+
             for (TreasuryProfile tp : disbProfiles) {
-                String docNo = tp.getCode() + " - Giải ngân";
+                int tType = tp.getTreasuryType() != null ? tp.getTreasuryType() : 0;
+                if (tType != targetType) {
+                    continue;
+                }
+
+                String actionLabel = (targetType == 1) ? " - Giải ngân cho vay" : " - Giải ngân";
+                String docNo = tp.getCode() + actionLabel;
                 String refId = "DISB_" + tp.getId();
 
                 if (ForecastDocumentFilterUtils.isExcluded(docNo, refId, criteria.getExcludedDocNos(), criteria.getExcludedRefIds())) {
                     continue;
                 }
 
-                // Chỉ lấy hồ sơ vay/cho vay đã được phê duyệt (treasuryProfileState = 3)
-                if (tp.getTreasuryProfileState() != null && !Integer.valueOf(3).equals(tp.getTreasuryProfileState())) {
+                // Chỉ lấy hồ sơ vay/cho vay hoạt động (status = 1) và đã được phê duyệt (treasuryProfileState = 3)
+                if (!CashflowCommonUtils.isApprovedTreasuryProfile(tp)) {
                     continue;
                 }
 
-                // Đi vay (0) giải ngân là Thu (inflow); Cho vay (1) giải ngân là Chi (outflow)
-                int tType = tp.getTreasuryType() != null ? tp.getTreasuryType() : 0;
-                String itemNature = (tType == 1) ? "outflow" : "inflow";
+                // Đi vay (0) giải ngân là Thu (inflow - tiền vào tk công ty); Cho vay (1) giải ngân là Chi (outflow - tiền xuất cho đối tác vay)
+                String itemNature = (targetType == 1) ? "outflow" : "inflow";
 
                 if (StringUtils.hasText(criteria.getNature())) {
                     if (!criteria.getNature().trim().equalsIgnoreCase(itemNature)) {
@@ -265,14 +319,15 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
                 }
 
                 String partnerName = tp.getName();
-                String desc = "Giải ngân khoản vay " + tp.getCode() + (StringUtils.hasText(tp.getName()) ? " - " + tp.getName() : "");
+                String descPrefix = (targetType == 1) ? "Giải ngân khoản cho vay " : "Giải ngân khoản vay ";
+                String desc = descPrefix + tp.getCode() + (StringUtils.hasText(tp.getName()) ? " - " + tp.getName() : "");
 
                 if (!ForecastDocumentFilterUtils.matchesKeyword(criteria.getKeyword(), docNo, desc, partnerName)) {
                     continue;
                 }
 
-                String src = (tType == 1) ? "LENDING_SCHEDULE" : "LOAN";
-                String method = (tType == 1)
+                String src = (targetType == 1) ? "LENDING" : "LOAN";
+                String method = (targetType == 1)
                         ? ForecastingMethod.AP_DIRECT_DUE_DATE.name()
                         : ForecastingMethod.AR_DIRECT_DUE_DATE.name();
 
@@ -280,6 +335,7 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
                         .refDocumentId(refId)
                         .documentNo(docNo)
                         .source(src)
+                        .nature(itemNature)
                         .forecastingMethod(method)
                         .partnerName(partnerName)
                         .forecastDate(pDate)
@@ -308,7 +364,34 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
                 return;
             }
 
+            int targetType = resolveTargetType(criteria);
+
+            Set<Long> paymentProfileIds = payments.stream()
+                    .map(TreasuryPayment::getTreasuryProfileId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+            Map<Long, TreasuryProfile> profileMap = Collections.emptyMap();
+            if (treasuryProfileRepo != null && !paymentProfileIds.isEmpty()) {
+                profileMap = treasuryProfileRepo.findAllById(paymentProfileIds).stream()
+                        .collect(Collectors.toMap(TreasuryProfile::getId, p -> p, (a, b) -> a));
+            }
+
             for (TreasuryPayment tp : payments) {
+                // Xác định nghiệp vụ payment: 0 (LOAN) hoặc 1 (LENDING)
+                int paymentProfileType = 0;
+                if (tp.getTreasuryProfileId() != null && profileMap.containsKey(tp.getTreasuryProfileId())) {
+                    TreasuryProfile profile = profileMap.get(tp.getTreasuryProfileId());
+                    paymentProfileType = (profile != null && profile.getTreasuryType() != null) ? profile.getTreasuryType() : 0;
+                } else if (tp.getCustomerId() != null && tp.getVendorId() == null) {
+                    paymentProfileType = 1;
+                } else {
+                    paymentProfileType = 0;
+                }
+
+                if (paymentProfileType != targetType) {
+                    continue;
+                }
+
                 String docNo = tp.getDocumentNumber();
                 String refId = String.valueOf(tp.getId());
 
@@ -317,17 +400,16 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
                     continue;
                 }
 
-                // 1b. Chỉ lấy chứng từ đã được phê duyệt (transactionStage = 3)
-                if (tp.getTransactionStage() != null && !Integer.valueOf(3).equals(tp.getTransactionStage())) {
+                // 1b. Chỉ lấy chứng từ hoạt động (status = 1), đã được phê duyệt (transactionStage = 3) và không bị hủy
+                if (!CashflowCommonUtils.isApprovedTreasury(tp)) {
                     continue;
                 }
 
-                // 2. Lọc theo tính chất dòng tiền nếu có chỉ định (1: Thu/Inflow, 2: Chi/Outflow)
+                // 2. Tính chất: 1 - Thu (Inflow), 2 - Chi (Outflow)
+                String itemNature = (tp.getTreasuryType() != null && tp.getTreasuryType() == 1) ? "inflow" : "outflow";
+
                 if (StringUtils.hasText(criteria.getNature())) {
-                    if ("inflow".equalsIgnoreCase(criteria.getNature().trim()) && tp.getTreasuryType() != null && tp.getTreasuryType() != 1) {
-                        continue;
-                    }
-                    if ("outflow".equalsIgnoreCase(criteria.getNature().trim()) && tp.getTreasuryType() != null && tp.getTreasuryType() != 2) {
+                    if (!criteria.getNature().trim().equalsIgnoreCase(itemNature)) {
                         continue;
                     }
                 }
@@ -363,8 +445,8 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
                     continue;
                 }
 
-                String src = (tp.getTreasuryType() != null && tp.getTreasuryType() == 1) ? "LENDING_SCHEDULE" : "LOAN_SCHEDULE";
-                String method = (tp.getTreasuryType() != null && tp.getTreasuryType() == 1)
+                String src = (targetType == 1) ? "LENDING_SCHEDULE" : "LOAN_SCHEDULE";
+                String method = (targetType == 1)
                         ? ForecastingMethod.LENDING_AMORTIZATION_SCHEDULE.name()
                         : ForecastingMethod.LOAN_AMORTIZATION_SCHEDULE.name();
 
@@ -378,6 +460,7 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
                         .refDocumentId(refId)
                         .documentNo(docNo)
                         .source(src)
+                        .nature(itemNature)
                         .forecastingMethod(method)
                         .partnerName(partnerName)
                         .forecastDate(pDate)

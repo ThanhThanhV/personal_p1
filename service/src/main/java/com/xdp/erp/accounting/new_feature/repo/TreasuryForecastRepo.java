@@ -223,7 +223,7 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
 
     @Query("SELECT tf FROM TreasuryForecast tf WHERE tf.companyId = :companyId " +
            "AND tf.status = 1 " +
-           "AND (tf.state IS NULL OR tf.state NOT IN ('PAID', 'CANCELLED')) " +
+           "AND (tf.state IS NULL OR UPPER(tf.state) NOT IN ('PAID', 'CANCELLED', 'REJECTED')) " +
            "AND (cast(:fromDate as timestamp) IS NULL OR COALESCE(tf.paymentDate, tf.periodTo, tf.periodFrom) >= :fromDate) " +
            "AND (cast(:toDate as timestamp) IS NULL OR COALESCE(tf.paymentDate, tf.periodTo, tf.periodFrom) <= :toDate) " +
            "ORDER BY COALESCE(tf.paymentDate, tf.periodTo, tf.periodFrom) ASC")
