@@ -4,7 +4,7 @@ DB_HOST: 172.16.128.90
 DB_PORT: 5432
 DB_USERNAME: xdp
 DB_PASSWORD: 78UWK2xOZRT5ePk5FlgmtR0HfYaWQjjwkwzO
-DB_NAME: nspace
+DB_NAME: sph
 DB_URL: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}?stringtype=unspecified&characterEncoding=UTF-8
 #KAFKA_URL: "172.16.128.81:9200"
 KAFKA_URL: "172.16.101.36:9092"

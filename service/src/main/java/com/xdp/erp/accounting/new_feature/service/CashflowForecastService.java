@@ -22,6 +22,19 @@ import com.xdp.erp.accounting.new_feature.provider.ForecastDocumentSourceProvide
 import com.xdp.erp.accounting.new_feature.provider.ForecastDocumentSourceRegistry;
 import com.xdp.erp.accounting.new_feature.strategy.ForecastDataProviderStrategy;
 import com.xdp.erp.accounting.new_feature.strategy.ForecastStrategyRegistry;
+import com.xdp.erp.accounting.model.ApTransHeader;
+import com.xdp.erp.accounting.model.ArTransHeader;
+import com.xdp.erp.accounting.model.GlTransHeader;
+import com.xdp.erp.accounting.new_feature.model.TreasuryForecast;
+import com.xdp.erp.accounting.new_feature.model.TreasuryPayment;
+import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
+import com.xdp.erp.accounting.new_feature.utils.CashflowCommonUtils;
+import com.xdp.erp.accounting.repo.ApTransHeaderRepo;
+import com.xdp.erp.accounting.repo.ArTransHeaderRepo;
+import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
+import com.xdp.erp.accounting.new_feature.repo.TreasuryForecastRepo;
+import com.xdp.erp.accounting.new_feature.repo.TreasuryPaymentRepo;
+import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
 import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
@@ -49,7 +62,6 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class CashflowForecastService {
 
@@ -64,8 +76,65 @@ public class CashflowForecastService {
     private final ObjectMapper objectMapper;
     private final CashflowActualAmountService actualAmountService;
 
+    private final ApTransHeaderRepo apTransHeaderRepo;
+    private final ArTransHeaderRepo arTransHeaderRepo;
+    private final GlTransHeaderRepo glTransHeaderRepo;
+    private final TreasuryProfileRepo treasuryProfileRepo;
+    private final TreasuryForecastRepo treasuryForecastRepo;
+    private final TreasuryPaymentRepo treasuryPaymentRepo;
+
     @Autowired(required = false)
     private CashflowBalanceResolver cashflowBalanceResolver;
+
+    public CashflowForecastService(CashflowForecastHeaderRepo headerRepo,
+                                  CashflowForecastDetailRepo detailRepo,
+                                  ForecastingIndicatorRepo indicatorRepo,
+                                  GlTransDetailsRepo glTransDetailsRepo,
+                                  ErpMdModuleService erpMdModuleService,
+                                  ForecastStrategyRegistry strategyRegistry,
+                                  ForecastDocumentSourceRegistry documentSourceRegistry,
+                                  OperationExpressionEvaluator operationEvaluator,
+                                  ObjectMapper objectMapper,
+                                  CashflowActualAmountService actualAmountService) {
+        this(headerRepo, detailRepo, indicatorRepo, glTransDetailsRepo, erpMdModuleService,
+             strategyRegistry, documentSourceRegistry, operationEvaluator, objectMapper, actualAmountService,
+             null, null, null, null, null, null);
+    }
+
+    @Autowired
+    public CashflowForecastService(CashflowForecastHeaderRepo headerRepo,
+                                  CashflowForecastDetailRepo detailRepo,
+                                  ForecastingIndicatorRepo indicatorRepo,
+                                  GlTransDetailsRepo glTransDetailsRepo,
+                                  ErpMdModuleService erpMdModuleService,
+                                  ForecastStrategyRegistry strategyRegistry,
+                                  ForecastDocumentSourceRegistry documentSourceRegistry,
+                                  OperationExpressionEvaluator operationEvaluator,
+                                  ObjectMapper objectMapper,
+                                  CashflowActualAmountService actualAmountService,
+                                  @Autowired(required = false) ApTransHeaderRepo apTransHeaderRepo,
+                                  @Autowired(required = false) ArTransHeaderRepo arTransHeaderRepo,
+                                  @Autowired(required = false) GlTransHeaderRepo glTransHeaderRepo,
+                                  @Autowired(required = false) TreasuryProfileRepo treasuryProfileRepo,
+                                  @Autowired(required = false) TreasuryForecastRepo treasuryForecastRepo,
+                                  @Autowired(required = false) TreasuryPaymentRepo treasuryPaymentRepo) {
+        this.headerRepo = headerRepo;
+        this.detailRepo = detailRepo;
+        this.indicatorRepo = indicatorRepo;
+        this.glTransDetailsRepo = glTransDetailsRepo;
+        this.erpMdModuleService = erpMdModuleService;
+        this.strategyRegistry = strategyRegistry;
+        this.documentSourceRegistry = documentSourceRegistry;
+        this.operationEvaluator = operationEvaluator;
+        this.objectMapper = objectMapper;
+        this.actualAmountService = actualAmountService;
+        this.apTransHeaderRepo = apTransHeaderRepo;
+        this.arTransHeaderRepo = arTransHeaderRepo;
+        this.glTransHeaderRepo = glTransHeaderRepo;
+        this.treasuryProfileRepo = treasuryProfileRepo;
+        this.treasuryForecastRepo = treasuryForecastRepo;
+        this.treasuryPaymentRepo = treasuryPaymentRepo;
+    }
 
     private CashflowBalanceResolver getCashflowBalanceResolver() {
         if (this.cashflowBalanceResolver != null) {
@@ -245,6 +314,7 @@ public class CashflowForecastService {
 
     @Transactional
     public CashflowForecastHeaderDTO generateForecast(Long cid, String uid, Long headerId) {
+        // 1. Lấy thông tin kỳ dự báo
         CashflowForecastHeader header = headerRepo.findByIdAndCompanyIdAndStatus(headerId, cid, 1)
                 .orElseThrow(() -> new BusinessException(ValidationCode.cashflow_forecast_not_found));
 
@@ -260,6 +330,7 @@ public class CashflowForecastService {
                 existingItemsByCode.put(d.getCashflowTypeCode().trim().toUpperCase(), parseItemsJson(d.getSource()));
             }
         }
+        // Xóa các ForecastDetail chứng từ cũ để quét lại
         detailRepo.deleteByForecastHeaderId(headerId);
 
         List<CashflowForecastDetail> allDetails = new ArrayList<>();
@@ -523,6 +594,9 @@ public class CashflowForecastService {
             allDetails.add(detail);
         }
 
+        // Tự động kiểm tra và loại bỏ các chứng từ đã được duyệt nhưng sau đó bị hủy khỏi dự báo dòng tiền
+        cleanCancelledDocumentsFromDetails(cid, allDetails);
+
         if (actualAmountService != null) {
             actualAmountService.calculateActualAmountsForDetails(cid, allDetails);
         }
@@ -545,9 +619,8 @@ public class CashflowForecastService {
             if (StringUtils.hasText(d.getCashflowTypeCode())) {
                 BigDecimal amt = d.getForecastAmount() != null ? d.getForecastAmount() : BigDecimal.ZERO;
                 BigDecimal actAmt = d.getActualAmount() != null ? d.getActualAmount() : BigDecimal.ZERO;
-                if (!StringUtils.hasText(d.getOperation()) && actAmt.compareTo(amt) > 0) {
-                    amt = actAmt;
-                    d.setForecastAmount(amt);
+                if (!StringUtils.hasText(d.getOperation())) {
+                    d.setForecastAmount(amt = amt.max(actAmt));
                 }
                 cashflowValues.put(d.getCashflowTypeCode(), amt);
                 cashflowValues.put(d.getCashflowTypeCode().toUpperCase(), amt);
@@ -631,7 +704,203 @@ public class CashflowForecastService {
         syncOpeningBalanceToNextPeriod(cid, header);
     }
 
+    /**
+     * Tự động kiểm tra trạng thái thực tế của các chứng từ gốc liên kết với các items trong bảng dự báo dòng tiền.
+     * Nếu chứng từ gốc đã được duyệt nhưng sau đó bị hủy (cancelStatus != 0, status == 0, state == 'CANCELLED', v.v.),
+     * loại bỏ hoàn toàn khỏi danh sách chi tiết của chỉ tiêu dự báo và cập nhật lại số tiền dự báo.
+     */
+    @Transactional
+    public boolean cleanCancelledDocumentsFromDetails(Long companyId, List<CashflowForecastDetail> details) {
+        if (CollectionUtils.isEmpty(details)) {
+            return false;
+        }
+
+        Set<Long> apIds = new HashSet<>();
+        Set<Long> arIds = new HashSet<>();
+        Set<Long> glIds = new HashSet<>();
+        Set<Long> tfForecastIds = new HashSet<>();
+        Set<Long> tpProfileIds = new HashSet<>();
+        Set<Long> tpPaymentIds = new HashSet<>();
+
+        for (CashflowForecastDetail detail : details) {
+            List<CashflowForecastItemDTO> items = parseItemsJson(detail.getSource());
+            if (CollectionUtils.isEmpty(items)) continue;
+
+            for (CashflowForecastItemDTO item : items) {
+                String src = item.getSource() != null ? item.getSource().trim().toUpperCase() : "";
+                String refIdStr = item.getRefDocumentId() != null ? item.getRefDocumentId().trim() : null;
+                if (!StringUtils.hasText(refIdStr)) continue;
+
+                try {
+                    if ("AP".equals(src) || "VENDOR_INVOICE".equals(src)) {
+                        apIds.add(Long.valueOf(refIdStr));
+                    } else if ("AR".equals(src) || "CUSTOMER_INVOICE".equals(src)) {
+                        arIds.add(Long.valueOf(refIdStr));
+                    } else if ("GL".equals(src)) {
+                        glIds.add(Long.valueOf(refIdStr));
+                    } else if (src.contains("SCHEDULE")) {
+                        tfForecastIds.add(Long.valueOf(refIdStr));
+                    } else if (refIdStr.startsWith("DISB_")) {
+                        tpProfileIds.add(Long.valueOf(refIdStr.substring(5).trim()));
+                    } else if ("LOAN".equals(src) || "LENDING".equals(src) || "TREASURY".equals(src)) {
+                        if (refIdStr.matches("\\d+")) {
+                            tpPaymentIds.add(Long.valueOf(refIdStr));
+                        }
+                    }
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        }
+
+        Map<Long, ApTransHeader> apMap = Collections.emptyMap();
+        if (!apIds.isEmpty() && apTransHeaderRepo != null) {
+            try {
+                apMap = apTransHeaderRepo.findAllById(apIds).stream().collect(Collectors.toMap(ApTransHeader::getId, a -> a, (a, b) -> a));
+            } catch (Exception ex) {
+                log.warn("Query AP headers for cancel check error: {}", ex.getMessage());
+            }
+        }
+
+        Map<Long, ArTransHeader> arMap = Collections.emptyMap();
+        if (!arIds.isEmpty() && arTransHeaderRepo != null) {
+            try {
+                arMap = arTransHeaderRepo.findAllById(arIds).stream().collect(Collectors.toMap(ArTransHeader::getId, a -> a, (a, b) -> a));
+            } catch (Exception ex) {
+                log.warn("Query AR headers for cancel check error: {}", ex.getMessage());
+            }
+        }
+
+        Map<Long, GlTransHeader> glMap = Collections.emptyMap();
+        if (!glIds.isEmpty() && glTransHeaderRepo != null) {
+            try {
+                glMap = glTransHeaderRepo.findAllById(glIds).stream().collect(Collectors.toMap(GlTransHeader::getId, a -> a, (a, b) -> a));
+            } catch (Exception ex) {
+                log.warn("Query GL headers for cancel check error: {}", ex.getMessage());
+            }
+        }
+
+        Map<Long, TreasuryForecast> tfMap = Collections.emptyMap();
+        if (!tfForecastIds.isEmpty() && treasuryForecastRepo != null) {
+            try {
+                tfMap = treasuryForecastRepo.findAllById(tfForecastIds).stream().collect(Collectors.toMap(TreasuryForecast::getId, a -> a, (a, b) -> a));
+                Set<Long> parentProfileIds = tfMap.values().stream()
+                        .map(TreasuryForecast::getTreasuryProfileId)
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toSet());
+                tpProfileIds.addAll(parentProfileIds);
+            } catch (Exception ex) {
+                log.warn("Query Treasury forecasts for cancel check error: {}", ex.getMessage());
+            }
+        }
+
+        Map<Long, TreasuryProfile> tpMap = Collections.emptyMap();
+        if (!tpProfileIds.isEmpty() && treasuryProfileRepo != null) {
+            try {
+                tpMap = treasuryProfileRepo.findAllById(tpProfileIds).stream().collect(Collectors.toMap(TreasuryProfile::getId, a -> a, (a, b) -> a));
+            } catch (Exception ex) {
+                log.warn("Query Treasury profiles for cancel check error: {}", ex.getMessage());
+            }
+        }
+
+        Map<Long, TreasuryPayment> payMap = Collections.emptyMap();
+        if (!tpPaymentIds.isEmpty() && treasuryPaymentRepo != null) {
+            try {
+                payMap = treasuryPaymentRepo.findAllById(tpPaymentIds).stream().collect(Collectors.toMap(TreasuryPayment::getId, a -> a, (a, b) -> a));
+            } catch (Exception ex) {
+                log.warn("Query Treasury payments for cancel check error: {}", ex.getMessage());
+            }
+        }
+
+        boolean anyRemoved = false;
+
+        for (CashflowForecastDetail detail : details) {
+            List<CashflowForecastItemDTO> items = parseItemsJson(detail.getSource());
+            if (CollectionUtils.isEmpty(items)) continue;
+
+            int originalSize = items.size();
+            Map<Long, ApTransHeader> finalApMap = apMap;
+            Map<Long, ArTransHeader> finalArMap = arMap;
+            Map<Long, GlTransHeader> finalGlMap = glMap;
+            Map<Long, TreasuryForecast> finalTfMap = tfMap;
+            Map<Long, TreasuryProfile> finalTpMap = tpMap;
+            Map<Long, TreasuryPayment> finalPayMap = payMap;
+
+            items.removeIf(item -> isItemDocumentCancelled(item, finalApMap, finalArMap, finalGlMap, finalTfMap, finalTpMap, finalPayMap));
+
+            if (items.size() != originalSize) {
+                anyRemoved = true;
+                detail.setSource(writeItemsJson(items));
+                if (!StringUtils.hasText(detail.getOperation())) {
+                    detail.setForecastAmount(calculateDetailSum(items));
+                }
+            }
+        }
+
+        return anyRemoved;
+    }
+
+    private boolean isItemDocumentCancelled(CashflowForecastItemDTO item,
+                                           Map<Long, ApTransHeader> apMap,
+                                           Map<Long, ArTransHeader> arMap,
+                                           Map<Long, GlTransHeader> glMap,
+                                           Map<Long, TreasuryForecast> tfMap,
+                                           Map<Long, TreasuryProfile> tpMap,
+                                           Map<Long, TreasuryPayment> payMap) {
+        if (item == null) return false;
+        String src = item.getSource() != null ? item.getSource().trim().toUpperCase() : "";
+
+        String refIdStr = item.getRefDocumentId() != null ? item.getRefDocumentId().trim() : null;
+        if (!StringUtils.hasText(refIdStr)) {
+            return false;
+        }
+
+        try {
+            if ("AP".equals(src) || "VENDOR_INVOICE".equals(src)) {
+                if (apTransHeaderRepo != null) {
+                    ApTransHeader ap = apMap.get(Long.valueOf(refIdStr));
+                    return ap != null && !CashflowCommonUtils.isApprovedAp(ap);
+                }
+            } else if ("AR".equals(src) || "CUSTOMER_INVOICE".equals(src)) {
+                if (arTransHeaderRepo != null) {
+                    ArTransHeader ar = arMap.get(Long.valueOf(refIdStr));
+                    return ar != null && !CashflowCommonUtils.isApprovedAr(ar);
+                }
+            } else if ("GL".equals(src)) {
+                if (glTransHeaderRepo != null) {
+                    GlTransHeader gl = glMap.get(Long.valueOf(refIdStr));
+                    return gl != null && !CashflowCommonUtils.isApprovedGl(gl);
+                }
+            } else if (src.contains("SCHEDULE")) {
+                if (treasuryForecastRepo != null) {
+                    TreasuryForecast tf = tfMap.get(Long.valueOf(refIdStr));
+                    if (tf != null && !CashflowCommonUtils.isApprovedTreasuryForecast(tf)) {
+                        return true;
+                    }
+                    if (tf != null && tf.getTreasuryProfileId() != null) {
+                        TreasuryProfile p = tpMap.get(tf.getTreasuryProfileId());
+                        return p != null && !CashflowCommonUtils.isApprovedTreasuryProfile(p);
+                    }
+                }
+            } else if (refIdStr.startsWith("DISB_")) {
+                if (treasuryProfileRepo != null) {
+                    TreasuryProfile tp = tpMap.get(Long.valueOf(refIdStr.substring(5).trim()));
+                    return tp != null && !CashflowCommonUtils.isApprovedTreasuryProfile(tp);
+                }
+            } else if ("LOAN".equals(src) || "LENDING".equals(src) || "TREASURY".equals(src)) {
+                if (treasuryPaymentRepo != null && refIdStr.matches("\\d+")) {
+                    TreasuryPayment pay = payMap.get(Long.valueOf(refIdStr));
+                    return pay != null && !CashflowCommonUtils.isApprovedTreasury(pay);
+                }
+            }
+        } catch (Exception ex) {
+            log.warn("Check cancelled document for item [{}] error: {}", item.getDocumentNo(), ex.getMessage());
+        }
+        return false;
+    }
+
     private void recalculateAndSyncAll(CashflowForecastHeader header, List<CashflowForecastDetail> allDetails, String uid) {
+        cleanCancelledDocumentsFromDetails(header.getCompanyId(), allDetails);
+
         if (actualAmountService != null && !CollectionUtils.isEmpty(allDetails)) {
             actualAmountService.calculateActualAmountsForDetails(header.getCompanyId(), allDetails);
         }
@@ -660,6 +929,7 @@ public class CashflowForecastService {
                 .orElseThrow(() -> new BusinessException(ValidationCode.cashflow_forecast_not_found));
         List<CashflowForecastDetail> details = detailRepo.findByForecastHeaderIdAndStatusOrderBySortAsc(headerId, 1);
         if (!CollectionUtils.isEmpty(details)) {
+            cleanCancelledDocumentsFromDetails(cid, details);
             if (actualAmountService != null) {
                 actualAmountService.calculateActualAmountsForDetails(cid, details);
             }
@@ -669,22 +939,30 @@ public class CashflowForecastService {
         return getById(cid, headerId);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = Exception.class)
     public void syncAllActiveForecastActualAmounts() {
-        log.info("Starting syncAllActiveForecastActualAmounts scheduled job...");
+        log.info("Starting syncAllActiveForecastActualAmounts scheduled job (syncing forecast and actual amounts)...");
         try {
             List<CashflowForecastHeader> activeHeaders = headerRepo.findByStatus(1);
             if (CollectionUtils.isEmpty(activeHeaders)) {
-                log.info("No active cashflow forecast headers found to sync actual amounts.");
+                log.info("No active cashflow forecast headers found to sync.");
                 return;
             }
             int successCount = 0;
             for (CashflowForecastHeader h : activeHeaders) {
                 try {
-                    syncActualAmounts(h.getCompanyId(), "system-cron", h.getId());
+                    generateForecast(h.getCompanyId(), "system-cron", h.getId());
                     successCount++;
                 } catch (Exception ex) {
-                    log.warn("Failed to sync actual amount for header [{}], cid [{}]: {}", h.getId(), h.getCompanyId(), ex.getMessage());
+                    log.warn("Failed to generate full forecast for header [{}], cid [{}]: {}. Falling back to actual sync...",
+                            h.getId(), h.getCompanyId(), ex.getMessage());
+                    try {
+                        syncActualAmounts(h.getCompanyId(), "system-cron", h.getId());
+                        successCount++;
+                    } catch (Exception innerEx) {
+                        log.warn("Failed to sync actual amount for header [{}], cid [{}]: {}",
+                                h.getId(), h.getCompanyId(), innerEx.getMessage());
+                    }
                 }
             }
             log.info("Completed syncAllActiveForecastActualAmounts: successfully synced {}/{} headers", successCount, activeHeaders.size());
@@ -756,6 +1034,9 @@ public class CashflowForecastService {
         if (CollectionUtils.isEmpty(details)) {
             return Collections.emptyList();
         }
+        Long cid = details.get(0).getCompanyId();
+        cleanCancelledDocumentsFromDetails(cid, details);
+
         List<CashflowForecastItemDTO> allItems = new ArrayList<>();
 
         for (CashflowForecastDetail detail : details) {
@@ -836,10 +1117,6 @@ public class CashflowForecastService {
         }
 
         recalculateAndSyncAll(header, details, uid);
-    }
-
-    public List<AvailableForecastDocumentDTO> getAvailableDocuments(Long cid, Long headerId, String source, String cashflowTypeCode, String keyword, Instant fromDate, Instant toDate) {
-        return getAvailableDocuments(cid, "system", headerId, source, cashflowTypeCode, keyword, fromDate, toDate, false);
     }
 
     public List<AvailableForecastDocumentDTO> getAvailableDocuments(Long cid, String uid, Long headerId, String source, String cashflowTypeCode, String keyword, Instant fromDate, Instant toDate) {
@@ -932,17 +1209,7 @@ public class CashflowForecastService {
         if (StringUtils.hasText(source)) {
             activeProviders = documentSourceRegistry.getProviders(source, targetNature);
         } else {
-            Set<String> allowedSources = Collections.emptySet();
-            if (matchedCf != null && !CollectionUtils.isEmpty(matchedCf.getForecastSources())) {
-                allowedSources = matchedCf.getForecastSources().stream()
-                        .filter(StringUtils::hasText)
-                        .flatMap(s -> Arrays.stream(s.split(",")))
-                        .map(String::trim)
-                        .map(String::toUpperCase)
-                        .filter(StringUtils::hasText)
-                        .filter(s -> !s.contains("OVERDUE"))
-                        .collect(Collectors.toSet());
-            }
+            Set<String> allowedSources = matchedCf != null ? CashflowCommonUtils.parseCsvSources(matchedCf.getForecastSources()) : Collections.emptySet();
 
             if (!allowedSources.isEmpty()) {
                 // Có nguồn dự báo cấu hình: lấy các provider theo nguồn dự báo
@@ -964,7 +1231,9 @@ public class CashflowForecastService {
                         .filter(p -> !"HISTORICAL".equalsIgnoreCase(p.getSource()))
                         .filter(p -> filterSet.contains(p.getSource().toUpperCase())
                                 || (("LOAN".equalsIgnoreCase(p.getSource()) || "TREASURY".equalsIgnoreCase(p.getSource()))
-                                    && filterSet.stream().anyMatch(s -> s.contains("LOAN") || s.contains("TREASURY"))))
+                                    && filterSet.stream().anyMatch(s -> s.contains("LOAN") || s.contains("TREASURY")))
+                                || ("LENDING".equalsIgnoreCase(p.getSource())
+                                    && filterSet.stream().anyMatch(s -> s.contains("LENDING"))))
                         .collect(Collectors.toList());
             } else {
                 // Không có source VÀ không có nguồn dự báo -> LẤY HẾT TẤT CẢ CÁC NGUỒN
@@ -1247,15 +1516,17 @@ public class CashflowForecastService {
             String upper = code.toUpperCase();
             if (upper.contains("MANUAL")) {
                 return ForecastingMethod.MANUAL;
-            } else if (upper.contains("VAY") || upper.contains("LOAN") || upper.contains("TREASURY")) {
-                if ("outflow".equalsIgnoreCase(nature) || upper.contains("TRA") || upper.contains("CHI")) {
+            } else if (upper.contains("LENDING")) {
+                return ForecastingMethod.LENDING_AMORTIZATION_SCHEDULE;
+            } else if (upper.contains("TREASURY")) {
+                if ("outflow".equalsIgnoreCase(nature)) {
                     return ForecastingMethod.LOAN_AMORTIZATION_SCHEDULE;
                 } else {
                     return ForecastingMethod.LENDING_AMORTIZATION_SCHEDULE;
                 }
-            } else if (upper.contains("INFLOW") || upper.contains("THU")) {
+            } else if (upper.contains("INFLOW")) {
                 return ForecastingMethod.AR_DIRECT_DUE_DATE;
-            } else if (upper.contains("OUTFLOW") || upper.contains("CHI")) {
+            } else if (upper.contains("OUTFLOW")) {
                 return ForecastingMethod.AP_DIRECT_DUE_DATE;
             }
         }
