@@ -83,6 +83,27 @@ public class PoForecastSourceProvider implements ForecastDocumentSourceProvider 
                     continue;
                 }
 
+                // Lọc theo loại dòng tiền:
+                // 1. Nếu đơn PO có gắn loại dòng tiền: phải khớp với criteria
+                if (po.getCashflowTypeId() != null && criteria.getCashflowTypeId() != null) {
+                    if (!Objects.equals(po.getCashflowTypeId(), criteria.getCashflowTypeId())) {
+                        continue;
+                    }
+                }
+                if (StringUtils.hasText(po.getCashflowTypeCode()) && StringUtils.hasText(criteria.getCashflowTypeCode())) {
+                    if (!po.getCashflowTypeCode().equalsIgnoreCase(criteria.getCashflowTypeCode().trim())) {
+                        continue;
+                    }
+                }
+
+                // 2. Nếu đơn PO CHƯA ĐƯỢC GẮN loại dòng tiền (cashflowTypeId == null):
+                // Chỉ nhận vào các chỉ tiêu mua hàng, tránh bị gán bừa bãi vào tất cả các loại dòng tiền khác (chi tiền điện, chi tiền gửi...)
+                if (po.getCashflowTypeId() == null && !StringUtils.hasText(po.getCashflowTypeCode())) {
+                    if (!ForecastOrderFilterUtils.isOrderApplicableForKeywords(criteria, getSource(), ForecastOrderFilterUtils.PO_APPLICABLE_KEYWORDS)) {
+                        continue;
+                    }
+                }
+
                 // Tính toán số tiền đã lập hóa đơn AP cho đơn PO này
                 Set<ApTransHeader> matchedInvoices = new HashSet<>();
                 if (refId != null && invoicesByPoKey.containsKey(refId.trim())) {
