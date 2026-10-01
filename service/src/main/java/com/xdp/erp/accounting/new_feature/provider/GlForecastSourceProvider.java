@@ -99,7 +99,10 @@ public class GlForecastSourceProvider implements ForecastDocumentSourceProvider 
                     continue;
                 }
 
-                // 1b. Chỉ lấy chứng từ đã được phê duyệt (transactionStage = 3) và không bị hủy
+                // 1b. Chỉ lấy chứng từ hoạt động (status = 1), đã được phê duyệt (transactionStage = 3) và không bị hủy
+                if (gl.getStatus() != null && !Integer.valueOf(1).equals(gl.getStatus())) {
+                    continue;
+                }
                 if (gl.getTransactionStage() != null && !Integer.valueOf(3).equals(gl.getTransactionStage())) {
                     continue;
                 }

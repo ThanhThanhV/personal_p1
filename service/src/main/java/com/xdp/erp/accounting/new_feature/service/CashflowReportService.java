@@ -388,11 +388,6 @@ public class CashflowReportService {
                     ? existing.getActualAmount().max(directAmt)
                     : directAmt;
 
-            // Đảm bảo số Dự báo không nhỏ hơn Thực tế để tránh hiểu lầm chi/thu thực tế vượt dự báo
-            if (fAmt.compareTo(aAmt) < 0) {
-                fAmt = aAmt;
-            }
-
             CashflowPeriodAmountDTO updated = CashflowPeriodAmountDTO.of(fAmt, aAmt);
             typeIdMap.put(cfId, updated);
             if (cfCode != null) {
@@ -425,42 +420,28 @@ public class CashflowReportService {
             return;
         }
 
-        Set<String> formulaCodes = allCashflowTypes.stream()
-                .filter(c -> StringUtils.hasText(c.getOperation()))
-                .map(CashflowTypeDTO::getCashflowTypeCode)
-                .filter(StringUtils::hasText)
-                .map(String::toUpperCase)
-                .collect(Collectors.toSet());
-
-        Set<Long> formulaIds = allCashflowTypes.stream()
-                .filter(c -> StringUtils.hasText(c.getOperation()))
-                .map(CashflowTypeDTO::getId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-
-        for (Map.Entry<Long, CashflowPeriodAmountDTO> entry : typeIdMap.entrySet()) {
-            if (formulaIds.contains(entry.getKey())) {
-                continue;
-            }
-            CashflowPeriodAmountDTO dto = entry.getValue();
-            if (dto != null && dto.getForecastAmount() != null && dto.getActualAmount() != null) {
-                if (dto.getForecastAmount().compareTo(dto.getActualAmount()) < 0) {
-                    entry.setValue(CashflowPeriodAmountDTO.of(dto.getActualAmount(), dto.getActualAmount()));
+        Set<Object> formulaKeys = new HashSet<>();
+        for (CashflowTypeDTO c : allCashflowTypes) {
+            if (StringUtils.hasText(c.getOperation())) {
+                if (StringUtils.hasText(c.getCashflowTypeCode())) {
+                    formulaKeys.add(c.getCashflowTypeCode().toUpperCase());
+                }
+                if (c.getId() != null) {
+                    formulaKeys.add(c.getId());
                 }
             }
         }
 
-        for (Map.Entry<String, CashflowPeriodAmountDTO> entry : typeCodeMap.entrySet()) {
-            if (formulaCodes.contains(entry.getKey())) {
-                continue;
-            }
-            CashflowPeriodAmountDTO dto = entry.getValue();
-            if (dto != null && dto.getForecastAmount() != null && dto.getActualAmount() != null) {
-                if (dto.getForecastAmount().compareTo(dto.getActualAmount()) < 0) {
-                    entry.setValue(CashflowPeriodAmountDTO.of(dto.getActualAmount(), dto.getActualAmount()));
-                }
-            }
+        typeIdMap.replaceAll((id, dto) -> capAtActual(id, dto, formulaKeys));
+        typeCodeMap.replaceAll((code, dto) -> capAtActual(code, dto, formulaKeys));
+    }
+
+    private CashflowPeriodAmountDTO capAtActual(Object key, CashflowPeriodAmountDTO dto, Set<Object> formulaKeys) {
+        if (dto != null && !formulaKeys.contains(key) && dto.getForecastAmount() != null && dto.getActualAmount() != null
+                && dto.getForecastAmount().compareTo(dto.getActualAmount()) < 0) {
+            return CashflowPeriodAmountDTO.of(dto.getActualAmount(), dto.getActualAmount());
         }
+        return dto;
     }
 
     private void evaluateFormulasForMonth(List<CashflowTypeDTO> allTypes,

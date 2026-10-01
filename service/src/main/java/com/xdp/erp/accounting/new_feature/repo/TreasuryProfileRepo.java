@@ -359,7 +359,8 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
 
     @Query("SELECT tp FROM TreasuryProfile tp WHERE tp.companyId = :companyId " +
            "AND tp.status = 1 " +
-           "AND (tp.treasuryProfileState IS NULL OR tp.treasuryProfileState = 3) " +
+           "AND tp.treasuryProfileState = 3 " +
+           "AND (tp.state IS NULL OR UPPER(tp.state) NOT IN ('CANCELLED', 'REJECTED')) " +
            "AND tp.disbursementDate IS NOT NULL " +
            "AND (cast(:fromDate as timestamp) IS NULL OR tp.disbursementDate >= :fromDate) " +
            "AND (cast(:toDate as timestamp) IS NULL OR tp.disbursementDate <= :toDate) " +

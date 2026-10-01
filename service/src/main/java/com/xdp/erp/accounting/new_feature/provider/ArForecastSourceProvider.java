@@ -109,7 +109,10 @@ public class ArForecastSourceProvider implements ForecastDocumentSourceProvider 
                     continue;
                 }
 
-                // 1b. Chỉ lấy chứng từ đã được phê duyệt (transStage = 3) và không bị hủy
+                // 1b. Chỉ lấy chứng từ hoạt động (status = 1), đã được phê duyệt (transStage = 3) và không bị hủy
+                if (inv.getStatus() != null && !Integer.valueOf(1).equals(inv.getStatus())) {
+                    continue;
+                }
                 if (!ForecastDocumentFilterUtils.isApprovedAndNotCancelled(inv.getTransStage(), inv.getCancelStatus())) {
                     continue;
                 }
@@ -197,34 +200,13 @@ public class ArForecastSourceProvider implements ForecastDocumentSourceProvider 
 
                 boolean isFullyPaidOrCleared = isHeaderClearing || allDetailsCleared || (remaining != null && remaining.compareTo(BigDecimal.ZERO) <= 0);
 
-                BigDecimal docAmount;
-                if (isFullyPaidOrCleared) {
-                    if (isPriorPeriod || !criteria.isIncludePaidInPeriod()) {
-                        continue;
-                    }
-                    // Chứng từ trong kỳ đã thanh toán: Giữ lại chứng từ và cộng vào cả dự báo và thực tế
-                    docAmount = ForecastDocumentFilterUtils.applyAdjustmentDecrease(fullAmount, inv.getPostingType());
-                    if (docAmount == null) {
-                        continue;
-                    }
-                } else {
-                    // Nếu là chứng từ chưa thanh toán nhưng đã quá hạn mà tiêu chí không bao gồm nợ quá hạn: loại trừ
-                    if (isOverdue && !criteria.isIncludeOverdue()) {
-                        continue;
-                    }
-                    remaining = ForecastDocumentFilterUtils.applyAdjustmentDecrease(remaining, inv.getPostingType());
-                    if (remaining == null) {
-                        continue;
-                    }
-                    // Nếu là chứng từ trong kỳ và có bao gồm thanh toán: lấy fullAmount của chứng từ để Dự báo >= Thực tế
-                    if (!isPriorPeriod && criteria.isIncludePaidInPeriod()) {
-                        docAmount = ForecastDocumentFilterUtils.applyAdjustmentDecrease(fullAmount, inv.getPostingType());
-                        if (docAmount == null) {
-                            continue;
-                        }
-                    } else {
-                        docAmount = remaining;
-                    }
+                if (isFullyPaidOrCleared ? (isPriorPeriod || !criteria.isIncludePaidInPeriod()) : (isOverdue && !criteria.isIncludeOverdue())) {
+                    continue;
+                }
+                BigDecimal rawAmount = (!isPriorPeriod && criteria.isIncludePaidInPeriod()) ? fullAmount : remaining;
+                BigDecimal docAmount = ForecastDocumentFilterUtils.applyAdjustmentDecrease(rawAmount, inv.getPostingType());
+                if (docAmount == null) {
+                    continue;
                 }
 
                 // 5. Lọc từ khóa
