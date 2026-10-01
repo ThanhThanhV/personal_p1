@@ -244,8 +244,7 @@ public class TreasuryHeaderService {
                 .cancelStatus(treasuryHeader.getCancelStatus())
                 .accountBank(treasuryHeader.getAccountBankId())
                 .sobId(treasuryHeader.getSobId())
-                .exchangeRateId(treasuryHeader.getExchangeRateId())
-                .exchangeRateType(treasuryHeader.getExchangeRateType())
+                .exchangeRateId(treasuryHeader.getExchangeRateTypeId())
                 .exchangeRate(treasuryHeader.getExchangeRate())
                 .accountBank(treasuryHeader.getAccountBankId())
                 .houseBankId(treasuryHeader.getHouseBankId())
@@ -839,8 +838,6 @@ public class TreasuryHeaderService {
                 .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_not_found));
 
         createRequest.setCashFlowTypeId(profile.getCashFlowTypeId());
-        createRequest.setExchangeRateId(profile.getExchangeRateId());
-        createRequest.setExchangeRateType(profile.getExchangeRateType());
         createRequest.setExchangeRate(profile.getExchangeRate());
         createRequest.setExchangeRateTypeId(profile.getExchangeRateTypeId());
     }
@@ -1060,6 +1057,7 @@ public class TreasuryHeaderService {
         request.setPostingType(header.getPostingType());
         request.setTransactionStage(header.getTransactionStage());
         request.setFiscalYearId(header.getFiscalYearId());
+        request.setPaymentMethod(header.getPaymentMethod());
 
         request.setDescription(header.getDescription());
 
@@ -1068,9 +1066,8 @@ public class TreasuryHeaderService {
         request.setCurrencyId(header.getCurrencyId());
         request.setPaymentMethod(header.getPaymentMethod());
 
-        request.setExchangeRateType(header.getExchangeRateType());
         request.setExchangeRate(header.getExchangeRate());
-        request.setExchangeRateId(header.getExchangeRateId());
+        request.setExchangeRateId(header.getExchangeRateTypeId());
 
         request.setFuncId(header.getId());
 

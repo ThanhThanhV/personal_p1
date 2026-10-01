@@ -54,11 +54,8 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant disbursementDate;
     // Loại tỷ giá
-    private String exchangeRateType;
-
     private Long exchangeRateTypeId;
 
-    private Long exchangeRateId;
     // Ngày đáo hạn
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant maturityDate;
@@ -180,9 +177,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .termUnit(dto.getTermUnit())
                 .currencyId(dto.getCurrencyId())
                 .disbursementDate(dto.getDisbursementDate())
-                .exchangeRateType(dto.getExchangeRateType())
                 .exchangeRate(dto.getExchangeRate())
-                .exchangeRateId(dto.getExchangeRateId())
                 .exchangeRateTypeId(dto.getExchangeRateTypeId())
                 .sobId(dto.getSobId())
                 .postingType(dto.getPostingType())
@@ -256,9 +251,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .termUnit(dto.getTermUnit())
                 .currencyId(dto.getCurrencyId())
                 .disbursementDate(dto.getDisbursementDate())
-                .exchangeRateType(dto.getExchangeRateType())
                 .exchangeRate(dto.getExchangeRate())
-                .exchangeRateId(dto.getExchangeRateId())
                 .exchangeRateTypeId(dto.getExchangeRateTypeId())
                 .sobId(dto.getSobId())
                 .postingType(dto.getPostingType())
@@ -328,9 +321,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .termUnit(entity.getTermUnit())
                 .currencyId(entity.getCurrencyId())
                 .disbursementDate(entity.getDisbursementDate())
-                .exchangeRateType(entity.getExchangeRateType())
                 .exchangeRate(entity.getExchangeRate())
-                .exchangeRateId(entity.getExchangeRateId())
                 .exchangeRateTypeId(entity.getExchangeRateTypeId())
                 .sobId(entity.getSobId())
                 .postingType(entity.getPostingType())
@@ -411,9 +402,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
         this.setCurrencyId(dto.getCurrencyId());
         this.setDisbursementDate(dto.getDisbursementDate());
 
-        this.setExchangeRateType(dto.getExchangeRateType());
         this.setExchangeRate(dto.getExchangeRate());
-        this.setExchangeRateId(dto.getExchangeRateId());
         this.setExchangeRateTypeId(dto.getExchangeRateTypeId());
         this.setSobId(dto.getSobId());
         this.setPostingType(dto.getPostingType());

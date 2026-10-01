@@ -616,9 +616,7 @@ public class TreasuryProfileService {
                 .termUnit(profile.getTermUnit())
                 .currencyId(profile.getCurrencyId())
                 .disbursementDate(profile.getDisbursementDate())
-                .exchangeRateType(profile.getExchangeRateType())
                 .exchangeRateTypeId(profile.getExchangeRateTypeId())
-                .exchangeRateId(profile.getExchangeRateId())
                 .maturityDate(profile.getMaturityDate())
                 .exchangeRate(profile.getExchangeRate())
                 .description(profile.getDescription())
@@ -768,9 +766,7 @@ public class TreasuryProfileService {
         addChange(changes, "PROFILE", header.getId(), "termUnit", header.getTermUnit(), dto.getTermUnit());
         addChange(changes, "PROFILE", header.getId(), "currencyId", header.getCurrencyId(), dto.getCurrencyId());
         addChange(changes, "PROFILE", header.getId(), "disbursementDate", header.getDisbursementDate(), dto.getDisbursementDate());
-        addChange(changes, "PROFILE", header.getId(), "exchangeRateType", header.getExchangeRateType(), dto.getExchangeRateType());
         addChange(changes, "PROFILE", header.getId(), "exchangeRateTypeId", header.getExchangeRateTypeId(), dto.getExchangeRateTypeId());
-        addChange(changes, "PROFILE", header.getId(), "exchangeRateId", header.getExchangeRateId(), dto.getExchangeRateId());
         addChange(changes, "PROFILE", header.getId(), "maturityDate", header.getMaturityDate(), dto.getMaturityDate());
         addChange(changes, "PROFILE", header.getId(), "exchangeRate", header.getExchangeRate(), dto.getExchangeRate());
         addChange(changes, "PROFILE", header.getId(), "description", header.getDescription(), dto.getDescription());
