@@ -990,7 +990,7 @@ public class TreasuryTransactionService {
         request.setFiscalYearId(header.getFiscalYearId());
 
         request.setExchangeRate(header.getExchangeRate());
-        request.setExchangeRateId(header.getExchangeRateTypeId());
+        request.setExchangeRateType(header.getExchangeRateType());
 
         request.setFuncId(header.getId());
         request.setType(header.getType());

@@ -244,18 +244,18 @@ public class TreasuryHeaderService {
                 .cancelStatus(treasuryHeader.getCancelStatus())
                 .accountBank(treasuryHeader.getAccountBankId())
                 .sobId(treasuryHeader.getSobId())
-                .exchangeRateId(treasuryHeader.getExchangeRateTypeId())
                 .exchangeRate(treasuryHeader.getExchangeRate())
+                .exchangeRateType(treasuryHeader.getExchangeRateType())
                 .accountBank(treasuryHeader.getAccountBankId())
                 .houseBankId(treasuryHeader.getHouseBankId())
                 .fromCurrencyId(treasuryHeader.getCurrencyId())
                 .docDate(treasuryHeader.getDocDate())
                 .postingDate(treasuryHeader.getPostingDate())
-                .exchangeRate(treasuryHeader.getExchangeRate())
                 .periodId(treasuryHeader.getPeriodId())
                 .description(treasuryHeader.getDescription())
                 .transStage(Constants.TRANSACTION_HEADER_STATUS.draft.v())
                 .cashflowTypeId(treasuryHeader.getCashFlowTypeId())
+                .paymentMethod(treasuryHeader.getPaymentMethod())
                 .cancelStatus(treasuryHeader.getCancelStatus())
                 .moduleId(5L)// module AP
                 .apDocType(treasuryHeader.getApDocType() != null ? treasuryHeader.getApDocType() : treasuryHeader.getTransDocType())
@@ -1067,7 +1067,8 @@ public class TreasuryHeaderService {
         request.setPaymentMethod(header.getPaymentMethod());
 
         request.setExchangeRate(header.getExchangeRate());
-        request.setExchangeRateId(header.getExchangeRateTypeId());
+        request.setExchangeRateType(header.getExchangeRateType());
+        request.setCashflowTypeId(header.getCashFlowTypeId());
 
         request.setFuncId(header.getId());
 
