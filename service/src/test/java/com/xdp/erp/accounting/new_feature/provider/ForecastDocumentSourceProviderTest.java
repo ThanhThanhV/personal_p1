@@ -96,6 +96,7 @@ class ForecastDocumentSourceProviderTest {
     private SoForecastSourceProvider soProvider;
     private PoForecastSourceProvider poProvider;
     private TreasuryForecastSourceProvider treasuryProvider;
+    private LendingForecastSourceProvider lendingProvider;
     private HistoricalForecastSourceProvider historicalProvider;
     private GlForecastSourceProvider glProvider;
     private ForecastDocumentSourceRegistry registry;
@@ -119,10 +120,11 @@ class ForecastDocumentSourceProviderTest {
         soProvider = new SoForecastSourceProvider(scmSoShareService, arTransHeaderRepo, erpMdModuleService);
         poProvider = new PoForecastSourceProvider(scmPoShareService, apTransHeaderRepo, erpMdModuleService);
         treasuryProvider = new TreasuryForecastSourceProvider(treasuryPaymentRepo, treasuryForecastRepo, treasuryProfileRepo);
+        lendingProvider = new LendingForecastSourceProvider(treasuryPaymentRepo, treasuryForecastRepo, treasuryProfileRepo);
         historicalProvider = new HistoricalForecastSourceProvider(cashflowForecastHeaderRepo, cashflowForecastDetailRepo, glTransDetailsRepo);
         glProvider = new GlForecastSourceProvider(glTransHeaderRepo, glTransDetailsRepo, erpMdModuleService);
 
-        registry = new ForecastDocumentSourceRegistry(List.of(arProvider, apProvider, soProvider, poProvider, treasuryProvider, historicalProvider, glProvider));
+        registry = new ForecastDocumentSourceRegistry(List.of(arProvider, apProvider, soProvider, poProvider, treasuryProvider, lendingProvider, historicalProvider, glProvider));
     }
 
     @Test
@@ -130,23 +132,25 @@ class ForecastDocumentSourceProviderTest {
     void testRegistry_ResolveProviders() {
         // All providers when no filter
         List<ForecastDocumentSourceProvider> all = registry.getProviders(null, null);
-        assertEquals(7, all.size());
+        assertEquals(8, all.size());
 
-        // Inflow providers: AR, SO, Treasury, Historical (supports both), GL (supports both)
+        // Inflow providers: AR, SO, Treasury LOAN, Lending, Historical (supports both), GL (supports both)
         List<ForecastDocumentSourceProvider> inflows = registry.getProviders(null, "inflow");
-        assertEquals(5, inflows.size());
+        assertEquals(6, inflows.size());
         assertTrue(inflows.contains(arProvider));
         assertTrue(inflows.contains(soProvider));
         assertTrue(inflows.contains(treasuryProvider));
+        assertTrue(inflows.contains(lendingProvider));
         assertTrue(inflows.contains(historicalProvider));
         assertTrue(inflows.contains(glProvider));
 
-        // Outflow providers: AP, PO, Treasury, Historical (supports both), GL (supports both)
+        // Outflow providers: AP, PO, Treasury LOAN, Lending, Historical (supports both), GL (supports both)
         List<ForecastDocumentSourceProvider> outflows = registry.getProviders(null, "outflow");
-        assertEquals(5, outflows.size());
+        assertEquals(6, outflows.size());
         assertTrue(outflows.contains(apProvider));
         assertTrue(outflows.contains(poProvider));
         assertTrue(outflows.contains(treasuryProvider));
+        assertTrue(outflows.contains(lendingProvider));
         assertTrue(outflows.contains(historicalProvider));
         assertTrue(outflows.contains(glProvider));
 
@@ -165,15 +169,33 @@ class ForecastDocumentSourceProviderTest {
         assertEquals(1, histOnly.size());
         assertEquals("HISTORICAL", histOnly.get(0).getSource());
 
-        // Specific source: LOAN / TREASURY aliases
-        List<ForecastDocumentSourceProvider> treasury1 = registry.getProviders("LOAN", null);
-        assertEquals(1, treasury1.size());
-        assertEquals("LOAN", treasury1.get(0).getSource());
+        // Specific source: LOAN / LENDING separation
+        List<ForecastDocumentSourceProvider> loanOnly = registry.getProviders("LOAN", null);
+        assertEquals(1, loanOnly.size());
+        assertEquals("LOAN", loanOnly.get(0).getSource());
+        assertTrue(loanOnly.contains(treasuryProvider));
+        assertFalse(loanOnly.contains(lendingProvider));
 
-        List<ForecastDocumentSourceProvider> treasury2 = registry.getProviders("TREASURY", null);
-        assertEquals(1, treasury2.size());
+        List<ForecastDocumentSourceProvider> lendingOnly = registry.getProviders("LENDING", null);
+        assertEquals(1, lendingOnly.size());
+        assertEquals("LENDING", lendingOnly.get(0).getSource());
+        assertTrue(lendingOnly.contains(lendingProvider));
+        assertFalse(lendingOnly.contains(treasuryProvider));
+
+        List<ForecastDocumentSourceProvider> treasuryAll = registry.getProviders("TREASURY", null);
+        assertEquals(2, treasuryAll.size());
+        assertTrue(treasuryAll.contains(treasuryProvider));
+        assertTrue(treasuryAll.contains(lendingProvider));
 
         // Providers for methods
+        List<ForecastDocumentSourceProvider> loanMethod = registry.getProvidersForMethod(ForecastingMethod.LOAN_AMORTIZATION_SCHEDULE);
+        assertEquals(1, loanMethod.size());
+        assertTrue(loanMethod.contains(treasuryProvider));
+
+        List<ForecastDocumentSourceProvider> lendingMethod = registry.getProvidersForMethod(ForecastingMethod.LENDING_AMORTIZATION_SCHEDULE);
+        assertEquals(1, lendingMethod.size());
+        assertTrue(lendingMethod.contains(lendingProvider));
+
         List<ForecastDocumentSourceProvider> apMethodProviders = registry.getProvidersForMethod(ForecastingMethod.AP_DIRECT_DUE_DATE);
         assertEquals(3, apMethodProviders.size());
         assertTrue(apMethodProviders.contains(apProvider));
@@ -460,6 +482,90 @@ class ForecastDocumentSourceProviderTest {
         assertEquals(new BigDecimal("1300000000.00"), doc.getAmount());
         assertEquals("LOAN", doc.getSource());
         assertEquals("AR_DIRECT_DUE_DATE", doc.getForecastingMethod());
+    }
+
+    @Test
+    @DisplayName("LendingForecastSourceProvider - Should fetch installments from treasury_forecast for lending (Cho vay) as inflow")
+    void testLendingProvider_FetchFromTreasuryForecast() {
+        TreasuryProfile profileLending = TreasuryProfile.builder()
+                .id(805L)
+                .code("CV000001")
+                .name("Cho vay công ty con")
+                .treasuryType(1) // 1: Cho vay -> kỳ thu nợ là inflow
+                .cashFlowTypeId(679981186081280L)
+                .build();
+
+        TreasuryForecast tf = TreasuryForecast.builder()
+                .id(905L)
+                .treasuryProfileId(805L)
+                .installmentNo(1)
+                .paymentDate(now)
+                .principalDue(new BigDecimal("10000000.00"))
+                .interestDue(new BigDecimal("1000000.00"))
+                .totalDue(new BigDecimal("11000000.00"))
+                .remainingAmount(new BigDecimal("11000000.00"))
+                .state("PENDING")
+                .build();
+
+        when(treasuryForecastRepo.findForecastsForCashflow(eq(companyId), any(), eq(toDate)))
+                .thenReturn(List.of(tf));
+        when(treasuryProfileRepo.findAllById(eq(Set.of(805L))))
+                .thenReturn(List.of(profileLending));
+
+        DocumentSearchCriteria criteriaInflow = DocumentSearchCriteria.builder()
+                .companyId(companyId)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .nature("inflow")
+                .excludedDocNos(Set.of())
+                .excludedRefIds(Set.of())
+                .build();
+
+        List<AvailableForecastDocumentDTO> docs = lendingProvider.fetchDocuments(criteriaInflow);
+        assertFalse(docs.isEmpty());
+        AvailableForecastDocumentDTO doc = docs.stream().filter(d -> "905".equals(d.getRefDocumentId())).findFirst().orElse(null);
+        assertNotNull(doc);
+        assertEquals("CV000001 - Kỳ 1", doc.getDocumentNo());
+        assertEquals(new BigDecimal("11000000.00"), doc.getAmount());
+        assertEquals("LENDING_SCHEDULE", doc.getSource());
+        assertEquals("inflow", doc.getNature());
+        assertEquals("LENDING_AMORTIZATION_SCHEDULE", doc.getForecastingMethod());
+    }
+
+    @Test
+    @DisplayName("LendingForecastSourceProvider - Should fetch disbursements from treasury_profile for lending (Cho vay) as outflow")
+    void testLendingProvider_FetchFromTreasuryProfile_Disbursement() {
+        TreasuryProfile profileDisb = TreasuryProfile.builder()
+                .id(806L)
+                .code("CV000002")
+                .name("Cho vay ngắn hạn đối tác B")
+                .amount(new BigDecimal("500000000.00"))
+                .disbursementDate(now)
+                .treasuryType(1) // 1: Cho vay -> giải ngân là outflow
+                .cashFlowTypeId(679981186081280L)
+                .build();
+
+        when(treasuryProfileRepo.findApprovedDisbursementsForForecast(eq(companyId), any(), eq(toDate)))
+                .thenReturn(List.of(profileDisb));
+
+        DocumentSearchCriteria criteriaOutflow = DocumentSearchCriteria.builder()
+                .companyId(companyId)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .nature("outflow")
+                .excludedDocNos(Set.of())
+                .excludedRefIds(Set.of())
+                .build();
+
+        List<AvailableForecastDocumentDTO> docs = lendingProvider.fetchDocuments(criteriaOutflow);
+        assertFalse(docs.isEmpty());
+        AvailableForecastDocumentDTO doc = docs.stream().filter(d -> "DISB_806".equals(d.getRefDocumentId())).findFirst().orElse(null);
+        assertNotNull(doc);
+        assertEquals("CV000002 - Giải ngân cho vay", doc.getDocumentNo());
+        assertEquals(new BigDecimal("500000000.00"), doc.getAmount());
+        assertEquals("LENDING", doc.getSource());
+        assertEquals("outflow", doc.getNature());
+        assertEquals("AP_DIRECT_DUE_DATE", doc.getForecastingMethod());
     }
 
     @Test
@@ -812,7 +918,7 @@ class ForecastDocumentSourceProviderTest {
         glOverdue.setDocumentNumber("GL-OVERDUE");
         glOverdue.setCashflowTypeId(10L);
         glOverdue.setModuleId(1L);
-        glOverdue.setDocDate(now.minus(5, ChronoUnit.DAYS));
+        glOverdue.setDocDate(fromDate.minus(5, ChronoUnit.DAYS));
 
         when(glTransHeaderRepo.findApprovedGlTransactionsForForecast(eq(companyId), any(), eq(toDate)))
                 .thenReturn(List.of(glOverdue));
@@ -825,7 +931,7 @@ class ForecastDocumentSourceProviderTest {
         when(glTransDetailsRepo.findByCompanyIdAndGlTransHeaderIdInAndStatus(eq(companyId), anyList(), eq(1)))
                 .thenReturn(List.of(d));
 
-        // When includeOverdue = false
+        // When includeOverdue = false (prior period overdue document is excluded)
         DocumentSearchCriteria criteriaNoOverdue = DocumentSearchCriteria.builder()
                 .companyId(companyId)
                 .fromDate(fromDate)
@@ -837,7 +943,7 @@ class ForecastDocumentSourceProviderTest {
         List<AvailableForecastDocumentDTO> docs1 = glProvider.fetchDocuments(criteriaNoOverdue);
         assertTrue(docs1.isEmpty());
 
-        // When includeOverdue = true
+        // When includeOverdue = true (prior period overdue document is rolled forward)
         DocumentSearchCriteria criteriaWithOverdue = DocumentSearchCriteria.builder()
                 .companyId(companyId)
                 .fromDate(fromDate)
@@ -1452,6 +1558,103 @@ class ForecastDocumentSourceProviderTest {
 
         List<AvailableForecastDocumentDTO> docs = apProvider.fetchDocuments(criteriaWithPaidAndOverdue);
         assertTrue(docs.isEmpty(), "Past period cleared invoice should be excluded even with includeOverdue and includePaidInPeriod");
+    }
+
+    @Test
+    @DisplayName("PO Provider: Unassigned PO should only be included in purchase types (e.g. CHI_TU_HDMH) and excluded from unrelated types (e.g. CHI_TIEN_DIEN)")
+    void testPoProvider_CashflowTypeFiltering_PreventsUnassignedPoFromSpreadingToAllTypes() {
+        when(apTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), eq(toDate)))
+                .thenReturn(Collections.emptyList());
+
+        ExternalOrderForecastDto poUnassigned = ExternalOrderForecastDto.builder()
+                .orderId("PO-501")
+                .orderCode("ERP-PO_20260930_00001")
+                .amount(new BigDecimal("10000000.00"))
+                .forecastDate(now)
+                .description("Đơn mua hàng nguyên vật liệu")
+                .cashflowTypeId(null) // Chưa được gán loại dòng tiền
+                .cashflowTypeCode(null)
+                .build();
+
+        when(scmPoShareService.fetchApprovedPurchaseOrders(eq(companyId), any(), any(), eq(toDate), anySet()))
+                .thenReturn(List.of(poUnassigned));
+
+        // 1. Khi quét cho loại dòng tiền Chi tiền điện (CHI_TIEN_DIEN): Phải loại trừ PO
+        DocumentSearchCriteria criteriaTienDien = DocumentSearchCriteria.builder()
+                .companyId(companyId)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .cashflowTypeId(688430592086272L)
+                .cashflowTypeCode("CHI_TIEN_DIEN")
+                .build();
+        List<AvailableForecastDocumentDTO> docsTienDien = poProvider.fetchDocuments(criteriaTienDien);
+        assertTrue(docsTienDien.isEmpty(), "PO chưa gán loại dòng tiền KHÔNG được phép hiển thị trên chỉ tiêu CHI_TIEN_DIEN");
+
+        // 2. Khi quét cho loại dòng tiền Chi tiền gửi (CHI_TIEN_GUI): Phải loại trừ PO
+        DocumentSearchCriteria criteriaTienGui = DocumentSearchCriteria.builder()
+                .companyId(companyId)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .cashflowTypeId(681309829987840L)
+                .cashflowTypeCode("CHI_TIEN_GUI")
+                .build();
+        List<AvailableForecastDocumentDTO> docsTienGui = poProvider.fetchDocuments(criteriaTienGui);
+        assertTrue(docsTienGui.isEmpty(), "PO chưa gán loại dòng tiền KHÔNG được phép hiển thị trên chỉ tiêu CHI_TIEN_GUI");
+
+        // 3. Khi quét cho loại dòng tiền Chi từ HĐ mua hàng (CHI_TU_HDMH): Phải nhận PO
+        DocumentSearchCriteria criteriaMuaHang = DocumentSearchCriteria.builder()
+                .companyId(companyId)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .cashflowTypeId(688430729416960L)
+                .cashflowTypeCode("CHI_TU_HDMH")
+                .build();
+        List<AvailableForecastDocumentDTO> docsMuaHang = poProvider.fetchDocuments(criteriaMuaHang);
+        assertEquals(1, docsMuaHang.size(), "PO phải hiển thị trên chỉ tiêu CHI_TU_HDMH");
+        assertEquals("ERP-PO_20260930_00001", docsMuaHang.get(0).getDocumentNo());
+    }
+
+    @Test
+    @DisplayName("SO Provider: Unassigned SO should only be included in sales types (e.g. THU_TU_HDKD) and excluded from unrelated types (e.g. THU_TIEN_GUI)")
+    void testSoProvider_CashflowTypeFiltering_PreventsUnassignedSoFromSpreadingToAllTypes() {
+        when(arTransHeaderRepo.findApprovedInvoicesForForecast(eq(companyId), any(), eq(toDate)))
+                .thenReturn(Collections.emptyList());
+
+        ExternalOrderForecastDto soUnassigned = ExternalOrderForecastDto.builder()
+                .orderId("SO-601")
+                .orderCode("ERP-SO_20260930_00001")
+                .amount(new BigDecimal("20000000.00"))
+                .forecastDate(now)
+                .description("Đơn bán hàng thành phẩm")
+                .cashflowTypeId(null)
+                .cashflowTypeCode(null)
+                .build();
+
+        when(scmSoShareService.fetchApprovedSalesOrders(eq(companyId), any(), any(), eq(toDate), anySet()))
+                .thenReturn(List.of(soUnassigned));
+
+        // 1. Khi quét cho loại dòng tiền Thu tiền gửi (THU_TIEN_GUI): Phải loại trừ SO
+        DocumentSearchCriteria criteriaThuTienGui = DocumentSearchCriteria.builder()
+                .companyId(companyId)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .cashflowTypeId(681309983084032L)
+                .cashflowTypeCode("THU_TIEN_GUI")
+                .build();
+        List<AvailableForecastDocumentDTO> docsTienGui = soProvider.fetchDocuments(criteriaThuTienGui);
+        assertTrue(docsTienGui.isEmpty(), "SO chưa gán loại dòng tiền KHÔNG được phép hiển thị trên chỉ tiêu THU_TIEN_GUI");
+
+        // 2. Khi quét cho loại dòng tiền Thu từ HĐKD (THU_TU_HDKD): Phải nhận SO
+        DocumentSearchCriteria criteriaThuHdkd = DocumentSearchCriteria.builder()
+                .companyId(companyId)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .cashflowTypeId(688430890012928L)
+                .cashflowTypeCode("THU_TU_HDKD")
+                .build();
+        List<AvailableForecastDocumentDTO> docsHdkd = soProvider.fetchDocuments(criteriaThuHdkd);
+        assertEquals(1, docsHdkd.size(), "SO phải hiển thị trên chỉ tiêu THU_TU_HDKD");
+        assertEquals("ERP-SO_20260930_00001", docsHdkd.get(0).getDocumentNo());
     }
 }
 
