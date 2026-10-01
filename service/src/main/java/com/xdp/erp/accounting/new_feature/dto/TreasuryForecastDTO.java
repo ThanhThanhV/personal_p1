@@ -98,11 +98,17 @@ public class TreasuryForecastDTO extends XDPBaseDTO {
     // Ma giao dich goc
     private String principalCode;
 
+    // id giao dich goc
+    private Long principalId;
+
     // Trang thai phe duyet goc
     private Integer principalState;
 
     // Ma giao dich lai
     private String interestCode;
+
+    // id giao dich lai
+    private Long interestId;
 
     // Trang thai phe duyet lai
     private Integer interestState;

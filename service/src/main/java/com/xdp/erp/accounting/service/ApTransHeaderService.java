@@ -65,6 +65,7 @@ import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import com.xdp.erp.accounting.utils.ErrorUtil;
 import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 
 @Service
@@ -159,7 +160,7 @@ public class ApTransHeaderService {
         obj.setUpdateBy(uid);
         obj.setType("AP");
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
-        if (!ObjectUtils.isEmpty(request.getDocumentNumber()) && !Objects.isNull(request.getId())) {
+        if (!ObjectUtils.isEmpty(request.getDocumentNumber())) { // need to check impact id request
             obj.setDocumentNumber(request.getDocumentNumber());
         } else {
             String documentNumber = generateCode(cid, uid, obj.getPostingDate());
@@ -726,6 +727,7 @@ public class ApTransHeaderService {
             request.setDocumentNumber(obj.getDocumentNumber());
             Long oldHeaderVendorId = obj.getVendorId();
             MapperUtils.copyWithoutAudit(request, obj);
+            syncFiscalYearId(cid, uid, obj);
             Long headerVendorId = obj.getVendorId() != null ? obj.getVendorId() : oldHeaderVendorId;
             //inactive items
             var inactiveIds = new ArrayList<Long>();
@@ -1679,6 +1681,138 @@ public class ApTransHeaderService {
         }
 
         return result;
+    }
+
+    /**
+     * Danh sách chứng từ có thể gửi vào cancelMulti: cùng điều kiện với checkCancel, lọc theo postingDate.
+     * Lọc toàn bộ trong query để phân trang đúng.
+     */
+    public Page<ApTransHeaderDTO> listCancelableDocuments(Long cid, Instant fromDate, Instant toDate, Pageable pageable) {
+        return repo.listCancelableDocuments(cid,
+                        Constants.TRANSACTION_HEADER_STATUS.approved.v(),
+                        Constants.TRANSACTION_HEADER_STATUS.reject.v(),
+                        Constants.CANCEL_STATUS_NORMAL,
+                        Constants.CANCEL_STATUS_OPEN,
+                        fromDate, toDate, pageable)
+                .map(header -> header.toDTO());
+    }
+
+    /**
+     * Huỷ hàng loạt chứng từ AP: mỗi chứng từ gốc sinh 1 chứng từ huỷ ở trạng thái NHÁP (cancelStatus = 1,
+     * ghi đảo/ghi âm) cùng postingDate/docDate của chứng từ gốc; người dùng tự duyệt / gửi workflow sau.
+     * Chứng từ lỗi được bỏ qua, trả về {success: [...], failed: [...]} kèm lý do.
+     */
+    // No @Transactional here: each id commits/rolls back independently (see cancelSingle's REQUIRES_NEW).
+    public Map<String, Object> cancelMulti(Long cid, String uid, CancelMultiTransHeaderRequest request) {
+        List<Long> ids = request.validateAndGetIds();
+        List<TransCancelResult> successItems = new ArrayList<>();
+        List<TransCancelResult> failedItems = new ArrayList<>();
+        for (Long id : ids) {
+            TransCancelResult result = cancelOne(cid, uid, id, request.getPostingType());
+            (result.isSuccess() ? successItems : failedItems).add(result);
+        }
+        Map<String, Object> response = new HashMap<>();
+        response.put("success", successItems);
+        response.put("failed", failedItems);
+        return response;
+    }
+
+    private TransCancelResult cancelOne(Long cid, String uid, Long id, Integer postingType) {
+        ApTransHeader root = repo.findByCompanyIdAndId(cid, id).orElse(null);
+        String documentNumber = root == null ? null : root.getDocumentNumber();
+        Constants.ValidationCode reason = checkCancel(cid, root);
+        if (reason != null) {
+            return TransCancelResult.builder().id(id).success(false).documentNumber(documentNumber)
+                    .errorCode(reason.getCode()).errorMessage(ErrorUtil.translate(reason.getMsg())).build();
+        }
+        try {
+            // Go through the Spring proxy so cancelSingle's @Transactional(REQUIRES_NEW) applies.
+            ApTransHeaderDTO cancelDoc = applicationContext.getBean(ApTransHeaderService.class)
+                    .cancelSingle(cid, uid, id, postingType);
+            return TransCancelResult.builder().id(id).success(true).documentNumber(documentNumber)
+                    .cancelId(cancelDoc.getId())
+                    .cancelDocumentNumber(cancelDoc.getDocumentNumber())
+                    .build();
+        } catch (Exception e) {
+            log.error("Cancel AP transaction {} failed", id, e);
+            return TransCancelResult.builder().id(id).success(false).documentNumber(documentNumber)
+                    .errorMessage(e.getMessage() != null ? ErrorUtil.translate(e.getMessage()) : e.getClass().getSimpleName())
+                    .build();
+        }
+    }
+
+    // REQUIRES_NEW: one item's failure must never affect another item's already-committed cancel document.
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public ApTransHeaderDTO cancelSingle(Long cid, String uid, Long id, Integer postingType) {
+        ApTransHeader root = repo.findByCompanyIdAndId(cid, id).orElse(null);
+        Constants.ValidationCode reason = checkCancel(cid, root);
+        if (reason != null) {
+            throw new BusinessException(reason);
+        }
+        // chỉ tạo nháp, không duyệt / gửi workflow
+        return create(cid, uid, toCancelRequest(cid, root, postingType));
+    }
+
+    // null = được phép huỷ, ngược lại là lý do không huỷ được
+    private Constants.ValidationCode checkCancel(Long cid, ApTransHeader root) {
+        if (root == null || !Objects.equals(root.getStatus(), Constants.ENTITY_ACTIVE)) {
+            return Constants.ValidationCode.transaction_header_not_found;
+        }
+        if (!Objects.equals(root.getTransStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+            return Constants.ValidationCode.cancel_document_not_approved;
+        }
+        // chứng từ huỷ / đã bị huỷ / đã điều chỉnh thì không huỷ tiếp
+        if (root.getCancelStatus() != null && !Objects.equals(root.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)) {
+            return Constants.ValidationCode.cancel_document_invalid_cancel_status;
+        }
+        if (repo.existsByCompanyIdAndStatusAndRootDocumentNumberAndPeriodIdAndCancelStatusAndTransStageNot(
+                cid, Constants.ENTITY_ACTIVE, root.getDocumentNumber(), root.getPeriodId(),
+                Constants.CANCEL_STATUS_OPEN, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+            return Constants.ValidationCode.cancellation_record_already_exists;
+        }
+        // chứng từ đã được thanh toán/cấn trừ bởi chứng từ khác còn hiệu lực -> phải huỷ chứng từ đó trước
+        List<Long> detailIds = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(
+                        cid, root.getId(), Constants.ENTITY_ACTIVE)
+                .stream().map(ApTransDetails::getId).toList();
+        if (!detailIds.isEmpty()
+                && (apTransDetailsRepo.countActiveBlockingReferences(cid, detailIds, root.getId()) > 0
+                || arTransDetailsRepo.countActiveBlockingReferences(cid, detailIds, root.getId()) > 0)) {
+            return Constants.ValidationCode.cancel_document_is_referenced;
+        }
+        return null;
+    }
+
+    // Clone chứng từ gốc thành chứng từ huỷ, giống luồng REPLACEMENT của createGeneralWithoutValid
+    private CreateApTransHeaderDTO toCancelRequest(Long cid, ApTransHeader root, Integer postingType) {
+        var apDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(
+                cid, root.getId(), Constants.ENTITY_ACTIVE);
+        var invoiceRoot = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, root.getId(), Constants.ENTITY_ACTIVE)
+                .orElse(new Invoice());
+
+        CreateApTransHeaderDTO cancelRequest = new CreateApTransHeaderDTO();
+        // postingDate, docDate, periodId giữ nguyên theo chứng từ gốc
+        BeanUtils.copyProperties(root, cancelRequest);
+        cancelRequest.setId(null);
+        cancelRequest.setDocumentNumber(null);
+        cancelRequest.setPrintFormatNumber(null);
+        cancelRequest.setApproveBy(null);
+        cancelRequest.setApproveDate(null);
+        cancelRequest.setState(null);
+
+        cancelRequest.setInvoiceFormat(invoiceRoot.getInvoiceFormat());
+        cancelRequest.setInvoiceSign(invoiceRoot.getInvoiceSign());
+        cancelRequest.setInvoiceNo(invoiceRoot.getInvoiceNumber());
+        cancelRequest.setPartnerIssueId(invoiceRoot.getPartnerIssueId());
+        cancelRequest.setTaxCategory(invoiceRoot.getTaxCategory());
+        cancelRequest.setUrl(invoiceRoot.getInvoiceAdjustmentUrl());
+        cancelRequest.setInvoiceDate(invoiceRoot.getInvoiceDate());
+
+        cancelRequest.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+        cancelRequest.setCancelStatus(Constants.CANCEL_STATUS_OPEN);
+        cancelRequest.setRootDocumentNumber(root.getDocumentNumber());
+        cancelRequest.setPostingType(postingType);
+        cancelRequest.setItems(ApTransDetails.toDTOsSyncSCM(apDetails));
+        return cancelRequest;
     }
 
     public FaTransHeaderDTO createAcquisition(Long cid, String uid, ApTransHeader apTransHeader) {
@@ -3492,10 +3626,6 @@ public class ApTransHeaderService {
             var sumGTGTAmount = BigDecimal.ZERO;
 
             for (Invoice invoice : listDocumentInvoice) {
-                if (Objects.equals(invoice.getInvoiceNumber(), "2113") && ((invoice.getTransHeaderId() == 662231836783618L) || (invoice.getTransHeaderId() == 662231836603394L))) {
-                    log.info("Debug invoice: {}", invoice.getInvoiceNumber());
-                }
-
                 if (!invoice.getTaxCategory().equals(taxCategory)) {
                     continue;
                 }
@@ -6229,7 +6359,7 @@ public class ApTransHeaderService {
     // REQUIRES_NEW: each call (single API hit or one item of finishRequestMulti) is its own atomic
     // unit of work — GL creation and the header state change must commit or roll back together, and
     // one item's failure must never affect another item's already-committed transaction.
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional // check impact requires new
     public void finishRequest(Long cid, String uid, Map<String, Object> payload, Integer state) {
         Long rootId = org.apache.commons.collections.MapUtils.getLong(payload, "rootId", 0L);
         Long processInstanceId = org.apache.commons.collections.MapUtils.getLong(payload, "processInstanceId", 0L);
@@ -6336,9 +6466,9 @@ public class ApTransHeaderService {
                     );
                     var coElement = coElementMap.getOrDefault(
                             apToGlItem.getId(),
-                            new CoElement()
+                            null
                     );
-                    if (!coElement.isNew()) {
+                    if (coElement != null) {
                         List<CoElementDetail> coElementDetails =
                                 coElementDetailRepo.findByCompanyIdAndCoElementIdAndTypeAndStatus(
                                         cid,
@@ -7116,6 +7246,21 @@ public class ApTransHeaderService {
         List<CoElement> coElements = runningImportRepo.insertOrUpdateCoElement(cid, uid, savedCoElements);
         List<CoElementDetail> coElementDetails = runningImportRepo.insertOrUpdateCoElementDetail(cid, uid, savedCoElementDetails);
         return requests;
+    }
+
+    /**
+     * fiscalYearId có thể không được truyền (FE chỉ gửi periodId, hoặc periodId đổi mà
+     * fiscalYearId cũ không theo kịp) — derive lại từ periodId trước khi lưu.
+     * Best-effort: nếu không tra được period/fiscalYear thì giữ nguyên giá trị hiện có, không throw.
+     */
+    private void syncFiscalYearId(Long cid, String uid, ApTransHeader apTransHeader) {
+        if (apTransHeader.getPeriodId() == null) {
+            return;
+        }
+        var period = erpMdModuleService.getPeriod(cid, uid, apTransHeader.getPeriodId());
+        if (period != null && period.getFiscalYearId() != null) {
+            apTransHeader.setFiscalYearId(period.getFiscalYearId());
+        }
     }
 
     /**

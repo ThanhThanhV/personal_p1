@@ -34,14 +34,10 @@ public class TreasuryTransactionDTO extends BaseDTO {
     private Long cashFlowTypeId;
     // Loại tiền
     private Long currencyId;
-    // Loại tỷ giá
-    private String exchangeRateType;
     // Tỷ giá
     @NotNull
     private BigDecimal exchangeRate;
-
-    private Long exchangeRateId;
-
+    // Loại tỷ giá
     private Long exchangeRateTypeId;
 
     private Long taxId;

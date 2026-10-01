@@ -16,6 +16,7 @@ import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.repo.custom.RunningImportRepo;
+import com.xdp.erp.accounting.request.CancelMultiTransHeaderRequest;
 import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.importExel.GlTransImport;
 import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
@@ -79,6 +80,7 @@ import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import com.xdp.erp.accounting.utils.ErrorUtil;
 import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 
 @Service
@@ -274,6 +276,26 @@ public class GlTransHeaderService {
         return result;
     }
 
+    /**
+     * Danh sách chứng từ có thể gửi vào cancelMulti: cùng điều kiện với checkCancelMulti (GL gốc, đã duyệt,
+     * cancelStatus bình thường, không bị getCancelBlockReason chặn), funcType thuộc GL / kết chuyển /
+     * phân bổ trả trước; lọc theo postingDate. Lọc toàn bộ trong query để phân trang đúng.
+     */
+    public Page<GlTransHeaderDTO> listCancelableDocuments(Long cid, Instant fromDate, Instant toDate, Pageable pageable) {
+        List<Integer> funcTypes = List.of(
+                Constants.FUNC_TYPE.gl.v(),
+                Constants.FUNC_TYPE.carry_forward.v(),
+                Constants.FUNC_TYPE.allocation_of_prepayment.v());
+        return repo.listCancelableDocuments(cid,
+                        Constants.MODULE_ID.GL.v(),
+                        Constants.TRANSACTION_HEADER_STATUS.approved.v(),
+                        Constants.TRANSACTION_HEADER_STATUS.reject.v(),
+                        Constants.CANCEL_STATUS_NORMAL,
+                        CANCELED,
+                        funcTypes, fromDate, toDate, pageable)
+                .map(header -> header.toDTO());
+    }
+
     public Page<Map<String, Object>> searchByType(Long cid, String uid, String search, String transactionTypeIds, String exchangeRateIds, String transactionStages, Instant fromDate, Instant toDate, Integer funcType, Pageable pageable) {
 
         var transactionTypeIdsToQuery = new ArrayList<Long>();
@@ -302,20 +324,104 @@ public class GlTransHeaderService {
     }
 
     public String checkCancel(Long cid, Long id) {
-        GlTransHeader canceled = repo.getByCancelFromIdAndTransactionStage(cid, Constants.ENTITY_ACTIVE, id, Constants.TRANSACTION_HEADER_STATUS.reject.v());
-        var listAdjustment = repo.findAllByCompanyIdAndStatusAndEditFromId(cid, Constants.ENTITY_ACTIVE, id);
-        if (canceled != null) {
-            throw new BusinessException(Constants.ValidationCode.cancellation_record_already_exists);
-        }
-
-        if (!listAdjustment.isEmpty()) {
-            for (var item : listAdjustment) {
-                if (!item.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v()) && !Objects.equals(item.getCancelStatus(), CANCELED)) {
-                    throw new BusinessException(Constants.ValidationCode.delete_adjustment_records_before_cancel);
-                }
-            }
+        Constants.ValidationCode reason = getCancelBlockReason(cid, id);
+        if (reason != null) {
+            throw new BusinessException(reason);
         }
         return "success";
+    }
+
+    // null = được phép huỷ, ngược lại là lý do không huỷ được (dùng chung cho checkCancel và cancelMulti)
+    private Constants.ValidationCode getCancelBlockReason(Long cid, Long id) {
+        GlTransHeader canceled = repo.getByCancelFromIdAndTransactionStage(cid, Constants.ENTITY_ACTIVE, id, Constants.TRANSACTION_HEADER_STATUS.reject.v());
+        if (canceled != null) {
+            return Constants.ValidationCode.cancellation_record_already_exists;
+        }
+
+        var listAdjustment = repo.findAllByCompanyIdAndStatusAndEditFromId(cid, Constants.ENTITY_ACTIVE, id);
+        for (var item : listAdjustment) {
+            if (!item.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v()) && !Objects.equals(item.getCancelStatus(), CANCELED)) {
+                return Constants.ValidationCode.delete_adjustment_records_before_cancel;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Huỷ hàng loạt chứng từ GL: mỗi chứng từ gốc sinh 1 chứng từ huỷ ở trạng thái NHÁP (ghi đảo/ghi âm) cùng
+     * postingDate/docDate của chứng từ gốc, qua {@link #cancel}. Chứng từ lỗi được bỏ qua, trả về
+     * {success: [...], failed: [...]} kèm lý do.
+     */
+    // NOT_SUPPORTED: the class is @Transactional, but each id must commit/rollback independently (see
+    // cancelSingle's REQUIRES_NEW), so this method must not hold an outer transaction spanning the whole batch.
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public Map<String, Object> cancelMulti(Long cid, String uid, CancelMultiTransHeaderRequest request) {
+        List<Long> ids = request.validateAndGetIds();
+        List<TransCancelResult> successItems = new ArrayList<>();
+        List<TransCancelResult> failedItems = new ArrayList<>();
+        for (Long id : ids) {
+            TransCancelResult result = cancelOne(cid, uid, id, request.getPostingType());
+            (result.isSuccess() ? successItems : failedItems).add(result);
+        }
+        Map<String, Object> response = new HashMap<>();
+        response.put("success", successItems);
+        response.put("failed", failedItems);
+        return response;
+    }
+
+    private TransCancelResult cancelOne(Long cid, String uid, Long id, Integer postingType) {
+        GlTransHeader root = repo.findByCompanyIdAndId(cid, id).orElse(null);
+        String documentNumber = root == null ? null : root.getDocumentNumber();
+        Constants.ValidationCode reason = checkCancelMulti(cid, root);
+        if (reason != null) {
+            return TransCancelResult.builder().id(id).success(false).documentNumber(documentNumber)
+                    .errorCode(reason.getCode()).errorMessage(ErrorUtil.translate(reason.getMsg())).build();
+        }
+        try {
+            // Go through the Spring proxy so cancelSingle's @Transactional(REQUIRES_NEW) applies.
+            GlTransHeader cancelDoc = applicationContext.getBean(GlTransHeaderService.class)
+                    .cancelSingle(cid, uid, id, postingType);
+            return TransCancelResult.builder().id(id).success(true).documentNumber(documentNumber)
+                    .cancelId(cancelDoc.getId())
+                    .cancelDocumentNumber(cancelDoc.getDocumentNumber())
+                    .build();
+        } catch (Exception e) {
+            log.error("Cancel GL transaction {} failed", id, e);
+            return TransCancelResult.builder().id(id).success(false).documentNumber(documentNumber)
+                    .errorMessage(e.getMessage() != null ? ErrorUtil.translate(e.getMessage()) : e.getClass().getSimpleName())
+                    .build();
+        }
+    }
+
+    // REQUIRES_NEW: one item's failure must never affect another item's already-committed cancel document.
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public GlTransHeader cancelSingle(Long cid, String uid, Long id, Integer postingType) {
+        GlTransHeader root = repo.findByCompanyIdAndId(cid, id).orElse(null);
+        Constants.ValidationCode reason = checkCancelMulti(cid, root);
+        if (reason != null) {
+            throw new BusinessException(reason);
+        }
+        // chỉ tạo nháp, không duyệt / gửi workflow
+        return cancel(cid, uid, id, postingType, Constants.TRANSACTION_HEADER_STATUS.draft.v());
+    }
+
+    // Điều kiện huỷ hàng loạt: các điều kiện của checkCancel + chứng từ đã duyệt, chưa bị huỷ và phát sinh từ
+    // chính phân hệ GL (GL sinh từ AP/AR/FA... phải huỷ ở phân hệ gốc để không lệch chứng từ gốc)
+    private Constants.ValidationCode checkCancelMulti(Long cid, GlTransHeader root) {
+        if (root == null || !Objects.equals(root.getStatus(), Constants.ENTITY_ACTIVE)) {
+            return Constants.ValidationCode.transaction_header_not_found;
+        }
+        if (!Objects.equals(root.getModuleId(), Constants.MODULE_ID.GL.v())) {
+            return Constants.ValidationCode.cancel_document_from_other_module;
+        }
+        if (!Objects.equals(root.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+            return Constants.ValidationCode.cancel_document_not_approved;
+        }
+        // chứng từ huỷ / đã bị huỷ / đã điều chỉnh thì không huỷ tiếp
+        if (root.getCancelStatus() != null && !Objects.equals(root.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)) {
+            return Constants.ValidationCode.cancel_document_invalid_cancel_status;
+        }
+        return getCancelBlockReason(cid, root.getId());
     }
 
     /**

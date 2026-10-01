@@ -3,22 +3,19 @@ package com.xdp.erp.accounting.new_feature.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.XDPBasePersistModel;
+import com.xdp.erp.accounting.dto.CommodityServiceDTO;
+import com.xdp.erp.accounting.dto.EContractDTO;
 import com.xdp.erp.accounting.dto.TaskCountResponse;
 import com.xdp.erp.accounting.new_feature.constant.SequenceCode;
 import com.xdp.erp.accounting.new_feature.dto.*;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryProfileFilter;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryProfileHistoryFilter;
 import com.xdp.erp.accounting.new_feature.dto.request.TreasuryProfileReportRequest;
-import com.xdp.erp.accounting.new_feature.model.TreasuryForecast;
-import com.xdp.erp.accounting.new_feature.model.TreasuryInterest;
-import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
-import com.xdp.erp.accounting.new_feature.model.TreasuryProfileHistory;
-import com.xdp.erp.accounting.new_feature.repo.TreasuryForecastRepo;
-import com.xdp.erp.accounting.new_feature.repo.TreasuryInterestRepo;
-import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileHistoryRepo;
-import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
+import com.xdp.erp.accounting.new_feature.model.*;
+import com.xdp.erp.accounting.new_feature.repo.*;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
+import com.xdp.erp.accounting.service.ErpContractModuleService;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
@@ -31,6 +28,7 @@ import io.vertx.core.json.JsonObject;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.collections.MapUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -57,9 +55,9 @@ public class TreasuryProfileService {
     private final WorkflowService workflowService;
     private final TreasuryInterestRepo treasuryInterestRepo;
     private final TreasuryProfileHistoryRepo treasuryProfileHistoryRepo;
-    private final TreasuryForecastRepo treasuryForecastRepo;
+    private final EContractBalanceRepo contractBalanceRepo;
 
-    private final TreasuryForecastService treasuryForecastService;
+    private final ErpContractModuleService erpContractModuleService;
     private final SequenceService sequenceService;
     private final ObjectMapper objectMapper;
     private final TreasuryTransactionService treasuryTransactionService;
@@ -73,6 +71,35 @@ public class TreasuryProfileService {
         TreasuryProfileDTO result = TreasuryProfile.toDTO(header);
         result.setTreasuryInterests(TreasuryInterest.toDTOList(interests.getInterests()));
         return result;
+    }
+
+    public EContractBalanceDTO getByContractId(Long cid, String uid, Long contractId) {
+        EContractBalance existing = contractBalanceRepo.findByCompanyIdAndContractId(cid, contractId);
+        if (existing != null) {
+            return EContractBalance.toDTO(existing);
+        }
+        // Neu chua co balance thi tao moi
+        EContractDTO contract = erpContractModuleService.getContractDetail(cid, uid, contractId);
+        BigDecimal limitAmount = CollectionUtils.isEmpty(contract.getCommodityServices())
+                ? BigDecimal.ZERO
+                : contract.getCommodityServices().stream()
+                .map(CommodityServiceDTO::getTotalValue)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        EContractBalance newBalance = EContractBalance.builder()
+                .companyId(cid)
+                .contractId(contractId)
+                .contractCode(contract.getCode())
+                .limitAmount(limitAmount)
+                .balance(limitAmount)
+                .companyId(cid)
+                .createBy(uid)
+                .createDate(Instant.now())
+                .build();
+
+        newBalance = contractBalanceRepo.save(newBalance);
+        return EContractBalance.toDTO(newBalance);
     }
 
     @Transactional
@@ -224,16 +251,10 @@ public class TreasuryProfileService {
                 .findByCompanyIdAndId(cid, rootId)
                 .orElseThrow(() -> new EntityNotFoundException(TreasuryProfile.class, rootId));
         form.setTreasuryProfileState(state);
-        // gen forecast
-        List<TreasuryForecast> existingForecasts = treasuryForecastRepo
-                .findByTreasuryProfileIdOrderByPaymentDateAsc(form.getId());
-        if (existingForecasts.isEmpty()){
-            treasuryForecastService.generate(cid, uid, form.getId());
-        }else {
-            treasuryForecastService.reGenerate(cid, uid, form.getId());
-        }
-        // create disbursement
+        // tao transaction giai ngan goc
         treasuryTransactionService.createDisbursement(cid, uid, form.getId());
+        // sync han muc hop dong
+        syncContractBalance(cid, uid, form);
     }
 
     public ResponseEntity<?> exportReportTreasuryProfile(Long cid, MultipartFile file, String jsonData)
@@ -273,6 +294,10 @@ public class TreasuryProfileService {
             throw new BusinessException(Constants.ValidationCode.treasury_interests_is_required);
         }
 
+        if (headerDTO.getLimitAmount().subtract(headerDTO.getAmount()).compareTo(BigDecimal.ZERO) < 0) {
+            throw new BusinessException(Constants.ValidationCode.contract_balance_not_enough);
+        }
+
     }
 
     private void validateCreateRequest(TreasuryProfileDTO headerDTO) {
@@ -281,6 +306,10 @@ public class TreasuryProfileService {
         }
         if (headerDTO.getTreasuryInterests() == null || headerDTO.getTreasuryInterests().isEmpty()) {
             throw new BusinessException(Constants.ValidationCode.treasury_interests_is_required);
+        }
+
+        if (headerDTO.getLimitAmount().subtract(headerDTO.getAmount()).compareTo(BigDecimal.ZERO) < 0) {
+            throw new BusinessException(Constants.ValidationCode.contract_balance_not_enough);
         }
 
         switch (headerDTO.getTermUnit()) {
@@ -587,9 +616,7 @@ public class TreasuryProfileService {
                 .termUnit(profile.getTermUnit())
                 .currencyId(profile.getCurrencyId())
                 .disbursementDate(profile.getDisbursementDate())
-                .exchangeRateType(profile.getExchangeRateType())
                 .exchangeRateTypeId(profile.getExchangeRateTypeId())
-                .exchangeRateId(profile.getExchangeRateId())
                 .maturityDate(profile.getMaturityDate())
                 .exchangeRate(profile.getExchangeRate())
                 .description(profile.getDescription())
@@ -739,9 +766,7 @@ public class TreasuryProfileService {
         addChange(changes, "PROFILE", header.getId(), "termUnit", header.getTermUnit(), dto.getTermUnit());
         addChange(changes, "PROFILE", header.getId(), "currencyId", header.getCurrencyId(), dto.getCurrencyId());
         addChange(changes, "PROFILE", header.getId(), "disbursementDate", header.getDisbursementDate(), dto.getDisbursementDate());
-        addChange(changes, "PROFILE", header.getId(), "exchangeRateType", header.getExchangeRateType(), dto.getExchangeRateType());
         addChange(changes, "PROFILE", header.getId(), "exchangeRateTypeId", header.getExchangeRateTypeId(), dto.getExchangeRateTypeId());
-        addChange(changes, "PROFILE", header.getId(), "exchangeRateId", header.getExchangeRateId(), dto.getExchangeRateId());
         addChange(changes, "PROFILE", header.getId(), "maturityDate", header.getMaturityDate(), dto.getMaturityDate());
         addChange(changes, "PROFILE", header.getId(), "exchangeRate", header.getExchangeRate(), dto.getExchangeRate());
         addChange(changes, "PROFILE", header.getId(), "description", header.getDescription(), dto.getDescription());
@@ -834,11 +859,13 @@ public class TreasuryProfileService {
         addHeader(renderHeaderExcel, "stt", "index", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "profileName", "Tên hồ sơ vay/tiền gửi", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "profileCode", "Mã hồ sơ vay/tiền gửi", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "contractCode", "Mã hợp đồng vayy/tiền gửi", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "limitAmount", "Hạn mức hợp đồng", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "balance", "Hạn mức khả dụng", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "productType", "Loại sản phẩm", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "disbursementDate", "Ngày giải ngân", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "maturityDate", "Ngày đáo hạn", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "currency", "Loại tiền", styleAlignLeft, styleWidthRow);
-
         addHeader(renderHeaderExcel, "exchangeRate", "Tỷ giá", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "loanAmountLcy", "Giá trị khoản vay (bản tệ)", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "loanAmountFcy", "Giá trị khoản vay (nguyên tệ)", styleWidthAlignRight, styleWidthRow);
@@ -850,8 +877,9 @@ public class TreasuryProfileService {
         addHeader(renderHeaderExcel, "totalInterestPaidFcy", "Tổng tiền lãi đã trả (nguyên tệ)", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "remainingPrincipalLcy", "Số dư nợ gốc còn lại (bản tệ)", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "remainingPrincipalFcy", "Số dư nợ gốc còn lại (nguyên tệ)", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "totalDisbursedAmountLcy", "Tổng tiền đã giải ngân (bản tệ)", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "totalDisbursedAmountFcy", "Tổng tiền đã giải ngân (nguyên tệ)", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "interestRate", "Lãi suất (%)", styleWidthAlignRight, styleWidthRow);
-
         addHeader(renderHeaderExcel, "borrower", "Bên đi vay", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "lender", "Bên cho vay", styleAlignLeft, styleWidthRow);
 
@@ -902,6 +930,9 @@ public class TreasuryProfileService {
             rowData.put("stt", rowIndex++);
             rowData.put("profileName", treasuryProfile.getName());
             rowData.put("profileCode", treasuryProfile.getCode());
+            rowData.put("contractCode", treasuryProfile.getContractCode());
+            rowData.put("limitAmount", treasuryProfile.getLimitAmount());
+            rowData.put("balance", treasuryProfile.getBalance());
             rowData.put("productType", treasuryProfile.getProductType());
             rowData.put("disbursementDate", treasuryProfile.getDisbursementDate());
             rowData.put("maturityDate", treasuryProfile.getMaturityDate());
@@ -917,6 +948,8 @@ public class TreasuryProfileService {
             rowData.put("totalInterestPaidFcy", treasuryProfile.getTotalInterestPaidFcy());
             rowData.put("remainingPrincipalLcy", treasuryProfile.getRemainingPrincipalLcy());
             rowData.put("remainingPrincipalFcy", treasuryProfile.getRemainingPrincipalFcy());
+            rowData.put("totalDisbursedAmountLcy", treasuryProfile.getTotalDisbursedAmountLcy());
+            rowData.put("totalDisbursedAmountFcy", treasuryProfile.getTotalDisbursedAmountFcy());
             rowData.put("interestRate", treasuryProfile.getInterestRate());
             rowData.put("lender", treasuryProfile.getLender());
             rowData.put("borrower", treasuryProfile.getBorrower());
@@ -1026,5 +1059,24 @@ public class TreasuryProfileService {
         styleWidthRow.put("borrower", 40D);
 
         return styleWidthRow;
+    }
+
+    private void syncContractBalance(Long cid, String uid, TreasuryProfile header) {
+        BigDecimal amount = Optional.ofNullable(header.getAmount()).orElse(BigDecimal.ZERO);
+        EContractBalance existing = contractBalanceRepo.findByCompanyIdAndContractId(cid, header.getContractId());
+        // Neu da co balance thi giam han muc
+        if (existing != null) {
+            BigDecimal balance = Optional.ofNullable(existing.getBalance()).orElse(BigDecimal.ZERO);
+            BigDecimal balanceAfter = balance.subtract(amount);
+
+            if (balanceAfter.compareTo(BigDecimal.ZERO) < 0) {
+                throw new BusinessException("Contract-balance-not-enough");
+            }
+
+            existing.setBalance(balanceAfter);
+            contractBalanceRepo.save(existing);
+        }else {
+            throw new BusinessException("Contract-balance-not-found");
+        }
     }
 }

@@ -155,6 +155,40 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             , Pageable pageable
     );
 
+    // Chứng từ đủ điều kiện huỷ hàng loạt: tương đương GlTransHeaderService.checkCancelMulti,
+    // 2 NOT EXISTS cuối tương đương getCancelBlockReason
+    @Query(value = " select th from GlTransHeader th " +
+            " where th.status = 1 " +
+            " and th.companyId = :companyId " +
+            " and th.moduleId = :moduleId " +
+            " and th.transactionStage = :approvedStage " +
+            " and (th.cancelStatus is null or th.cancelStatus = :cancelStatusNormal) " +
+            " and th.funcType in (:funcTypes) " +
+            " and (cast(:fromDate as timestamp) is null or th.postingDate >= :fromDate)" +
+            " and (cast(:toDate as timestamp) is null or th.postingDate < :toDate)" +
+            // đã có chứng từ huỷ chưa bị từ chối
+            " and not exists (select 1 from GlTransHeader c " +
+            "       where c.companyId = th.companyId and c.status = 1 " +
+            "       and c.cancelFromId = th.id and c.transactionStage <> :rejectStage) " +
+            // còn chứng từ điều chỉnh chưa bị từ chối / chưa bị huỷ
+            " and not exists (select 1 from GlTransHeader a " +
+            "       where a.companyId = th.companyId and a.status = 1 " +
+            "       and a.editFromId = th.id and a.transactionStage <> :rejectStage " +
+            "       and (a.cancelStatus is null or a.cancelStatus <> :cancelStatusCanceled)) " +
+            " order by th.postingDate desc, th.id desc ")
+    Page<GlTransHeader> listCancelableDocuments(
+            @Param("companyId") Long cid
+            , @Param("moduleId") Long moduleId
+            , @Param("approvedStage") Integer approvedStage
+            , @Param("rejectStage") Integer rejectStage
+            , @Param("cancelStatusNormal") Integer cancelStatusNormal
+            , @Param("cancelStatusCanceled") Integer cancelStatusCanceled
+            , @Param("funcTypes") List<Integer> funcTypes
+            , @Param("fromDate") Instant fromDate
+            , @Param("toDate") Instant toDate
+            , Pageable pageable
+    );
+
     @Query(value = " select th.id as id " +
             ", th.transactionTypeId as transactionTypeId " +
             ", th.postingDate as postingDate  " +

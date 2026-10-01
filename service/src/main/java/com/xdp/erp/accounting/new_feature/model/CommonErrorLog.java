@@ -22,7 +22,7 @@ public class CommonErrorLog extends PersistableEntity<Long> {
 
     @Id
     @IdSnowflake
-    Long id;
+    private Long id;
 
     private String type;
 

@@ -146,104 +146,100 @@ public class TreasuryForecastService {
 
     @Transactional
     public TreasuryRepaymentScheduleGenerateResponse generate(Long cid, String uid, Long treasuryProfileId) {
-        // Validate old forecast
+        // Kiểm tra forecast đã tồn tại hay chưa
+        // Hàm generate chỉ được dùng để tạo lịch lần đầu
         List<TreasuryForecast> oldForecast = treasuryForecastRepo
                 .findByTreasuryProfileIdOrderByPaymentDateAsc(treasuryProfileId);
         if (!CollectionUtils.isEmpty(oldForecast)) {
             throw new BusinessException(Constants.ValidationCode.treasury_profile_forecast_already_exists);
         }
-
         // Lấy hồ sơ vay
         TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(treasuryProfileId, Constants.STATUS_ACTIVE)
                 .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_not_found));
-
-        // Lấy cấu hình lãi suất
+        // Lấy toàn bộ cấu hình lãi suất đang active,
+        // sắp xếp theo ngày hiệu lực tăng dần để calculator xử lý các đoạn lãi suất.
         List<TreasuryInterest> interests = treasuryInterestRepo
                 .findByTreasuryProfileIdAndStateOrderByEffectiveDateAsc(treasuryProfileId, "ACTIVE");
-
+        // Không có cấu hình lãi suất thì không thể generate forecast.
         if (CollectionUtils.isEmpty(interests)) {
             throw new BusinessException(Constants.ValidationCode.interest_config_not_found);
         }
-
-        // Generate ngày trả gốc
+        // Generate toàn bộ ngày trả gốc.
         List<Instant> principalDates = generatePrincipalDates(profile);
-
-        // Generate ngày trả lãi
+        // Generate toàn bộ ngày trả lãi.
         List<Instant> interestDates = generateInterestDates(profile);
-
-        // Merge toàn bộ payment date để build timeline repayment
+        // Merge ngày trả gốc và ngày trả lãi thành một timeline duy nhất.
+        // Nếu cùng một ngày vừa trả gốc vừa trả lãi thì chỉ tạo một forecast row.
         SortedSet<Instant> paymentDates = new TreeSet<>();
         paymentDates.addAll(principalDates);
         paymentDates.addAll(interestDates);
 
         List<TreasuryForecast> forecasts = new ArrayList<>();
 
-        // Dư nợ gốc còn lại
-        BigDecimal totalRemainingPrincipal = profile.getAmount();
-        BigDecimal remainingPrincipal = totalRemainingPrincipal;
+        // Lần generate đầu tiên chỉ tính trên số tiền ĐÃ GIẢI NGÂN thực tế.
+        BigDecimal remainingPrincipal = profile.getTotalDisbursedAmountFcy();
+        // Tổng lãi của các forecast được generate.
         BigDecimal totalInterest = BigDecimal.ZERO;
+        // Tổng tiền phải trả của các forecast được generate.
         BigDecimal totalPayment = BigDecimal.ZERO;
-
-        // Row period để build timeline forecast
+        // Mốc bắt đầu của từng row forecast.
         Instant rowPeriodFrom = profile.getDisbursementDate();
-
-        // Interest accrual period KHÁC với rowPeriodFrom Chỉ reset khi thực sự thu lãi
+        // Mốc bắt đầu tính lãi.
+        // Chỉ reset khi thực sự có ngày trả lãi.
         Instant interestAccrualFrom = profile.getDisbursementDate();
 
         int installmentNo = 1;
-
+        // Duyệt toàn bộ timeline trả nợ.
         for (Instant paymentDate : paymentDates) {
-
-            // Period của row hiện tại
+            // Mốc kết thúc của row hiện tại.
             Instant rowPeriodTo = paymentDate;
             // Có phải kỳ trả gốc không
             boolean isPrincipalPayment = calculator.containsDate(principalDates, paymentDate);
             // Có phải kỳ trả lãi không
             boolean isInterestPayment = calculator.containsDate(interestDates, paymentDate);
-
-            // Trả gốc
+            // Nếu là ngày trả gốc thì chia đều dư nợ còn lại cho số kỳ trả gốc còn lại.
             BigDecimal principalDue = isPrincipalPayment
                             ? calculator.calculatePrincipalDue(
                             profile,
                             paymentDate,
                             principalDates,
-                            totalRemainingPrincipal)
+                            remainingPrincipal)
                             : BigDecimal.ZERO;
 
             // Trả lãi
             BigDecimal interestDue = BigDecimal.ZERO;
-
-            // Interest rate
-            //TreasuryInterest appliedInterest = calculator.resolveInterestConfig(interests, paymentDate);
+            // Số ngày tính lãi của kỳ.
             int interestDays = 0;
+            // Chi tiết cách tính lãi.
             String interestCalculationDetail = null;
-
+            // Chỉ tính lãi khi paymentDate là ngày trả lãi.
             if (isInterestPayment) {
+                // Kỳ tính lãi bắt đầu từ lần trả lãi trước.
                 Instant accrualFrom = interestAccrualFrom;
+                // Kỳ tính lãi kết thúc tại ngày trả lãi hiện tại.
                 Instant accrualTo = paymentDate;
-                // Số ngày tính lãi cộng dồn
+                // Tính số ngày của kỳ lãi.
                 interestDays = (int) ChronoUnit.DAYS.between(interestAccrualFrom, paymentDate);
 
                 // Tính lãi
                 interestDue = calculator.calculateInterestDue(
-                                profile,
-                                interestAccrualFrom,
-                                paymentDate,
-                                interests,
-                                principalDates,
-                                profile.getBaseDays()
-                        );
+                        profile,
+                        accrualFrom,
+                        accrualTo,
+                        interests,
+                        principalDates,
+                        remainingPrincipal,
+                        profile.getBaseDays());
 
-                interestCalculationDetail =
-                        calculator.buildInterestCalculationDetail(
+                // Lưu lại thông tin cấu hình lãi suất đã áp dụng.
+                interestCalculationDetail = calculator.buildInterestCalculationDetail(
                                 accrualFrom,
                                 accrualTo,
                                 interests);
-                // Reset accrual period vì đã thu lãi
+                // Đã thu lãi tại paymentDate nên kỳ tính lãi tiếp theo sẽ bắt đầu từ ngày này.
                 interestAccrualFrom = paymentDate;
             }
-
-
+            // Tổng số tiền phải trả của forecast.
             BigDecimal totalDue = principalDue.add(interestDue);
 
             // Build forecast row
@@ -271,23 +267,28 @@ public class TreasuryForecastService {
 
             forecasts.add(forecast);
 
-            // Sau khi trả gốc mới giảm dư nợ
+            // Sau khi tính lãi và tạo forecast mới giảm dư nợ bằng phần gốc phải trả của kỳ này.
             remainingPrincipal = remainingPrincipal.subtract(round(principalDue));
+            // Cộng tổng lãi.
             totalInterest = totalInterest.add(round(interestDue));
+            // Cộng tổng tiền phải trả.
             totalPayment = totalPayment.add(round(totalDue));
+            // Row tiếp theo bắt đầu từ paymentDate hiện tại.
             rowPeriodFrom = rowPeriodTo;
         }
-
+        // Lưu toàn bộ forecast.
         forecasts = treasuryForecastRepo.saveAll(forecasts);
+        // Cập nhật tổng lãi dự kiến vào profile.
         updateProfile(profile, totalInterest);
-        // update compound current period
+        // Update lại kỳ hiện tại.
+        // Đặc biệt cần thiết cho COMPOUND vì kỳ hiện tại có thể nhận carry interest từ các kỳ trước chưa thanh toán.
         updateDueForecast(treasuryProfileId);
 
         return TreasuryRepaymentScheduleGenerateResponse
                 .builder()
                 .treasuryProfileId(profile.getId())
                 .generatedSchedules(forecasts.size())
-                .totalPrincipal(profile.getAmount())
+                .totalPrincipal(profile.getTotalDisbursedAmountFcy())
                 .totalInterest(totalInterest)
                 .totalPayment(totalPayment)
                 .regenerated(false)
@@ -296,73 +297,73 @@ public class TreasuryForecastService {
 
     @Transactional
     public TreasuryRepaymentScheduleGenerateResponse reGenerate(Long cid, String uid, Long treasuryProfileId) {
-
+        // Lấy hồ sơ vay đang active.
         TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(treasuryProfileId, Constants.ENTITY_ACTIVE)
                 .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_not_found));
-
+        // Lấy toàn bộ cấu hình lãi suất đang active, sắp xếp theo ngày hiệu lực tăng dần.
         List<TreasuryInterest> interests = treasuryInterestRepo
                         .findByTreasuryProfileIdAndStateOrderByEffectiveDateAsc(treasuryProfileId, "ACTIVE");
-
+        // Không có cấu hình lãi suất thì không thể regenerate forecast.
         if (CollectionUtils.isEmpty(interests)) {
             throw new BusinessException(Constants.ValidationCode.interest_config_not_found);
         }
-
+        // Lấy toàn bộ forecast hiện tại của profile.
         List<TreasuryForecast> existingForecasts = treasuryForecastRepo
                         .findByTreasuryProfileIdOrderByPaymentDateAsc(treasuryProfileId);
-
+        // Chưa từng generate forecast thì không được regenerate.
         if (CollectionUtils.isEmpty(existingForecasts)) {
             throw new BusinessException(Constants.ValidationCode.forecast_not_found);
         }
 
+        // Forecast PAID/PARTIAL đã phát sinh thanh toán hoặc đã được xử lý thì không được regenerate lại.
         List<TreasuryForecast> paidForecasts = existingForecasts.stream()
                 .filter(f -> Constants.TREASURY_STATE.paid.v().equals(f.getState())
                         || Constants.TREASURY_STATE.partial.v().equals(f.getState()))
                 .toList();
-
+        // Lấy các forecast đang PENDING.
         List<TreasuryForecast> pendingForecasts = existingForecasts.stream()
                 .filter(f -> Constants.TREASURY_STATE.pending.v().equals(f.getState()))
                 .toList();
-
-        // Không còn forecast pending => không regenerate
+        // Nếu không còn forecast PENDING thì không còn gì để regenerate.
         if (CollectionUtils.isEmpty(pendingForecasts)) {
             return TreasuryRepaymentScheduleGenerateResponse
                     .builder()
                     .treasuryProfileId(profile.getId())
                     .generatedSchedules(0)
-                    .totalPrincipal(profile.getAmount())
+                    .totalPrincipal(profile.getTotalDisbursedAmountFcy())
                     .totalInterest(BigDecimal.ZERO)
                     .totalPayment(BigDecimal.ZERO)
                     .regenerated(true)
                     .build();
         }
-
+        // Lấy ID của các forecast PENDING.
         List<Long> pendingForecastIds = pendingForecasts.stream().map(TreasuryForecast::getId).toList();
-
+        // Lấy các transaction đã được tạo cho những forecast PENDING.
         List<TreasuryTransaction> transactions = treasuryTransactionRepo.findByCompanyIdAndForecastIdIn(
                         cid,
                         pendingForecastIds
                 );
-
+        // Group transaction theo forecastId để kiểm tra từng forecast.
         Map<Long, List<TreasuryTransaction>> transactionMap = transactions.stream()
                         .filter(t -> t.getForecastId() != null)
                         .collect(Collectors.groupingBy(TreasuryTransaction::getForecastId));
 
+        // Forecast PENDING nhưng đã có transaction APPROVED được xem là đã CAM KẾT trả và không được regenerate.
         List<TreasuryForecast> protectedForecasts = pendingForecasts.stream()
                 .filter(forecast -> transactionMap.getOrDefault(forecast.getId(), Collections.emptyList())
                         .stream()
                         .anyMatch(t -> Objects.equals(t.getTreasuryTransactionState(),
                                         Constants.WORKFLOW_STATUS.approved.v()))
                 ).toList();
-
+        // Lưu ID của các forecast đã được bảo vệ.
         Set<Long> protectedForecastIds = protectedForecasts.stream()
                 .map(TreasuryForecast::getId)
                 .collect(Collectors.toSet());
-
+        // Chỉ những forecast PENDING chưa có transaction APPROVED mới được phép xóa và generate lại.
         List<TreasuryForecast> forecastsToRegenerate = pendingForecasts.stream()
                 .filter(forecast -> !protectedForecastIds.contains(forecast.getId()))
                 .toList();
-
-        // Xóa transaction DRAFT, PENDING của forecast sẽ regenerate
+        // Lấy toàn bộ transaction thuộc những forecast sẽ bị regenerate.
         List<TreasuryTransaction> transactionsToDelete = forecastsToRegenerate.stream()
                 .flatMap(forecast -> transactionMap
                         .getOrDefault(
@@ -371,71 +372,83 @@ public class TreasuryForecastService {
                         )
                         .stream())
                 .toList();
-
+        // Xóa transaction cũ của các forecast sẽ generate lại.
         if (!transactionsToDelete.isEmpty()) {
             treasuryTransactionRepo.deleteAll(transactionsToDelete);
         }
-
-        // Xóa forecast chưa có transaction APPROVED
+        // Xóa các forecast PENDING chưa có transaction APPROVED.
         deletePendingForecast(forecastsToRegenerate);
-        ////
-
-        // Generate repayment dates
+        // Generate lại toàn bộ ngày trả gốc.
         List<Instant> principalDates = generatePrincipalDates(profile);
+        // Generate lại toàn bộ ngày trả lãi.
         List<Instant> interestDates = generateInterestDates(profile);
-
-        // Merge repayment timeline
+        // Merge ngày trả gốc và ngày trả lãi thành một timeline.
         SortedSet<Instant> paymentDates = new TreeSet<>();
         paymentDates.addAll(principalDates);
         paymentDates.addAll(interestDates);
-
-
-        TreasuryForecast lastProtectedForecast =
-                Stream.concat(
-                                paidForecasts.stream(),
-                                protectedForecasts.stream()
-                        )
+        /*
+         * Forecast cuối cùng đã được giữ nguyên.
+         * Bao gồm: PAID, PARTIAL, PENDING nhưng transaction đã APPROVED
+         * Forecast này là mốc để bắt đầu generate phần tương lai.
+         */
+        TreasuryForecast lastProtectedForecast = Stream.concat(paidForecasts.stream(), protectedForecasts
+                        .stream())
                         .max(Comparator.comparing(TreasuryForecast::getPaymentDate))
                         .orElse(null);
 
-        // Timeline accrual bắt đầu từ periodFrom
+        /*
+         * Xác định thời điểm bắt đầu generate lại.
+         * Nếu đã có forecast được bảo vệ: -> bắt đầu từ periodTo của forecast cuối cùng.
+         * Nếu chưa có forecast được bảo vệ: -> bắt đầu từ forecast pending đầu tiên.
+         */
         Instant regeneratePeriodFrom = lastProtectedForecast != null
                         ? lastProtectedForecast.getPeriodTo()
                         : pendingForecasts.getFirst().getPeriodFrom();
-
-        // Payment timeline bắt đầu từ paymentDate
+        // Xác định payment date cuối cùng đã được giữ nguyên.
         Instant regeneratePaymentFrom = lastProtectedForecast != null
                         ? lastProtectedForecast.getPaymentDate()
                         : pendingForecasts.getFirst().getPaymentDate();
-
-        // Chỉ generate future payment dates
+        /*
+         * Chỉ lấy những payment date chưa được bảo vệ.
+         * Nếu có forecast protected: -> chỉ lấy ngày SAU paymentDate cuối cùng.
+         * Nếu chưa có protected forecast: -> lấy từ paymentDate của pending forecast đầu tiên.
+         */
         List<Instant> futurePaymentDates = paymentDates.stream()
                 .filter(d -> lastProtectedForecast == null
                         ? !d.isBefore(regeneratePaymentFrom)
                         : d.isAfter(regeneratePaymentFrom))
                 .toList();
-
+        // Số thứ tự installment tiếp tục từ forecast cuối cùng đã được bảo vệ.
         int installmentNo = lastProtectedForecast == null
                 ? pendingForecasts.getFirst().getInstallmentNo()
                 : lastProtectedForecast.getInstallmentNo() + 1;
-
-        // Tính remainingPrincipal từ toàn bộ principalDue đã PAID/PARTIAL
-        BigDecimal deductedPrincipal = paidForecasts.stream()
+        /*
+         * Tính tổng gốc đã được "cam kết".
+         * Bao gồm:
+         * - PAID
+         * - PARTIAL
+         * - PENDING + transaction APPROVED
+         * Không chỉ tính PAID/PARTIAL vì APPROVED transaction cũng đã xác định số gốc của forecast
+         */
+        BigDecimal deductedPrincipal = Stream.concat(
+                        paidForecasts.stream(),
+                        protectedForecasts.stream()
+                )
                 .map(TreasuryForecast::getPrincipalDue)
                 .filter(Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-
-        BigDecimal remainingPrincipal = Optional.ofNullable(profile.getAmount())
+        //  Dư nợ gốc còn lại để generate các forecast tương lai.
+        BigDecimal remainingPrincipal = Optional.ofNullable(profile.getTotalDisbursedAmountFcy())
                 .orElse(BigDecimal.ZERO)
                 .subtract(deductedPrincipal)
                 .max(BigDecimal.ZERO);
-
-        // re calculate principal
+        // Lấy các payment date tương lai có trả gốc.
         List<Instant> remainingPrincipalDates = futurePaymentDates.stream()
                 .filter(date -> calculator.containsDate(principalDates, date))
                 .toList();
 
+         // Chia đều dư nợ còn lại cho các kỳ trả gốc tương lai.
+         // Kỳ cuối sẽ được xử lý riêng để nhận toàn bộ phần dư do rounding.
         BigDecimal principalPerInstallment = remainingPrincipalDates.isEmpty()
                 ? BigDecimal.ZERO
                 : remainingPrincipal.divide(
@@ -443,75 +456,85 @@ public class TreasuryForecastService {
                 2,
                 RoundingMode.HALF_UP
         );
-
+        // Tổng lãi của các forecast mới.
         BigDecimal totalInterest = BigDecimal.ZERO;
-
+        // Tổng tiền phải trả của các forecast mới.
         BigDecimal totalPayment = BigDecimal.ZERO;
-
-        // Timeline row period
+        // Mốc bắt đầu của row forecast đầu tiên.
         Instant rowPeriodFrom = regeneratePeriodFrom;
-
-        // Interest accrual timeline: reset từ regenerate point
+        /*
+         * Mốc bắt đầu tính lãi.
+         * Bắt đầu từ periodFrom của forecast đầu tiên được generate lại,
+         * KHÔNG bắt đầu lại từ ngày giải ngân ban đầu.
+         */
         Instant interestAccrualFrom = regeneratePeriodFrom;
 
         List<TreasuryForecast> forecasts = new ArrayList<>();
 
-        // Generate future repayment forecasts
+        // Generate từng payment date tương lai.
         for (Instant paymentDate : futurePaymentDates) {
-
+            // Mốc kết thúc của row hiện tại.
             Instant rowPeriodTo = paymentDate;
-
+            // Kiểm tra có trả gốc tại ngày này không.
             boolean isPrincipalPayment = calculator.containsDate(principalDates, paymentDate);
+            // Kiểm tra có trả lãi tại ngày này không.
             boolean isInterestPayment = calculator.containsDate(interestDates, paymentDate);
-
             // Principal due
             BigDecimal principalDue = BigDecimal.ZERO;
-
+            // Nếu là ngày trả gốc thì tính số gốc phải trả.
             if (isPrincipalPayment) {
+                // Nếu là kỳ gốc cuối cùng thì trả toàn bộ phần còn lại.
                 if (paymentDate.equals(remainingPrincipalDates.getLast())) {
                     principalDue = remainingPrincipal;
                 } else {
+                    // Các kỳ trước chia đều dư nợ còn lại.
                     principalDue = principalPerInstallment;
                 }
             }
-
-            // Applied interest config
-            //TreasuryInterest appliedInterest = calculator.resolveInterestConfig(interests, paymentDate);
-
             // Interest due
             BigDecimal interestDue = BigDecimal.ZERO;
+            // Số ngày tính lãi.
             int interestDays = 0;
+            // Chi tiết cách tính lãi.
             String interestCalculationDetail = null;
-
+            // Chỉ tính lãi tại ngày thực sự thu lãi.
             if (isInterestPayment) {
-
+                // Bắt đầu tính lãi từ lần thu lãi trước.
                 Instant accrualFrom = interestAccrualFrom;
+                // Kết thúc tính lãi tại ngày hiện tại.
                 Instant accrualTo = paymentDate;
-
+                // Tính số ngày của kỳ lãi.
                 interestDays = (int) ChronoUnit.DAYS.between(
                         accrualFrom,
                         accrualTo);
-
+                /*
+                 * Tính lãi trên opening principal của kỳ.
+                 * Lưu ý:
+                 * - Không dùng calculateOpeningPrincipal().
+                 * - remainingPrincipal chính là dư nợ đầu kỳ mà caller đã xác định.
+                 * - Nếu ngày này vừa trả lãi vừa trả gốc thì lãi vẫn tính trên
+                 *   dư nợ trước khi giảm principalDue.
+                 */
                 interestDue = calculator.calculateInterestDue(
                         profile,
                         accrualFrom,
                         accrualTo,
                         interests,
                         principalDates,
+                        remainingPrincipal,
                         profile.getBaseDays());
-
+                // Lưu chi tiết cách tính lãi.
                 interestCalculationDetail = calculator.buildInterestCalculationDetail(
                                 accrualFrom,
                                 accrualTo,
                                 interests);
 
-                // Reset accrual timeline
+                // Sau khi thu lãi, kỳ tính lãi tiếp theo bắt đầu từ paymentDate.
                 interestAccrualFrom = paymentDate;
             }
-
+            // Tổng tiền phải trả của forecast.
             BigDecimal totalDue = principalDue.add(interestDue);
-
-            // Build forecast row
+            // Tạo forecast mới.
             TreasuryForecast forecast = TreasuryForecast.builder()
                             .treasuryProfileId(profile.getId())
                             .installmentNo(installmentNo++)
@@ -536,30 +559,33 @@ public class TreasuryForecastService {
 
             forecasts.add(forecast);
 
-            // Reduce remaining principal sau khi trả gốc
+            // Sau khi tính lãi và tạo forecast mới giảm dư nợ bằng phần gốc của kỳ hiện tại.
             remainingPrincipal = remainingPrincipal.subtract(round(principalDue));
+            // Cộng tổng lãi của forecast mới.
             totalInterest = totalInterest.add(round(interestDue));
+            // Cộng tổng tiền phải trả của forecast mới.
             totalPayment = totalPayment.add(round(totalDue));
+            // Row tiếp theo bắt đầu từ paymentDate hiện tại.
             rowPeriodFrom = rowPeriodTo;
         }
-
+        // Lưu các forecast mới.
         treasuryForecastRepo.saveAll(forecasts);
-
+        //Tính tổng lãi của toàn bộ forecast sau regenerate.
         BigDecimal totalPaid = paidForecasts.stream()
                 .map(TreasuryForecast::getInterestDue)
                 .filter(Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+        // Tổng lãi dự kiến của toàn bộ lịch sau regenerate.
         BigDecimal totalInterestDueAfter = totalPaid.add(totalInterest);
-
+        // Cập nhật tổng lãi vào profile.
         updateProfile(profile, totalInterestDueAfter);
         // update compound current period
         updateDueForecast(treasuryProfileId);
-
         return TreasuryRepaymentScheduleGenerateResponse
                 .builder()
                 .treasuryProfileId(profile.getId())
                 .generatedSchedules(forecasts.size())
-                .totalPrincipal(profile.getAmount())
+                .totalPrincipal(profile.getTotalDisbursedAmountFcy())
                 .totalInterest(totalInterest)
                 .totalPayment(totalPayment)
                 .regenerated(true)
@@ -661,24 +687,25 @@ public class TreasuryForecastService {
         treasuryForecastRepo.deleteAll(forecasts);
     }
 
-    private Instant addCycle(Instant instant, Long cycle) {
+    private Instant addCycle(Instant instant, Integer cycle, String unit) {
+        if (cycle == null || cycle <= 0) {
+            throw new BusinessException(Constants.ValidationCode.invalid_repayment_cycle);
+        }
 
         ZoneId zoneId = ZoneId.systemDefault();
         LocalDateTime dateTime = LocalDateTime.ofInstant(instant, zoneId);
 
-        dateTime = switch (cycle.intValue()) {
-            // Monthly
-            case 1 -> dateTime.plusMonths(1);
-            // Quarterly
-            case 3 -> dateTime.plusMonths(3);
-            // Semi annual
-            case 6 -> dateTime.plusMonths(6);
-            // Yearly
-            case 12 -> dateTime.plusYears(1);
+        return switch (unit.trim().toUpperCase()) {
+            case "MONTH" -> dateTime.plusMonths(cycle)
+                    .atZone(zoneId)
+                    .toInstant();
+
+            case "YEAR" -> dateTime.plusYears(cycle)
+                    .atZone(zoneId)
+                    .toInstant();
+
             default -> throw new BusinessException(Constants.ValidationCode.unsupported_repayment_cycle);
         };
-
-        return dateTime.atZone(zoneId).toInstant();
     }
 
     private List<Instant> generatePrincipalDates(TreasuryProfile profile) {
@@ -696,7 +723,23 @@ public class TreasuryForecastService {
         while (!current.isAfter(maturityDate)) {
             dates.add(current);
 
-            current = normalizeDate(addCycle(current, profile.getPrincipalRepaymentCycle()));
+            Instant next = normalizeDate(
+                    addCycle(
+                            current,
+                            profile.getPrincipalRepaymentCycle(),
+                            profile.getPrincipalRepaymentUnit()
+                    )
+            );
+
+            // Nếu kỳ tiếp theo vượt ngày đáo hạn thì thêm ngày đáo hạn làm kỳ cuối
+            if (next.isAfter(maturityDate)) {
+                if (!current.equals(maturityDate)) {
+                    dates.add(maturityDate);
+                }
+                break;
+            }
+
+            current = next;
         }
 
         return dates;
@@ -717,7 +760,23 @@ public class TreasuryForecastService {
         while (!current.isAfter(maturityDate)) {
             dates.add(current);
 
-            current = normalizeDate(addCycle(current, profile.getInterestRepaymentCycle()));
+            Instant next = normalizeDate(
+                    addCycle(
+                            current,
+                            profile.getInterestRepaymentCycle(),
+                            profile.getInterestRepaymentUnit()
+                    )
+            );
+
+            // Kỳ tiếp theo vượt ngày đáo hạn => ngày đáo hạn là kỳ cuối
+            if (next.isAfter(maturityDate)) {
+                if (!current.equals(maturityDate)) {
+                    dates.add(maturityDate);
+                }
+                break;
+            }
+
+            current = next;
         }
 
         return dates;
@@ -898,9 +957,7 @@ public class TreasuryForecastService {
                 .transactionTypeId(profile.getTransactionTypeId())
                 .cancelStatus(Constants.CANCEL_STATUS_NORMAL)
 
-                .exchangeRateType(profile.getExchangeRateType())
                 .exchangeRate(profile.getExchangeRate())
-                .exchangeRateId(profile.getExchangeRateId())
                 .exchangeRateTypeId(profile.getExchangeRateTypeId())
 
                 .treasuryType(profile.getTreasuryType())

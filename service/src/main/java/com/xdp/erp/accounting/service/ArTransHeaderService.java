@@ -21,6 +21,7 @@ import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.repo.custom.RunningImportRepo;
 import com.xdp.erp.accounting.request.ArTransHeaderFilterReq;
+import com.xdp.erp.accounting.request.CancelMultiTransHeaderRequest;
 import com.xdp.erp.accounting.request.CreateArTransHeader;
 import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
 import com.xdp.erp.accounting.request.importExel.ArTransImport;
@@ -91,6 +92,7 @@ import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import com.xdp.erp.accounting.utils.ErrorUtil;
 import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 
 
@@ -325,6 +327,7 @@ public class ArTransHeaderService {
 
             Long oldHeaderCustomerId = obj.getCustomerId();
             MapperUtils.copyWithoutAudit(request, obj);
+            syncFiscalYearId(cid, uid, obj);
             Long headerCustomerId = obj.getCustomerId() != null ? obj.getCustomerId() : oldHeaderCustomerId;
 
             //inactive items
@@ -375,8 +378,12 @@ public class ArTransHeaderService {
                         //RecordType 1 -> 2 || RecordType 2 -> 1
                         if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                             item.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
-                            item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                            item.setBaseAmount(item.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                            if (item.getLocalAmount() != null) {
+                                item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                            }
+                            if (item.getBaseAmount() != null) {
+                                item.setBaseAmount(item.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                            }
                         } else if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
                             item.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
                         }
@@ -384,8 +391,12 @@ public class ArTransHeaderService {
                     } else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
                         //RecordType 1 -> - || RecordType 2 -> +
                         if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                            item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                            item.setBaseAmount(item.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                            if (item.getLocalAmount() != null) {
+                                item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                            }
+                            if (item.getBaseAmount() != null) {
+                                item.setBaseAmount(item.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                            }
                         }
                     }
 
@@ -425,8 +436,12 @@ public class ArTransHeaderService {
                         //RecordType 1 -> 2 || RecordType 2 -> 1
                         if (existItems.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                             existItems.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
-                            existItems.setLocalAmount(existItems.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                            existItems.setBaseAmount(existItems.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                            if (existItems.getLocalAmount() != null) {
+                                existItems.setLocalAmount(existItems.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                            }
+                            if (existItems.getBaseAmount() != null) {
+                                existItems.setBaseAmount(existItems.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                            }
                         } else if (existItems.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
                             existItems.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
                         }
@@ -434,8 +449,12 @@ public class ArTransHeaderService {
                     } else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
                         //RecordType 1 -> - || RecordType 2 -> +
                         if (existItems.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                            existItems.setLocalAmount(existItems.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                            existItems.setBaseAmount(existItems.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                            if (existItems.getLocalAmount() != null) {
+                                existItems.setLocalAmount(existItems.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                            }
+                            if (existItems.getBaseAmount() != null) {
+                                existItems.setBaseAmount(existItems.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                            }
                         }
                     }
                     existItems.setCompanyId(cid);
@@ -1719,6 +1738,140 @@ public class ArTransHeaderService {
         }
 
         return result;
+    }
+
+    /**
+     * Danh sách chứng từ có thể gửi vào cancelMulti: cùng điều kiện với checkCancel, lọc theo postingDate.
+     * Lọc toàn bộ trong query để phân trang đúng.
+     */
+    public Page<ArTransHeaderDTO> listCancelableDocuments(Long cid, Instant fromDate, Instant toDate, Pageable pageable) {
+        return repo.listCancelableDocuments(cid,
+                        Constants.TRANSACTION_HEADER_STATUS.approved.v(),
+                        Constants.TRANSACTION_HEADER_STATUS.reject.v(),
+                        Constants.CANCEL_STATUS_NORMAL,
+                        Constants.CANCEL_STATUS_OPEN,
+                        fromDate, toDate, pageable)
+                .map(header -> header.toDTO());
+    }
+
+    /**
+     * Huỷ hàng loạt chứng từ AR: mỗi chứng từ gốc sinh 1 chứng từ huỷ ở trạng thái NHÁP (cancelStatus = 1,
+     * ghi đảo/ghi âm) cùng postingDate/docDate của chứng từ gốc; người dùng tự duyệt / gửi workflow sau.
+     * Chứng từ lỗi được bỏ qua, trả về {success: [...], failed: [...]} kèm lý do.
+     */
+    // NOT_SUPPORTED: the class is @Transactional, but each id must commit/rollback independently (see
+    // cancelSingle's REQUIRES_NEW), so this method must not hold an outer transaction spanning the whole batch.
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public Map<String, Object> cancelMulti(Long cid, String uid, CancelMultiTransHeaderRequest request) {
+        List<Long> ids = request.validateAndGetIds();
+        List<TransCancelResult> successItems = new ArrayList<>();
+        List<TransCancelResult> failedItems = new ArrayList<>();
+        for (Long id : ids) {
+            TransCancelResult result = cancelOne(cid, uid, id, request.getPostingType());
+            (result.isSuccess() ? successItems : failedItems).add(result);
+        }
+        Map<String, Object> response = new HashMap<>();
+        response.put("success", successItems);
+        response.put("failed", failedItems);
+        return response;
+    }
+
+    private TransCancelResult cancelOne(Long cid, String uid, Long id, Integer postingType) {
+        ArTransHeader root = repo.findByCompanyIdAndId(cid, id).orElse(null);
+        String documentNumber = root == null ? null : root.getDocumentNumber();
+        Constants.ValidationCode reason = checkCancel(cid, root);
+        if (reason != null) {
+            return TransCancelResult.builder().id(id).success(false).documentNumber(documentNumber)
+                    .errorCode(reason.getCode()).errorMessage(ErrorUtil.translate(reason.getMsg())).build();
+        }
+        try {
+            // Go through the Spring proxy so cancelSingle's @Transactional(REQUIRES_NEW) applies.
+            ArTransHeaderDTO cancelDoc = applicationContext.getBean(ArTransHeaderService.class)
+                    .cancelSingle(cid, uid, id, postingType);
+            return TransCancelResult.builder().id(id).success(true).documentNumber(documentNumber)
+                    .cancelId(cancelDoc.getId())
+                    .cancelDocumentNumber(cancelDoc.getDocumentNumber())
+                    .build();
+        } catch (Exception e) {
+            log.error("Cancel AR transaction {} failed", id, e);
+            return TransCancelResult.builder().id(id).success(false).documentNumber(documentNumber)
+                    .errorMessage(e.getMessage() != null ? ErrorUtil.translate(e.getMessage()) : e.getClass().getSimpleName())
+                    .build();
+        }
+    }
+
+    // REQUIRES_NEW: one item's failure must never affect another item's already-committed cancel document.
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public ArTransHeaderDTO cancelSingle(Long cid, String uid, Long id, Integer postingType) {
+        ArTransHeader root = repo.findByCompanyIdAndId(cid, id).orElse(null);
+        Constants.ValidationCode reason = checkCancel(cid, root);
+        if (reason != null) {
+            throw new BusinessException(reason);
+        }
+        // chỉ tạo nháp, không duyệt / gửi workflow
+        return create(cid, uid, toCancelRequest(cid, root, postingType));
+    }
+
+    // null = được phép huỷ, ngược lại là lý do không huỷ được
+    private Constants.ValidationCode checkCancel(Long cid, ArTransHeader root) {
+        if (root == null || !Objects.equals(root.getStatus(), Constants.ENTITY_ACTIVE)) {
+            return Constants.ValidationCode.transaction_header_not_found;
+        }
+        if (!Objects.equals(root.getTransStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+            return Constants.ValidationCode.cancel_document_not_approved;
+        }
+        // chứng từ huỷ / đã bị huỷ / đã điều chỉnh thì không huỷ tiếp
+        if (root.getCancelStatus() != null && !Objects.equals(root.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)) {
+            return Constants.ValidationCode.cancel_document_invalid_cancel_status;
+        }
+        if (repo.existsByCompanyIdAndStatusAndRootDocumentNumberAndPeriodIdAndCancelStatusAndTransStageNot(
+                cid, Constants.ENTITY_ACTIVE, root.getDocumentNumber(), root.getPeriodId(),
+                Constants.CANCEL_STATUS_OPEN, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+            return Constants.ValidationCode.cancellation_record_already_exists;
+        }
+        // chứng từ đã được thu tiền/cấn trừ bởi chứng từ khác còn hiệu lực -> phải huỷ chứng từ đó trước
+        List<Long> detailIds = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(
+                        cid, root.getId(), Constants.ENTITY_ACTIVE)
+                .stream().map(ArTransDetails::getId).toList();
+        if (!detailIds.isEmpty()
+                && (arTransDetailsRepo.countActiveBlockingReferences(cid, detailIds, root.getId()) > 0
+                || apTransDetailsRepo.countActiveBlockingReferences(cid, detailIds, root.getId()) > 0)) {
+            return Constants.ValidationCode.cancel_document_is_referenced;
+        }
+        return null;
+    }
+
+    // Clone chứng từ gốc thành chứng từ huỷ, giống luồng REPLACEMENT của createGeneralWithoutValid
+    private CreateArTransHeaderDTO toCancelRequest(Long cid, ArTransHeader root, Integer postingType) {
+        var arDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(
+                cid, root.getId(), Constants.ENTITY_ACTIVE);
+        var invoiceRoot = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, root.getId(), Constants.ENTITY_ACTIVE)
+                .orElse(new Invoice());
+
+        CreateArTransHeaderDTO cancelRequest = new CreateArTransHeaderDTO();
+        // postingDate, docDate, periodId giữ nguyên theo chứng từ gốc
+        BeanUtils.copyProperties(root, cancelRequest);
+        cancelRequest.setId(null);
+        cancelRequest.setDocumentNumber(null);
+        cancelRequest.setPrintFormatNumber(null);
+        cancelRequest.setApprovedBy(null);
+        cancelRequest.setApprovedDate(null);
+        cancelRequest.setState(null);
+
+        cancelRequest.setInvoiceFormat(invoiceRoot.getInvoiceFormat());
+        cancelRequest.setInvoiceSign(invoiceRoot.getInvoiceSign());
+        cancelRequest.setInvoiceNo(invoiceRoot.getInvoiceNumber());
+        cancelRequest.setPartnerIssueId(invoiceRoot.getPartnerIssueId());
+        cancelRequest.setTaxCategory(invoiceRoot.getTaxCategory());
+        cancelRequest.setUrl(invoiceRoot.getUrl());
+        cancelRequest.setInvoiceDate(invoiceRoot.getInvoiceDate());
+
+        cancelRequest.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+        cancelRequest.setCancelStatus(Constants.CANCEL_STATUS_OPEN);
+        cancelRequest.setRootDocumentNumber(root.getDocumentNumber());
+        cancelRequest.setPostingType(postingType);
+        cancelRequest.setItems(ArTransDetails.toDTOsSyncSCM(arDetails));
+        return cancelRequest;
     }
 
 
@@ -3045,7 +3198,8 @@ public class ArTransHeaderService {
                                 }
 
                                 Boolean isTax = isTax(listTaxCoasMap, itemDetail.getTaxId(), itemDetail.getAccountId());
-                                BigDecimal localAmount = itemDetail.getLocalAmount().abs();
+                                BigDecimal localAmount = itemDetail.getLocalAmount().negate();
+//                                BigDecimal localAmount = itemDetail.getLocalAmount().abs();
 
                                 if (!isTax && itemDetail.getTaxId() != null) {
                                     revenueNonTax = revenueNonTax.add(localAmount);
@@ -3631,6 +3785,9 @@ public class ArTransHeaderService {
         Set<Long> referenceItemIds = new HashSet<>();
 
         for (OffSettingItemReportAr offSettingItemReportAr : listReport) {
+            if (Objects.equals(offSettingItemReportAr.getDocumentNumber(), "PKT-202609-00102")) {
+                log.info("abc");
+            }
             referenceItemIds.add(offSettingItemReportAr.getReferenceCreditId());
             referenceItemIds.add(offSettingItemReportAr.getReferenceDebitId());
         }
@@ -6265,8 +6422,8 @@ public class ArTransHeaderService {
                             treasuryHeaderDTO.setTotalAmount(totalAmount);
                             Map<String, Object> data = new HashMap<>();
                             data.put("houseBankId", treasuryHeaderDTO.getHouseBankId());
-                            data.put("exchangeRateId", treasuryHeaderDTO.getExchangeRateId());
-                            data.put("exchangeRateType", treasuryHeaderDTO.getExchangeRateType());
+                            data.put("exchangeRateId", treasuryHeaderDTO.getExchangeRateTypeId());
+                            data.put("exchangeRateTypeId", treasuryHeaderDTO.getExchangeRateTypeId());
                             data.put("baseAmount", treasuryHeaderDTO.getTransactionAmount());
                             data.put("localAmount", treasuryHeaderDTO.getTotalAmount());
                             data.put("effectiveDate", treasuryHeaderDTO.getPostingDate());
@@ -7229,6 +7386,21 @@ public class ArTransHeaderService {
         List<CoElement> coElements = runningImportRepo.insertOrUpdateCoElement(cid, uid, savedCoElements);
         List<CoElementDetail> coElementDetails = runningImportRepo.insertOrUpdateCoElementDetail(cid, uid, savedCoElementDetails);
         return requests;
+    }
+
+    /**
+     * fiscalYearId có thể không được truyền (FE chỉ gửi periodId, hoặc periodId đổi mà
+     * fiscalYearId cũ không theo kịp) — derive lại từ periodId trước khi lưu.
+     * Best-effort: nếu không tra được period/fiscalYear thì giữ nguyên giá trị hiện có, không throw.
+     */
+    private void syncFiscalYearId(Long cid, String uid, ArTransHeader arTransHeader) {
+        if (arTransHeader.getPeriodId() == null) {
+            return;
+        }
+        var period = erpMdModuleService.getPeriod(cid, uid, arTransHeader.getPeriodId());
+        if (period != null && period.getFiscalYearId() != null) {
+            arTransHeader.setFiscalYearId(period.getFiscalYearId());
+        }
     }
 
     /**

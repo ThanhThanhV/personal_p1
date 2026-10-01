@@ -131,4 +131,11 @@ public class TreasuryProfileReportDTO {
     private BigDecimal totalPenaltyInterestPaidLcy;
     // Tổng tiền lãi phạt đã trả (nguyên tệ)
     private BigDecimal totalPenaltyInterestPaidFcy;
+    // Tổng tiền đã giải ngân
+    private BigDecimal totalDisbursedAmountLcy;
+    private BigDecimal totalDisbursedAmountFcy;
+    // Han muc hop dong
+    private BigDecimal limitAmount;
+    // Han muc kha dung tại thời điểm tạo HSV (Không phai hạn mưc thực tế)
+    private BigDecimal balance;
 }

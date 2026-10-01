@@ -66,11 +66,11 @@ public class ProfileSnapshot {
 
     // -------------- Thông tin thanh toán ------------
 
-    private Long principalRepaymentCycle;
+    private Integer principalRepaymentCycle;
 
     private Instant firstPrincipalPaymentDate;
 
-    private Long interestRepaymentCycle;
+    private Integer interestRepaymentCycle;
 
     private Instant firstInterestPaymentDate;
 

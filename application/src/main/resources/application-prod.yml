@@ -206,6 +206,10 @@ nspace:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       url: ${ROUTE_CONTEXT}/scm-po
+    e-contract:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      KEY: ${API_KEY}
+      URL: ${ROUTE_CONTEXT}/e-contract
 springdoc:
   api-docs:
     enabled: ${SPRING_DOC_ENABLE:true}

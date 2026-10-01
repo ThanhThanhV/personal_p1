@@ -1,7 +1,6 @@
 package com.xdp.erp.accounting.new_feature.dto;
 
 import com.xdp.md.sdk.dto.erp.XDPBaseDTO;
-import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -31,6 +30,8 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     private Long cashFlowTypeId;
     // Mã hợp đồng vay/tiền gửi
     private String contractCode;
+    // id hop dong vay
+    private Long contractId;
     // Mã loại sản phẩm tài chính
     @NotNull
     private Long productTypeId;
@@ -53,11 +54,9 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     @NotNull
     private Instant disbursementDate;
     // Loại tỷ giá
-    private String exchangeRateType;
 
     private Long exchangeRateTypeId;
 
-    private Long exchangeRateId;
     // Ngày đáo hạn
     private Instant maturityDate;
     // Tỷ giá
@@ -76,21 +75,32 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     private Long taxId;
 
     // Loai giao dich
+    @NotNull
     private Long transactionTypeId;
 
     // --------------Thong tin thanh toan-----------
     // Chu ky tra goc
-    private Long principalRepaymentCycle;
+    @NotNull
+    private Integer principalRepaymentCycle;
+    // Don vi thoi gian tra goc
+    @NotNull
+    private String principalRepaymentUnit;
     // Ngay thanh toan goc dau tien
     private Instant firstPrincipalPaymentDate;
     // Chu ky tra lai
-    private Long interestRepaymentCycle;
+    @NotNull
+    private Integer interestRepaymentCycle;
+    // Don vi thoi gian tra lai
+    @NotNull
+    private String interestRepaymentUnit;
     // Ngay thanh toan lai dau tien
+    @NotNull
     private Instant firstInterestPaymentDate;
     // Phương thức thanh toán
     private Long paymentMethod;
 
     // 360/365
+    @NotNull
     private Integer baseDays;
     // Loại vay/cho vay (vay:0 / cho vay:1)
     private Integer treasuryType;
@@ -155,6 +165,11 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     // Tổng tiền đã giải ngân
     private BigDecimal totalDisbursedAmountLcy;
     private BigDecimal totalDisbursedAmountFcy;
+
+    // Han muc hop dong
+    private BigDecimal limitAmount;
+    // Han muc kha dung
+    private BigDecimal balance;
 
     private List<TreasuryInterestDTO> treasuryInterests;
     private Map<String, Object> workflowConfig;

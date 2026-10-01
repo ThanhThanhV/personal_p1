@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.repo.custom.RunningImportRepo;
 import com.xdp.erp.accounting.request.AssetTrackingReportRequest;
+import com.xdp.erp.accounting.request.CancelMultiTransHeaderRequest;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.accounting.request.FaTransHeaderBatch;
 import com.xdp.erp.accounting.request.ToolAllocationReportRequest;
@@ -41,7 +42,9 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.context.ApplicationContext;
 import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
@@ -65,6 +68,7 @@ import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import com.xdp.erp.accounting.utils.ErrorUtil;
 import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 @Service
 @Transactional
@@ -112,9 +116,10 @@ public class FaTransHeaderService {
     private static final String transactionTypeCode = "AA01";
     private static final String accountCredit = "21109000000";
     private final SupportService supportService;
+    private final ApplicationContext applicationContext;
 
 
-    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AccountHistoryService accountHistoryService, ImportTransactionAPService importTransactionAPService, AssetDeprHistoryRepo assetDeprHistoryRepo, AssetDeprDetailRepo assetDeprDetailRepo, FaTransHeaderRepo faTransHeaderRepo, TransactionDefinition transactionDefinition, WorkflowService workflowService, WorkflowConfigRepo workflowConfigRepo, RunningImportRepo runningImportRepo, SupportService supportService) {
+    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AccountHistoryService accountHistoryService, ImportTransactionAPService importTransactionAPService, AssetDeprHistoryRepo assetDeprHistoryRepo, AssetDeprDetailRepo assetDeprDetailRepo, FaTransHeaderRepo faTransHeaderRepo, TransactionDefinition transactionDefinition, WorkflowService workflowService, WorkflowConfigRepo workflowConfigRepo, RunningImportRepo runningImportRepo, SupportService supportService, ApplicationContext applicationContext) {
         this.repo = repo;
         this.faTransDetailsRepo = faTransDetailsRepo;
         this.coElementRepo = coElementRepo;
@@ -135,6 +140,7 @@ public class FaTransHeaderService {
         this.workflowConfigRepo = workflowConfigRepo;
         this.runningImportRepo = runningImportRepo;
         this.supportService = supportService;
+        this.applicationContext = applicationContext;
     }
 
     public String generateCode(Long cid, String uid, Instant date) {
@@ -2457,56 +2463,150 @@ public class FaTransHeaderService {
     }
 
     public String checkCancel(Long cid, Long id) {
+        Constants.ValidationCode reason = getCancelBlockReason(cid, id);
+        if (reason != null) {
+            throw new BusinessException(reason);
+        }
+        return "success";
+    }
+
+    // null = được phép huỷ, ngược lại là lý do không huỷ được (dùng chung cho checkCancel và cancelMulti)
+    private Constants.ValidationCode getCancelBlockReason(Long cid, Long id) {
         FaTransHeader canceled = repo.getByCancelFromIdAndTransactionStage(cid, Constants.ENTITY_ACTIVE, id, Constants.TRANSACTION_HEADER_STATUS.reject.v());
         if (canceled != null) {
-            throw new BusinessException(Constants.ValidationCode.cancellation_record_already_exists);
-        } else {
-            FaTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
-
-            List<FaTransHeader> list = repo.findByCompanyIdAndAssetIdAndStatus(cid, obj.getAssetId(), Constants.ENTITY_ACTIVE);
-
-
-            if (!list.isEmpty()) {
-                for (var fa : list) {
-                    if (Objects.equals(fa.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || Objects.equals(fa.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
-                        throw new BusinessException(Constants.ValidationCode.asset_has_pending_or_draft_record);
-                    }
-                    if (Objects.equals(obj.getFuncType(), Constants.FUNC_TYPE.asset_acquisition.v())) { // check tài sản đã ghi giảm/thanh lý
-                        if (Objects.equals(fa.getFuncType(), Constants.FUNC_TYPE.asset_revaluation.v())
-                                && Objects.equals(fa.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())
-                                && fa.getCancelStatus() == 0) {
-
-                            throw new BusinessException(Constants.ValidationCode.asset_has_adjustment_document);
-                        }
-                    }
-
-                }
-            }
-
-            var listAssetHistory = assetDeprHistoryRepo.findAllByCompanyIdAndStatusAndPeriodIdAndAssetId(cid, Constants.ENTITY_ACTIVE, obj.getPeriodId(), obj.getAssetId());
-            if (!listAssetHistory.isEmpty()) {
-                var sum = BigDecimal.ZERO;
-                for (var item : listAssetHistory) {
-                    sum = sum.add(item.getDeprAmount());
-                }
-                if (sum.compareTo(BigDecimal.ZERO) != 0) {
-                    throw new BusinessException(Constants.ValidationCode.depreciated_assets_period);
-                }
-            }
-
-//            if (obj.getFuncType().equals(Constants.FUNC_TYPE.asset_acquisition.v())) {
-            if (!Objects.equals(obj.getFuncType(), Constants.FUNC_TYPE.asset_retirement.v()) && !Objects.equals(obj.getFuncType(), Constants.FUNC_TYPE.asset_disposal.v())) {
-                var assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetId(cid, obj.getAssetId()).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
-                if (assetAccounting.getAssetStatus().equals(Constants.ASSET_STATUS.retired.v())) {
-                    throw new BusinessException(Constants.ValidationCode.asset_already_retired);
-                }
-            }
-
-
-//            }
+            return Constants.ValidationCode.cancellation_record_already_exists;
+        }
+        FaTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElse(null);
+        if (obj == null) {
+            return Constants.ValidationCode.data_not_found;
         }
 
-        return "success";
+        List<FaTransHeader> list = repo.findByCompanyIdAndAssetIdAndStatus(cid, obj.getAssetId(), Constants.ENTITY_ACTIVE);
+        for (var fa : list) {
+            if (Objects.equals(fa.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || Objects.equals(fa.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
+                return Constants.ValidationCode.asset_has_pending_or_draft_record;
+            }
+            if (Objects.equals(obj.getFuncType(), Constants.FUNC_TYPE.asset_acquisition.v())) { // check tài sản đã ghi giảm/thanh lý
+                if (Objects.equals(fa.getFuncType(), Constants.FUNC_TYPE.asset_revaluation.v())
+                        && Objects.equals(fa.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())
+                        && fa.getCancelStatus() == 0) {
+                    return Constants.ValidationCode.asset_has_adjustment_document;
+                }
+            }
+        }
+
+        var listAssetHistory = assetDeprHistoryRepo.findAllByCompanyIdAndStatusAndPeriodIdAndAssetId(cid, Constants.ENTITY_ACTIVE, obj.getPeriodId(), obj.getAssetId());
+        if (!listAssetHistory.isEmpty()) {
+            var sum = BigDecimal.ZERO;
+            for (var item : listAssetHistory) {
+                sum = sum.add(item.getDeprAmount());
+            }
+            if (sum.compareTo(BigDecimal.ZERO) != 0) {
+                return Constants.ValidationCode.depreciated_assets_period;
+            }
+        }
+
+        if (!Objects.equals(obj.getFuncType(), Constants.FUNC_TYPE.asset_retirement.v()) && !Objects.equals(obj.getFuncType(), Constants.FUNC_TYPE.asset_disposal.v())) {
+            var assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetId(cid, obj.getAssetId()).orElse(null);
+            if (assetAccounting == null) {
+                return Constants.ValidationCode.data_not_found;
+            }
+            if (assetAccounting.getAssetStatus().equals(Constants.ASSET_STATUS.retired.v())) {
+                return Constants.ValidationCode.asset_already_retired;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Danh sách chứng từ có thể gửi vào cancelMulti: cùng điều kiện với checkCancelMulti (bao gồm
+     * getCancelBlockReason), lọc theo postingDate. Lọc toàn bộ trong query để phân trang đúng.
+     */
+    public Page<FaTransHeaderDTO> listCancelableDocuments(Long cid, Instant fromDate, Instant toDate, Pageable pageable) {
+        return repo.listCancelableDocuments(cid,
+                        Constants.TRANSACTION_HEADER_STATUS.approved.v(),
+                        Constants.TRANSACTION_HEADER_STATUS.reject.v(),
+                        List.of(Constants.TRANSACTION_HEADER_STATUS.draft.v(), Constants.TRANSACTION_HEADER_STATUS.waiting.v()),
+                        Constants.CANCEL_STATUS_NORMAL,
+                        Constants.FUNC_TYPE.asset_acquisition.v(),
+                        Constants.FUNC_TYPE.asset_revaluation.v(),
+                        List.of(Constants.FUNC_TYPE.asset_retirement.v(), Constants.FUNC_TYPE.asset_disposal.v()),
+                        Constants.ASSET_STATUS.retired.v(),
+                        fromDate, toDate, pageable)
+                .map(header -> header.toDTO());
+    }
+
+    /**
+     * Huỷ hàng loạt chứng từ FA: mỗi chứng từ gốc sinh 1 chứng từ huỷ ở trạng thái NHÁP (ghi đảo/ghi âm) cùng
+     * postingDate/docDate của chứng từ gốc, qua {@link #cancel}. Chứng từ lỗi được bỏ qua, trả về
+     * {success: [...], failed: [...]} kèm lý do.
+     */
+    // NOT_SUPPORTED: the class is @Transactional, but each id must commit/rollback independently (see
+    // cancelSingle's REQUIRES_NEW), so this method must not hold an outer transaction spanning the whole batch.
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public Map<String, Object> cancelMulti(Long cid, String uid, CancelMultiTransHeaderRequest request) {
+        List<Long> ids = request.validateAndGetIds();
+        List<TransCancelResult> successItems = new ArrayList<>();
+        List<TransCancelResult> failedItems = new ArrayList<>();
+        for (Long id : ids) {
+            TransCancelResult result = cancelOne(cid, uid, id, request.getPostingType());
+            (result.isSuccess() ? successItems : failedItems).add(result);
+        }
+        Map<String, Object> response = new HashMap<>();
+        response.put("success", successItems);
+        response.put("failed", failedItems);
+        return response;
+    }
+
+    private TransCancelResult cancelOne(Long cid, String uid, Long id, Integer postingType) {
+        FaTransHeader root = repo.findByCompanyIdAndId(cid, id).orElse(null);
+        String documentNumber = root == null ? null : root.getDocumentNumber();
+        Constants.ValidationCode reason = checkCancelMulti(cid, root);
+        if (reason != null) {
+            return TransCancelResult.builder().id(id).success(false).documentNumber(documentNumber)
+                    .errorCode(reason.getCode()).errorMessage(ErrorUtil.translate(reason.getMsg())).build();
+        }
+        try {
+            // Go through the Spring proxy so cancelSingle's @Transactional(REQUIRES_NEW) applies.
+            FaTransHeader cancelDoc = applicationContext.getBean(FaTransHeaderService.class)
+                    .cancelSingle(cid, uid, id, postingType);
+            return TransCancelResult.builder().id(id).success(true).documentNumber(documentNumber)
+                    .cancelId(cancelDoc.getId())
+                    .cancelDocumentNumber(cancelDoc.getDocumentNumber())
+                    .build();
+        } catch (Exception e) {
+            log.error("Cancel FA transaction {} failed", id, e);
+            return TransCancelResult.builder().id(id).success(false).documentNumber(documentNumber)
+                    .errorMessage(e.getMessage() != null ? ErrorUtil.translate(e.getMessage()) : e.getClass().getSimpleName())
+                    .build();
+        }
+    }
+
+    // REQUIRES_NEW: one item's failure must never affect another item's already-committed cancel document.
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public FaTransHeader cancelSingle(Long cid, String uid, Long id, Integer postingType) {
+        FaTransHeader root = repo.findByCompanyIdAndId(cid, id).orElse(null);
+        Constants.ValidationCode reason = checkCancelMulti(cid, root);
+        if (reason != null) {
+            throw new BusinessException(reason);
+        }
+        // chỉ tạo nháp, không duyệt / gửi workflow
+        return cancel(cid, uid, id, postingType, Constants.TRANSACTION_HEADER_STATUS.draft.v(), false, null, null);
+    }
+
+    // Điều kiện huỷ hàng loạt: các điều kiện của checkCancel + chứng từ đã duyệt và chưa bị huỷ
+    private Constants.ValidationCode checkCancelMulti(Long cid, FaTransHeader root) {
+        if (root == null || !Objects.equals(root.getStatus(), Constants.ENTITY_ACTIVE)) {
+            return Constants.ValidationCode.transaction_header_not_found;
+        }
+        if (!Objects.equals(root.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+            return Constants.ValidationCode.cancel_document_not_approved;
+        }
+        // chứng từ huỷ / đã bị huỷ / đã điều chỉnh thì không huỷ tiếp
+        if (root.getCancelStatus() != null && !Objects.equals(root.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)) {
+            return Constants.ValidationCode.cancel_document_invalid_cancel_status;
+        }
+        return getCancelBlockReason(cid, root.getId());
     }
 
     public ResponseEntity export(Long cid, String uid, String request, MultipartFile file, String type) throws Exception {
