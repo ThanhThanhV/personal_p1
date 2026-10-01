@@ -46,8 +46,6 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
     // Loại tiền
     private Long currencyId;
     // loai ty gia
-    private String exchangeRateType;
-    private Long exchangeRateId;
     private Long exchangeRateTypeId;
     // Tỷ giá
     private BigDecimal exchangeRate;
@@ -126,9 +124,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .productTypeId(dto.getProductTypeId())
                 .cashFlowTypeId(dto.getCashFlowTypeId())
                 .currencyId(dto.getCurrencyId())
-                .exchangeRateType(dto.getExchangeRateType())
                 .exchangeRate(dto.getExchangeRate())
-                .exchangeRateId(dto.getExchangeRateId())
                 .exchangeRateTypeId(dto.getExchangeRateTypeId())
                 .treasuryType(dto.getTreasuryType())
                 .customerId(dto.getCustomerId())
@@ -177,9 +173,7 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
                 .productTypeId(entity.getProductTypeId())
                 .cashFlowTypeId(entity.getCashFlowTypeId())
                 .currencyId(entity.getCurrencyId())
-                .exchangeRateType(entity.getExchangeRateType())
                 .exchangeRate(entity.getExchangeRate())
-                .exchangeRateId(entity.getExchangeRateId())
                 .exchangeRateTypeId(entity.getExchangeRateTypeId())
                 .treasuryType(entity.getTreasuryType())
                 .customerId(entity.getCustomerId())
@@ -246,8 +240,6 @@ public class TreasuryTransaction extends XDPBasePersistModel<Long> {
         this.bankAccount = dto.getBankAccount();
         this.bank = dto.getBank();
         this.paymentMethod = dto.getPaymentMethod();
-        this.exchangeRateType = dto.getExchangeRateType();
-        this.exchangeRateId = dto.getExchangeRateId();
         this.exchangeRate = dto.getExchangeRate();
         this.exchangeRateTypeId = dto.getExchangeRateTypeId();
         this.description = dto.getDescription();
