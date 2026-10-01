@@ -19,7 +19,10 @@ import com.xdp.erp.accounting.new_feature.strategy.ForecastDataProviderStrategy;
 import com.xdp.erp.accounting.new_feature.strategy.ForecastStrategyRegistry;
 import com.xdp.erp.accounting.repo.ApTransHeaderRepo;
 import com.xdp.erp.accounting.repo.ArTransHeaderRepo;
+import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
 import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
+import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
+import com.xdp.erp.accounting.new_feature.repo.TreasuryForecastRepo;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.dto.erp.CashflowTypeDTO;
@@ -76,6 +79,15 @@ class CashflowForecastServiceTest {
     private com.xdp.erp.accounting.new_feature.repo.TreasuryPaymentRepo treasuryPaymentRepo;
 
     @Mock
+    private GlTransHeaderRepo glTransHeaderRepo;
+
+    @Mock
+    private TreasuryProfileRepo treasuryProfileRepo;
+
+    @Mock
+    private TreasuryForecastRepo treasuryForecastRepo;
+
+    @Mock
     private ErpMdModuleService erpMdModuleService;
 
 
@@ -130,6 +142,10 @@ class CashflowForecastServiceTest {
                 .createDate(now)
                 .modifiedDate(now)
                 .build();
+
+        org.springframework.test.util.ReflectionTestUtils.setField(cashflowForecastService, "apTransHeaderRepo", apTransHeaderRepo);
+        org.springframework.test.util.ReflectionTestUtils.setField(cashflowForecastService, "arTransHeaderRepo", arTransHeaderRepo);
+        org.springframework.test.util.ReflectionTestUtils.setField(cashflowForecastService, "treasuryPaymentRepo", treasuryPaymentRepo);
     }
 
     @Test
@@ -1342,6 +1358,99 @@ class CashflowForecastServiceTest {
         cashflowForecastService.syncAllActiveForecastActualAmounts();
 
         verify(headerRepo).findByStatus(1);
+    }
+
+    @Test
+    @DisplayName("syncAllActiveForecastActualAmounts - Should sync both forecast and actual amounts for active headers")
+    void testSyncAllActiveForecastActualAmounts_SyncsBothForecastAndActual() {
+        CashflowForecastHeader h = CashflowForecastHeader.builder()
+                .id(201L)
+                .companyId(companyId)
+                .forecastPeriod("10/2026")
+                .status(1)
+                .startDate(Instant.now())
+                .endDate(Instant.now())
+                .build();
+
+        ForecastingIndicator ind = ForecastingIndicator.builder()
+                .id(301L)
+                .companyId(companyId)
+                .forecastHeaderId(201L)
+                .code("MANUAL_CF")
+                .name("Manual Flow")
+                .forecastingMethod(ForecastingMethod.MANUAL)
+                .nature("inflow")
+                .forecastAmount(BigDecimal.valueOf(5000000))
+                .status(1)
+                .build();
+
+        when(headerRepo.findByStatus(1)).thenReturn(List.of(h));
+        when(headerRepo.findByIdAndCompanyIdAndStatus(201L, companyId, 1)).thenReturn(Optional.of(h));
+        when(indicatorRepo.findByForecastHeaderIdAndStatusOrderBySortAsc(201L, 1)).thenReturn(List.of(ind));
+
+        cashflowForecastService.syncAllActiveForecastActualAmounts();
+
+        verify(headerRepo).findByStatus(1);
+        verify(detailRepo).saveAll(any());
+        verify(actualAmountService).calculateActualAmountsForDetails(eq(companyId), any());
+    }
+
+    @Test
+    @DisplayName("cleanCancelledDocumentsFromDetails - Should remove cancelled AP invoices and recalculate forecast amount")
+    void testCleanCancelledDocumentsFromDetails_PurgesCancelledApInvoice() {
+        CashflowForecastItemDTO validItem = CashflowForecastItemDTO.builder()
+                .id(1L)
+                .source("AP")
+                .refDocumentId("501")
+                .documentNo("AP-INV-501")
+                .amount(new BigDecimal("10000000.00"))
+                .status(1)
+                .build();
+
+        CashflowForecastItemDTO cancelledItem = CashflowForecastItemDTO.builder()
+                .id(2L)
+                .source("AP")
+                .refDocumentId("502")
+                .documentNo("AP-INV-502")
+                .amount(new BigDecimal("5000000.00"))
+                .status(1)
+                .build();
+
+        CashflowForecastDetail detail = CashflowForecastDetail.builder()
+                .id(10L)
+                .companyId(companyId)
+                .forecastHeaderId(mockHeader.getId())
+                .cashflowTypeCode("CF_AP")
+                .nature("outflow")
+                .forecastAmount(new BigDecimal("15000000.00"))
+                .source(com.xdp.erp.accounting.new_feature.utils.CashflowCommonUtils.writeItemsJson(objectMapper, List.of(validItem, cancelledItem)))
+                .status(1)
+                .build();
+
+        // AP 501: Active and Approved
+        ApTransHeader ap501 = ApTransHeader.builder()
+                .id(501L)
+                .status(1)
+                .transStage(3)
+                .cancelStatus(0)
+                .build();
+
+        // AP 502: Approved earlier but then CANCELLED (cancelStatus = 2)
+        ApTransHeader ap502 = ApTransHeader.builder()
+                .id(502L)
+                .status(1)
+                .transStage(3)
+                .cancelStatus(2)
+                .build();
+
+        when(apTransHeaderRepo.findAllById(any())).thenReturn(List.of(ap501, ap502));
+
+        boolean anyRemoved = cashflowForecastService.cleanCancelledDocumentsFromDetails(companyId, List.of(detail));
+
+        assertTrue(anyRemoved);
+        assertEquals(0, new BigDecimal("10000000.00").compareTo(detail.getForecastAmount()));
+        assertFalse(detail.getSource().contains("AP-INV-502"));
+        assertTrue(detail.getSource().contains("AP-INV-501"));
     }
 }
 
