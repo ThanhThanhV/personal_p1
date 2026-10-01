@@ -60,7 +60,6 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
                 t.productTypeId as productTypeId,
                 t.cashFlowTypeId as cashFlowTypeId,
                 t.currencyId as currencyId,
-                t.exchangeRateType as exchangeRateType,
                 t.exchangeRate as exchangeRate,
                 t.customerId as customerId,
                 t.bankAccount as bankAccount,
