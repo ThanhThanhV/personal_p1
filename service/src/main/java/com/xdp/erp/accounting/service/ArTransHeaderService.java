@@ -6421,8 +6421,8 @@ public class ArTransHeaderService {
                             treasuryHeaderDTO.setTotalAmount(totalAmount);
                             Map<String, Object> data = new HashMap<>();
                             data.put("houseBankId", treasuryHeaderDTO.getHouseBankId());
-                            data.put("exchangeRateId", treasuryHeaderDTO.getExchangeRateId());
-                            data.put("exchangeRateType", treasuryHeaderDTO.getExchangeRateType());
+                            data.put("exchangeRateId", treasuryHeaderDTO.getExchangeRateTypeId());
+                            data.put("exchangeRateTypeId", treasuryHeaderDTO.getExchangeRateTypeId());
                             data.put("baseAmount", treasuryHeaderDTO.getTransactionAmount());
                             data.put("localAmount", treasuryHeaderDTO.getTotalAmount());
                             data.put("effectiveDate", treasuryHeaderDTO.getPostingDate());

@@ -25,7 +25,6 @@ public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
                     "th.documentNumber as documentNumber, " +
                     "th.fiscalYearId as fiscalYearId, " +
                     "th.periodId as periodId, " +
-                    "th.exchangeRateType as exchangeRateType, " +
                     "th.exchangeRate as exchangeRate, " +
                     "th.currencyId as currencyId, " +
                     "th.bankProductTypeId as bankProductTypeId, " +
@@ -93,9 +92,7 @@ public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
         th.paymentMethod as paymentMethod,
         th.totalAmount as totalAmount,
         th.fiscalYearId as fiscalYearId,
-        th.exchangeRateType as exchangeRateType,
         th.exchangeRate as exchangeRate,
-        th.exchangeRateId as exchangeRateId,
         th.bankProductTypeId as bankProductTypeId,
         th.houseBankId as houseBankId,
         th.accountBankId as accountBankId,

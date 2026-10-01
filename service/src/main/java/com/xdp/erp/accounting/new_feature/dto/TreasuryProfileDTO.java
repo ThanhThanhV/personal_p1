@@ -54,11 +54,9 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     @NotNull
     private Instant disbursementDate;
     // Loại tỷ giá
-    private String exchangeRateType;
 
     private Long exchangeRateTypeId;
 
-    private Long exchangeRateId;
     // Ngày đáo hạn
     private Instant maturityDate;
     // Tỷ giá
