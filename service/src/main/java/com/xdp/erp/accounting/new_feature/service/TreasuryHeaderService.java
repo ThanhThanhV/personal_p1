@@ -1057,6 +1057,7 @@ public class TreasuryHeaderService {
         request.setPostingType(header.getPostingType());
         request.setTransactionStage(header.getTransactionStage());
         request.setFiscalYearId(header.getFiscalYearId());
+        request.setPaymentMethod(header.getPaymentMethod());
 
         request.setDescription(header.getDescription());
 
