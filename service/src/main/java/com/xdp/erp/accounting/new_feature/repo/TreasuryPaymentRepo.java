@@ -110,6 +110,7 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
     @Query("SELECT tp FROM TreasuryPayment tp WHERE tp.companyId = :companyId " +
            "AND tp.status = 1 " +
            "AND tp.transactionStage = 3 " +
+           "AND (tp.state IS NULL OR UPPER(tp.state) NOT IN ('CANCELLED', 'REJECTED')) " +
            "AND (cast(:fromDate as timestamp) IS NULL OR COALESCE(tp.docDate, tp.postingDate, tp.createDate) >= :fromDate) " +
            "AND (cast(:toDate as timestamp) IS NULL OR COALESCE(tp.docDate, tp.postingDate, tp.createDate) <= :toDate) " +
            "ORDER BY COALESCE(tp.docDate, tp.postingDate, tp.createDate) ASC")

@@ -5,6 +5,7 @@ import com.xdp.erp.accounting.new_feature.dto.CashflowForecastItemDTO;
 import com.xdp.erp.accounting.new_feature.provider.DocumentSearchCriteria;
 import com.xdp.erp.accounting.new_feature.provider.ForecastDocumentSourceProvider;
 import com.xdp.erp.accounting.new_feature.provider.ForecastDocumentSourceRegistry;
+import com.xdp.erp.accounting.new_feature.utils.CashflowCommonUtils;
 import com.xdp.md.sdk.dto.erp.CashflowTypeDTO;
 import com.xdp.md.sdk.enums.ForecastingMethod;
 import lombok.RequiredArgsConstructor;
@@ -35,34 +36,29 @@ public class ForecastStrategyRegistry {
                         || (cashflowType.getCashflowTypeCode() != null && cashflowType.getCashflowTypeCode().toUpperCase().contains("OVERDUE"))
                 );
 
-                DocumentSearchCriteria criteria = DocumentSearchCriteria.builder()
-                        .companyId(companyId)
-                        .uid(uid)
-                        .fromDate(startDate)
-                        .toDate(endDate)
-                        .nature(cashflowType != null ? cashflowType.getNature() : null)
-                        .cashflowTypeId(cashflowType != null ? cashflowType.getId() : null)
-                        .cashflowTypeCode(cashflowType != null ? cashflowType.getCashflowTypeCode() : null)
-                        .forecastingMethod(method)
-                        .includeOverdue(shouldIncludeOverdue)
-                        .includePaidInPeriod(true)
-                        .build();
+            DocumentSearchCriteria criteria = DocumentSearchCriteria.builder()
+                    .companyId(companyId)
+                    .uid(uid)
+                    .fromDate(startDate)
+                    .toDate(endDate)
+                    .nature(cashflowType != null ? cashflowType.getNature() : null)
+                    .cashflowTypeId(cashflowType != null ? cashflowType.getId() : null)
+                    .cashflowTypeCode(cashflowType != null ? cashflowType.getCashflowTypeCode() : null)
+                    .forecastingMethod(method)
+                    .includeOverdue(shouldIncludeOverdue)
+                    .includePaidInPeriod(true)
+                    .build();
 
                 List<ForecastDocumentSourceProvider> providers = new ArrayList<>(documentSourceRegistry.getProvidersForMethod(method));
                 if (cashflowType != null && !CollectionUtils.isEmpty(cashflowType.getForecastSources())) {
-                    Set<String> allowedSources = cashflowType.getForecastSources().stream()
-                            .filter(StringUtils::hasText)
-                            .flatMap(s -> Arrays.stream(s.split(",")))
-                            .map(String::trim)
-                            .map(String::toUpperCase)
-                            .filter(StringUtils::hasText)
-                            .filter(s -> !s.contains("OVERDUE"))
-                            .collect(Collectors.toSet());
+                    Set<String> allowedSources = CashflowCommonUtils.parseCsvSources(cashflowType.getForecastSources());
                     if (!allowedSources.isEmpty()) {
                         providers = providers.stream()
                                 .filter(p -> allowedSources.contains(p.getSource().toUpperCase())
                                         || (("LOAN".equalsIgnoreCase(p.getSource()) || "TREASURY".equalsIgnoreCase(p.getSource()))
-                                            && allowedSources.stream().anyMatch(s -> s.contains("LOAN") || s.contains("TREASURY"))))
+                                            && allowedSources.stream().anyMatch(s -> s.contains("LOAN") || s.contains("TREASURY")))
+                                        || ("LENDING".equalsIgnoreCase(p.getSource())
+                                            && allowedSources.stream().anyMatch(s -> s.contains("LENDING"))))
                                 .collect(Collectors.toList());
                     }
                 }
