@@ -107,11 +107,13 @@ public final class ForecastDocumentFilterUtils {
             isOverdue = todayStart != null && fDate.isBefore(todayStart);
         }
 
-        if (isOverdue && !includeOverdue) {
+        // 1. If document is due after toDate, it belongs to future periods -> exclude
+        if (toDate != null && fDate.isAfter(toDate)) {
             return null;
         }
 
-        // If includeOverdue is enabled and fDate is before fromDate, roll forward to fromDate only if genuinely overdue
+        // 2. If document is due before fromDate (overdue from prior periods):
+        // Only include if genuinely overdue and includeOverdue is enabled, then roll forward to fromDate
         if (fromDate != null && fDate.isBefore(fromDate)) {
             if (isOverdue && includeOverdue) {
                 fDate = fromDate;
@@ -120,9 +122,8 @@ public final class ForecastDocumentFilterUtils {
             }
         }
 
-        if (toDate != null && fDate.isAfter(toDate)) {
-            return null;
-        }
+        // 3. For in-period documents ([fromDate, toDate]), they are valid forecast documents of this period.
+        // Even if fDate < todayStart (overdue in period), they must be retained directly with overdue = true.
 
         return DateEvaluationResult.builder()
                 .effectiveDate(fDate)
