@@ -102,6 +102,8 @@ public class TreasuryForecastService {
             deleteOldErrorLog(cid, forecastId, Constants.COMMON_ERR_TYPE.create_transaction_batch.v());
 
             result.addAll(transactions);
+            // Commit SUCCESS ở transaction riêng
+            markSyncSuccess(cid, forecastId);
         }
 
         return result;
@@ -134,8 +136,6 @@ public class TreasuryForecastService {
             try {
                 // Xử lý từng forecast độc lập
                 self.createTreasuryTransactions(cid, uid, List.of(forecastId));
-                // Commit SUCCESS ở transaction riêng
-                self.markSyncSuccess(cid, forecastId);
                 log.info("Create treasury transaction success, forecastId={}", forecastId);
             } catch (Exception e) {
                 log.error("Create treasury transaction failed, forecastId={}", forecastId, e);
