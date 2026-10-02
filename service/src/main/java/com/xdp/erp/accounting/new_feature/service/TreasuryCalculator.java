@@ -3,12 +3,14 @@ package com.xdp.erp.accounting.new_feature.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.new_feature.dto.InterestCalculationDetailDTO;
 import com.xdp.erp.accounting.new_feature.dto.InterestParameterDTO;
+import com.xdp.erp.accounting.new_feature.dto.InterestSegmentDTO;
 import com.xdp.erp.accounting.new_feature.model.TreasuryInterest;
 import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections.CollectionUtils;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -230,103 +232,138 @@ public class TreasuryCalculator {
             Integer baseDays
     ) {
 
-        ZoneId zoneId = ZoneId.systemDefault();
+        List<InterestSegmentDTO> segments = buildInterestSegments(
+                        profile,
+                        periodFrom,
+                        periodTo,
+                        interests,
+                        principalDates,
+                        openingPrincipal
+                );
+
         BigDecimal totalInterest = BigDecimal.ZERO;
 
-        // Tạo các mốc thời gian để chia nhỏ kỳ tính lãi
-        SortedSet<Instant> breakPoints = new TreeSet<>();
-
-        // Thêm thời điểm bắt đầu và kết thúc kỳ tính lãi
-        breakPoints.add(periodFrom);
-        breakPoints.add(periodTo);
-
-        // Thêm các ngày trả gốc nằm giữa kỳ để tính lãi theo từng phần dư nợ
-        for (Instant principalDate : principalDates) {
-            if (principalDate.isAfter(periodFrom) && principalDate.isBefore(periodTo)) {
-                breakPoints.add(principalDate);
-            }
-        }
-
-        // Xác định ngày bắt đầu và kết thúc của kỳ tính lãi
-        LocalDate fromDate = periodFrom.atZone(zoneId).toLocalDate();
-        LocalDate toDate = periodTo.atZone(zoneId).toLocalDate();
-
-        // Thêm các ngày thay đổi lãi suất nằm trong kỳ
-        for (TreasuryInterest interest : interests) {
-
-            LocalDate effectiveDate = interest.getEffectiveDate()
-                    .atZone(zoneId)
-                    .toLocalDate();
-
-            if (effectiveDate.isAfter(fromDate) && effectiveDate.isBefore(toDate)) {
-                // Thêm thời điểm bắt đầu ngày hiệu lực của lãi suất mới
-                breakPoints.add(effectiveDate.atStartOfDay(zoneId).toInstant());
-            }
-        }
-
-        // Chuyển các mốc thời gian thành timeline để xử lý từng đoạn
-        List<Instant> timeline = new ArrayList<>(breakPoints);
-
-        // Lấy dư nợ gốc đầu kỳ
-        BigDecimal currentPrincipal = Optional
-                .ofNullable(openingPrincipal)
-                .orElse(BigDecimal.ZERO);
-
-        // Tính lãi cho từng đoạn trong timeline
-        for (int i = 0; i < timeline.size() - 1; i++) {
-
-            // Xác định thời điểm bắt đầu và kết thúc của đoạn hiện tại
-            Instant from = timeline.get(i);
-            Instant to = timeline.get(i + 1);
-
-            // Bỏ qua đoạn không hợp lệ hoặc đã hết dư nợ
-            if (!to.isAfter(from) || currentPrincipal.compareTo(BigDecimal.ZERO) <= 0) {
-                continue;
-            }
-
-            // Dư nợ dùng để tính lãi cho đoạn hiện tại
-            BigDecimal segmentPrincipal = currentPrincipal;
-
-            // Lấy cấu hình lãi suất tại đầu segment
-            TreasuryInterest config = resolveInterestConfig(interests, from);
-
-            // Xác định ngày bắt đầu và kết thúc của đoạn
-            LocalDate segmentFromDate = from.atZone(zoneId).toLocalDate();
-            LocalDate segmentToDate = to.atZone(zoneId).toLocalDate();
-
-            // Tính số ngày chịu lãi của đoạn
-            long days = ChronoUnit.DAYS.between(segmentFromDate, segmentToDate);
+        for (InterestSegmentDTO segment : segments) {
 
             InterestParameterDTO parameter = resolveInterestParameter(
-                            config,
-                            segmentPrincipal,
-                            days,
+                            segment.getInterest(),
+                            segment.getPrincipal(),
+                            segment.getInterestDays(),
                             baseDays
                     );
 
-            // Tính tiền lãi của đoạn hiện tại
-            BigDecimal interest = calculateInterest(parameter);
-            // Cộng tiền lãi của đoạn vào tổng tiền lãi
-            totalInterest = totalInterest.add(interest);
+            BigDecimal segmentInterest = calculateInterest(parameter);
+
+            totalInterest = totalInterest.add(segmentInterest);
+        }
+
+        return totalInterest;
+    }
+
+    private List<InterestSegmentDTO> buildInterestSegments(
+            TreasuryProfile profile,
+            Instant from,
+            Instant to,
+            List<TreasuryInterest> interests,
+            List<Instant> principalDates,
+            BigDecimal openingPrincipal
+    ) {
+        if (!to.isAfter(from)) {
+            return Collections.emptyList();
+        }
+
+        ZoneId zoneId = ZoneId.systemDefault();
+
+        SortedSet<Instant> breakPoints = new TreeSet<>();
+        breakPoints.add(from);
+        breakPoints.add(to);
+
+        // 1. Interest effective date
+        for (TreasuryInterest interest : interests) {
+
+            if (interest.getEffectiveDate() == null) {
+                continue;
+            }
+
+            Instant effectiveDate = interest.getEffectiveDate();
+
+            if (effectiveDate.isAfter(from) && effectiveDate.isBefore(to)) {
+                breakPoints.add(effectiveDate);
+            }
+        }
+
+        // 2. Principal payment date
+        if (!CollectionUtils.isEmpty(principalDates)) {
+            for (Instant principalDate : principalDates) {
+                if (principalDate.isAfter(from) && principalDate.isBefore(to)) {
+                    breakPoints.add(principalDate);
+                }
+            }
+        }
+
+        List<Instant> timeline = new ArrayList<>(breakPoints);
+
+        List<InterestSegmentDTO> segments = new ArrayList<>();
+
+        BigDecimal currentPrincipal = Optional.ofNullable(openingPrincipal).orElse(BigDecimal.ZERO);
+
+        for (int i = 0; i < timeline.size() - 1; i++) {
+
+            Instant segmentFrom = timeline.get(i);
+            Instant segmentTo = timeline.get(i + 1);
+
+            if (!segmentTo.isAfter(segmentFrom)) {
+                continue;
+            }
+
+            // Interest đang có hiệu lực tại đầu segment
+            TreasuryInterest config = resolveInterestConfig(interests, segmentFrom);
+
+            if (config == null) {
+                throw new BusinessException("No interest configuration effective at: " + segmentFrom);
+            }
+
+            ZoneId zone = zoneId;
+
+            LocalDate segmentFromDate = segmentFrom.atZone(zone).toLocalDate();
+
+            LocalDate segmentToDate = segmentTo.atZone(zone).toLocalDate();
+
+            long interestDays = ChronoUnit.DAYS.between(segmentFromDate, segmentToDate);
+
+            if (currentPrincipal.compareTo(BigDecimal.ZERO) > 0 && interestDays > 0) {
+
+                segments.add(InterestSegmentDTO.builder()
+                                .periodFrom(segmentFrom)
+                                .periodTo(segmentTo)
+                                .interest(config)
+                                .interestDays(interestDays)
+                                .principal(currentPrincipal)
+                                .build()
+                );
+            }
 
             /*
-             * Nếu kết thúc đoạn là ngày trả gốc,
-             * giảm dư nợ sau khi đã tính lãi cho đoạn hiện tại.
+             * Principal được trả tại segmentTo.
+             *
+             * Quan trọng:
+             * segmentFrom -> segmentTo tính trên opening principal.
+             * Sau ngày trả gốc mới giảm principal cho segment tiếp theo.
              */
-            if (containsDate(principalDates, to)) {
-                // Tính số gốc phải trả tại ngày này
+            if (containsDate(principalDates, segmentTo) && currentPrincipal.compareTo(BigDecimal.ZERO) > 0) {
+
                 BigDecimal principalDue = calculatePrincipalDue(
                                 profile,
-                                to,
+                                segmentTo,
                                 principalDates,
                                 currentPrincipal
                         );
-                // Giảm dư nợ sau khi trả gốc
+
                 currentPrincipal = currentPrincipal.subtract(principalDue).max(BigDecimal.ZERO);
             }
         }
 
-        return totalInterest;
+        return segments;
     }
 
     private BigDecimal resolveInterestRate(TreasuryInterest config) {
@@ -447,54 +484,65 @@ public class TreasuryCalculator {
                 .anyMatch(it -> it.equals(targetDate));
     }
 
-    public String buildInterestCalculationDetail(Instant from, Instant to, List<TreasuryInterest> interests) {
+    public String buildInterestCalculationDetail(
+            TreasuryProfile profile,
+            Instant from,
+            Instant to,
+            List<TreasuryInterest> interests,
+            List<Instant> principalDates,
+            BigDecimal openingPrincipal,
+            Integer baseDays
+    ) {
         try {
-            SortedSet<Instant> breakPoints = new TreeSet<>();
-            breakPoints.add(from);
-            breakPoints.add(to);
 
-            for (TreasuryInterest interest : interests) {
-                Instant effectiveDate = interest.getEffectiveDate();
-                if (effectiveDate.isAfter(from) && effectiveDate.isBefore(to)) {
-                    breakPoints.add(effectiveDate);
-                }
-            }
-
-            List<Instant> timeline = new ArrayList<>(breakPoints);
+            List<InterestSegmentDTO> segments = buildInterestSegments(
+                            profile,
+                            from,
+                            to,
+                            interests,
+                            principalDates,
+                            openingPrincipal
+                    );
 
             List<InterestCalculationDetailDTO> details = new ArrayList<>();
 
-            for (int i = 0; i < timeline.size() - 1; i++) {
+            for (InterestSegmentDTO segment : segments) {
 
-                Instant segmentFrom = timeline.get(i);
-                Instant segmentTo = timeline.get(i + 1);
+                TreasuryInterest config = segment.getInterest();
 
-                TreasuryInterest config = resolveInterestConfig(interests, segmentFrom);
+                BigDecimal rate = resolveInterestRate(config);
 
-                if (config == null) {
-                    continue;
-                }
+                InterestParameterDTO parameter = resolveInterestParameter(
+                                config,
+                                segment.getPrincipal(),
+                                segment.getInterestDays(),
+                                baseDays
+                        );
+
+                BigDecimal interestAmount = calculateInterest(parameter);
 
                 details.add(InterestCalculationDetailDTO.builder()
                                 .interestId(config.getId())
-                                .periodFrom(segmentFrom)
-                                .periodTo(segmentTo)
-                                .interestDays(
-                                        (int) ChronoUnit.DAYS.between(
-                                                segmentFrom,
-                                                segmentTo))
-                                .interestRate(
-                                        config.getInterestRate())
-                                .interestCalculationMethodId(
-                                        config.getInterestCalculationMethod())
+                                .periodFrom(segment.getPeriodFrom())
+                                .periodTo(segment.getPeriodTo())
+                                .interestDays((int) segment.getInterestDays())
+                                .principal(segment.getPrincipal())
+                                .interestRate(rate)
+                                .interestAmount(interestAmount)
+                                .interestCalculationMethodId(config.getInterestCalculationMethod())
                                 .build()
                 );
             }
 
             return objectMapper.writeValueAsString(details);
 
+        } catch (BusinessException ex) {
+            throw ex;
+
         } catch (Exception ex) {
-            throw new BusinessException(Constants.ValidationCode.cannot_build_interest_calculation_detail);
+            throw new BusinessException(Constants.ValidationCode
+                    .cannot_build_interest_calculation_detail
+            );
         }
     }
 }

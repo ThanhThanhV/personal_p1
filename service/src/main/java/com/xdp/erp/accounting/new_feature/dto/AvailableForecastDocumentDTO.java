@@ -17,6 +17,7 @@ public class AvailableForecastDocumentDTO {
     private String documentNo;
     private String source;
     private String forecastingMethod;
+    private String nature;
     private Long partnerId;
     private String partnerCode;
     private String partnerName;

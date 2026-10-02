@@ -190,7 +190,7 @@ public class TreasuryHeaderService {
 
     @Transactional
     public void finishRequest(Long cid, String uid, Map<String, Object> payload, Integer state) {
-        log.info("---> TH.finishRequest() ---> payload: {}, uid {}", payload, uid);
+        log.info("---> finishRequest() ---> payload: {}, uid {}", payload, uid);
         Long rootId = MapUtils.getLong(payload, "rootId", 0L);
         Long processInstanceId = MapUtils.getLong(payload, "processInstanceId", 0L);
         if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
@@ -204,7 +204,7 @@ public class TreasuryHeaderService {
             syncToAp(cid, uid, form, details);
         }else { // GD Thanh toan -> sync GL
             GlTransHeaderDTO syncGl = createTreasuryGeneralLedger(cid, uid, form, details);
-            log.info("---> TH.finishRequest() ---> syncGl");
+            log.info("---> TH.finishRequest() ---> syncGl success id {}", syncGl.getId());
         }
 
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
@@ -244,18 +244,18 @@ public class TreasuryHeaderService {
                 .cancelStatus(treasuryHeader.getCancelStatus())
                 .accountBank(treasuryHeader.getAccountBankId())
                 .sobId(treasuryHeader.getSobId())
-                .exchangeRateId(treasuryHeader.getExchangeRateTypeId())
                 .exchangeRate(treasuryHeader.getExchangeRate())
+                .exchangeRateType(treasuryHeader.getExchangeRateType())
                 .accountBank(treasuryHeader.getAccountBankId())
                 .houseBankId(treasuryHeader.getHouseBankId())
                 .fromCurrencyId(treasuryHeader.getCurrencyId())
                 .docDate(treasuryHeader.getDocDate())
                 .postingDate(treasuryHeader.getPostingDate())
-                .exchangeRate(treasuryHeader.getExchangeRate())
                 .periodId(treasuryHeader.getPeriodId())
                 .description(treasuryHeader.getDescription())
                 .transStage(Constants.TRANSACTION_HEADER_STATUS.draft.v())
                 .cashflowTypeId(treasuryHeader.getCashFlowTypeId())
+                .paymentMethod(treasuryHeader.getPaymentMethod())
                 .cancelStatus(treasuryHeader.getCancelStatus())
                 .moduleId(5L)// module AP
                 .apDocType(treasuryHeader.getApDocType() != null ? treasuryHeader.getApDocType() : treasuryHeader.getTransDocType())
@@ -840,6 +840,7 @@ public class TreasuryHeaderService {
         createRequest.setCashFlowTypeId(profile.getCashFlowTypeId());
         createRequest.setExchangeRate(profile.getExchangeRate());
         createRequest.setExchangeRateTypeId(profile.getExchangeRateTypeId());
+        createRequest.setExchangeRateType(profile.getExchangeRateType());
     }
 
     private void validateUpdateRequest(TreasuryHeaderDTO updateRequest) {
@@ -1067,7 +1068,8 @@ public class TreasuryHeaderService {
         request.setPaymentMethod(header.getPaymentMethod());
 
         request.setExchangeRate(header.getExchangeRate());
-        request.setExchangeRateId(header.getExchangeRateTypeId());
+        request.setExchangeRateType(header.getExchangeRateType());
+        request.setCashflowTypeId(header.getCashFlowTypeId());
 
         request.setFuncId(header.getId());
 

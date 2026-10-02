@@ -8,12 +8,12 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
@@ -73,13 +73,14 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
             select 1
             from CommonErrorLog err
             where err.referenceId = tf.id
-        ) then true else false end
+        ) then true else false end,
+            tf.syncTransactionState
         )
         from TreasuryForecast tf
         left join TreasuryProfile tp on tf.treasuryProfileId = tp.id
-        left join TreasuryTransaction principal 
+        left join TreasuryTransaction principal
         on tf.id = principal.forecastId and principal.type = 'PRINCIPAL' and principal.cancelStatus IN (0, 2)
-        left join TreasuryTransaction interest 
+        left join TreasuryTransaction interest
         on tf.id = interest.forecastId and interest.type = 'INTEREST' and interest.cancelStatus IN (0, 2)
         where tf.companyId = :cid
         and (tf.treasuryProfileId IN :treasuryProfileIds or 0 in :treasuryProfileIds)
@@ -138,14 +139,14 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
             select 1
             from CommonErrorLog err
             where err.referenceId = tr.id
-        ) then true else false end
-
+        ) then true else false end,
+        tr.syncTransactionState
     )
     from TreasuryForecast tr
     left join TreasuryProfile tp on tr.treasuryProfileId = tp.id
     left join TreasuryTransaction principal
     on tr.id = principal.forecastId and principal.type = 'PRINCIPAL' and principal.cancelStatus IN (0, 2)
-    left join TreasuryTransaction interest 
+    left join TreasuryTransaction interest
     on tr.id = interest.forecastId and interest.type = 'INTEREST' and interest.cancelStatus IN (0, 2)
     where tr.companyId = :cid
     
@@ -223,7 +224,7 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
 
     @Query("SELECT tf FROM TreasuryForecast tf WHERE tf.companyId = :companyId " +
            "AND tf.status = 1 " +
-           "AND (tf.state IS NULL OR tf.state NOT IN ('PAID', 'CANCELLED')) " +
+           "AND (tf.state IS NULL OR UPPER(tf.state) NOT IN ('PAID', 'CANCELLED', 'REJECTED')) " +
            "AND (cast(:fromDate as timestamp) IS NULL OR COALESCE(tf.paymentDate, tf.periodTo, tf.periodFrom) >= :fromDate) " +
            "AND (cast(:toDate as timestamp) IS NULL OR COALESCE(tf.paymentDate, tf.periodTo, tf.periodFrom) <= :toDate) " +
            "ORDER BY COALESCE(tf.paymentDate, tf.periodTo, tf.periodFrom) ASC")
@@ -231,5 +232,31 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
             @Param("companyId") Long companyId,
             @Param("fromDate") Instant fromDate,
             @Param("toDate") Instant toDate
+    );
+
+    @Query(value = """
+    UPDATE {h-schema}treasury_forecast
+       SET sync_transaction_state = 'PROCESSING'
+     WHERE company_id = :cid
+       AND id IN (:forecastIds)
+       AND sync_transaction_state = 'PENDING'
+    RETURNING id
+    """, nativeQuery = true)
+    List<Long> claimForTransactionSync(
+            @Param("cid") Long cid,
+            @Param("forecastIds") List<Long> forecastIds
+    );
+
+    @Modifying
+    @Query("""
+    UPDATE TreasuryForecast tf
+       SET tf.syncTransactionState = :status
+     WHERE tf.companyId = :cid
+       AND tf.id = :forecastId
+""")
+    void updateTransactionSyncStatus(
+            @Param("cid") Long cid,
+            @Param("forecastId") Long forecastId,
+            @Param("status") String status
     );
 }
