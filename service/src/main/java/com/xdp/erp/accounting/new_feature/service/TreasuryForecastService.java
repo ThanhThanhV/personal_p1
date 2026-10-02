@@ -266,13 +266,20 @@ public class TreasuryForecastService {
                         interests,
                         principalDates,
                         remainingPrincipal,
-                        profile.getBaseDays());
+                        profile.getBaseDays()
+                );
 
                 // Lưu lại thông tin cấu hình lãi suất đã áp dụng.
-                interestCalculationDetail = calculator.buildInterestCalculationDetail(
+                interestCalculationDetail =
+                        calculator.buildInterestCalculationDetail(
+                                profile,
                                 accrualFrom,
                                 accrualTo,
-                                interests);
+                                interests,
+                                principalDates,
+                                remainingPrincipal,
+                                profile.getBaseDays()
+                        );
                 // Đã thu lãi tại paymentDate nên kỳ tính lãi tiếp theo sẽ bắt đầu từ ngày này.
                 interestAccrualFrom = paymentDate;
             }
@@ -562,10 +569,16 @@ public class TreasuryForecastService {
                         remainingPrincipal,
                         profile.getBaseDays());
                 // Lưu chi tiết cách tính lãi.
-                interestCalculationDetail = calculator.buildInterestCalculationDetail(
+                interestCalculationDetail =
+                        calculator.buildInterestCalculationDetail(
+                                profile,
                                 accrualFrom,
                                 accrualTo,
-                                interests);
+                                interests,
+                                principalDates,
+                                remainingPrincipal,
+                                profile.getBaseDays()
+                        );
 
                 // Sau khi thu lãi, kỳ tính lãi tiếp theo bắt đầu từ paymentDate.
                 interestAccrualFrom = paymentDate;
