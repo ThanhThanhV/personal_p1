@@ -121,7 +121,7 @@ public class TreasuryPaymentService {
 
     @Transactional
     public void finishRequest(Long cid, String uid, Map<String, Object> payload, Integer state) {
-        log.info("---> TH.finishRequest() ---> payload: {}, uid {}", payload, uid);
+        log.info("---> TP.finishRequest() ---> payload: {}, uid {}", payload, uid);
         Long rootId = MapUtils.getLong(payload, "rootId", 0L);
         Long processInstanceId = MapUtils.getLong(payload, "processInstanceId", 0L);
         if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {

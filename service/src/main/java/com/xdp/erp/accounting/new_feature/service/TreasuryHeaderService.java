@@ -190,7 +190,7 @@ public class TreasuryHeaderService {
 
     @Transactional
     public void finishRequest(Long cid, String uid, Map<String, Object> payload, Integer state) {
-        log.info("---> TH.finishRequest() ---> payload: {}, uid {}", payload, uid);
+        log.info("---> finishRequest() ---> payload: {}, uid {}", payload, uid);
         Long rootId = MapUtils.getLong(payload, "rootId", 0L);
         Long processInstanceId = MapUtils.getLong(payload, "processInstanceId", 0L);
         if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
@@ -204,7 +204,7 @@ public class TreasuryHeaderService {
             syncToAp(cid, uid, form, details);
         }else { // GD Thanh toan -> sync GL
             GlTransHeaderDTO syncGl = createTreasuryGeneralLedger(cid, uid, form, details);
-            log.info("---> TH.finishRequest() ---> syncGl");
+            log.info("---> TH.finishRequest() ---> syncGl success id {}", syncGl.getId());
         }
 
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
@@ -840,6 +840,7 @@ public class TreasuryHeaderService {
         createRequest.setCashFlowTypeId(profile.getCashFlowTypeId());
         createRequest.setExchangeRate(profile.getExchangeRate());
         createRequest.setExchangeRateTypeId(profile.getExchangeRateTypeId());
+        createRequest.setExchangeRateType(profile.getExchangeRateType());
     }
 
     private void validateUpdateRequest(TreasuryHeaderDTO updateRequest) {
