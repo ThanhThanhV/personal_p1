@@ -102,6 +102,8 @@ public class TreasuryForecastService {
             deleteOldErrorLog(cid, forecastId, Constants.COMMON_ERR_TYPE.create_transaction_batch.v());
 
             result.addAll(transactions);
+            // Commit SUCCESS ở transaction riêng
+            markSyncSuccess(cid, forecastId);
         }
 
         return result;
@@ -115,10 +117,26 @@ public class TreasuryForecastService {
         }
 
         TreasuryForecastService self = applicationContext.getBean(TreasuryForecastService.class);
+        List<Long> distinctForecastIds = forecastIds.stream().filter(Objects::nonNull).distinct().toList();
+
+        if (distinctForecastIds.isEmpty()) {
+            return;
+        }
+
+        List<Long> processingIds = self.markProcessing(cid, distinctForecastIds);
+
+        if (processingIds.isEmpty()) {
+            log.info("No forecast available for transaction sync, forecastIds={}", distinctForecastIds);
+            return;
+        }
+
+        log.info("Start create treasury transactions, processingIds={}", processingIds);
 
         for (Long forecastId : forecastIds) {
             try {
+                // Xử lý từng forecast độc lập
                 self.createTreasuryTransactions(cid, uid, List.of(forecastId));
+                log.info("Create treasury transaction success, forecastId={}", forecastId);
             } catch (Exception e) {
                 log.error("Create treasury transaction failed, forecastId={}", forecastId, e);
                 // delete old err
@@ -133,8 +151,27 @@ public class TreasuryForecastService {
                 log.setCreateBy(uid);
                 log.setCreateDate(Instant.now());
                 commonErrorLogRepo.save(log);
+                self.markPending(cid, forecastId);
             }
         }
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public List<Long> markProcessing(Long cid, List<Long> forecastIds) {
+        if (CollectionUtils.isEmpty(forecastIds)) {
+            return Collections.emptyList();
+        }
+        return treasuryForecastRepo.claimForTransactionSync(cid, forecastIds);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markSyncSuccess(Long cid, Long forecastId) {
+        treasuryForecastRepo.updateTransactionSyncStatus(cid, forecastId, Constants.SYNC_TRANSACTION_STATE.success.v());
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markPending(Long cid, Long forecastId) {
+        treasuryForecastRepo.updateTransactionSyncStatus(cid, forecastId, Constants.SYNC_TRANSACTION_STATE.pending.v());
     }
 
     public CommonErrorLogDTO getErrLogByForecastId(Long cid, Long forecastId) {
@@ -229,13 +266,20 @@ public class TreasuryForecastService {
                         interests,
                         principalDates,
                         remainingPrincipal,
-                        profile.getBaseDays());
+                        profile.getBaseDays()
+                );
 
                 // Lưu lại thông tin cấu hình lãi suất đã áp dụng.
-                interestCalculationDetail = calculator.buildInterestCalculationDetail(
+                interestCalculationDetail =
+                        calculator.buildInterestCalculationDetail(
+                                profile,
                                 accrualFrom,
                                 accrualTo,
-                                interests);
+                                interests,
+                                principalDates,
+                                remainingPrincipal,
+                                profile.getBaseDays()
+                        );
                 // Đã thu lãi tại paymentDate nên kỳ tính lãi tiếp theo sẽ bắt đầu từ ngày này.
                 interestAccrualFrom = paymentDate;
             }
@@ -260,6 +304,7 @@ public class TreasuryForecastService {
                             .feeDue(BigDecimal.ZERO)
                             .remainingAmount(round(totalDue))
                             .state(Constants.TREASURY_STATE.pending.v())
+                            .syncTransactionState(Constants.SYNC_TRANSACTION_STATE.pending.v())
                             .companyId(cid)
                             .createBy(uid)
                             .createDate(Instant.now())
@@ -524,10 +569,16 @@ public class TreasuryForecastService {
                         remainingPrincipal,
                         profile.getBaseDays());
                 // Lưu chi tiết cách tính lãi.
-                interestCalculationDetail = calculator.buildInterestCalculationDetail(
+                interestCalculationDetail =
+                        calculator.buildInterestCalculationDetail(
+                                profile,
                                 accrualFrom,
                                 accrualTo,
-                                interests);
+                                interests,
+                                principalDates,
+                                remainingPrincipal,
+                                profile.getBaseDays()
+                        );
 
                 // Sau khi thu lãi, kỳ tính lãi tiếp theo bắt đầu từ paymentDate.
                 interestAccrualFrom = paymentDate;
@@ -552,6 +603,7 @@ public class TreasuryForecastService {
                             .feeDue(BigDecimal.ZERO)
                             .remainingAmount(round(totalDue))
                             .state(Constants.TREASURY_STATE.pending.v())
+                            .syncTransactionState(Constants.SYNC_TRANSACTION_STATE.pending.v())
                             .companyId(cid)
                             .createBy(uid)
                             .createDate(Instant.now())
@@ -959,6 +1011,7 @@ public class TreasuryForecastService {
 
                 .exchangeRate(profile.getExchangeRate())
                 .exchangeRateTypeId(profile.getExchangeRateTypeId())
+                .exchangeRateType(profile.getExchangeRateType())
 
                 .treasuryType(profile.getTreasuryType())
                 .periodFrom(forecast.getPeriodFrom())

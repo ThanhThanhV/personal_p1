@@ -39,6 +39,8 @@ public class TreasuryTransactionDTO extends BaseDTO {
     private BigDecimal exchangeRate;
     // Loại tỷ giá
     private Long exchangeRateTypeId;
+    // Ma loai ti gia
+    private String exchangeRateType;
 
     private Long taxId;
 

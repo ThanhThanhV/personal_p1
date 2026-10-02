@@ -974,4 +974,15 @@ public class Constants extends com.xdp.lib.utils.Constants {
         public String v(){return value;}
     }
 
+    public enum SYNC_TRANSACTION_STATE {
+        pending("PENDING")
+        , success ("SUCCESS")
+        , processing ("PROCESSING");
+        String value;
+        SYNC_TRANSACTION_STATE(String v){
+            this.value = v;
+        }
+        public String v(){return value;}
+    }
+
 }
