@@ -363,6 +363,7 @@ public class TreasuryTransactionService {
                     .currencyId(profile.getCurrencyId())
                     .exchangeRateTypeId(profile.getExchangeRateTypeId())
                     .exchangeRate(profile.getExchangeRate())
+                    .exchangeRateType(profile.getExchangeRateType())
                     .treasuryType(profile.getTreasuryType())
                     .paymentMethod(profile.getPaymentMethod())
                     .profileAmount(profile.getAmount())
@@ -986,6 +987,7 @@ public class TreasuryTransactionService {
 
         request.setCurrencyId(header.getCurrencyId());
         request.setPaymentMethod(header.getPaymentMethod());
+        request.setCashflowTypeId(header.getCashFlowTypeId());
 
         request.setFiscalYearId(header.getFiscalYearId());
 
