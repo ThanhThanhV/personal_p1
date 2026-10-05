@@ -47,6 +47,8 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
     private Long customerId;
     // nha cung cap
     private Long vendorId;
+    // nha cung cap giai ngan
+    private Long disbursementVendorId;
     // Mo ta
     private String description;
     // Loại thu/chi   (thu:1/chi:2)
@@ -125,6 +127,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
                 .accountBankId(request.getAccountBankId())
                 .customerId(request.getCustomerId())
                 .vendorId(request.getVendorId())
+                .disbursementVendorId(request.getDisbursementVendorId())
                 .totalAmount(request.getTotalAmount())
                 .transactionAmount(request.getTransactionAmount())
                 .description(request.getDescription())
@@ -171,6 +174,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
                 .accountBankId(dto.getAccountBankId())
                 .customerId(dto.getCustomerId())
                 .vendorId(dto.getVendorId())
+                .disbursementVendorId(dto.getDisbursementVendorId())
                 .totalAmount(dto.getTotalAmount())
                 .transactionAmount(dto.getTransactionAmount())
                 .description(dto.getDescription())
@@ -202,6 +206,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
                 // Đối tượng
                 .customerId(entity.getCustomerId())
                 .vendorId(entity.getVendorId())
+                .disbursementVendorId(entity.getDisbursementVendorId())
                 .treasuryProfileId(entity.getTreasuryProfileId())
 
                 // Giao dịch
@@ -268,6 +273,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
         this.setAccountBankId(dto.getAccountBankId());
         this.setCustomerId(dto.getCustomerId());
         this.setVendorId(dto.getVendorId());
+        this.setDisbursementVendorId(dto.getDisbursementVendorId());
         this.setTotalAmount(dto.getTotalAmount());
         this.setTransactionAmount(dto.getTransactionAmount());
         this.setDescription(dto.getDescription());

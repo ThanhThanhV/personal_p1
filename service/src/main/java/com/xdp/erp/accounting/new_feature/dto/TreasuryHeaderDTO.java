@@ -38,6 +38,8 @@ public class TreasuryHeaderDTO extends XDPBaseDTO {
     private Long customerId;
     // nha cung cap
     private Long vendorId;
+    // nha cung cap giai ngan
+    private Long disbursementVendorId;
     // Mo ta
     private String description;
     // Loại thu/chi   (thu:1/chi:2)

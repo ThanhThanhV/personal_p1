@@ -200,12 +200,8 @@ public class TreasuryHeaderService {
         form.setTransactionStage(state);
         treasuryTransactionService.updatePaidAmountByHeaderId(cid, uid, form.getId(), form.getTreasuryProfileId());
         List<TreasuryDetails> details = getDetails(form.getId());
-        if(form.getTransDocType() == 2){ // GD Giai ngan -> sync AP, GL
-            syncToAp(cid, uid, form, details);
-        }else { // GD Thanh toan -> sync GL
-            GlTransHeaderDTO syncGl = createTreasuryGeneralLedger(cid, uid, form, details);
-            log.info("---> TH.finishRequest() ---> syncGl success id {}", syncGl.getId());
-        }
+        // sync GL, AP, AR
+        syncErp(cid, uid, form, details);
 
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
             updateAccountTreasuryHistory(cid, uid, form, details);
@@ -228,13 +224,40 @@ public class TreasuryHeaderService {
         processForecast(cid, uid, form.getTreasuryProfileId());
     }
 
-    private void syncToAp(Long cid,
-                          String uid,
-                          TreasuryHeader treasuryHeader,
-                          List<TreasuryDetails> treasuryDetails) {
+    private void syncErp(Long cid, String uid, TreasuryHeader form, List<TreasuryDetails> details){
+        if(form.getTransDocType() == 1){// GD Thanh toan -> sync GL
+            GlTransHeaderDTO syncGl = createTreasuryGeneralLedger(cid, uid, form, details);
+            log.info("---> TH.finishRequest() ---> syncGl success id {}", syncGl.getId());
+        }else { // GD Giai ngan -> sync AP, GL
+            syncToAp(cid, uid, form, details);// Giai ngan truc tiep, gian tiep
+            syncToApPayment(cid, uid, form, details); //chỉ giai ngan gian tiep
+        }
+    }
+
+    private void syncToApPayment(Long cid,
+                                 String uid,
+                                 TreasuryHeader treasuryHeader,
+                                 List<TreasuryDetails> treasuryDetails){
+        if (treasuryHeader.getTransDocType() != 3){
+            return; // //chỉ giai ngan gian tiep
+        }
         // build AP request
-        CreateApTransHeaderDTO createApTransHeaderDTO = CreateApTransHeaderDTO.builder()
-                .vendorId(treasuryHeader.getVendorId())
+        CreateApTransHeaderDTO createApTransHeaderDTO = buildCreateApTransHeaderRequest(cid, uid, treasuryHeader, 3);
+        List<ApTransDetailDTO> items = buildCreateApTransDetailsRequest(cid, treasuryDetails);
+        createApTransHeaderDTO.setItems(items);
+        // create AP
+        apTransHeaderService.create(cid, uid, createApTransHeaderDTO);
+    }
+
+    private CreateApTransHeaderDTO buildCreateApTransHeaderRequest(Long cid,
+                                                                   String uid,
+                                                                   TreasuryHeader treasuryHeader,
+                                                                   Integer apDocType){
+        // build AP request
+        return CreateApTransHeaderDTO.builder()
+                .vendorId(treasuryHeader.getDisbursementVendorId() != null
+                        ? treasuryHeader.getDisbursementVendorId()
+                        : treasuryHeader.getVendorId())
                 .paymentMethod(treasuryHeader.getPaymentMethod())
                 .transactionTypeId(treasuryHeader.getTransactionTypeId())
                 .postingType(treasuryHeader.getPostingType())
@@ -258,13 +281,15 @@ public class TreasuryHeaderService {
                 .paymentMethod(treasuryHeader.getPaymentMethod())
                 .cancelStatus(treasuryHeader.getCancelStatus())
                 .moduleId(5L)// module AP
-                .apDocType(treasuryHeader.getApDocType() != null ? treasuryHeader.getApDocType() : treasuryHeader.getTransDocType())
+                .apDocType(apDocType)// 1: Tang giam cong no, 2: Tra truoc NCC, 3: Thanh toan
                 .rootDocumentNumber(treasuryHeader.getRootDocumentNumber())
                 .companyId(cid)
                 .createBy(uid)
                 .createDate(Instant.now())
                 .build();
+    }
 
+    private List<ApTransDetailDTO> buildCreateApTransDetailsRequest(Long cid, List<TreasuryDetails> treasuryDetails){
         // Load CoElement for build segments
         List<Long> detailIds = treasuryDetails.stream()
                 .map(TreasuryDetails::getId)
@@ -281,11 +306,19 @@ public class TreasuryHeaderService {
                         Function.identity()
                 ));
 
-        List<ApTransDetailDTO> items = treasuryDetails.stream()
+        return treasuryDetails.stream()
                 .sorted(Comparator.comparing(TreasuryDetails::getIndexItem, Comparator.nullsLast(Integer::compareTo)))
                 .map(detail -> buildApTransDetailDTO(cid, detail, coElementMap))
                 .toList();
+    }
 
+    private void syncToAp(Long cid,
+                          String uid,
+                          TreasuryHeader treasuryHeader,
+                          List<TreasuryDetails> treasuryDetails) {
+        // build AP request
+        CreateApTransHeaderDTO createApTransHeaderDTO = buildCreateApTransHeaderRequest(cid, uid, treasuryHeader, 1);
+        List<ApTransDetailDTO> items = buildCreateApTransDetailsRequest(cid, treasuryDetails);
         createApTransHeaderDTO.setItems(items);
         // create AP
         ApTransHeaderDTO res = apTransHeaderService.create(cid, uid, createApTransHeaderDTO);
@@ -293,7 +326,6 @@ public class TreasuryHeaderService {
         Map<String, Object> payload = new HashMap<>();
         payload.put("rootId", res.getId());
         apTransHeaderService.finishRequest(cid, "system", payload, Constants.WORKFLOW_STATUS.approved.v());
-
     }
 
     private ApTransDetailDTO buildApTransDetailDTO(Long cid, TreasuryDetails detail, Map<Long, CoElement> coElementMap) {
