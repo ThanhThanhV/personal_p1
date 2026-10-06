@@ -156,42 +156,13 @@ public class TreasuryCalculator {
                 .build();
     }
 
-
-
-    public BigDecimal calculateOpeningPrincipal(
-            TreasuryProfile profile,
-            List<Instant> principalDates,
-            Instant targetDate
-    ) {
-
-        BigDecimal remainingPrincipal = profile.getTotalDisbursedAmountFcy();
-
-        for (Instant principalDate : principalDates) {
-
-            // Chỉ giảm những kỳ gốc
-            // trước targetDate
-            if (principalDate.isBefore(targetDate)) {
-
-                BigDecimal principalDue = calculatePrincipalDue(
-                                profile,
-                                principalDate,
-                                principalDates,
-                                remainingPrincipal
-                        );
-
-                remainingPrincipal = remainingPrincipal.subtract(principalDue);
-            }
-        }
-
-        return remainingPrincipal;
-    }
-
     public BigDecimal calculatePrincipalDue(
             TreasuryProfile profile,
             Instant paymentDate,
             List<Instant> principalDates,
             BigDecimal remainingPrincipal
     ) {
+        log.info("Processing calculate Principal Due for profile id: {}", profile.getId());
         // Kiểm tra kỳ hiện tại có phải kỳ trả gốc và còn dư nợ để trả hay không
         if (!principalDates.contains(paymentDate)
                 || remainingPrincipal == null
@@ -323,11 +294,9 @@ public class TreasuryCalculator {
                 throw new BusinessException("No interest configuration effective at: " + segmentFrom);
             }
 
-            ZoneId zone = zoneId;
+            LocalDate segmentFromDate = segmentFrom.atZone(zoneId).toLocalDate();
 
-            LocalDate segmentFromDate = segmentFrom.atZone(zone).toLocalDate();
-
-            LocalDate segmentToDate = segmentTo.atZone(zone).toLocalDate();
+            LocalDate segmentToDate = segmentTo.atZone(zoneId).toLocalDate();
 
             long interestDays = ChronoUnit.DAYS.between(segmentFromDate, segmentToDate);
 
@@ -433,45 +402,6 @@ public class TreasuryCalculator {
                 .divide(BigDecimal.valueOf(parameter.getBaseDays()), 2, RoundingMode.HALF_UP);
     }
 
-    private BigDecimal calculateCompoundInterest(InterestParameterDTO parameter) {
-        if (parameter.getPrincipal() == null || parameter.getRate() == null
-                || parameter.getBaseDays() == null || parameter.getBaseDays() <= 0) {
-            return BigDecimal.ZERO;
-        }
-
-        int compoundDays = Optional.ofNullable(parameter.getCompoundFrequency()).orElse(30);
-
-        if (compoundDays <= 0) {
-            throw new BusinessException(Constants.ValidationCode.invalid_compound_frequency);
-        }
-
-        BigDecimal ratePerPeriod = parameter.getRate()
-                        .multiply(BigDecimal.valueOf(compoundDays))
-                        .divide(BigDecimal.valueOf(parameter.getBaseDays()), 10, RoundingMode.HALF_UP);
-
-        int fullPeriods = (int) (parameter.getDays() / compoundDays);
-
-        long remainingDays = parameter.getDays() % compoundDays;
-
-        BigDecimal amount = parameter.getPrincipal().multiply(BigDecimal.ONE.add(ratePerPeriod).pow(fullPeriods));
-
-
-        BigDecimal interest = amount.subtract(parameter.getPrincipal());
-
-
-        if (remainingDays > 0) {
-
-            BigDecimal remainingInterest = amount
-                            .multiply(parameter.getRate())
-                            .multiply(BigDecimal.valueOf(remainingDays))
-                            .divide(BigDecimal.valueOf(parameter.getBaseDays()), 10, RoundingMode.HALF_UP);
-
-            interest = interest.add(remainingInterest);
-        }
-
-        return interest.setScale(2, RoundingMode.HALF_UP);
-    }
-
     public boolean containsDate(List<Instant> dates, Instant target) {
 
         ZoneId zoneId = ZoneId.systemDefault();
@@ -527,7 +457,7 @@ public class TreasuryCalculator {
                                 .periodTo(segment.getPeriodTo())
                                 .interestDays((int) segment.getInterestDays())
                                 .principal(segment.getPrincipal())
-                                .interestRate(rate)
+                                .interestRate(rate.multiply(BigDecimal.valueOf(100)))
                                 .interestAmount(interestAmount)
                                 .interestCalculationMethodId(config.getInterestCalculationMethod())
                                 .build()

@@ -270,8 +270,7 @@ public class TreasuryForecastService {
                 );
 
                 // Lưu lại thông tin cấu hình lãi suất đã áp dụng.
-                interestCalculationDetail =
-                        calculator.buildInterestCalculationDetail(
+                interestCalculationDetail = calculator.buildInterestCalculationDetail(
                                 profile,
                                 accrualFrom,
                                 accrualTo,
@@ -841,31 +840,6 @@ public class TreasuryForecastService {
                 .toInstant();
     }
 
-    private int calculateInstallments(Integer term, String termUnit, Long repaymentCycle) {
-        if (term == null || repaymentCycle == null) {
-            throw new BusinessException(Constants.ValidationCode.term_or_repayment_cycle_is_null);
-        }
-
-        int totalMonths = switch (termUnit) {
-            case "DAY" -> term / 30;
-            case "MONTH" -> term;
-            case "YEAR" -> term * 12;
-            default -> throw new BusinessException(Constants.ValidationCode.unsupported_term_unit);
-        };
-
-        if (repaymentCycle <= 0) {
-            throw new BusinessException(Constants.ValidationCode.invalid_repayment_cycle);
-        }
-
-        int installments = totalMonths / repaymentCycle.intValue();
-
-        if (installments <= 0) {
-            throw new BusinessException(Constants.ValidationCode.installments_must_be_greater_than_zero);
-        }
-
-        return installments;
-    }
-
     private Instant calculateMaturityDate(Instant disbursementDate, Integer term, String termUnit) {
         ZoneId zoneId = ZoneId.systemDefault();
         LocalDate localDate = disbursementDate.atZone(zoneId).toLocalDate();
@@ -927,67 +901,87 @@ public class TreasuryForecastService {
         return result;
     }
 
-    private List<TreasuryTransactionDetail> createTreasuryDetail(TreasuryTransaction header){
+    private List<TreasuryTransactionDetail> createTreasuryDetail(TreasuryTransaction header) {
+        TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(
+                        header.getTreasuryProfileId(),
+                        Constants.STATUS_ACTIVE
+                ).orElseThrow(() -> new BusinessException(Constants.ValidationCode.profile_not_found));
 
-        TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(header.getTreasuryProfileId(), Constants.STATUS_ACTIVE)
-                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.profile_not_found));
+        List<TransCoaDTO> transCoaDTOS = erpMdModuleService.getTransCoaById(
+                profile.getCompanyId(),
+                profile.getCreateBy(),
+                header.getTransactionTypeId()
+        );
 
-        List<TransCoaDTO> transCoaDTOS = erpMdModuleService
-                .getTransCoaById(profile.getCompanyId(), profile.getCreateBy(), header.getTransactionTypeId());
-
-        if (transCoaDTOS == null || transCoaDTOS.isEmpty()) {
+        if (CollectionUtils.isEmpty(transCoaDTOS)) {
             throw new BusinessException(Constants.ValidationCode.transaction_coa_not_found);
         }
 
         List<AccountRefDTO> items = transCoaDTOS.getFirst().getItems();
 
-        if (items == null || items.isEmpty()) {
+        if (CollectionUtils.isEmpty(items)) {
             throw new BusinessException(Constants.ValidationCode.account_references_not_found);
         }
 
         int index = Constants.TREASURY_TRANSACTION_TYPE.interest.v().equalsIgnoreCase(header.getType()) ? 1 : 0;
+        // accountRefType = 2 -> account dùng cho debit detail
+        // accountRefType = 1 -> account dùng cho credit detail
+        Long debitAccountId = getAccountId(items, 2, index);
+        Long creditAccountId = getAccountId(items, 1, index);
 
-        Long defaultCreditAccountId = items.stream()
-                .filter(item -> Objects.equals(item.getAccountRefType(), 2))
+        return buildTreasuryTransactionDetails(header, debitAccountId, creditAccountId);
+    }
+
+    private Long getAccountId(
+            List<AccountRefDTO> items,
+            Integer accountRefType,
+            int index
+    ) {
+        return items.stream()
+                .filter(item -> Objects.equals(item.getAccountRefType(), accountRefType))
                 .map(AccountRefDTO::getRefAccountId)
                 .filter(Objects::nonNull)
                 .skip(index)
                 .findFirst()
                 .orElse(null);
+    }
 
-        Long defaultDebitAccountId = items.stream()
-                .filter(item -> Objects.equals(item.getAccountRefType(), 1))
-                .map(AccountRefDTO::getRefAccountId)
-                .filter(Objects::nonNull)
-                .skip(index)
-                .findFirst()
-                .orElse(null);
-
-
+    private List<TreasuryTransactionDetail> buildTreasuryTransactionDetails(
+            TreasuryTransaction header,
+            Long debitAccountId,
+            Long creditAccountId
+    ) {
         List<TreasuryTransactionDetail> saved = new ArrayList<>();
-        // No
+
+        BigDecimal totalDue = header.getTotalDue();
+        boolean isTax = header.getTaxId() != null;
+
+        // Credit
         TreasuryTransactionDetail credit = new TreasuryTransactionDetail();
         credit.setTreasuryTransactionId(header.getId());
-        credit.setIsTax(header.getTaxId() != null);
+        credit.setIsTax(isTax);
         credit.setTaxId(header.getTaxId());
         credit.setRecordType(1);
-        credit.setLocalAmount(header.getTotalDue());
-        credit.setTransactionAmount(header.getTotalDue());
-        credit.setBaseAmount(header.getTotalDue());
-        credit.setAccountId(defaultDebitAccountId);
+        credit.setLocalAmount(totalDue);
+        credit.setTransactionAmount(totalDue);
+        credit.setBaseAmount(totalDue);
+        credit.setAccountId(debitAccountId);
         credit.setDescription(header.getDescription());
+
         saved.add(credit);
-        // Co
+
+        // Debit
         TreasuryTransactionDetail debit = new TreasuryTransactionDetail();
         debit.setTreasuryTransactionId(header.getId());
-        debit.setIsTax(header.getTaxId() != null);
+        debit.setIsTax(isTax);
         debit.setTaxId(header.getTaxId());
         debit.setRecordType(2);
-        debit.setLocalAmount(header.getTotalDue().negate());
-        debit.setTransactionAmount(header.getTotalDue().negate());
-        debit.setBaseAmount(header.getTotalDue().negate());
-        debit.setAccountId(defaultCreditAccountId);
+        debit.setLocalAmount(totalDue.negate());
+        debit.setTransactionAmount(totalDue.negate());
+        debit.setBaseAmount(totalDue.negate());
+        debit.setAccountId(creditAccountId);
         debit.setDescription(header.getDescription());
+
         saved.add(debit);
 
         return saved;
