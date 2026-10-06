@@ -7,12 +7,8 @@ import com.xdp.erp.accounting.dto.CustomerDTO;
 import com.xdp.erp.accounting.dto.TaskCountResponse;
 import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.model.CoElementDetail;
-import com.xdp.erp.accounting.new_feature.dto.TreasuryCounterAccountRawDTO;
-import com.xdp.erp.accounting.new_feature.dto.TreasuryDetailsDTO;
-import com.xdp.erp.accounting.new_feature.dto.TreasuryHeaderDTO;
+import com.xdp.erp.accounting.new_feature.dto.*;
 import com.xdp.erp.accounting.model.GlTransHeader;
-import com.xdp.erp.accounting.new_feature.dto.TreasuryPaymentDetailRawDTO;
-import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryHeaderFilter;
 import com.xdp.erp.accounting.new_feature.dto.request.TreasuryPaymentDetailReportRequest;
 import com.xdp.erp.accounting.new_feature.dto.response.TreasuryPaymentDetailLineDTO;
@@ -43,13 +39,16 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
+import com.xdp.md.sdk.dto.erp.AccountRefDTO;
 import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
 import com.xdp.md.sdk.dto.erp.PeriodDTO;
+import com.xdp.md.sdk.dto.erp.TransCoaDTO;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import io.vertx.core.json.JsonObject;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.collections.MapUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -89,6 +88,7 @@ public class TreasuryHeaderService {
     private final TreasuryPaymentService treasuryPaymentService;
     private final AccountTreasuryHistoryService accountTreasuryHistoryService;
     private final GlTransHeaderRepo glTransHeaderRepo;
+    private static final String vendorPaymentType = "AP09"; // Thanh toan NCC
 
     @Transactional
     public TreasuryHeaderDTO create(Long cid, String uid, TreasuryHeaderDTO request) {
@@ -244,9 +244,51 @@ public class TreasuryHeaderService {
         // build AP request
         CreateApTransHeaderDTO createApTransHeaderDTO = buildCreateApTransHeaderRequest(cid, uid, treasuryHeader, 3);
         List<ApTransDetailDTO> items = buildCreateApTransDetailsRequest(cid, treasuryDetails);
+        // Set payment accountId
+        normalizedPaymentInfo(cid, uid, createApTransHeaderDTO, items);
         createApTransHeaderDTO.setItems(items);
         // create AP
-        apTransHeaderService.create(cid, uid, createApTransHeaderDTO);
+        ApTransHeaderDTO res = apTransHeaderService.create(cid, uid, createApTransHeaderDTO);
+        createTreasuryPayment(cid, uid, res, treasuryHeader.getTreasuryType());
+    }
+
+    private void normalizedPaymentInfo(Long cid, String uid, CreateApTransHeaderDTO headerDTO, List<ApTransDetailDTO> details){
+        List<TransCoaDTO> transCoaDTOS = erpMdModuleService.getTransCoaByCode(cid, uid, vendorPaymentType);
+
+        headerDTO.setTransactionTypeId(transCoaDTOS.getFirst().getTransactionTypeId());
+
+        if (CollectionUtils.isEmpty(transCoaDTOS)) {
+            throw new BusinessException(Constants.ValidationCode.transaction_coa_not_found);
+        }
+
+        List<AccountRefDTO> itemList = transCoaDTOS.getFirst().getItems();
+        if (CollectionUtils.isEmpty(itemList)) {
+            throw new BusinessException(Constants.ValidationCode.account_references_not_found);
+        }
+
+        Long debitAccountId = getAccountId(itemList, 2);
+        Long creditAccountId = getAccountId(itemList, 1);
+
+        for (ApTransDetailDTO detail : details){
+            if (detail.getRecordType() == 1){
+                detail.setAccountId(creditAccountId);
+            }else {
+                detail.setAccountId(debitAccountId);
+            }
+        }
+    }
+
+    private Long getAccountId(
+            List<AccountRefDTO> items,
+            Integer accountRefType
+    ) {
+        return items.stream()
+                .filter(item -> Objects.equals(item.getAccountRefType(), accountRefType))
+                .map(AccountRefDTO::getRefAccountId)
+                .filter(Objects::nonNull)
+                .skip(0)
+                .findFirst()
+                .orElse(null);
     }
 
     private CreateApTransHeaderDTO buildCreateApTransHeaderRequest(Long cid,
@@ -326,6 +368,31 @@ public class TreasuryHeaderService {
         Map<String, Object> payload = new HashMap<>();
         payload.put("rootId", res.getId());
         apTransHeaderService.finishRequest(cid, "system", payload, Constants.WORKFLOW_STATUS.approved.v());
+    }
+
+    private void createTreasuryPayment(Long cid,
+                                       String uid,
+                                       ApTransHeaderDTO header,
+                                       Integer treasuryType){
+        TreasuryPaymentDTO request = TreasuryPaymentDTO.builder()
+                .apDocType(header.getApDocType())
+                .cashFlowTypeId(header.getCashflowTypeId())
+                .docDate(header.getDocDate())
+                .documentNumber(header.getDocumentNumber())
+                .paymentMethod(header.getPaymentMethod())
+                .postingDate(header.getPostingDate())
+                .transactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v())
+                .referenceTransactionId(header.getId())
+                .treasuryType(treasuryType == 1 ? 2 : treasuryType) // dao
+                .typeCreate(3)
+                .currencyId(header.getFromCurrencyId())
+                .transactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v())
+                .referenceTransaction("AP")
+                .companyId(cid)
+                .createBy(uid)
+                .build();
+
+        treasuryPaymentService.create(cid, uid, request);
     }
 
     private ApTransDetailDTO buildApTransDetailDTO(Long cid, TreasuryDetails detail, Map<Long, CoElement> coElementMap) {

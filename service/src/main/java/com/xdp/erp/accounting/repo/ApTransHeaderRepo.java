@@ -391,6 +391,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.transactionTypeId as transactionTypeId  " +
             ", a.documentTypeId as documentTypeId  " +
             ", a.exchangeRateId as exchangeRateId  " +
+            ", a.exchangeRateType as exchangeRateType  " +
             ", a.fromCurrencyId as fromCurrencyId  " +
             ", a.exchangeRate as exchangeRate " +
             ", a.postingType as postingType  " +
