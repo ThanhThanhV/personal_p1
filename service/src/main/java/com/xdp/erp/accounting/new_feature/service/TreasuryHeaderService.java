@@ -383,7 +383,7 @@ public class TreasuryHeaderService {
                 .postingDate(header.getPostingDate())
                 .transactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v())
                 .referenceTransactionId(header.getId())
-                .treasuryType(treasuryType == 1 ? 2 : treasuryType) // dao
+                .treasuryType(treasuryType == 1 ? 2 : 1) // dao
                 .typeCreate(3)
                 .currencyId(header.getFromCurrencyId())
                 .transactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v())
