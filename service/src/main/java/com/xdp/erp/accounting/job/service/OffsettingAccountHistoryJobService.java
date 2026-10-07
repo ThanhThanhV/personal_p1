@@ -87,14 +87,33 @@ public class OffsettingAccountHistoryJobService {
      * Dùng cho trigger thủ công hoặc backfill toàn bộ dữ liệu cũ.
      */
     public void computeAllPendingPeriodsByCid(Long cid) {
+        computePeriodsByCid(cid, null, null);
+    }
+
+    /**
+     * Tính lại history theo năm tài chính / kỳ của 1 công ty (mỗi kỳ tự lan truyền số dư sang các kỳ sau).
+     *
+     * @param filterFiscalYearId null = tất cả năm tài chính
+     * @param filterPeriodId     null = tất cả kỳ (trong filterFiscalYearId nếu có)
+     */
+    public void computePeriodsByCid(Long cid, Long filterFiscalYearId, Long filterPeriodId) {
+        if (filterFiscalYearId != null && filterPeriodId != null) {
+            computeAndSaveHistory(cid, SYSTEM_UID, filterPeriodId, filterFiscalYearId);
+            return;
+        }
 //        List<Long> companyIds = offsettingItemRepo.findDistinctCompanyIds(Constants.ENTITY_ACTIVE);
         List<Object[]> pairs = offsettingItemRepo.findDistinctFiscalYearAndPeriodByCompanyId(cid, Constants.ENTITY_ACTIVE);
         for (Object[] row : pairs) {
             Long fiscalYearId = toLong(row[0]);
             Long periodId = toLong(row[1]);
-            if (fiscalYearId != null && periodId != null) {
-                computeAndSaveHistory(cid, SYSTEM_UID, periodId, fiscalYearId);
+            if (fiscalYearId == null || periodId == null) {
+                continue;
             }
+            if ((filterFiscalYearId != null && !filterFiscalYearId.equals(fiscalYearId))
+                    || (filterPeriodId != null && !filterPeriodId.equals(periodId))) {
+                continue;
+            }
+            computeAndSaveHistory(cid, SYSTEM_UID, periodId, fiscalYearId);
         }
 
     }
@@ -329,7 +348,7 @@ public class OffsettingAccountHistoryJobService {
     private void doCompute(Long cid, String uid, Long periodId, Long fiscalYearId) {
 
         // ── Bước 1: Gom nhóm phát sinh theo tài khoản ────────────────────────
-        // Chỉ lấy item có offsetStatus = 1 (đã tách đối ứng) và cancelStatus = 0 (chứng từ bình thường).
+        // Chỉ lấy item có offsetStatus = 1 (đã tách đối ứng) và cancelStatus IN (0, 3) (chứng từ bình thường / điều chỉnh).
         // Bỏ qua: gỡ tách đối ứng (offsetStatus = 0), hủy (cancelStatus = 1), bị hủy (cancelStatus = 2).
         List<OffsettingAccountItem> items = offsettingItemRepo
                 .findValidItemsForHistory(cid, periodId, fiscalYearId, Constants.ENTITY_ACTIVE);
