@@ -209,6 +209,16 @@ public class ExcelUtils {
         return value == null || value.compareTo(BigDecimal.ZERO) == 0;
     }
 
+    /** Các cột tiền bằng 0 (hoặc null) để trống khi xuất Excel, không hiện số 0. */
+    public static void blankZeroAmounts(Map<String, Object> rowData, String... keys) {
+        for (String key : keys) {
+            Object value = rowData.get(key);
+            if (value == null || (value instanceof BigDecimal amount && shouldDisplayBlank(amount))) {
+                rowData.put(key, null);
+            }
+        }
+    }
+
 
     public static void createReportHeaderAspose(com.aspose.cells.Workbook workbook,
                                                 Map<String, Object> headerData) throws Exception {

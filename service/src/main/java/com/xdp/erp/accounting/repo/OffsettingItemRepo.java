@@ -310,7 +310,8 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
     /**
      * Lấy các OffsettingAccountItem hợp lệ để tổng hợp vào history:
      *   - oah.offsetStatus = 1  : đã tách đối ứng (bỏ qua gỡ tách = 0)
-     *   - th.cancelStatus = 0   : chứng từ bình thường (bỏ qua hủy = 1, bị hủy = 2)
+     *   - th.cancelStatus IN (0, 3) : chứng từ bình thường / điều chỉnh (bỏ qua hủy = 1, bị hủy = 2),
+     *     đồng nhất với các báo cáo (ReportDetailAccount, AccountBalance, TrialBalance)
      */
     @Query("SELECT oai FROM OffsettingAccountItem oai " +
             "JOIN OffsettingAccountHeader oah ON oai.offsetHeaderId = oah.id " +
@@ -320,7 +321,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "AND oai.fiscalYearId = :fiscalYearId " +
             "AND oai.status = :status " +
             "AND oah.offsetStatus = 1 " +
-            "AND th.cancelStatus = 0")
+            "AND th.cancelStatus IN (0, 3)")
     List<OffsettingAccountItem> findValidItemsForHistory(
             @Param("cid") Long cid,
             @Param("periodId") Long periodId,
@@ -339,7 +340,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "WHERE oai.companyId = :cid " +
             "AND oai.status = :status " +
             "AND oah.offsetStatus = 1 " +
-            "AND th.cancelStatus = 0 " +
+            "AND th.cancelStatus IN (0, 3) " +
             "AND (oai.debitAcct in :accountIds or oai.creditAcct in :accountIds or 0 in :accountIds)")
     List<OffsettingAccountItem> findValidItemsForReconcile(
             @Param("cid") Long cid,

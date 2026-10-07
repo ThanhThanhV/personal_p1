@@ -30,8 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.PrintWriter;
-import java.io.StringWriter;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -49,17 +48,20 @@ import java.util.stream.Stream;
 @Slf4j
 public class TreasuryForecastService {
 
+    private final SequenceService sequenceService;
+    private final CommonErrorLogService commonErrorLogService;
+    private final ErpMdModuleService erpMdModuleService;
+    private final TreasuryTransactionService treasuryTransactionService;
+
+    private final CommonErrorLogRepo commonErrorLogRepo;
     private final TreasuryProfileRepo treasuryProfileRepo;
     private final TreasuryInterestRepo treasuryInterestRepo;
     private final TreasuryForecastRepo treasuryForecastRepo;
     private final TreasuryTransactionRepo treasuryTransactionRepo;
     private final TreasuryTransactionDetailRepo treasuryTransactionDetailRepo;
-    private final SequenceService sequenceService;
-    private final ErpMdModuleService erpMdModuleService;
+
     private final TreasuryCalculator calculator;
-    private final TreasuryTransactionService treasuryTransactionService;
     private final ApplicationContext applicationContext;
-    private final CommonErrorLogRepo commonErrorLogRepo;
 
     public Page<TreasuryForecastDTO> search(TreasuryForecastFilter filter, Pageable pageable) {
         filter.normalize();
@@ -99,8 +101,6 @@ public class TreasuryForecastService {
             }
 
             List<TreasuryTransactionDTO> transactions = createFromForecastAndProfile(cid, uid, forecast, profile);
-            deleteOldErrorLog(cid, forecastId, Constants.COMMON_ERR_TYPE.create_transaction_batch.v());
-
             result.addAll(transactions);
             // Commit SUCCESS ở transaction riêng
             markSyncSuccess(cid, forecastId);
@@ -111,6 +111,8 @@ public class TreasuryForecastService {
 
     @Async
     public void processCreateMultiTransaction(Long cid, String uid, List<Long> forecastIds) {
+
+        String logType = Constants.COMMON_ERR_TYPE.create_transaction_batch.v();
 
         if (CollectionUtils.isEmpty(forecastIds)) {
             return;
@@ -136,21 +138,12 @@ public class TreasuryForecastService {
             try {
                 // Xử lý từng forecast độc lập
                 self.createTreasuryTransactions(cid, uid, List.of(forecastId));
+                commonErrorLogService.afterSuccess(cid, forecastId, logType);
                 log.info("Create treasury transaction success, forecastId={}", forecastId);
             } catch (Exception e) {
                 log.error("Create treasury transaction failed, forecastId={}", forecastId, e);
-                // delete old err
-                deleteOldErrorLog(cid, forecastId, Constants.COMMON_ERR_TYPE.create_transaction_batch.v());
                 // create new err
-                CommonErrorLog log = new CommonErrorLog();
-                log.setType(Constants.COMMON_ERR_TYPE.create_transaction_batch.v());
-                log.setReferenceId(forecastId);
-                log.setErrorMessage(e.getMessage());
-                log.setStackTrace(getStackTrace(e));
-                log.setCompanyId(cid);
-                log.setCreateBy(uid);
-                log.setCreateDate(Instant.now());
-                commonErrorLogRepo.save(log);
+                commonErrorLogService.createLog(cid, uid, logType, forecastId, e);
                 self.markPending(cid, forecastId);
             }
         }
@@ -175,10 +168,8 @@ public class TreasuryForecastService {
     }
 
     public CommonErrorLogDTO getErrLogByForecastId(Long cid, Long forecastId) {
-        CommonErrorLog errorLog = commonErrorLogRepo
-                .findFirstByCompanyIdAndReferenceIdAndTypeOrderByCreateDateDesc(cid,
-                        forecastId, Constants.COMMON_ERR_TYPE.create_transaction_batch.v());
-        return CommonErrorLog.toDTO(errorLog);
+        String logType = Constants.COMMON_ERR_TYPE.create_transaction_batch.v();
+        return commonErrorLogService.getErrLogByForecastId(cid, forecastId, logType);
     }
 
     @Transactional
@@ -1281,19 +1272,6 @@ public class TreasuryForecastService {
 
     private BigDecimal round(BigDecimal value) {
         return value == null ? BigDecimal.ZERO : value.setScale(0, RoundingMode.HALF_UP);
-    }
-
-    private String getStackTrace(Exception e) {
-        StringWriter sw = new StringWriter();
-        e.printStackTrace(new PrintWriter(sw));
-        return sw.toString();
-    }
-
-    private void deleteOldErrorLog(Long cid, Long referenceId, String type){
-        commonErrorLogRepo.deleteByCompanyIdAndReferenceIdAndType(
-                cid,
-                referenceId,
-                type);
     }
 
 }
