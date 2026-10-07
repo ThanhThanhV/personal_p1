@@ -2,10 +2,7 @@ package com.xdp.erp.accounting.new_feature.service;
 
 import com.xdp.erp.accounting.dto.TaskCountResponse;
 import com.xdp.erp.accounting.model.GlTransHeader;
-import com.xdp.erp.accounting.model.WorkflowConfig;
-import com.xdp.erp.accounting.new_feature.dto.TreasuryDetailsDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryPaymentDTO;
-import com.xdp.erp.accounting.new_feature.model.TreasuryDetails;
 import com.xdp.erp.accounting.new_feature.model.TreasuryPayment;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryDetailsRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryPaymentRepo;
@@ -37,9 +34,11 @@ import java.util.stream.Collectors;
 @Slf4j
 public class TreasuryPaymentService {
 
+    private final CommonErrorLogService commonErrorLogService;
+    private final WorkflowService workflowService;
+
     private final TreasuryPaymentRepo treasuryPaymentRepo;
     private final TreasuryDetailsRepo treasuryDetailsRepo;
-    private final WorkflowService workflowService;
     private final WorkflowConfigRepo workflowConfigRepo;
 
     @Autowired
@@ -123,19 +122,25 @@ public class TreasuryPaymentService {
     public void finishRequest(Long cid, String uid, Map<String, Object> payload, Integer state) {
         log.info("---> TP.finishRequest() ---> payload: {}, uid {}", payload, uid);
         Long rootId = MapUtils.getLong(payload, "rootId", 0L);
-        Long processInstanceId = MapUtils.getLong(payload, "processInstanceId", 0L);
-        if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
-            throw new BusinessException(Constants.ValidationCode.invalid_workflow);
+        String logType = Constants.COMMON_ERR_TYPE.finish_request_treasury_payment.v();
+        try {
+            Long processInstanceId = MapUtils.getLong(payload, "processInstanceId", 0L);
+            if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
+                throw new BusinessException(Constants.ValidationCode.invalid_workflow);
+            }
+            TreasuryPayment form = treasuryPaymentRepo.findByCompanyIdAndId(cid, rootId).orElseThrow(() -> new EntityNotFoundException(TreasuryPayment.class, rootId));
+            form.setTransactionStage(state);
+            commonErrorLogService.afterSuccess(cid, rootId, logType);
+        } catch (Exception e){
+            // Create err log
+            commonErrorLogService.createLog(cid, uid, logType, rootId, e);
+            if (e instanceof BusinessException) {
+                throw (BusinessException) e;
+            }
+            throw new BusinessException(Constants.ValidationCode.finish_request_failed);
         }
-        TreasuryPayment form = treasuryPaymentRepo.findByCompanyIdAndId(cid, rootId).orElseThrow(() -> new EntityNotFoundException(TreasuryPayment.class, rootId));
-        form.setTransactionStage(state);
-    }
 
-//    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
-//        return treasuryPaymentRepo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
-//                .map(TreasuryPayment::getId)
-//                .orElse(null);
-//    }
+    }
 
     public TaskCountResponse countTask(RequestContext context) {
         return treasuryPaymentRepo.countTaskSummary(context.getCompanyId(), context.getRequester());

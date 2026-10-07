@@ -340,7 +340,9 @@ public class Constants extends com.xdp.lib.utils.Constants {
         cancel_document_invalid_cancel_status("2230", "cancel_document_invalid_cancel_status", "cancel-document-invalid-cancel-status"),
         cancel_document_is_referenced("2231", "cancel_document_is_referenced", "cancel-document-is-referenced"),
         cancel_multi_too_many_ids("2232", "cancel_multi_too_many_ids", "cancel-multi-too-many-ids"),
-        cancel_document_from_other_module("2233", "cancel_document_from_other_module", "cancel-document-from-other-module");
+        cancel_document_from_other_module("2233", "cancel_document_from_other_module", "cancel-document-from-other-module"),
+
+        finish_request_failed("2234", "finish_request_failed", "finish-request-failed");
 
         final String code;
         final String title;
@@ -966,7 +968,11 @@ public class Constants extends com.xdp.lib.utils.Constants {
     }
 
     public enum COMMON_ERR_TYPE {
-        create_transaction_batch("CREATE_TRANSACTION_BATCH");
+        create_transaction_batch("CREATE_TRANSACTION_BATCH"),
+        finish_request_treasury_profile("FINISH_REQUEST_TREASURY_PROFILE"),
+        finish_request_treasury_header("FINISH_REQUEST_TREASURY_HEADER"),
+        finish_request_treasury_payment("FINISH_REQUEST_TREASURY_PAYMENT"),
+        finish_request_treasury_transaction("FINISH_REQUEST_TREASURY_TRANSACTION");
         String value;
         COMMON_ERR_TYPE(String v){
             this.value = v;
