@@ -51,16 +51,18 @@ import java.util.stream.Collectors;
 @Slf4j
 public class TreasuryProfileService {
 
-    private final TreasuryProfileRepo treasuryProfileRepo;
+    private final CommonErrorLogService commonErrorLogService;
+    private final SequenceService sequenceService;
     private final WorkflowService workflowService;
+    private final ErpContractModuleService erpContractModuleService;
+    private final TreasuryTransactionService treasuryTransactionService;
+
     private final TreasuryInterestRepo treasuryInterestRepo;
     private final TreasuryProfileHistoryRepo treasuryProfileHistoryRepo;
     private final EContractBalanceRepo contractBalanceRepo;
+    private final TreasuryProfileRepo treasuryProfileRepo;
 
-    private final ErpContractModuleService erpContractModuleService;
-    private final SequenceService sequenceService;
     private final ObjectMapper objectMapper;
-    private final TreasuryTransactionService treasuryTransactionService;
 
 
     @Transactional
@@ -243,18 +245,29 @@ public class TreasuryProfileService {
     public void finishRequest(Long cid, String uid, Map<String, Object> payload, Integer state) {
         // ? uid TODO
         Long rootId = MapUtils.getLong(payload, "rootId", 0L);
-        Long processInstanceId = MapUtils.getLong(payload, "processInstanceId", 0L);
-        if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
-            throw new BusinessException(Constants.ValidationCode.invalid_workflow);
+        String logType = Constants.COMMON_ERR_TYPE.finish_request_treasury_profile.v();
+        try {
+            Long processInstanceId = MapUtils.getLong(payload, "processInstanceId", 0L);
+            if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
+                throw new BusinessException(Constants.ValidationCode.invalid_workflow);
+            }
+            TreasuryProfile form = treasuryProfileRepo
+                    .findByCompanyIdAndId(cid, rootId)
+                    .orElseThrow(() -> new EntityNotFoundException(TreasuryProfile.class, rootId));
+            form.setTreasuryProfileState(state);
+            // tao transaction giai ngan goc
+            treasuryTransactionService.createDisbursement(cid, uid, form.getId());
+            // sync han muc hop dong
+            syncContractBalance(cid, uid, form);
+            commonErrorLogService.afterSuccess(cid, rootId, logType);
+        } catch (Exception e){
+            // Create err log
+            commonErrorLogService.createLog(cid, uid, logType, rootId, e);
+            if (e instanceof BusinessException) {
+                throw (BusinessException) e;
+            }
+            throw new BusinessException(Constants.ValidationCode.finish_request_failed);
         }
-        TreasuryProfile form = treasuryProfileRepo
-                .findByCompanyIdAndId(cid, rootId)
-                .orElseThrow(() -> new EntityNotFoundException(TreasuryProfile.class, rootId));
-        form.setTreasuryProfileState(state);
-        // tao transaction giai ngan goc
-        treasuryTransactionService.createDisbursement(cid, uid, form.getId());
-        // sync han muc hop dong
-        syncContractBalance(cid, uid, form);
     }
 
     public ResponseEntity<?> exportReportTreasuryProfile(Long cid, MultipartFile file, String jsonData)
