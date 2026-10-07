@@ -72,11 +72,7 @@ import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 @Slf4j
 public class TreasuryHeaderService {
 
-    private final TreasuryHeaderRepo treasuryHeaderRepo;
-    private final TreasuryDetailsRepo treasuryDetailsRepo;
-    private final TreasuryForecastRepo treasuryForecastRepo;
-    private final CoElementRepo coElementRepo;
-    private final CoElementDetailRepo coElementDetailRepo;
+    private final CommonErrorLogService commonErrorLogService;
     private final WorkflowService workflowService;
     private final TreasuryTransactionService treasuryTransactionService;
     private final TreasuryForecastService treasuryForecastService;
@@ -84,10 +80,17 @@ public class TreasuryHeaderService {
     private final ApTransHeaderService apTransHeaderService;
     private final SupportService supportService;
     private final ErpMdModuleService erpMdModuleService;
-    private final TreasuryProfileRepo treasuryProfileRepo;
     private final TreasuryPaymentService treasuryPaymentService;
     private final AccountTreasuryHistoryService accountTreasuryHistoryService;
+
+    private final TreasuryHeaderRepo treasuryHeaderRepo;
+    private final TreasuryDetailsRepo treasuryDetailsRepo;
+    private final TreasuryForecastRepo treasuryForecastRepo;
+    private final CoElementRepo coElementRepo;
+    private final CoElementDetailRepo coElementDetailRepo;
+    private final TreasuryProfileRepo treasuryProfileRepo;
     private final GlTransHeaderRepo glTransHeaderRepo;
+
     private static final String vendorPaymentType = "AP09"; // Thanh toan NCC
 
     @Transactional
@@ -192,36 +195,46 @@ public class TreasuryHeaderService {
     public void finishRequest(Long cid, String uid, Map<String, Object> payload, Integer state) {
         log.info("---> finishRequest() ---> payload: {}, uid {}", payload, uid);
         Long rootId = MapUtils.getLong(payload, "rootId", 0L);
-        Long processInstanceId = MapUtils.getLong(payload, "processInstanceId", 0L);
-        if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
-            throw new BusinessException(Constants.ValidationCode.invalid_workflow);
+        String logType = Constants.COMMON_ERR_TYPE.finish_request_treasury_header.v();
+        try {
+            Long processInstanceId = MapUtils.getLong(payload, "processInstanceId", 0L);
+            if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
+                throw new BusinessException(Constants.ValidationCode.invalid_workflow);
+            }
+            TreasuryHeader form = treasuryHeaderRepo.findByCompanyIdAndId(cid, rootId).orElseThrow(() -> new EntityNotFoundException(TreasuryHeader.class, rootId));
+            form.setTransactionStage(state);
+            treasuryTransactionService.updatePaidAmountByHeaderId(cid, uid, form.getId(), form.getTreasuryProfileId());
+            List<TreasuryDetails> details = getDetails(form.getId());
+            // sync GL, AP, AR
+            syncErp(cid, uid, form, details);
+
+            if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+                updateAccountTreasuryHistory(cid, uid, form, details);
+            }
+
+            if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v())
+                    && Objects.equals(form.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)
+                    && form.getCancelFromId() != null) {
+                treasuryHeaderRepo.findByCompanyIdAndId(cid, form.getCancelFromId()).ifPresent(rootHeader -> {
+                    rootHeader.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                    rootHeader.setCancelFromId(form.getId());
+                    rootHeader.setUpdateBy(uid);
+                    rootHeader.setModifiedDate(Instant.now());
+                    treasuryHeaderRepo.save(rootHeader);
+                });
+            }
+
+            treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.TREASURY_HEADER.v(), form.getId(), form.getTransactionStage());
+            processForecast(cid, uid, form.getTreasuryProfileId());
+            commonErrorLogService.afterSuccess(cid, rootId, logType);
+        } catch (Exception e){
+            // Create err log
+            commonErrorLogService.createLog(cid, uid, logType, rootId, e);
+            if (e instanceof BusinessException) {
+                throw (BusinessException) e;
+            }
+            throw new BusinessException(Constants.ValidationCode.finish_request_failed);
         }
-        TreasuryHeader form = treasuryHeaderRepo.findByCompanyIdAndId(cid, rootId).orElseThrow(() -> new EntityNotFoundException(TreasuryHeader.class, rootId));
-        form.setTransactionStage(state);
-        treasuryTransactionService.updatePaidAmountByHeaderId(cid, uid, form.getId(), form.getTreasuryProfileId());
-        List<TreasuryDetails> details = getDetails(form.getId());
-        // sync GL, AP, AR
-        syncErp(cid, uid, form, details);
-
-        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
-            updateAccountTreasuryHistory(cid, uid, form, details);
-        }
-
-        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v())
-                && Objects.equals(form.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)
-                && form.getCancelFromId() != null) {
-            treasuryHeaderRepo.findByCompanyIdAndId(cid, form.getCancelFromId()).ifPresent(rootHeader -> {
-                rootHeader.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
-                rootHeader.setCancelFromId(form.getId());
-                rootHeader.setUpdateBy(uid);
-                rootHeader.setModifiedDate(Instant.now());
-                treasuryHeaderRepo.save(rootHeader);
-            });
-        }
-
-        treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.TREASURY_HEADER.v(), form.getId(), form.getTransactionStage());
-
-        processForecast(cid, uid, form.getTreasuryProfileId());
     }
 
     private void syncErp(Long cid, String uid, TreasuryHeader form, List<TreasuryDetails> details){
