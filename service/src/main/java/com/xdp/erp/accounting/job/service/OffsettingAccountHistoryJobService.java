@@ -83,24 +83,6 @@ public class OffsettingAccountHistoryJobService {
     }
 
     /**
-     * Tìm tất cả (companyId, fiscalYearId, periodId) còn dữ liệu và chạy tổng hợp.
-     * Dùng cho trigger thủ công hoặc backfill toàn bộ dữ liệu cũ.
-     */
-    public void computeAllPendingPeriods() {
-        List<Long> companyIds = offsettingItemRepo.findDistinctCompanyIds(Constants.ENTITY_ACTIVE);
-        for (Long cid : companyIds) {
-            List<Object[]> pairs = offsettingItemRepo.findDistinctFiscalYearAndPeriodByCompanyId(cid, Constants.ENTITY_ACTIVE);
-            for (Object[] row : pairs) {
-                Long fiscalYearId = toLong(row[0]);
-                Long periodId     = toLong(row[1]);
-                if (fiscalYearId != null && periodId != null) {
-                    computeAndSaveHistory(cid, SYSTEM_UID, periodId, fiscalYearId);
-                }
-            }
-        }
-    }
-
-    /**
      * 1 comany
      * Dùng cho trigger thủ công hoặc backfill toàn bộ dữ liệu cũ.
      */
@@ -115,49 +97,6 @@ public class OffsettingAccountHistoryJobService {
             }
         }
 
-    }
-
-    /**
-     * Backfill tất cả các kỳ có postingDate trước tháng hiện tại (từ đầu đến hết tháng trước).
-     *
-     * <p>Dùng thay cho {@link #computeAllPendingPeriods()} khi muốn giới hạn phạm vi:
-     * chỉ xử lý dữ liệu đã khép lại (tháng trước trở về trước), không động vào dữ liệu
-     * của tháng hiện tại đang còn phát sinh.</p>
-     *
-     * <ul>
-     *   <li>startDate = 1/1/1970 (epoch) — lấy tất cả từ đầu</li>
-     *   <li>endDate   = ngày 1 tháng hiện tại 00:00:00 (exclusive)</li>
-     * </ul>
-     */
-    public void computeAllUpToPreviousMonth() {
-        Calendar cal = Calendar.getInstance();
-        cal.set(Calendar.DAY_OF_MONTH, 1);
-        cal.set(Calendar.HOUR_OF_DAY, 0);
-        cal.set(Calendar.MINUTE, 0);
-        cal.set(Calendar.SECOND, 0);
-        cal.set(Calendar.MILLISECOND, 0);
-        Date endDate = cal.getTime();   // exclusive: đầu tháng hiện tại
-        Date startDate = new Date(0L);  // epoch: lấy tất cả từ đầu
-
-        log.info("[OffsettingHistory] Backfill up-to-previous-month: epoch → {} (exclusive)", endDate);
-
-        List<Object[]> groups = offsettingItemRepo.findDistinctGroupsByPostingDateRange(
-                Constants.ENTITY_ACTIVE, startDate, endDate);
-
-        if (groups.isEmpty()) {
-            log.info("[OffsettingHistory] No groups found before current month.");
-            return;
-        }
-
-        log.info("[OffsettingHistory] Found {} (cid, period, FY) group(s) to backfill.", groups.size());
-        for (Object[] row : groups) {
-            Long cid          = toLong(row[0]);
-            Long fiscalYearId = toLong(row[1]);
-            Long periodId     = toLong(row[2]);
-            if (cid != null && fiscalYearId != null && periodId != null) {
-                computeAndSaveHistory(cid, SYSTEM_UID, periodId, fiscalYearId);
-            }
-        }
     }
 
     // =========================================================================
