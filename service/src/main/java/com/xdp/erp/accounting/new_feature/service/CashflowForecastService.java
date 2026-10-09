@@ -1,50 +1,34 @@
 package com.xdp.erp.accounting.new_feature.service;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.xdp.erp.accounting.new_feature.constant.ApplicationConstant.ValidationCode;
-import com.xdp.erp.accounting.new_feature.dto.*;
-import com.xdp.erp.accounting.new_feature.dto.request.AddForecastItemReq;
-import com.xdp.erp.accounting.new_feature.dto.request.CashflowForecastFilterReq;
-import com.xdp.erp.accounting.new_feature.dto.request.CreateCashflowForecastReq;
-import com.xdp.erp.accounting.new_feature.dto.request.UpdateCashflowForecastReq;
-import com.xdp.erp.accounting.new_feature.model.CashflowForecastDetail;
-import com.xdp.erp.accounting.new_feature.model.CashflowForecastHeader;
-import com.xdp.erp.accounting.new_feature.model.ForecastingIndicator;
-import com.xdp.erp.accounting.new_feature.repo.CashflowForecastDetailRepo;
-import com.xdp.erp.accounting.new_feature.repo.CashflowForecastHeaderRepo;
-import com.xdp.erp.accounting.new_feature.repo.ForecastingIndicatorRepo;
-import com.xdp.erp.accounting.new_feature.dto.request.BulkUpdateForecastItemsReq;
-import com.xdp.erp.accounting.new_feature.dto.AvailableForecastDocumentDTO;
-import com.xdp.erp.accounting.new_feature.helper.CashflowBalanceResolver;
-import com.xdp.erp.accounting.new_feature.provider.DocumentSearchCriteria;
-import com.xdp.erp.accounting.new_feature.provider.ForecastDocumentSourceProvider;
-import com.xdp.erp.accounting.new_feature.provider.ForecastDocumentSourceRegistry;
-import com.xdp.erp.accounting.new_feature.strategy.ForecastDataProviderStrategy;
-import com.xdp.erp.accounting.new_feature.strategy.ForecastStrategyRegistry;
 import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.erp.accounting.model.ArTransHeader;
 import com.xdp.erp.accounting.model.GlTransHeader;
-import com.xdp.erp.accounting.new_feature.model.TreasuryForecast;
-import com.xdp.erp.accounting.new_feature.model.TreasuryPayment;
-import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
+import com.xdp.erp.accounting.new_feature.constant.ApplicationConstant.ValidationCode;
+import com.xdp.erp.accounting.new_feature.dto.AvailableForecastDocumentDTO;
+import com.xdp.erp.accounting.new_feature.dto.CashflowForecastDetailDTO;
+import com.xdp.erp.accounting.new_feature.dto.CashflowForecastHeaderDTO;
+import com.xdp.erp.accounting.new_feature.dto.CashflowForecastItemDTO;
+import com.xdp.erp.accounting.new_feature.dto.request.*;
+import com.xdp.erp.accounting.new_feature.helper.CashflowBalanceResolver;
+import com.xdp.erp.accounting.new_feature.model.*;
+import com.xdp.erp.accounting.new_feature.provider.DocumentSearchCriteria;
+import com.xdp.erp.accounting.new_feature.provider.ForecastDocumentSourceProvider;
+import com.xdp.erp.accounting.new_feature.provider.ForecastDocumentSourceRegistry;
+import com.xdp.erp.accounting.new_feature.repo.*;
+import com.xdp.erp.accounting.new_feature.strategy.ForecastDataProviderStrategy;
+import com.xdp.erp.accounting.new_feature.strategy.ForecastStrategyRegistry;
 import com.xdp.erp.accounting.new_feature.utils.CashflowCommonUtils;
 import com.xdp.erp.accounting.repo.ApTransHeaderRepo;
 import com.xdp.erp.accounting.repo.ArTransHeaderRepo;
-import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
-import com.xdp.erp.accounting.new_feature.repo.TreasuryForecastRepo;
-import com.xdp.erp.accounting.new_feature.repo.TreasuryPaymentRepo;
-import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
 import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
+import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.dto.erp.CashflowTypeDTO;
-import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
 import com.xdp.md.sdk.dto.erp.FiscalYearDTO;
-import com.xdp.md.sdk.dto.erp.SetOfBookDTO;
 import com.xdp.md.sdk.enums.ForecastingMethod;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -612,16 +596,13 @@ public class CashflowForecastService {
                                          String uid) {
         Long cid = header.getCompanyId();
 
-        // 1. Map giá trị khởi tạo và chuẩn hóa Dự báo không nhỏ hơn Thực tế trên các chỉ tiêu lá
+        // 1. Map giá trị khởi tạo cho các chỉ tiêu lá
         Map<String, BigDecimal> cashflowValues = new HashMap<>();
         Map<String, BigDecimal> actualValues = new HashMap<>();
         for (CashflowForecastDetail d : allDetails) {
             if (StringUtils.hasText(d.getCashflowTypeCode())) {
                 BigDecimal amt = d.getForecastAmount() != null ? d.getForecastAmount() : BigDecimal.ZERO;
                 BigDecimal actAmt = d.getActualAmount() != null ? d.getActualAmount() : BigDecimal.ZERO;
-                if (!StringUtils.hasText(d.getOperation())) {
-                    d.setForecastAmount(amt = amt.max(actAmt));
-                }
                 cashflowValues.put(d.getCashflowTypeCode(), amt);
                 cashflowValues.put(d.getCashflowTypeCode().toUpperCase(), amt);
                 actualValues.put(d.getCashflowTypeCode(), actAmt);

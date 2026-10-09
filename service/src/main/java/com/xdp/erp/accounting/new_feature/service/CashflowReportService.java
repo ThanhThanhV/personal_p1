@@ -200,9 +200,6 @@ public class CashflowReportService {
                 mergeDirectActuals(directActuals, cashflowTypeById, typeCodeMap, typeIdMap);
             }
 
-            // Chuẩn hóa: Đảm bảo số Dự báo không nhỏ hơn Thực tế trên toàn bộ các chỉ tiêu lá của tháng
-            normalizeForecastNotLessThanActual(typeCodeMap, typeIdMap, allCashflowTypes);
-
             // Xử lý các dòng công thức SpEL (Summary indicators) nếu có
             evaluateFormulasForMonth(allCashflowTypes, typeCodeMap, typeIdMap);
 
@@ -413,37 +410,6 @@ public class CashflowReportService {
                 .build();
     }
 
-    private void normalizeForecastNotLessThanActual(Map<String, CashflowPeriodAmountDTO> typeCodeMap,
-                                                   Map<Long, CashflowPeriodAmountDTO> typeIdMap,
-                                                   List<CashflowTypeDTO> allCashflowTypes) {
-        if (CollectionUtils.isEmpty(allCashflowTypes)) {
-            return;
-        }
-
-        Set<Object> formulaKeys = new HashSet<>();
-        for (CashflowTypeDTO c : allCashflowTypes) {
-            if (StringUtils.hasText(c.getOperation())) {
-                if (StringUtils.hasText(c.getCashflowTypeCode())) {
-                    formulaKeys.add(c.getCashflowTypeCode().toUpperCase());
-                }
-                if (c.getId() != null) {
-                    formulaKeys.add(c.getId());
-                }
-            }
-        }
-
-        typeIdMap.replaceAll((id, dto) -> capAtActual(id, dto, formulaKeys));
-        typeCodeMap.replaceAll((code, dto) -> capAtActual(code, dto, formulaKeys));
-    }
-
-    private CashflowPeriodAmountDTO capAtActual(Object key, CashflowPeriodAmountDTO dto, Set<Object> formulaKeys) {
-        if (dto != null && !formulaKeys.contains(key) && dto.getForecastAmount() != null && dto.getActualAmount() != null
-                && dto.getForecastAmount().compareTo(dto.getActualAmount()) < 0) {
-            return CashflowPeriodAmountDTO.of(dto.getActualAmount(), dto.getActualAmount());
-        }
-        return dto;
-    }
-
     private void evaluateFormulasForMonth(List<CashflowTypeDTO> allTypes,
                                           Map<String, CashflowPeriodAmountDTO> typeCodeMap,
                                           Map<Long, CashflowPeriodAmountDTO> typeIdMap) {
@@ -495,14 +461,11 @@ public class CashflowReportService {
                 .build();
         rows.add(inflowTotalRow);
 
-        // Các chỉ tiêu DÒNG TIỀN THU
+        // Các chỉ tiêu DÒNG TIỀN THU (gom nhóm theo cashflowTypeGroup hoặc hiển thị phẳng)
         List<CashflowTypeDTO> inflowTypes = allCashflowTypes.stream()
                 .filter(c -> "inflow".equalsIgnoreCase(c.getNature()))
                 .collect(Collectors.toList());
-
-        for (CashflowTypeDTO c : inflowTypes) {
-            rows.add(buildRowFromCashflowType(c, 2));
-        }
+        appendNatureGroupedRows(rows, inflowTypes, "inflow", "GRP_INFLOW_");
 
         // 3. DÒNG TIỀN CHI (Parent row)
         CashflowReportMatrixRow outflowTotalRow = CashflowReportMatrixRow.builder()
@@ -519,38 +482,7 @@ public class CashflowReportService {
         List<CashflowTypeDTO> outflowTypes = allCashflowTypes.stream()
                 .filter(c -> "outflow".equalsIgnoreCase(c.getNature()))
                 .collect(Collectors.toList());
-
-        Map<String, List<CashflowTypeDTO>> groupedOutflow = new LinkedHashMap<>();
-        for (CashflowTypeDTO c : outflowTypes) {
-            String groupKey = StringUtils.hasText(c.getCashflowTypeGroupName())
-                    ? c.getCashflowTypeGroupName().trim()
-                    : (StringUtils.hasText(c.getCashflowTypeGroup()) ? c.getCashflowTypeGroup().trim() : "Khác");
-            groupedOutflow.computeIfAbsent(groupKey, k -> new ArrayList<>()).add(c);
-        }
-
-        for (Map.Entry<String, List<CashflowTypeDTO>> entry : groupedOutflow.entrySet()) {
-            String groupName = entry.getKey();
-            List<CashflowTypeDTO> subList = entry.getValue();
-
-            // Nếu chỉ có 1 nhóm duy nhất và không đặt tên thì không tạo nhóm con
-            boolean createSubGroup = !("Khác".equals(groupName) && groupedOutflow.size() == 1);
-            if (createSubGroup) {
-                String groupKey = "GRP_" + groupName.replaceAll("[^a-zA-Z0-9_]", "_").toUpperCase();
-                rows.add(CashflowReportMatrixRow.builder()
-                        .rowKey(groupKey)
-                        .displayName(groupName)
-                        .nature("outflow")
-                        .level(2)
-                        .isBold(true)
-                        .isGroup(true)
-                        .cashflowTypeGroupName(groupName)
-                        .build());
-            }
-
-            for (CashflowTypeDTO c : subList) {
-                rows.add(buildRowFromCashflowType(c, createSubGroup ? 3 : 2));
-            }
-        }
+        appendNatureGroupedRows(rows, outflowTypes, "outflow", "GRP_");
 
         // 4. DÒNG TIỀN TRONG KỲ (Net Cashflow)
         rows.add(CashflowReportMatrixRow.builder()
@@ -573,6 +505,43 @@ public class CashflowReportService {
                 .build());
 
         return rows;
+    }
+
+    private void appendNatureGroupedRows(List<CashflowReportMatrixRow> rows,
+                                         List<CashflowTypeDTO> typeList,
+                                         String nature,
+                                         String rowKeyPrefix) {
+        Map<String, List<CashflowTypeDTO>> grouped = new LinkedHashMap<>();
+        for (CashflowTypeDTO c : typeList) {
+            String groupKey = StringUtils.hasText(c.getCashflowTypeGroupName())
+                    ? c.getCashflowTypeGroupName().trim()
+                    : (StringUtils.hasText(c.getCashflowTypeGroup()) ? c.getCashflowTypeGroup().trim() : "Khác");
+            grouped.computeIfAbsent(groupKey, k -> new ArrayList<>()).add(c);
+        }
+
+        for (Map.Entry<String, List<CashflowTypeDTO>> entry : grouped.entrySet()) {
+            String groupName = entry.getKey();
+            List<CashflowTypeDTO> subList = entry.getValue();
+
+            // Nếu chỉ có 1 nhóm duy nhất và không đặt tên thì không tạo nhóm con
+            boolean createSubGroup = !("Khác".equals(groupName) && grouped.size() == 1);
+            if (createSubGroup) {
+                String groupKey = rowKeyPrefix + groupName.replaceAll("[^a-zA-Z0-9_]", "_").toUpperCase();
+                rows.add(CashflowReportMatrixRow.builder()
+                        .rowKey(groupKey)
+                        .displayName(groupName)
+                        .nature(nature)
+                        .level(2)
+                        .isBold(true)
+                        .isGroup(true)
+                        .cashflowTypeGroupName(groupName)
+                        .build());
+            }
+
+            for (CashflowTypeDTO c : subList) {
+                rows.add(buildRowFromCashflowType(c, createSubGroup ? 3 : 2));
+            }
+        }
     }
 
     private void fillMonthlyLeafValues(List<CashflowReportMatrixRow> rows,
@@ -616,9 +585,11 @@ public class CashflowReportService {
         BigDecimal totalOutflowF = BigDecimal.ZERO;
         BigDecimal totalOutflowA = BigDecimal.ZERO;
 
-        // Gom theo các nhóm con của outflow
-        Map<String, BigDecimal> subGroupF = new HashMap<>();
-        Map<String, BigDecimal> subGroupA = new HashMap<>();
+        // Gom theo các nhóm con của inflow và outflow
+        Map<String, BigDecimal> subGroupInflowF = new HashMap<>();
+        Map<String, BigDecimal> subGroupInflowA = new HashMap<>();
+        Map<String, BigDecimal> subGroupOutflowF = new HashMap<>();
+        Map<String, BigDecimal> subGroupOutflowA = new HashMap<>();
 
         for (CashflowReportMatrixRow row : rows) {
             if (Boolean.TRUE.equals(row.getIsGroup()) || row.getNature() == null) {
@@ -632,19 +603,22 @@ public class CashflowReportService {
             }
 
             CashflowPeriodAmountDTO val = row.getValues().getOrDefault(pKey, CashflowPeriodAmountDTO.of(BigDecimal.ZERO, BigDecimal.ZERO));
+            String gName = StringUtils.hasText(row.getCashflowTypeGroupName())
+                    ? row.getCashflowTypeGroupName().trim()
+                    : (StringUtils.hasText(row.getCashflowTypeGroup()) ? row.getCashflowTypeGroup().trim() : "Khác");
 
             if ("inflow".equalsIgnoreCase(row.getNature())) {
                 totalInflowF = totalInflowF.add(val.getForecastAmount());
                 totalInflowA = totalInflowA.add(val.getActualAmount());
+
+                subGroupInflowF.put(gName, subGroupInflowF.getOrDefault(gName, BigDecimal.ZERO).add(val.getForecastAmount()));
+                subGroupInflowA.put(gName, subGroupInflowA.getOrDefault(gName, BigDecimal.ZERO).add(val.getActualAmount()));
             } else if ("outflow".equalsIgnoreCase(row.getNature())) {
                 totalOutflowF = totalOutflowF.add(val.getForecastAmount());
                 totalOutflowA = totalOutflowA.add(val.getActualAmount());
 
-                if (StringUtils.hasText(row.getCashflowTypeGroupName())) {
-                    String gName = row.getCashflowTypeGroupName().trim();
-                    subGroupF.put(gName, subGroupF.getOrDefault(gName, BigDecimal.ZERO).add(val.getForecastAmount()));
-                    subGroupA.put(gName, subGroupA.getOrDefault(gName, BigDecimal.ZERO).add(val.getActualAmount()));
-                }
+                subGroupOutflowF.put(gName, subGroupOutflowF.getOrDefault(gName, BigDecimal.ZERO).add(val.getForecastAmount()));
+                subGroupOutflowA.put(gName, subGroupOutflowA.getOrDefault(gName, BigDecimal.ZERO).add(val.getActualAmount()));
             }
         }
 
@@ -660,12 +634,22 @@ public class CashflowReportService {
             outflowRow.getValues().put(pKey, CashflowPeriodAmountDTO.of(totalOutflowF, totalOutflowA));
         }
 
-        // Điền vào các nhóm con
+        // Điền vào các nhóm con của inflow
+        for (CashflowReportMatrixRow row : rows) {
+            if (Boolean.TRUE.equals(row.getIsGroup()) && "inflow".equalsIgnoreCase(row.getNature())
+                    && !"INFLOW_TOTAL".equals(row.getRowKey()) && StringUtils.hasText(row.getDisplayName())) {
+                BigDecimal f = subGroupInflowF.getOrDefault(row.getDisplayName().trim(), BigDecimal.ZERO);
+                BigDecimal a = subGroupInflowA.getOrDefault(row.getDisplayName().trim(), BigDecimal.ZERO);
+                row.getValues().put(pKey, CashflowPeriodAmountDTO.of(f, a));
+            }
+        }
+
+        // Điền vào các nhóm con của outflow
         for (CashflowReportMatrixRow row : rows) {
             if (Boolean.TRUE.equals(row.getIsGroup()) && "outflow".equalsIgnoreCase(row.getNature())
                     && !"OUTFLOW_TOTAL".equals(row.getRowKey()) && StringUtils.hasText(row.getDisplayName())) {
-                BigDecimal f = subGroupF.getOrDefault(row.getDisplayName().trim(), BigDecimal.ZERO);
-                BigDecimal a = subGroupA.getOrDefault(row.getDisplayName().trim(), BigDecimal.ZERO);
+                BigDecimal f = subGroupOutflowF.getOrDefault(row.getDisplayName().trim(), BigDecimal.ZERO);
+                BigDecimal a = subGroupOutflowA.getOrDefault(row.getDisplayName().trim(), BigDecimal.ZERO);
                 row.getValues().put(pKey, CashflowPeriodAmountDTO.of(f, a));
             }
         }

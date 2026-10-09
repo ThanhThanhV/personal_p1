@@ -138,7 +138,7 @@ public class CashflowReportExcelExportService {
             String displayType = reportData.getDisplayType() != null ? reportData.getDisplayType().toUpperCase() : "ALL";
             boolean showForecast = "ALL".equals(displayType) || "FORECAST".equals(displayType);
             boolean showActual = "ALL".equals(displayType) || "ACTUAL".equals(displayType);
-            int colsPerPeriod = (showForecast && showActual) ? 2 : 1;
+            int colsPerPeriod = (showForecast && showActual) ? 3 : 1;
 
             List<CashflowReportPeriodDTO> periods = reportData.getPeriods();
             int totalDataCols = 2 + periods.size() * colsPerPeriod;
@@ -175,7 +175,7 @@ public class CashflowReportExcelExportService {
                 // 3. Phụ đề kỳ báo cáo
                 Row subRow = sheet.createRow(rowIdx++);
                 subRow.setHeightInPoints(20);
-                String displayLabel = "ALL".equals(displayType) ? "Dự báo & Thực tế" : ("FORECAST".equals(displayType) ? "Chỉ Dự báo" : "Chỉ Thực tế");
+                String displayLabel = "ALL".equals(displayType) ? "Dự báo, Thực tế & Chênh lệch" : ("FORECAST".equals(displayType) ? "Chỉ Dự báo" : "Chỉ Thực tế");
                 String subText;
                 if (req != null && (StringUtils.hasText(req.getFromDate()) || StringUtils.hasText(req.getToDate()))) {
                     String f = StringUtils.hasText(req.getFromDate()) ? req.getFromDate() : "...";
@@ -214,13 +214,15 @@ public class CashflowReportExcelExportService {
             int currentCol = 2;
             for (CashflowReportPeriodDTO period : periods) {
                 createCell(hRow1, currentCol, period.getPeriodName(), headerStyle);
-                if (colsPerPeriod == 2) {
+                if (colsPerPeriod == 3) {
                     createCell(hRow1, currentCol + 1, "", headerStyle);
-                    sheet.addMergedRegion(new CellRangeAddress(headerRow1Idx, headerRow1Idx, currentCol, currentCol + 1));
+                    createCell(hRow1, currentCol + 2, "", headerStyle);
+                    sheet.addMergedRegion(new CellRangeAddress(headerRow1Idx, headerRow1Idx, currentCol, currentCol + 2));
 
                     createCell(hRow2, currentCol, "Dự báo", subHeaderStyle);
                     createCell(hRow2, currentCol + 1, "Thực tế", subHeaderStyle);
-                    currentCol += 2;
+                    createCell(hRow2, currentCol + 2, "Chênh lệch", subHeaderStyle);
+                    currentCol += 3;
                 } else {
                     createCell(hRow2, currentCol, showForecast ? "Dự báo" : "Thực tế", subHeaderStyle);
                     currentCol += 1;
@@ -267,10 +269,12 @@ public class CashflowReportExcelExportService {
 
                     BigDecimal fVal = (val != null && val.getForecastAmount() != null) ? val.getForecastAmount() : BigDecimal.ZERO;
                     BigDecimal aVal = (val != null && val.getActualAmount() != null) ? val.getActualAmount() : BigDecimal.ZERO;
+                    BigDecimal vVal = (val != null && val.getVariance() != null) ? val.getVariance() : aVal.subtract(fVal);
 
-                    if (colsPerPeriod == 2) {
+                    if (colsPerPeriod == 3) {
                         createCell(row, cellCol++, fVal.doubleValue(), curAmtStyle);
                         createCell(row, cellCol++, aVal.doubleValue(), curAmtStyle);
+                        createCell(row, cellCol++, vVal.doubleValue(), curAmtStyle);
                     } else if (showForecast) {
                         createCell(row, cellCol++, fVal.doubleValue(), curAmtStyle);
                     } else {

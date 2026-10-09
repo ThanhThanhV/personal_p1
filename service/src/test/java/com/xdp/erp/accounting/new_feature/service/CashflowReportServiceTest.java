@@ -1336,4 +1336,193 @@ class CashflowReportServiceTest {
         assertEquals(0, new BigDecimal("50000000.00").compareTo(totalThu.getActualAmount()),
                 "Cột Tổng cộng Thực tế phải bao gồm số thực tế của THU_01");
     }
+
+    @Test
+    @DisplayName("Test Báo cáo Dòng tiền gom nhóm Dòng tiền thu theo cashflowTypeGroup")
+    void testGenerateReport_InflowGroupingByCashflowTypeGroup() {
+        int year = 2026;
+        CashflowTypeDTO cfThu1 = CashflowTypeDTO.builder()
+                .id(101L).cashflowTypeCode("THU_01").cashflowTypeName("Thu KD")
+                .cashflowTypeGroup("OCF").cashflowTypeGroupName("Hoạt động kinh doanh")
+                .nature("inflow").sort(1).build();
+        CashflowTypeDTO cfThu2 = CashflowTypeDTO.builder()
+                .id(102L).cashflowTypeCode("THU_02").cashflowTypeName("Thu tài chính")
+                .cashflowTypeGroup("CFF").cashflowTypeGroupName("Hoạt động tài chính")
+                .nature("inflow").sort(2).build();
+
+        CashflowTypeDTO cfChi1 = CashflowTypeDTO.builder()
+                .id(201L).cashflowTypeCode("CHI_01").cashflowTypeName("Chi KD")
+                .cashflowTypeGroup("OCF").cashflowTypeGroupName("Hoạt động kinh doanh")
+                .nature("outflow").sort(3).build();
+
+        when(erpMdModuleService.getAllCashflowTypes(eq(CID), eq(UID))).thenReturn(Arrays.asList(cfThu1, cfThu2, cfChi1));
+
+        CashflowForecastHeader h1 = CashflowForecastHeader.builder()
+                .id(1001L).companyId(CID).forecastPeriod("01/2026")
+                .startDate(LocalDate.of(year, 1, 1).atStartOfDay(VN_ZONE).toInstant())
+                .openingBalance(new BigDecimal("100000000.00"))
+                .status(1).build();
+
+        when(headerRepo.findHeadersInDateRangeAsc(eq(CID), any(Instant.class), any(Instant.class), anyString()))
+                .thenReturn(Collections.singletonList(h1));
+
+        CashflowForecastDetail dThu1 = CashflowForecastDetail.builder()
+                .id(2001L).forecastHeaderId(1001L).cashflowTypeId(101L).cashflowTypeCode("THU_01")
+                .cashflowTypeGroup("OCF").cashflowTypeGroupName("Hoạt động kinh doanh")
+                .nature("inflow").forecastAmount(new BigDecimal("40000000.00")).actualAmount(new BigDecimal("35000000.00")).status(1).build();
+
+        CashflowForecastDetail dThu2 = CashflowForecastDetail.builder()
+                .id(2002L).forecastHeaderId(1001L).cashflowTypeId(102L).cashflowTypeCode("THU_02")
+                .cashflowTypeGroup("CFF").cashflowTypeGroupName("Hoạt động tài chính")
+                .nature("inflow").forecastAmount(new BigDecimal("20000000.00")).actualAmount(new BigDecimal("15000000.00")).status(1).build();
+
+        CashflowForecastDetail dChi1 = CashflowForecastDetail.builder()
+                .id(2003L).forecastHeaderId(1001L).cashflowTypeId(201L).cashflowTypeCode("CHI_01")
+                .cashflowTypeGroup("OCF").cashflowTypeGroupName("Hoạt động kinh doanh")
+                .nature("outflow").forecastAmount(new BigDecimal("10000000.00")).actualAmount(new BigDecimal("10000000.00")).status(1).build();
+
+        when(detailRepo.findByForecastHeaderIdInAndStatusOrderBySortAsc(anyCollection(), eq(1)))
+                .thenReturn(Arrays.asList(dThu1, dThu2, dChi1));
+
+        CashflowReportFilterReq req = CashflowReportFilterReq.builder().year(year).build();
+        CashflowReportMatrixResponse response = reportService.generateReport(CID, UID, req);
+
+        assertNotNull(response);
+
+        // Kiểm tra DÒNG TIỀN THU (Parent level 1)
+        CashflowReportMatrixRow inflowTotalRow = findRow(response.getRows(), "INFLOW_TOTAL");
+        assertNotNull(inflowTotalRow);
+        assertEquals(1, inflowTotalRow.getLevel());
+        assertTrue(inflowTotalRow.getIsGroup());
+
+        // Kiểm tra nhóm con của Thu: Hoạt động kinh doanh (level 2, isGroup = true)
+        CashflowReportMatrixRow grpThuKd = findRow(response.getRows(), "GRP_INFLOW_HO_T___NG_KINH_DOANH");
+        assertNotNull(grpThuKd, "Nhóm Thu 'Hoạt động kinh doanh' phải được tạo");
+        assertEquals(2, grpThuKd.getLevel());
+        assertTrue(grpThuKd.getIsGroup());
+        assertEquals("inflow", grpThuKd.getNature());
+        assertEquals(0, new BigDecimal("40000000.00").compareTo(grpThuKd.getValues().get("M01").getForecastAmount()));
+        assertEquals(0, new BigDecimal("35000000.00").compareTo(grpThuKd.getValues().get("M01").getActualAmount()));
+
+        // Kiểm tra nhóm con của Thu: Hoạt động tài chính (level 2, isGroup = true)
+        CashflowReportMatrixRow grpThuTc = findRow(response.getRows(), "GRP_INFLOW_HO_T___NG_T_I_CH_NH");
+        assertNotNull(grpThuTc, "Nhóm Thu 'Hoạt động tài chính' phải được tạo");
+        assertEquals(2, grpThuTc.getLevel());
+        assertTrue(grpThuTc.getIsGroup());
+        assertEquals("inflow", grpThuTc.getNature());
+        assertEquals(0, new BigDecimal("20000000.00").compareTo(grpThuTc.getValues().get("M01").getForecastAmount()));
+        assertEquals(0, new BigDecimal("15000000.00").compareTo(grpThuTc.getValues().get("M01").getActualAmount()));
+
+        // Kiểm tra dòng chi tiết THU_01 và THU_02 (level 3, isGroup = false)
+        CashflowReportMatrixRow leafThu1 = findRow(response.getRows(), "CF_THU_01");
+        assertNotNull(leafThu1);
+        assertEquals(3, leafThu1.getLevel());
+        assertFalse(leafThu1.getIsGroup());
+
+        CashflowReportMatrixRow leafThu2 = findRow(response.getRows(), "CF_THU_02");
+        assertNotNull(leafThu2);
+        assertEquals(3, leafThu2.getLevel());
+        assertFalse(leafThu2.getIsGroup());
+
+        // Tổng DÒNG TIỀN THU tháng 1 = 40tr + 20tr = 60tr
+        assertEquals(0, new BigDecimal("60000000.00").compareTo(inflowTotalRow.getValues().get("M01").getForecastAmount()));
+        assertEquals(0, new BigDecimal("50000000.00").compareTo(inflowTotalRow.getValues().get("M01").getActualAmount()));
+
+        // Kiểm tra nhóm Chi: Hoạt động kinh doanh (GRP_HO_T___NG_KINH_DOANH)
+        CashflowReportMatrixRow grpChiKd = findRow(response.getRows(), "GRP_HO_T___NG_KINH_DOANH");
+        assertNotNull(grpChiKd, "Nhóm Chi 'Hoạt động kinh doanh' phải tồn tại");
+        assertEquals("outflow", grpChiKd.getNature());
+    }
+
+    @Test
+    @DisplayName("Test Báo cáo Dòng tiền: Không đồng bộ ép Dự báo bằng Thực tế khi Thực tế vượt Dự báo, tính đúng cột Chênh lệch")
+    void testGenerateReport_DoesNotCapForecastAtActual_ComputesVarianceCorrectly() {
+        int year = 2026;
+        CashflowTypeDTO cfThu = CashflowTypeDTO.builder()
+                .id(101L).cashflowTypeCode("THU_01").cashflowTypeName("Thu bán hàng")
+                .nature("inflow").sort(1).build();
+        CashflowTypeDTO cfChi = CashflowTypeDTO.builder()
+                .id(201L).cashflowTypeCode("CHI_01").cashflowTypeName("Chi mua hàng")
+                .nature("outflow").sort(2).build();
+
+        when(erpMdModuleService.getAllCashflowTypes(eq(CID), eq(UID))).thenReturn(Arrays.asList(cfThu, cfChi));
+
+        CashflowForecastHeader h1 = CashflowForecastHeader.builder()
+                .id(1001L).companyId(CID).forecastPeriod("01/2026")
+                .startDate(LocalDate.of(year, 1, 1).atStartOfDay(VN_ZONE).toInstant())
+                .endDate(LocalDate.of(year, 1, 31).atTime(23, 59, 59).atZone(VN_ZONE).toInstant())
+                .openingBalance(new BigDecimal("100000000.00"))
+                .status(1).build();
+
+        when(headerRepo.findHeadersInDateRangeAsc(eq(CID), any(Instant.class), any(Instant.class), anyString()))
+                .thenReturn(Collections.singletonList(h1));
+
+        // THU_01: Dự báo 40M, Thực tế 60M (Thực tế vượt Dự báo 20M)
+        CashflowForecastDetail dThu = CashflowForecastDetail.builder()
+                .id(3001L).forecastHeaderId(1001L).cashflowTypeId(101L).cashflowTypeCode("THU_01")
+                .nature("inflow").forecastAmount(new BigDecimal("40000000.00"))
+                .actualAmount(new BigDecimal("60000000.00")).status(1).build();
+
+        // CHI_01: Dự báo 50M, Thực tế 30M (Thực tế thấp hơn Dự báo 20M)
+        CashflowForecastDetail dChi = CashflowForecastDetail.builder()
+                .id(3002L).forecastHeaderId(1001L).cashflowTypeId(201L).cashflowTypeCode("CHI_01")
+                .nature("outflow").forecastAmount(new BigDecimal("50000000.00"))
+                .actualAmount(new BigDecimal("30000000.00")).status(1).build();
+
+        when(detailRepo.findByForecastHeaderIdInAndStatusOrderBySortAsc(eq(Collections.singletonList(1001L)), eq(1)))
+                .thenReturn(Arrays.asList(dThu, dChi));
+
+        CashflowReportFilterReq req = CashflowReportFilterReq.builder().year(year).displayType("ALL").build();
+        CashflowReportMatrixResponse response = reportService.generateReport(CID, UID, req);
+
+        assertNotNull(response);
+
+        // 1. Kiểm tra dòng THU_01: Dự báo giữ nguyên 40M (không bị ép thành 60M), Thực tế 60M, Chênh lệch = +20M
+        CashflowReportMatrixRow rowThu = findRow(response.getRows(), "CF_THU_01");
+        assertNotNull(rowThu);
+        CashflowPeriodAmountDTO valThu = rowThu.getValues().get("M01");
+        assertNotNull(valThu);
+        assertEquals(0, new BigDecimal("40000000.00").compareTo(valThu.getForecastAmount()),
+                "Dự báo của THU_01 phải giữ nguyên 40M, không bị ép lên bằng 60M thực tế");
+        assertEquals(0, new BigDecimal("60000000.00").compareTo(valThu.getActualAmount()));
+        assertEquals(0, new BigDecimal("20000000.00").compareTo(valThu.getVariance()),
+                "Chênh lệch của THU_01 phải là +20M (60M - 40M)");
+
+        // 2. Kiểm tra dòng CHI_01: Dự báo 50M, Thực tế 30M, Chênh lệch = -20M
+        CashflowReportMatrixRow rowChi = findRow(response.getRows(), "CF_CHI_01");
+        assertNotNull(rowChi);
+        CashflowPeriodAmountDTO valChi = rowChi.getValues().get("M01");
+        assertNotNull(valChi);
+        assertEquals(0, new BigDecimal("50000000.00").compareTo(valChi.getForecastAmount()));
+        assertEquals(0, new BigDecimal("30000000.00").compareTo(valChi.getActualAmount()));
+        assertEquals(0, new BigDecimal("-20000000.00").compareTo(valChi.getVariance()),
+                "Chênh lệch của CHI_01 phải là -20M (30M - 50M)");
+
+        // 3. Kiểm tra DÒNG TIỀN THU (INFLOW_TOTAL)
+        CashflowReportMatrixRow inflowRow = findRow(response.getRows(), "INFLOW_TOTAL");
+        assertNotNull(inflowRow);
+        CashflowPeriodAmountDTO valInflow = inflowRow.getValues().get("M01");
+        assertEquals(0, new BigDecimal("40000000.00").compareTo(valInflow.getForecastAmount()));
+        assertEquals(0, new BigDecimal("60000000.00").compareTo(valInflow.getActualAmount()));
+        assertEquals(0, new BigDecimal("20000000.00").compareTo(valInflow.getVariance()));
+
+        // 4. Kiểm tra DÒNG TIỀN CHI (OUTFLOW_TOTAL)
+        CashflowReportMatrixRow outflowRow = findRow(response.getRows(), "OUTFLOW_TOTAL");
+        assertNotNull(outflowRow);
+        CashflowPeriodAmountDTO valOutflow = outflowRow.getValues().get("M01");
+        assertEquals(0, new BigDecimal("50000000.00").compareTo(valOutflow.getForecastAmount()));
+        assertEquals(0, new BigDecimal("30000000.00").compareTo(valOutflow.getActualAmount()));
+        assertEquals(0, new BigDecimal("-20000000.00").compareTo(valOutflow.getVariance()));
+
+        // 5. Kiểm tra DÒNG TIỀN TRONG KỲ (NET_CASHFLOW)
+        CashflowReportMatrixRow netRow = findRow(response.getRows(), "NET_CASHFLOW");
+        assertNotNull(netRow);
+        CashflowPeriodAmountDTO valNet = netRow.getValues().get("M01");
+        // Net F = 40M - 50M = -10M
+        assertEquals(0, new BigDecimal("-10000000.00").compareTo(valNet.getForecastAmount()));
+        // Net A = 60M - 30M = +30M
+        assertEquals(0, new BigDecimal("30000000.00").compareTo(valNet.getActualAmount()));
+        // Net Variance = 30M - (-10M) = 40M
+        assertEquals(0, new BigDecimal("40000000.00").compareTo(valNet.getVariance()));
+    }
 }
