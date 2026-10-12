@@ -1602,4 +1602,41 @@ public class CashflowForecastService {
                 .status(entity.getStatus())
                 .build();
     }
+
+    public List<CashflowForecastHeaderDTO> getExportDataV2(
+            Long cid,
+            Instant fromDate,
+            Instant toDate) {
+
+        if (cid == null || fromDate == null || toDate == null) {
+            return Collections.emptyList();
+        }
+
+        List<CashflowForecastHeader> headers = headerRepo.findHeadersInDateRange(cid, fromDate, toDate);
+
+        if (CollectionUtils.isEmpty(headers)) {
+            return Collections.emptyList();
+        }
+
+        return headers.stream()
+                .map(header -> {
+                    CashflowForecastHeaderDTO dto = toHeaderDTO(header);
+
+                    List<CashflowForecastDetail> details =
+                            detailRepo.findByForecastHeaderIdAndStatusOrderBySortAsc(
+                                    header.getId(), 1);
+
+                    List<CashflowForecastDetailDTO> detailDtos = details.stream()
+                            .map(detail -> {
+                                CashflowForecastDetailDTO detailDto = toDetailDTO(detail);
+                                detailDto.setItems(parseItemsJson(detail.getSource()));
+                                return detailDto;
+                            })
+                            .collect(Collectors.toList());
+
+                    dto.setDetails(detailDtos);
+                    return dto;
+                })
+                .collect(Collectors.toList());
+    }
 }
