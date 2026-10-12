@@ -284,7 +284,9 @@ public class ArTransHeaderService {
         /**
          * update description in GlTransHeader
          **/
-        GlTransHeader glTransHeader = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndPeriodIdAndStatus(cid, request.getDocumentNumber(), request.getPeriodId(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
+        // GL sinh từ AR lúc duyệt dùng cùng số chứng từ + kỳ của chính AR — lấy từ bản ghi đã lưu, không
+        // phụ thuộc request (request thiếu periodId sẽ truy vấn period_id IS NULL và không tìm thấy GL).
+        GlTransHeader glTransHeader = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndPeriodIdAndStatus(cid, obj.getDocumentNumber(), obj.getPeriodId(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
 
         if (!glTransHeader.isNew()) {
             glTransHeader.setDescription(request.getDescription());
