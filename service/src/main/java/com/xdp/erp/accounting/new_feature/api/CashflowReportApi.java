@@ -42,6 +42,24 @@ public class CashflowReportApi {
         }
     }
 
+    @PostMapping(value = {"/snapshot", "/matrix/snapshot"})
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Lấy dữ liệu Báo cáo Dòng tiền Ma trận từ Snapshot lịch sử (phục vụ đối soát/so sánh)")
+    public ResponseEntity<?> getReportFromSnapshot(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @RequestBody(required = false) @Valid CashflowReportFilterReq req) {
+        try {
+            if (req == null) {
+                req = new CashflowReportFilterReq();
+            }
+            CashflowReportMatrixResponse response = reportService.generateReportFromSnapshot(cid, uid, req);
+            return ResponseUtils.handlerSuccess(response);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @PostMapping(value = {"/export-data", "/export-excel"}, consumes = {"multipart/form-data"})
     @ActionMapping(action = Permission.VIEW)
     @Operation(
@@ -55,6 +73,58 @@ public class CashflowReportApi {
             @RequestPart(value = "jsonData", required = false) String jsonData) {
         try {
             return exportService.exportReportExcel(cid, uid, file, jsonData, null);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping(value = {"/export-data", "/export-excel"}, consumes = {"application/json"})
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "Xuất Excel Báo cáo Dòng tiền (JSON body)",
+            description = "Xuất Excel Báo cáo Dòng tiền qua JSON body"
+    )
+    public ResponseEntity<?> exportExcelJson(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @RequestBody(required = false) CashflowReportFilterReq req) {
+        try {
+            return exportService.exportReportExcel(cid, uid, null, null, req);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping(value = {"/export-excel/snapshot", "/snapshot/export-excel"}, consumes = {"multipart/form-data"})
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "Xuất Excel Báo cáo Dòng tiền từ Snapshot lịch sử (Multipart File & JSON data)",
+            description = "Xuất Excel Báo cáo Dòng tiền từ Snapshot lịch sử (Multipart File & JSON data) phục vụ đối soát/so sánh"
+    )
+    public ResponseEntity<?> exportSnapshotExcel(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @RequestPart(value = "file", required = false) MultipartFile file,
+            @RequestPart(value = "jsonData", required = false) String jsonData) {
+        try {
+            return exportService.exportReportSnapshotExcel(cid, uid, file, jsonData, null);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping(value = {"/export-excel/snapshot", "/snapshot/export-excel"}, consumes = {"application/json"})
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "Xuất Excel Báo cáo Dòng tiền từ Snapshot lịch sử (JSON body)",
+            description = "Xuất Excel Báo cáo Dòng tiền từ Snapshot lịch sử qua JSON body"
+    )
+    public ResponseEntity<?> exportSnapshotExcelJson(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @RequestBody(required = false) CashflowReportFilterReq req) {
+        try {
+            return exportService.exportReportSnapshotExcel(cid, uid, null, null, req);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
