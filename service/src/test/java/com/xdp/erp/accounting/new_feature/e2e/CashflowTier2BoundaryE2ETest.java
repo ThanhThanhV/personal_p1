@@ -178,7 +178,14 @@ public class CashflowTier2BoundaryE2ETest extends CashflowE2ETestBase {
                     .displayType("ALL")
                     .build();
 
-            when(headerRepo.findHeadersInDateRange(eq(CID), any(), any())).thenReturn(Collections.emptyList());
+            List<CashflowForecastHeader> headers = new ArrayList<>();
+            for (int m = 3; m <= 9; m++) {
+                Instant mStart = LocalDate.of(2026, m, 1).atStartOfDay(VN_ZONE).toInstant();
+                Instant mEnd = LocalDate.of(2026, m, YearMonth.of(2026, m).lengthOfMonth()).atTime(23, 59, 59).atZone(VN_ZONE).toInstant();
+                headers.add(buildForecastHeader(2600L + m, CID, String.format("%02d/2026", m), "MONTH", mStart, mEnd,
+                        BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, "M" + m, 1));
+            }
+            when(headerRepo.findHeadersInDateRange(eq(CID), any(), any())).thenReturn(headers);
 
             CashflowReportMatrixResponse res = reportService.generateReport(CID, UID, req);
             assertNotNull(res);
@@ -226,7 +233,14 @@ public class CashflowTier2BoundaryE2ETest extends CashflowE2ETestBase {
                     .fromDate("12/2026")
                     .toDate("01/2026")
                     .build();
-            when(headerRepo.findHeadersInDateRange(eq(CID), any(), any())).thenReturn(Collections.emptyList());
+            List<CashflowForecastHeader> headers = new ArrayList<>();
+            for (int m = 1; m <= 12; m++) {
+                Instant mStart = LocalDate.of(2026, m, 1).atStartOfDay(VN_ZONE).toInstant();
+                Instant mEnd = LocalDate.of(2026, m, YearMonth.of(2026, m).lengthOfMonth()).atTime(23, 59, 59).atZone(VN_ZONE).toInstant();
+                headers.add(buildForecastHeader(2900L + m, CID, String.format("%02d/2026", m), "MONTH", mStart, mEnd,
+                        BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, "M" + m, 1));
+            }
+            when(headerRepo.findHeadersInDateRange(eq(CID), any(), any())).thenReturn(headers);
 
             CashflowReportMatrixResponse res = reportService.generateReport(CID, UID, req);
             var monthPeriods = res.getPeriods().stream().filter(p -> !Boolean.TRUE.equals(p.getIsCumulative())).toList();
