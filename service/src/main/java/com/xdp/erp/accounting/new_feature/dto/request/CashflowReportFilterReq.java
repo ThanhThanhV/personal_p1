@@ -29,9 +29,9 @@ public class CashflowReportFilterReq {
     @Pattern(regexp = "^(0[1-9]|1[0-2])/\\d{4}$", message = "toDate must be in format MM/yyyy")
     private String toDate;
 
-    @Schema(description = "Loại hiển thị cột: ALL (Tất cả - mặc định), FORECAST (Chỉ Dự báo), ACTUAL (Chỉ Thực tế)", example = "ALL")
+    @Schema(description = "Loại hiển thị cột: ALL (Tất cả - mặc định), FORECAST (Chỉ Dự báo), ACTUAL (Chỉ Thực tế), VARIANCE (Chỉ Chênh lệch)", example = "ALL")
     @Builder.Default
-    @Pattern(regexp = "^(ALL|FORECAST|ACTUAL)$", message = "displayType must be ALL, FORECAST, or ACTUAL")
+    @Pattern(regexp = "^(ALL|FORECAST|ACTUAL|VARIANCE)$", message = "displayType must be ALL, FORECAST, ACTUAL, or VARIANCE")
     private String displayType = "ALL";
 
     @Schema(description = "Tháng hiện tại dùng để tổng hợp cột Lũy kế đến tháng hiện tại (1 - 12)", example = "6")

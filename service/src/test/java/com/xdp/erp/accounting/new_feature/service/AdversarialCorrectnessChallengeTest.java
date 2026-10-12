@@ -291,12 +291,12 @@ public class AdversarialCorrectnessChallengeTest {
             assertEquals(0, new BigDecimal("20000000.00").compareTo(netRow.getValues().get("M_01_2026").getForecastAmount()));
             assertEquals(0, new BigDecimal("70000000.00").compareTo(closeRow.getValues().get("M_01_2026").getForecastAmount()));
 
-            // M2 (EMPTY GAP): Open 70M, Net 0M, Close 70M (Passes through untouched!)
-            assertEquals(0, new BigDecimal("70000000.00").compareTo(openRow.getValues().get("M_02_2026").getForecastAmount()));
-            assertEquals(0, BigDecimal.ZERO.compareTo(netRow.getValues().get("M_02_2026").getForecastAmount()));
-            assertEquals(0, new BigDecimal("70000000.00").compareTo(closeRow.getValues().get("M_02_2026").getForecastAmount()));
+            // M2 (EMPTY GAP): Không có forecast header cho Tháng 2 nên không lên cột báo cáo Tháng 2
+            assertNull(openRow.getValues().get("M_02_2026"), "Tháng không có dự báo thì không lên cột trong báo cáo");
+            assertNull(netRow.getValues().get("M_02_2026"));
+            assertNull(closeRow.getValues().get("M_02_2026"));
 
-            // M3: Open 70M, Net +35M, Close 105M
+            // M3: Kế thừa số dư từ kỳ có dự báo liền trước (M1 Cuối kỳ 70M), Open 70M, Net +35M, Close 105M
             assertEquals(0, new BigDecimal("70000000.00").compareTo(openRow.getValues().get("M_03_2026").getForecastAmount()));
             assertEquals(0, new BigDecimal("35000000.00").compareTo(netRow.getValues().get("M_03_2026").getForecastAmount()));
             assertEquals(0, new BigDecimal("105000000.00").compareTo(closeRow.getValues().get("M_03_2026").getForecastAmount()));
