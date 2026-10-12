@@ -683,10 +683,12 @@ public class ApTransHeaderService {
             repo.save(apTransHeaderOther);
         }
 
+        // GL sinh từ AP lúc duyệt dùng cùng số chứng từ + kỳ của chính AP (toGlTransHeaderDTO) — không lấy
+        // kỳ của arTransHeader (chỉ tồn tại ở chứng từ bù trừ, AP thường sẽ là null -> không tìm thấy GL).
         GlTransHeader glTransHeader = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndPeriodIdAndStatus(
                 cid,
-                request.getDocumentNumber(),
-                arTransHeader.getPeriodId(),
+                obj.getDocumentNumber(),
+                obj.getPeriodId(),
                 Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
 
         if (!glTransHeader.isNew()) {

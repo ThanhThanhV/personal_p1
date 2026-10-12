@@ -23,6 +23,9 @@ public class CashflowForecastHeaderDTO {
     private BigDecimal openingBalance;
     private BigDecimal netCashflow;
     private BigDecimal closingBalance;
+    private BigDecimal cashOpeningBalance;// Tien mat dau ky
+    private BigDecimal bankOpeningBalance;// Tien gui ngan hang dau ky
+    private BigDecimal investmentOpeningBalance;// Đầu tư nắm giữ đến ngày đáo hạn
     private String description;
     private Integer status;
     private String createBy;
