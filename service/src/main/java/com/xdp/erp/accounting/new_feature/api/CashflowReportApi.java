@@ -59,4 +59,22 @@ public class CashflowReportApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @PostMapping(value = {"/export-data-v2", "/export-excel-v2"}, consumes = {"multipart/form-data"})
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "Xuất Excel Báo cáo Dòng tiền (Multipart File & JSON data)",
+            description = "Xuất Excel Báo cáo Dòng tiền (Multipart File & JSON data)"
+    )
+    public ResponseEntity<?> exportExcelV2(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @RequestPart(value = "file", required = false) MultipartFile file,
+            @RequestPart(value = "jsonData", required = false) String jsonData) {
+        try {
+            return exportService.exportReportExcelV2(cid, uid, file, jsonData);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }

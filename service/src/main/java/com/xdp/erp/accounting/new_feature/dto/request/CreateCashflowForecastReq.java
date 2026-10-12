@@ -33,6 +33,12 @@ public class CreateCashflowForecastReq {
     @PositiveOrZero(message = "openingBalance must be greater than or equal to 0")
     private BigDecimal openingBalance;
 
+    private BigDecimal bankOpeningBalance;
+
+    private BigDecimal cashOpeningBalance;
+
+    private BigDecimal investmentOpeningBalance;
+
     @Size(max = 500, message = "description must not exceed 500 characters")
     private String description;
 }
