@@ -226,6 +226,9 @@ public class CashflowForecastService {
                 .startDate(req.getStartDate())
                 .endDate(req.getEndDate())
                 .openingBalance(openingBal)
+                .bankOpeningBalance(req.getBankOpeningBalance())
+                .cashOpeningBalance(req.getCashOpeningBalance())
+                .investmentOpeningBalance(req.getInvestmentOpeningBalance())
                 .netCashflow(BigDecimal.ZERO)
                 .closingBalance(openingBal)
                 .description(req.getDescription())
@@ -2089,6 +2092,9 @@ public class CashflowForecastService {
                 .startDate(entity.getStartDate())
                 .endDate(entity.getEndDate())
                 .openingBalance(entity.getOpeningBalance())
+                .bankOpeningBalance(entity.getBankOpeningBalance())
+                .cashOpeningBalance(entity.getCashOpeningBalance())
+                .investmentOpeningBalance(entity.getInvestmentOpeningBalance())
                 .netCashflow(entity.getNetCashflow())
                 .closingBalance(entity.getClosingBalance())
                 .description(entity.getDescription())
@@ -2106,6 +2112,7 @@ public class CashflowForecastService {
                 .companyId(entity.getCompanyId())
                 .forecastHeaderId(entity.getForecastHeaderId())
                 .cashflowTypeId(entity.getCashflowTypeId())
+                .cashflowTypeParentId(entity.getCashflowTypeParentId())
                 .cashflowTypeCode(entity.getCashflowTypeCode())
                 .cashflowTypeName(entity.getCashflowTypeName())
                 .description(entity.getDescription())
@@ -2123,5 +2130,42 @@ public class CashflowForecastService {
                 .isBold(entity.getIsBold())
                 .status(entity.getStatus())
                 .build();
+    }
+
+    public List<CashflowForecastHeaderDTO> getExportDataV2(
+            Long cid,
+            Instant fromDate,
+            Instant toDate) {
+
+        if (cid == null || fromDate == null || toDate == null) {
+            return Collections.emptyList();
+        }
+
+        List<CashflowForecastHeader> headers = headerRepo.findHeadersInDateRange(cid, fromDate, toDate);
+
+        if (CollectionUtils.isEmpty(headers)) {
+            return Collections.emptyList();
+        }
+
+        return headers.stream()
+                .map(header -> {
+                    CashflowForecastHeaderDTO dto = toHeaderDTO(header);
+
+                    List<CashflowForecastDetail> details =
+                            detailRepo.findByForecastHeaderIdAndStatusOrderBySortAsc(
+                                    header.getId(), 1);
+
+                    List<CashflowForecastDetailDTO> detailDtos = details.stream()
+                            .map(detail -> {
+                                CashflowForecastDetailDTO detailDto = toDetailDTO(detail);
+                                detailDto.setItems(parseItemsJson(detail.getSource()));
+                                return detailDto;
+                            })
+                            .collect(Collectors.toList());
+
+                    dto.setDetails(detailDtos);
+                    return dto;
+                })
+                .collect(Collectors.toList());
     }
 }

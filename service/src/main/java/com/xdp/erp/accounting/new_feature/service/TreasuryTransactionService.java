@@ -48,6 +48,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
@@ -60,18 +61,20 @@ import java.util.stream.Collectors;
 @Slf4j
 public class TreasuryTransactionService {
 
+    private final CommonErrorLogService commonErrorLogService;
+    private final ErpMdModuleService erpMdModuleService;
+    private final WorkflowService workflowService;
+    private final GlTransHeaderService glTransHeaderService;
+    private final SupportService supportService;
+    private final SequenceService sequenceService;
+
     private final TreasuryTransactionRepo transactionRepo;
     private final TreasuryProfileRepo profileRepo;
     private final TreasuryForecastRepo forecastRepo;
-    private final SequenceService sequenceService;
     private final TreasuryProfileRepo treasuryProfileRepo;
     private final EContractBalanceRepo contractBalanceRepo;
     private final CoElementRepo coElementRepo;
     private final CoElementDetailRepo coElementDetailRepo;
-    private final WorkflowService workflowService;
-    private final GlTransHeaderService glTransHeaderService;
-    private final SupportService supportService;
-    private final ErpMdModuleService erpMdModuleService;
     private final TreasuryTransactionDetailRepo treasuryTransactionDetailRepo;
     private final TransactionPaymentHistoryRepo transactionPaymentHistoryRepo;
     private final GlTransHeaderRepo glTransHeaderRepo;
@@ -167,32 +170,43 @@ public class TreasuryTransactionService {
     public void finishRequest(Long cid, String uid, Map<String, Object> payload, Integer state) {
         log.info("finish request treasury tran by uid {}", uid);
         Long rootId = MapUtils.getLong(payload, "rootId", 0L);
-        Long processInstanceId = MapUtils.getLong(payload, "processInstanceId", 0L);
-        if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
-            throw new BusinessException(Constants.ValidationCode.invalid_workflow);
-        }
-        TreasuryTransaction form = transactionRepo
-                .findByCompanyIdAndId(cid, rootId)
-                .orElseThrow(() -> new EntityNotFoundException(TreasuryTransaction.class, rootId));
-        form.setTreasuryTransactionState(state);
-        List<TreasuryTransactionDetail> details = getDetailsById(form.getId());
-        GlTransHeaderDTO syncGl = createTreasuryGeneralLedger(cid, uid, form, details);
-        log.info("finish request treasury tran by uid {}", syncGl.getCreateBy());
+        String logType = Constants.COMMON_ERR_TYPE.finish_request_treasury_transaction.v();
+        try {
+            Long processInstanceId = MapUtils.getLong(payload, "processInstanceId", 0L);
+            if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
+                throw new BusinessException(Constants.ValidationCode.invalid_workflow);
+            }
+            TreasuryTransaction form = transactionRepo
+                    .findByCompanyIdAndId(cid, rootId)
+                    .orElseThrow(() -> new EntityNotFoundException(TreasuryTransaction.class, rootId));
+            form.setTreasuryTransactionState(state);
+            List<TreasuryTransactionDetail> details = getDetailsById(form.getId());
+            GlTransHeaderDTO syncGl = createTreasuryGeneralLedger(cid, uid, form, details);
+            log.info("finish request treasury tran by uid {}", syncGl.getCreateBy());
 
-        // Giao dịch hủy (cancelStatus = OPEN) chỉ chính thức đánh dấu giao dịch GỐC là CANCEL khi bản
-        // thân nó được DUYỆT - nếu bị từ chối giữa chừng thì giao dịch gốc vẫn giữ nguyên trạng thái.
-        // Mirror TreasuryHeaderService#finishRequest / ApTransHeaderService/ArTransHeaderService#changeStage().
-        if (Objects.equals(state, Constants.WORKFLOW_STATUS.approved.v())
-                && Objects.equals(form.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)
-                && form.getCancelFromId() != null) {
-            transactionRepo.findByCompanyIdAndId(cid, form.getCancelFromId()).ifPresent(rootTransaction -> {
-                rootTransaction.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
-                rootTransaction.setCancelFromId(form.getId());
-                rootTransaction.setUpdateBy(uid);
-                rootTransaction.setModifiedDate(Instant.now());
-                rootTransaction.setTreasuryTransactionState(Constants.WORKFLOW_STATUS.draft.v());
-                transactionRepo.save(rootTransaction);
-            });
+            // Giao dịch hủy (cancelStatus = OPEN) chỉ chính thức đánh dấu giao dịch GỐC là CANCEL khi bản
+            // thân nó được DUYỆT - nếu bị từ chối giữa chừng thì giao dịch gốc vẫn giữ nguyên trạng thái.
+            // Mirror TreasuryHeaderService#finishRequest / ApTransHeaderService/ArTransHeaderService#changeStage().
+            if (Objects.equals(state, Constants.WORKFLOW_STATUS.approved.v())
+                    && Objects.equals(form.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)
+                    && form.getCancelFromId() != null) {
+                transactionRepo.findByCompanyIdAndId(cid, form.getCancelFromId()).ifPresent(rootTransaction -> {
+                    rootTransaction.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                    rootTransaction.setCancelFromId(form.getId());
+                    rootTransaction.setUpdateBy(uid);
+                    rootTransaction.setModifiedDate(Instant.now());
+                    rootTransaction.setTreasuryTransactionState(Constants.WORKFLOW_STATUS.draft.v());
+                    transactionRepo.save(rootTransaction);
+                });
+            }
+            commonErrorLogService.afterSuccess(cid, rootId, logType);
+        } catch (Exception e){
+            // Create err log
+            commonErrorLogService.createLog(cid, uid, logType, rootId, e);
+            if (e instanceof BusinessException) {
+                throw (BusinessException) e;
+            }
+            throw new BusinessException(Constants.ValidationCode.finish_request_failed);
         }
     }
 
@@ -363,6 +377,7 @@ public class TreasuryTransactionService {
                     .currencyId(profile.getCurrencyId())
                     .exchangeRateTypeId(profile.getExchangeRateTypeId())
                     .exchangeRate(profile.getExchangeRate())
+                    .exchangeRateType(profile.getExchangeRateType())
                     .treasuryType(profile.getTreasuryType())
                     .paymentMethod(profile.getPaymentMethod())
                     .profileAmount(profile.getAmount())
@@ -986,11 +1001,12 @@ public class TreasuryTransactionService {
 
         request.setCurrencyId(header.getCurrencyId());
         request.setPaymentMethod(header.getPaymentMethod());
+        request.setCashflowTypeId(header.getCashFlowTypeId());
 
         request.setFiscalYearId(header.getFiscalYearId());
 
         request.setExchangeRate(header.getExchangeRate());
-        request.setExchangeRateId(header.getExchangeRateTypeId());
+        request.setExchangeRateType(header.getExchangeRateType());
 
         request.setFuncId(header.getId());
         request.setType(header.getType());

@@ -35,6 +35,10 @@ public class CashflowForecastDetail extends XDPBasePersistModel<Long> {
     @Column(name = "cashflow_type_id")
     private Long cashflowTypeId;
 
+    // ID loai dong tien parent neu co
+    @Column(name = "cashflow_type_parent_id")
+    private Long cashflowTypeParentId;
+
     @Column(name = "cashflow_type_code")
     private String cashflowTypeCode;
 

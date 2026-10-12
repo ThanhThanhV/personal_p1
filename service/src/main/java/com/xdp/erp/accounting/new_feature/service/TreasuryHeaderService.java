@@ -7,12 +7,8 @@ import com.xdp.erp.accounting.dto.CustomerDTO;
 import com.xdp.erp.accounting.dto.TaskCountResponse;
 import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.model.CoElementDetail;
-import com.xdp.erp.accounting.new_feature.dto.TreasuryCounterAccountRawDTO;
-import com.xdp.erp.accounting.new_feature.dto.TreasuryDetailsDTO;
-import com.xdp.erp.accounting.new_feature.dto.TreasuryHeaderDTO;
+import com.xdp.erp.accounting.new_feature.dto.*;
 import com.xdp.erp.accounting.model.GlTransHeader;
-import com.xdp.erp.accounting.new_feature.dto.TreasuryPaymentDetailRawDTO;
-import com.xdp.erp.accounting.new_feature.dto.TreasuryTransactionDTO;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryHeaderFilter;
 import com.xdp.erp.accounting.new_feature.dto.request.TreasuryPaymentDetailReportRequest;
 import com.xdp.erp.accounting.new_feature.dto.response.TreasuryPaymentDetailLineDTO;
@@ -43,13 +39,16 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
+import com.xdp.md.sdk.dto.erp.AccountRefDTO;
 import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
 import com.xdp.md.sdk.dto.erp.PeriodDTO;
+import com.xdp.md.sdk.dto.erp.TransCoaDTO;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import io.vertx.core.json.JsonObject;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.collections.MapUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -73,11 +72,7 @@ import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 @Slf4j
 public class TreasuryHeaderService {
 
-    private final TreasuryHeaderRepo treasuryHeaderRepo;
-    private final TreasuryDetailsRepo treasuryDetailsRepo;
-    private final TreasuryForecastRepo treasuryForecastRepo;
-    private final CoElementRepo coElementRepo;
-    private final CoElementDetailRepo coElementDetailRepo;
+    private final CommonErrorLogService commonErrorLogService;
     private final WorkflowService workflowService;
     private final TreasuryTransactionService treasuryTransactionService;
     private final TreasuryForecastService treasuryForecastService;
@@ -85,10 +80,18 @@ public class TreasuryHeaderService {
     private final ApTransHeaderService apTransHeaderService;
     private final SupportService supportService;
     private final ErpMdModuleService erpMdModuleService;
-    private final TreasuryProfileRepo treasuryProfileRepo;
     private final TreasuryPaymentService treasuryPaymentService;
     private final AccountTreasuryHistoryService accountTreasuryHistoryService;
+
+    private final TreasuryHeaderRepo treasuryHeaderRepo;
+    private final TreasuryDetailsRepo treasuryDetailsRepo;
+    private final TreasuryForecastRepo treasuryForecastRepo;
+    private final CoElementRepo coElementRepo;
+    private final CoElementDetailRepo coElementDetailRepo;
+    private final TreasuryProfileRepo treasuryProfileRepo;
     private final GlTransHeaderRepo glTransHeaderRepo;
+
+    private static final String vendorPaymentType = "AP09"; // Thanh toan NCC
 
     @Transactional
     public TreasuryHeaderDTO create(Long cid, String uid, TreasuryHeaderDTO request) {
@@ -190,51 +193,126 @@ public class TreasuryHeaderService {
 
     @Transactional
     public void finishRequest(Long cid, String uid, Map<String, Object> payload, Integer state) {
-        log.info("---> TH.finishRequest() ---> payload: {}, uid {}", payload, uid);
+        log.info("---> finishRequest() ---> payload: {}, uid {}", payload, uid);
         Long rootId = MapUtils.getLong(payload, "rootId", 0L);
-        Long processInstanceId = MapUtils.getLong(payload, "processInstanceId", 0L);
-        if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
-            throw new BusinessException(Constants.ValidationCode.invalid_workflow);
-        }
-        TreasuryHeader form = treasuryHeaderRepo.findByCompanyIdAndId(cid, rootId).orElseThrow(() -> new EntityNotFoundException(TreasuryHeader.class, rootId));
-        form.setTransactionStage(state);
-        treasuryTransactionService.updatePaidAmountByHeaderId(cid, uid, form.getId(), form.getTreasuryProfileId());
-        List<TreasuryDetails> details = getDetails(form.getId());
-        if(form.getTransDocType() == 2){ // GD Giai ngan -> sync AP, GL
-            syncToAp(cid, uid, form, details);
-        }else { // GD Thanh toan -> sync GL
-            GlTransHeaderDTO syncGl = createTreasuryGeneralLedger(cid, uid, form, details);
-            log.info("---> TH.finishRequest() ---> syncGl");
-        }
+        String logType = Constants.COMMON_ERR_TYPE.finish_request_treasury_header.v();
+        try {
+            Long processInstanceId = MapUtils.getLong(payload, "processInstanceId", 0L);
+            if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
+                throw new BusinessException(Constants.ValidationCode.invalid_workflow);
+            }
+            TreasuryHeader form = treasuryHeaderRepo.findByCompanyIdAndId(cid, rootId).orElseThrow(() -> new EntityNotFoundException(TreasuryHeader.class, rootId));
+            form.setTransactionStage(state);
+            treasuryTransactionService.updatePaidAmountByHeaderId(cid, uid, form.getId(), form.getTreasuryProfileId());
+            List<TreasuryDetails> details = getDetails(form.getId());
+            // sync GL, AP, AR
+            syncErp(cid, uid, form, details);
 
-        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
-            updateAccountTreasuryHistory(cid, uid, form, details);
+            if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+                updateAccountTreasuryHistory(cid, uid, form, details);
+            }
+
+            if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v())
+                    && Objects.equals(form.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)
+                    && form.getCancelFromId() != null) {
+                treasuryHeaderRepo.findByCompanyIdAndId(cid, form.getCancelFromId()).ifPresent(rootHeader -> {
+                    rootHeader.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                    rootHeader.setCancelFromId(form.getId());
+                    rootHeader.setUpdateBy(uid);
+                    rootHeader.setModifiedDate(Instant.now());
+                    treasuryHeaderRepo.save(rootHeader);
+                });
+            }
+
+            treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.TREASURY_HEADER.v(), form.getId(), form.getTransactionStage());
+            processForecast(cid, uid, form.getTreasuryProfileId());
+            commonErrorLogService.afterSuccess(cid, rootId, logType);
+        } catch (Exception e){
+            // Create err log
+            commonErrorLogService.createLog(cid, uid, logType, rootId, e);
+            if (e instanceof BusinessException) {
+                throw (BusinessException) e;
+            }
+            throw new BusinessException(Constants.ValidationCode.finish_request_failed);
         }
-
-        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v())
-                && Objects.equals(form.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)
-                && form.getCancelFromId() != null) {
-            treasuryHeaderRepo.findByCompanyIdAndId(cid, form.getCancelFromId()).ifPresent(rootHeader -> {
-                rootHeader.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
-                rootHeader.setCancelFromId(form.getId());
-                rootHeader.setUpdateBy(uid);
-                rootHeader.setModifiedDate(Instant.now());
-                treasuryHeaderRepo.save(rootHeader);
-            });
-        }
-
-        treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.TREASURY_HEADER.v(), form.getId(), form.getTransactionStage());
-
-        processForecast(cid, uid, form.getTreasuryProfileId());
     }
 
-    private void syncToAp(Long cid,
-                          String uid,
-                          TreasuryHeader treasuryHeader,
-                          List<TreasuryDetails> treasuryDetails) {
+    private void syncErp(Long cid, String uid, TreasuryHeader form, List<TreasuryDetails> details){
+        if(form.getTransDocType() == 1){// GD Thanh toan -> sync GL
+            GlTransHeaderDTO syncGl = createTreasuryGeneralLedger(cid, uid, form, details);
+            log.info("---> TH.finishRequest() ---> syncGl success id {}", syncGl.getId());
+        }else { // GD Giai ngan -> sync AP, GL
+            syncToAp(cid, uid, form, details);// Giai ngan truc tiep, gian tiep
+            syncToApPayment(cid, uid, form, details); //chỉ giai ngan gian tiep
+        }
+    }
+
+    private void syncToApPayment(Long cid,
+                                 String uid,
+                                 TreasuryHeader treasuryHeader,
+                                 List<TreasuryDetails> treasuryDetails){
+        if (treasuryHeader.getTransDocType() != 3){
+            return; // //chỉ giai ngan gian tiep
+        }
         // build AP request
-        CreateApTransHeaderDTO createApTransHeaderDTO = CreateApTransHeaderDTO.builder()
-                .vendorId(treasuryHeader.getVendorId())
+        CreateApTransHeaderDTO createApTransHeaderDTO = buildCreateApTransHeaderRequest(cid, uid, treasuryHeader, 3);
+        List<ApTransDetailDTO> items = buildCreateApTransDetailsRequest(cid, treasuryDetails);
+        // Set payment accountId
+        normalizedPaymentInfo(cid, uid, createApTransHeaderDTO, items);
+        createApTransHeaderDTO.setItems(items);
+        // create AP
+        ApTransHeaderDTO res = apTransHeaderService.create(cid, uid, createApTransHeaderDTO);
+        createTreasuryPayment(cid, uid, res, treasuryHeader.getTreasuryType());
+    }
+
+    private void normalizedPaymentInfo(Long cid, String uid, CreateApTransHeaderDTO headerDTO, List<ApTransDetailDTO> details){
+        List<TransCoaDTO> transCoaDTOS = erpMdModuleService.getTransCoaByCode(cid, uid, vendorPaymentType);
+
+        headerDTO.setTransactionTypeId(transCoaDTOS.getFirst().getTransactionTypeId());
+
+        if (CollectionUtils.isEmpty(transCoaDTOS)) {
+            throw new BusinessException(Constants.ValidationCode.transaction_coa_not_found);
+        }
+
+        List<AccountRefDTO> itemList = transCoaDTOS.getFirst().getItems();
+        if (CollectionUtils.isEmpty(itemList)) {
+            throw new BusinessException(Constants.ValidationCode.account_references_not_found);
+        }
+
+        Long debitAccountId = getAccountId(itemList, 2);
+        Long creditAccountId = getAccountId(itemList, 1);
+
+        for (ApTransDetailDTO detail : details){
+            if (detail.getRecordType() == 1){
+                detail.setAccountId(creditAccountId);
+            }else {
+                detail.setAccountId(debitAccountId);
+            }
+        }
+    }
+
+    private Long getAccountId(
+            List<AccountRefDTO> items,
+            Integer accountRefType
+    ) {
+        return items.stream()
+                .filter(item -> Objects.equals(item.getAccountRefType(), accountRefType))
+                .map(AccountRefDTO::getRefAccountId)
+                .filter(Objects::nonNull)
+                .skip(0)
+                .findFirst()
+                .orElse(null);
+    }
+
+    private CreateApTransHeaderDTO buildCreateApTransHeaderRequest(Long cid,
+                                                                   String uid,
+                                                                   TreasuryHeader treasuryHeader,
+                                                                   Integer apDocType){
+        // build AP request
+        return CreateApTransHeaderDTO.builder()
+                .vendorId(treasuryHeader.getDisbursementVendorId() != null
+                        ? treasuryHeader.getDisbursementVendorId()
+                        : treasuryHeader.getVendorId())
                 .paymentMethod(treasuryHeader.getPaymentMethod())
                 .transactionTypeId(treasuryHeader.getTransactionTypeId())
                 .postingType(treasuryHeader.getPostingType())
@@ -244,27 +322,29 @@ public class TreasuryHeaderService {
                 .cancelStatus(treasuryHeader.getCancelStatus())
                 .accountBank(treasuryHeader.getAccountBankId())
                 .sobId(treasuryHeader.getSobId())
-                .exchangeRateId(treasuryHeader.getExchangeRateTypeId())
                 .exchangeRate(treasuryHeader.getExchangeRate())
+                .exchangeRateType(treasuryHeader.getExchangeRateType())
                 .accountBank(treasuryHeader.getAccountBankId())
                 .houseBankId(treasuryHeader.getHouseBankId())
                 .fromCurrencyId(treasuryHeader.getCurrencyId())
                 .docDate(treasuryHeader.getDocDate())
                 .postingDate(treasuryHeader.getPostingDate())
-                .exchangeRate(treasuryHeader.getExchangeRate())
                 .periodId(treasuryHeader.getPeriodId())
                 .description(treasuryHeader.getDescription())
                 .transStage(Constants.TRANSACTION_HEADER_STATUS.draft.v())
                 .cashflowTypeId(treasuryHeader.getCashFlowTypeId())
+                .paymentMethod(treasuryHeader.getPaymentMethod())
                 .cancelStatus(treasuryHeader.getCancelStatus())
                 .moduleId(5L)// module AP
-                .apDocType(treasuryHeader.getApDocType() != null ? treasuryHeader.getApDocType() : treasuryHeader.getTransDocType())
+                .apDocType(apDocType)// 1: Tang giam cong no, 2: Tra truoc NCC, 3: Thanh toan
                 .rootDocumentNumber(treasuryHeader.getRootDocumentNumber())
                 .companyId(cid)
                 .createBy(uid)
                 .createDate(Instant.now())
                 .build();
+    }
 
+    private List<ApTransDetailDTO> buildCreateApTransDetailsRequest(Long cid, List<TreasuryDetails> treasuryDetails){
         // Load CoElement for build segments
         List<Long> detailIds = treasuryDetails.stream()
                 .map(TreasuryDetails::getId)
@@ -281,11 +361,19 @@ public class TreasuryHeaderService {
                         Function.identity()
                 ));
 
-        List<ApTransDetailDTO> items = treasuryDetails.stream()
+        return treasuryDetails.stream()
                 .sorted(Comparator.comparing(TreasuryDetails::getIndexItem, Comparator.nullsLast(Integer::compareTo)))
                 .map(detail -> buildApTransDetailDTO(cid, detail, coElementMap))
                 .toList();
+    }
 
+    private void syncToAp(Long cid,
+                          String uid,
+                          TreasuryHeader treasuryHeader,
+                          List<TreasuryDetails> treasuryDetails) {
+        // build AP request
+        CreateApTransHeaderDTO createApTransHeaderDTO = buildCreateApTransHeaderRequest(cid, uid, treasuryHeader, 1);
+        List<ApTransDetailDTO> items = buildCreateApTransDetailsRequest(cid, treasuryDetails);
         createApTransHeaderDTO.setItems(items);
         // create AP
         ApTransHeaderDTO res = apTransHeaderService.create(cid, uid, createApTransHeaderDTO);
@@ -293,7 +381,31 @@ public class TreasuryHeaderService {
         Map<String, Object> payload = new HashMap<>();
         payload.put("rootId", res.getId());
         apTransHeaderService.finishRequest(cid, "system", payload, Constants.WORKFLOW_STATUS.approved.v());
+    }
 
+    private void createTreasuryPayment(Long cid,
+                                       String uid,
+                                       ApTransHeaderDTO header,
+                                       Integer treasuryType){
+        TreasuryPaymentDTO request = TreasuryPaymentDTO.builder()
+                .apDocType(header.getApDocType())
+                .cashFlowTypeId(header.getCashflowTypeId())
+                .docDate(header.getDocDate())
+                .documentNumber(header.getDocumentNumber())
+                .paymentMethod(header.getPaymentMethod())
+                .postingDate(header.getPostingDate())
+                .transactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v())
+                .referenceTransactionId(header.getId())
+                .treasuryType(treasuryType == 1 ? 2 : 1) // dao
+                .typeCreate(3)
+                .currencyId(header.getFromCurrencyId())
+                .transactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v())
+                .referenceTransaction("AP")
+                .companyId(cid)
+                .createBy(uid)
+                .build();
+
+        treasuryPaymentService.create(cid, uid, request);
     }
 
     private ApTransDetailDTO buildApTransDetailDTO(Long cid, TreasuryDetails detail, Map<Long, CoElement> coElementMap) {
@@ -840,6 +952,7 @@ public class TreasuryHeaderService {
         createRequest.setCashFlowTypeId(profile.getCashFlowTypeId());
         createRequest.setExchangeRate(profile.getExchangeRate());
         createRequest.setExchangeRateTypeId(profile.getExchangeRateTypeId());
+        createRequest.setExchangeRateType(profile.getExchangeRateType());
     }
 
     private void validateUpdateRequest(TreasuryHeaderDTO updateRequest) {
@@ -1067,7 +1180,8 @@ public class TreasuryHeaderService {
         request.setPaymentMethod(header.getPaymentMethod());
 
         request.setExchangeRate(header.getExchangeRate());
-        request.setExchangeRateId(header.getExchangeRateTypeId());
+        request.setExchangeRateType(header.getExchangeRateType());
+        request.setCashflowTypeId(header.getCashFlowTypeId());
 
         request.setFuncId(header.getId());
 

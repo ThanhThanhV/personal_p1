@@ -25,4 +25,8 @@ public class InterestCalculationDetailDTO {
     private BigDecimal interestRate;
 
     private Long interestCalculationMethodId;
+
+    private BigDecimal principal;
+
+    private BigDecimal interestAmount;
 }

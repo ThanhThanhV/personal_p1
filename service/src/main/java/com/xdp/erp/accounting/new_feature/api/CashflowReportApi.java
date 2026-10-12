@@ -42,7 +42,7 @@ public class CashflowReportApi {
         }
     }
 
-    @PostMapping(value = {"/snapshot", "/matrix/snapshot"})
+    @PostMapping(value = {"/snapshot"})
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Lấy dữ liệu Báo cáo Dòng tiền Ma trận từ Snapshot lịch sử (phục vụ đối soát/so sánh)")
     public ResponseEntity<?> getReportFromSnapshot(
@@ -78,24 +78,7 @@ public class CashflowReportApi {
         }
     }
 
-    @PostMapping(value = {"/export-data", "/export-excel"}, consumes = {"application/json"})
-    @ActionMapping(action = Permission.VIEW)
-    @Operation(
-            summary = "Xuất Excel Báo cáo Dòng tiền (JSON body)",
-            description = "Xuất Excel Báo cáo Dòng tiền qua JSON body"
-    )
-    public ResponseEntity<?> exportExcelJson(
-            @RequestHeader(name = "cid") Long cid,
-            @RequestHeader(name = "uid") String uid,
-            @RequestBody(required = false) CashflowReportFilterReq req) {
-        try {
-            return exportService.exportReportExcel(cid, uid, null, null, req);
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
-        }
-    }
-
-    @PostMapping(value = {"/export-excel/snapshot", "/snapshot/export-excel"}, consumes = {"multipart/form-data"})
+    @PostMapping(value = {"/export-excel/snapshot"}, consumes = {"multipart/form-data"})
     @ActionMapping(action = Permission.VIEW)
     @Operation(
             summary = "Xuất Excel Báo cáo Dòng tiền từ Snapshot lịch sử (Multipart File & JSON data)",
@@ -113,18 +96,19 @@ public class CashflowReportApi {
         }
     }
 
-    @PostMapping(value = {"/export-excel/snapshot", "/snapshot/export-excel"}, consumes = {"application/json"})
+    @PostMapping(value = {"/export-data-v2", "/export-excel-v2"}, consumes = {"multipart/form-data"})
     @ActionMapping(action = Permission.VIEW)
     @Operation(
-            summary = "Xuất Excel Báo cáo Dòng tiền từ Snapshot lịch sử (JSON body)",
-            description = "Xuất Excel Báo cáo Dòng tiền từ Snapshot lịch sử qua JSON body"
+            summary = "Xuất Excel Báo cáo Dòng tiền (Multipart File & JSON data)",
+            description = "Xuất Excel Báo cáo Dòng tiền (Multipart File & JSON data)"
     )
-    public ResponseEntity<?> exportSnapshotExcelJson(
+    public ResponseEntity<?> exportExcelV2(
             @RequestHeader(name = "cid") Long cid,
             @RequestHeader(name = "uid") String uid,
-            @RequestBody(required = false) CashflowReportFilterReq req) {
+            @RequestPart(value = "file", required = false) MultipartFile file,
+            @RequestPart(value = "jsonData", required = false) String jsonData) {
         try {
-            return exportService.exportReportSnapshotExcel(cid, uid, null, null, req);
+            return exportService.exportReportExcelV2(cid, uid, file, jsonData);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

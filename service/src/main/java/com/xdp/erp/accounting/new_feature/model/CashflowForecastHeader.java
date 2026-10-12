@@ -46,6 +46,18 @@ public class CashflowForecastHeader extends XDPBasePersistModel<Long> {
     @Column(name = "opening_balance")
     private BigDecimal openingBalance;
 
+    // Tien mat dau ky
+    @Column(name = "cash_opening_balance")
+    private BigDecimal cashOpeningBalance;
+
+    // Tien gui ngan hang dau ky
+    @Column(name = "bank_opening_balance")
+    private BigDecimal bankOpeningBalance;
+
+    // Đầu tư nắm giữ đến ngày đáo hạn
+    @Column(name = "investment_opening_balance")
+    private BigDecimal investmentOpeningBalance;
+
     // Dòng tiền thuần trong kỳ
     @Column(name = "net_cashflow")
     private BigDecimal netCashflow;

@@ -737,9 +737,11 @@ public class AccountVendorHistoryService {
                     }
                 }
 
+                // openCreditAmount giữ giá trị CÓ DẤU (âm) để tính số dư cuối kỳ bên dưới; chỉ trả ra
+                // magnitude dương ở cột Có — mirror ApTransHeaderService#trialBalanceDetailReportV2.
                 if (sumAmount.compareTo(BigDecimal.ZERO) < 0) {
                     openCreditAmount = sumAmount;
-                    sumOpenCreditAmount = sumOpenCreditAmount.add(sumAmount);
+                    sumOpenCreditAmount = sumOpenCreditAmount.add(sumAmount.abs());
                 } else {
                     openDebitAmount = sumAmount;
                     sumOpenDebitAmount = sumOpenDebitAmount.add(sumAmount);
@@ -819,7 +821,7 @@ public class AccountVendorHistoryService {
                         resultLine.setAccountId(accountLine);
                         resultLine.setCreditAmount(creditAmount);
                         resultLine.setOpenDebitAmount(openDebitAmount);
-                        resultLine.setOpenCreditAmount(openCreditAmount);
+                        resultLine.setOpenCreditAmount(openCreditAmount.abs());
                         resultLine.setVendorId(vendorLine);
                         resultLine.setLevel(level);
 //                        resultLine.setCloseCreditAmount(closeCreditAmount);
@@ -830,8 +832,8 @@ public class AccountVendorHistoryService {
                             resultLine.setCloseDebitAmount(debitAmountLastMonth);
                             sumCloseDebitAmount = sumCloseDebitAmount.add(debitAmountLastMonth);
                         } else {
-                            resultLine.setCloseCreditAmount(debitAmountLastMonth);
-                            sumCloseCreditAmount = sumCloseCreditAmount.add(debitAmountLastMonth);
+                            resultLine.setCloseCreditAmount(debitAmountLastMonth.abs());
+                            sumCloseCreditAmount = sumCloseCreditAmount.add(debitAmountLastMonth.abs());
                         }
 
                         sumCreditAmount = sumCreditAmount.add(creditAmount);
@@ -857,7 +859,7 @@ public class AccountVendorHistoryService {
                         resultLine.setAccountId(accountLine);
                         resultLine.setCreditAmount(creditAmount);
                         resultLine.setOpenDebitAmount(openDebitAmount);
-                        resultLine.setOpenCreditAmount(openCreditAmount);
+                        resultLine.setOpenCreditAmount(openCreditAmount.abs());
 //                        resultLine.setCloseCreditAmount(closeCreditAmount);
 //                        resultLine.setCloseDebitAmount(closeDebitAmount);
                         resultLine.setVendorId(vendorLine);
@@ -871,8 +873,8 @@ public class AccountVendorHistoryService {
                             resultLine.setCloseDebitAmount(debitAmountLastMonth);
                             sumCloseDebitAmount = sumCloseDebitAmount.add(debitAmountLastMonth);
                         } else {
-                            resultLine.setCloseCreditAmount(debitAmountLastMonth);
-                            sumCloseCreditAmount = sumCloseCreditAmount.add(debitAmountLastMonth);
+                            resultLine.setCloseCreditAmount(debitAmountLastMonth.abs());
+                            sumCloseCreditAmount = sumCloseCreditAmount.add(debitAmountLastMonth.abs());
                         }
 
                         result.add(resultLine);

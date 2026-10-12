@@ -30,8 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.PrintWriter;
-import java.io.StringWriter;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -49,17 +48,20 @@ import java.util.stream.Stream;
 @Slf4j
 public class TreasuryForecastService {
 
+    private final SequenceService sequenceService;
+    private final CommonErrorLogService commonErrorLogService;
+    private final ErpMdModuleService erpMdModuleService;
+    private final TreasuryTransactionService treasuryTransactionService;
+
+    private final CommonErrorLogRepo commonErrorLogRepo;
     private final TreasuryProfileRepo treasuryProfileRepo;
     private final TreasuryInterestRepo treasuryInterestRepo;
     private final TreasuryForecastRepo treasuryForecastRepo;
     private final TreasuryTransactionRepo treasuryTransactionRepo;
     private final TreasuryTransactionDetailRepo treasuryTransactionDetailRepo;
-    private final SequenceService sequenceService;
-    private final ErpMdModuleService erpMdModuleService;
+
     private final TreasuryCalculator calculator;
-    private final TreasuryTransactionService treasuryTransactionService;
     private final ApplicationContext applicationContext;
-    private final CommonErrorLogRepo commonErrorLogRepo;
 
     public Page<TreasuryForecastDTO> search(TreasuryForecastFilter filter, Pageable pageable) {
         filter.normalize();
@@ -99,9 +101,9 @@ public class TreasuryForecastService {
             }
 
             List<TreasuryTransactionDTO> transactions = createFromForecastAndProfile(cid, uid, forecast, profile);
-            deleteOldErrorLog(cid, forecastId, Constants.COMMON_ERR_TYPE.create_transaction_batch.v());
-
             result.addAll(transactions);
+            // Commit SUCCESS ở transaction riêng
+            markSyncSuccess(cid, forecastId);
         }
 
         return result;
@@ -110,38 +112,64 @@ public class TreasuryForecastService {
     @Async
     public void processCreateMultiTransaction(Long cid, String uid, List<Long> forecastIds) {
 
+        String logType = Constants.COMMON_ERR_TYPE.create_transaction_batch.v();
+
         if (CollectionUtils.isEmpty(forecastIds)) {
             return;
         }
 
         TreasuryForecastService self = applicationContext.getBean(TreasuryForecastService.class);
+        List<Long> distinctForecastIds = forecastIds.stream().filter(Objects::nonNull).distinct().toList();
+
+        if (distinctForecastIds.isEmpty()) {
+            return;
+        }
+
+        List<Long> processingIds = self.markProcessing(cid, distinctForecastIds);
+
+        if (processingIds.isEmpty()) {
+            log.info("No forecast available for transaction sync, forecastIds={}", distinctForecastIds);
+            return;
+        }
+
+        log.info("Start create treasury transactions, processingIds={}", processingIds);
 
         for (Long forecastId : forecastIds) {
             try {
+                // Xử lý từng forecast độc lập
                 self.createTreasuryTransactions(cid, uid, List.of(forecastId));
+                commonErrorLogService.afterSuccess(cid, forecastId, logType);
+                log.info("Create treasury transaction success, forecastId={}", forecastId);
             } catch (Exception e) {
                 log.error("Create treasury transaction failed, forecastId={}", forecastId, e);
-                // delete old err
-                deleteOldErrorLog(cid, forecastId, Constants.COMMON_ERR_TYPE.create_transaction_batch.v());
                 // create new err
-                CommonErrorLog log = new CommonErrorLog();
-                log.setType(Constants.COMMON_ERR_TYPE.create_transaction_batch.v());
-                log.setReferenceId(forecastId);
-                log.setErrorMessage(e.getMessage());
-                log.setStackTrace(getStackTrace(e));
-                log.setCompanyId(cid);
-                log.setCreateBy(uid);
-                log.setCreateDate(Instant.now());
-                commonErrorLogRepo.save(log);
+                commonErrorLogService.createLog(cid, uid, logType, forecastId, e);
+                self.markPending(cid, forecastId);
             }
         }
     }
 
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public List<Long> markProcessing(Long cid, List<Long> forecastIds) {
+        if (CollectionUtils.isEmpty(forecastIds)) {
+            return Collections.emptyList();
+        }
+        return treasuryForecastRepo.claimForTransactionSync(cid, forecastIds);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markSyncSuccess(Long cid, Long forecastId) {
+        treasuryForecastRepo.updateTransactionSyncStatus(cid, forecastId, Constants.SYNC_TRANSACTION_STATE.success.v());
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markPending(Long cid, Long forecastId) {
+        treasuryForecastRepo.updateTransactionSyncStatus(cid, forecastId, Constants.SYNC_TRANSACTION_STATE.pending.v());
+    }
+
     public CommonErrorLogDTO getErrLogByForecastId(Long cid, Long forecastId) {
-        CommonErrorLog errorLog = commonErrorLogRepo
-                .findFirstByCompanyIdAndReferenceIdAndTypeOrderByCreateDateDesc(cid,
-                        forecastId, Constants.COMMON_ERR_TYPE.create_transaction_batch.v());
-        return CommonErrorLog.toDTO(errorLog);
+        String logType = Constants.COMMON_ERR_TYPE.create_transaction_batch.v();
+        return commonErrorLogService.getErrLogByForecastId(cid, forecastId, logType);
     }
 
     @Transactional
@@ -229,13 +257,19 @@ public class TreasuryForecastService {
                         interests,
                         principalDates,
                         remainingPrincipal,
-                        profile.getBaseDays());
+                        profile.getBaseDays()
+                );
 
                 // Lưu lại thông tin cấu hình lãi suất đã áp dụng.
                 interestCalculationDetail = calculator.buildInterestCalculationDetail(
+                                profile,
                                 accrualFrom,
                                 accrualTo,
-                                interests);
+                                interests,
+                                principalDates,
+                                remainingPrincipal,
+                                profile.getBaseDays()
+                        );
                 // Đã thu lãi tại paymentDate nên kỳ tính lãi tiếp theo sẽ bắt đầu từ ngày này.
                 interestAccrualFrom = paymentDate;
             }
@@ -260,6 +294,7 @@ public class TreasuryForecastService {
                             .feeDue(BigDecimal.ZERO)
                             .remainingAmount(round(totalDue))
                             .state(Constants.TREASURY_STATE.pending.v())
+                            .syncTransactionState(Constants.SYNC_TRANSACTION_STATE.pending.v())
                             .companyId(cid)
                             .createBy(uid)
                             .createDate(Instant.now())
@@ -524,10 +559,16 @@ public class TreasuryForecastService {
                         remainingPrincipal,
                         profile.getBaseDays());
                 // Lưu chi tiết cách tính lãi.
-                interestCalculationDetail = calculator.buildInterestCalculationDetail(
+                interestCalculationDetail =
+                        calculator.buildInterestCalculationDetail(
+                                profile,
                                 accrualFrom,
                                 accrualTo,
-                                interests);
+                                interests,
+                                principalDates,
+                                remainingPrincipal,
+                                profile.getBaseDays()
+                        );
 
                 // Sau khi thu lãi, kỳ tính lãi tiếp theo bắt đầu từ paymentDate.
                 interestAccrualFrom = paymentDate;
@@ -552,6 +593,7 @@ public class TreasuryForecastService {
                             .feeDue(BigDecimal.ZERO)
                             .remainingAmount(round(totalDue))
                             .state(Constants.TREASURY_STATE.pending.v())
+                            .syncTransactionState(Constants.SYNC_TRANSACTION_STATE.pending.v())
                             .companyId(cid)
                             .createBy(uid)
                             .createDate(Instant.now())
@@ -789,31 +831,6 @@ public class TreasuryForecastService {
                 .toInstant();
     }
 
-    private int calculateInstallments(Integer term, String termUnit, Long repaymentCycle) {
-        if (term == null || repaymentCycle == null) {
-            throw new BusinessException(Constants.ValidationCode.term_or_repayment_cycle_is_null);
-        }
-
-        int totalMonths = switch (termUnit) {
-            case "DAY" -> term / 30;
-            case "MONTH" -> term;
-            case "YEAR" -> term * 12;
-            default -> throw new BusinessException(Constants.ValidationCode.unsupported_term_unit);
-        };
-
-        if (repaymentCycle <= 0) {
-            throw new BusinessException(Constants.ValidationCode.invalid_repayment_cycle);
-        }
-
-        int installments = totalMonths / repaymentCycle.intValue();
-
-        if (installments <= 0) {
-            throw new BusinessException(Constants.ValidationCode.installments_must_be_greater_than_zero);
-        }
-
-        return installments;
-    }
-
     private Instant calculateMaturityDate(Instant disbursementDate, Integer term, String termUnit) {
         ZoneId zoneId = ZoneId.systemDefault();
         LocalDate localDate = disbursementDate.atZone(zoneId).toLocalDate();
@@ -875,67 +892,87 @@ public class TreasuryForecastService {
         return result;
     }
 
-    private List<TreasuryTransactionDetail> createTreasuryDetail(TreasuryTransaction header){
+    private List<TreasuryTransactionDetail> createTreasuryDetail(TreasuryTransaction header) {
+        TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(
+                        header.getTreasuryProfileId(),
+                        Constants.STATUS_ACTIVE
+                ).orElseThrow(() -> new BusinessException(Constants.ValidationCode.profile_not_found));
 
-        TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(header.getTreasuryProfileId(), Constants.STATUS_ACTIVE)
-                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.profile_not_found));
+        List<TransCoaDTO> transCoaDTOS = erpMdModuleService.getTransCoaById(
+                profile.getCompanyId(),
+                profile.getCreateBy(),
+                header.getTransactionTypeId()
+        );
 
-        List<TransCoaDTO> transCoaDTOS = erpMdModuleService
-                .getTransCoaById(profile.getCompanyId(), profile.getCreateBy(), header.getTransactionTypeId());
-
-        if (transCoaDTOS == null || transCoaDTOS.isEmpty()) {
+        if (CollectionUtils.isEmpty(transCoaDTOS)) {
             throw new BusinessException(Constants.ValidationCode.transaction_coa_not_found);
         }
 
         List<AccountRefDTO> items = transCoaDTOS.getFirst().getItems();
 
-        if (items == null || items.isEmpty()) {
+        if (CollectionUtils.isEmpty(items)) {
             throw new BusinessException(Constants.ValidationCode.account_references_not_found);
         }
 
         int index = Constants.TREASURY_TRANSACTION_TYPE.interest.v().equalsIgnoreCase(header.getType()) ? 1 : 0;
+        // accountRefType = 2 -> account dùng cho debit detail
+        // accountRefType = 1 -> account dùng cho credit detail
+        Long debitAccountId = getAccountId(items, 2, index);
+        Long creditAccountId = getAccountId(items, 1, index);
 
-        Long defaultCreditAccountId = items.stream()
-                .filter(item -> Objects.equals(item.getAccountRefType(), 2))
+        return buildTreasuryTransactionDetails(header, debitAccountId, creditAccountId);
+    }
+
+    private Long getAccountId(
+            List<AccountRefDTO> items,
+            Integer accountRefType,
+            int index
+    ) {
+        return items.stream()
+                .filter(item -> Objects.equals(item.getAccountRefType(), accountRefType))
                 .map(AccountRefDTO::getRefAccountId)
                 .filter(Objects::nonNull)
                 .skip(index)
                 .findFirst()
                 .orElse(null);
+    }
 
-        Long defaultDebitAccountId = items.stream()
-                .filter(item -> Objects.equals(item.getAccountRefType(), 1))
-                .map(AccountRefDTO::getRefAccountId)
-                .filter(Objects::nonNull)
-                .skip(index)
-                .findFirst()
-                .orElse(null);
-
-
+    private List<TreasuryTransactionDetail> buildTreasuryTransactionDetails(
+            TreasuryTransaction header,
+            Long debitAccountId,
+            Long creditAccountId
+    ) {
         List<TreasuryTransactionDetail> saved = new ArrayList<>();
-        // No
+
+        BigDecimal totalDue = header.getTotalDue();
+        boolean isTax = header.getTaxId() != null;
+
+        // Credit
         TreasuryTransactionDetail credit = new TreasuryTransactionDetail();
         credit.setTreasuryTransactionId(header.getId());
-        credit.setIsTax(header.getTaxId() != null);
+        credit.setIsTax(isTax);
         credit.setTaxId(header.getTaxId());
         credit.setRecordType(1);
-        credit.setLocalAmount(header.getTotalDue());
-        credit.setTransactionAmount(header.getTotalDue());
-        credit.setBaseAmount(header.getTotalDue());
-        credit.setAccountId(defaultDebitAccountId);
+        credit.setLocalAmount(totalDue);
+        credit.setTransactionAmount(totalDue);
+        credit.setBaseAmount(totalDue);
+        credit.setAccountId(debitAccountId);
         credit.setDescription(header.getDescription());
+
         saved.add(credit);
-        // Co
+
+        // Debit
         TreasuryTransactionDetail debit = new TreasuryTransactionDetail();
         debit.setTreasuryTransactionId(header.getId());
-        debit.setIsTax(header.getTaxId() != null);
+        debit.setIsTax(isTax);
         debit.setTaxId(header.getTaxId());
         debit.setRecordType(2);
-        debit.setLocalAmount(header.getTotalDue().negate());
-        debit.setTransactionAmount(header.getTotalDue().negate());
-        debit.setBaseAmount(header.getTotalDue().negate());
-        debit.setAccountId(defaultCreditAccountId);
+        debit.setLocalAmount(totalDue.negate());
+        debit.setTransactionAmount(totalDue.negate());
+        debit.setBaseAmount(totalDue.negate());
+        debit.setAccountId(creditAccountId);
         debit.setDescription(header.getDescription());
+
         saved.add(debit);
 
         return saved;
@@ -959,6 +996,7 @@ public class TreasuryForecastService {
 
                 .exchangeRate(profile.getExchangeRate())
                 .exchangeRateTypeId(profile.getExchangeRateTypeId())
+                .exchangeRateType(profile.getExchangeRateType())
 
                 .treasuryType(profile.getTreasuryType())
                 .periodFrom(forecast.getPeriodFrom())
@@ -1234,19 +1272,6 @@ public class TreasuryForecastService {
 
     private BigDecimal round(BigDecimal value) {
         return value == null ? BigDecimal.ZERO : value.setScale(0, RoundingMode.HALF_UP);
-    }
-
-    private String getStackTrace(Exception e) {
-        StringWriter sw = new StringWriter();
-        e.printStackTrace(new PrintWriter(sw));
-        return sw.toString();
-    }
-
-    private void deleteOldErrorLog(Long cid, Long referenceId, String type){
-        commonErrorLogRepo.deleteByCompanyIdAndReferenceIdAndType(
-                cid,
-                referenceId,
-                type);
     }
 
 }

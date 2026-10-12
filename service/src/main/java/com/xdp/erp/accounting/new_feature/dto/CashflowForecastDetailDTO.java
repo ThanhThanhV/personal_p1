@@ -18,6 +18,7 @@ public class CashflowForecastDetailDTO {
     private Long companyId;
     private Long forecastHeaderId;
     private Long cashflowTypeId;
+    private Long cashflowTypeParentId;
     private String cashflowTypeCode;
     private String cashflowTypeName;
     private String description;
