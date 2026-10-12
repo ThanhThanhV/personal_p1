@@ -647,10 +647,10 @@ public class CashflowReportExcelExportService {
 
         CashFlowReportRequest request = convertJsonToRequest(jsonData);
 
-        // Lấy dữ liệu các kỳ trong năm.
+        // 1. Lấy dữ liệu dự báo dòng tiền
         List<CashflowForecastHeaderDTO> data = getExportDataV2(cid, request.getFromDate(), request.getToDate());
 
-        // Sắp xếp các kỳ theo thời gian tăng dần.
+        // 2. Sắp xếp các kỳ theo thời gian tăng dần
         data = data.stream()
                 .filter(Objects::nonNull)
                 .sorted(Comparator.comparing(
@@ -661,18 +661,86 @@ public class CashflowReportExcelExportService {
                 ))
                 .collect(Collectors.toList());
 
-        try (Workbook workbook = new XSSFWorkbook();
+        // 3. Lấy thông tin công ty từ MDM
+        String companyName = "";
+        String companyAddress = "";
+        String currencyName = "VND";
+
+        try {
+            Map<String, Object> companyDTO = erpMdModuleService.getCompanyById(cid, uid);
+
+            if (companyDTO != null) {
+                if (companyDTO.get("companyName") != null) {
+                    companyName = companyDTO.get("companyName").toString();
+                }
+
+                if (companyDTO.get("address") != null) {
+                    companyAddress = companyDTO.get("address").toString();
+                }
+
+                if (companyDTO.get("localCurrencyId") != null) {
+                    UnitDTO unitDTO = erpMdModuleService.getUnitById(
+                            cid,
+                            uid,
+                            ((Number) companyDTO.get("localCurrencyId")).longValue()
+                    );
+
+                    if (unitDTO != null && StringUtils.hasText(unitDTO.getName())) {
+                        currencyName = unitDTO.getName();
+                    }
+                }
+            }
+        } catch (Exception ex) {
+            log.debug("Get company info for report error: {}", ex.getMessage());
+        }
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook();
              ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
 
             Sheet sheet = workbook.createSheet("cashflow_forecast");
 
+            // 4. Ghi header tháng, quý và dữ liệu theo logic hiện tại
             writeForecastHeadersByColumn(sheet, data, workbook);
 
+            // 5. Chèn tiêu đề báo cáo lên phía trên dữ liệu
+            int titleRowCount = 7;
+
+            if (sheet.getLastRowNum() >= 0) {
+                sheet.shiftRows(
+                        0,
+                        sheet.getLastRowNum(),
+                        titleRowCount,
+                        true,
+                        false
+                );
+            }
+
+            Row headerRow = sheet.getRow(titleRowCount);
+            int totalDataCols = headerRow != null
+                    ? Math.max(4, headerRow.getLastCellNum())
+                    : Math.max(4, data.size() + 1);
+
+            // header
+            writeCashflowReportTitle(
+                    sheet,
+                    workbook,
+                    companyName,
+                    companyAddress,
+                    currencyName,
+                    request,
+                    totalDataCols
+            );
+
+            // Cố định cột chỉ tiêu và các dòng tiêu đề phía trên header tháng
+            sheet.createFreezePane(1, titleRowCount + 1);
+
+            // 6. Xuất file
             workbook.write(outputStream);
 
             byte[] bytes = outputStream.toByteArray();
 
-            String fileName = "cashflow-forecast-report-" + request.getYear() + ".xlsx";
+            String fileName =
+                    "cashflow-forecast-report-" + request.getYear() + ".xlsx";
 
             return ResponseEntity.ok()
                     .header(
@@ -688,6 +756,173 @@ public class CashflowReportExcelExportService {
         }
     }
 
+
+    private void writeCashflowReportTitle(
+            Sheet sheet,
+            XSSFWorkbook workbook,
+            String companyName,
+            String companyAddress,
+            String currencyName,
+            CashFlowReportRequest request,
+            int totalDataCols) {
+
+        int rowIdx = 0;
+
+        // 1. Tạo các style cho khối tiêu đề
+        Font normalFont = workbook.createFont();
+        normalFont.setFontName("Times New Roman");
+        normalFont.setFontHeightInPoints((short) 11);
+
+        Font boldFont = workbook.createFont();
+        boldFont.setFontName("Times New Roman");
+        boldFont.setFontHeightInPoints((short) 11);
+        boldFont.setBold(true);
+
+        Font italicFont = workbook.createFont();
+        italicFont.setFontName("Times New Roman");
+        italicFont.setFontHeightInPoints((short) 10);
+        italicFont.setItalic(true);
+
+        Font titleFont = workbook.createFont();
+        titleFont.setFontName("Times New Roman");
+        titleFont.setFontHeightInPoints((short) 16);
+        titleFont.setBold(true);
+
+        CellStyle metaBoldLeftStyle = workbook.createCellStyle();
+        metaBoldLeftStyle.setFont(boldFont);
+        metaBoldLeftStyle.setAlignment(HorizontalAlignment.LEFT);
+        metaBoldLeftStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+
+        CellStyle metaNormalLeftStyle = workbook.createCellStyle();
+        metaNormalLeftStyle.setFont(normalFont);
+        metaNormalLeftStyle.setAlignment(HorizontalAlignment.LEFT);
+        metaNormalLeftStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+
+        CellStyle metaBoldRightStyle = workbook.createCellStyle();
+        metaBoldRightStyle.setFont(boldFont);
+        metaBoldRightStyle.setAlignment(HorizontalAlignment.RIGHT);
+        metaBoldRightStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+
+        CellStyle metaItalicRightStyle = workbook.createCellStyle();
+        metaItalicRightStyle.setFont(italicFont);
+        metaItalicRightStyle.setAlignment(HorizontalAlignment.RIGHT);
+        metaItalicRightStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+        metaItalicRightStyle.setWrapText(true);
+
+        CellStyle titleStyle = workbook.createCellStyle();
+        titleStyle.setFont(titleFont);
+        titleStyle.setAlignment(HorizontalAlignment.CENTER);
+        titleStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+
+        CellStyle subtitleStyle = workbook.createCellStyle();
+        subtitleStyle.setFont(normalFont);
+        subtitleStyle.setAlignment(HorizontalAlignment.CENTER);
+        subtitleStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+
+        CellStyle unitStyle = workbook.createCellStyle();
+        unitStyle.setFont(italicFont);
+        unitStyle.setAlignment(HorizontalAlignment.RIGHT);
+        unitStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+
+        // 2. Xác định vùng cột
+        int lastCol = totalDataCols - 1;
+        int leftEndCol = Math.min(3, lastCol);
+        int rightColStart = Math.max(leftEndCol + 1, totalDataCols - 4);
+
+        // 3. Thông tin doanh nghiệp và thông tư
+        Row compRow = sheet.createRow(rowIdx++);
+        compRow.setHeightInPoints(20);
+
+        createMergedCell(
+                sheet, compRow, 0, leftEndCol,
+                "Đơn vị báo cáo: " + companyName,
+                metaBoldLeftStyle
+        );
+
+        if (rightColStart <= lastCol) {
+            createMergedCell(
+                    sheet, compRow, rightColStart, lastCol,
+                    "Mẫu số B03 – DN",
+                    metaBoldRightStyle
+            );
+        }
+
+        Row addrRow = sheet.createRow(rowIdx++);
+        addrRow.setHeightInPoints(20);
+
+        createMergedCell(
+                sheet, addrRow, 0, leftEndCol,
+                "Địa chỉ: " + companyAddress,
+                metaNormalLeftStyle
+        );
+
+        if (rightColStart <= lastCol) {
+            createMergedCell(
+                    sheet, addrRow, rightColStart, lastCol,
+                    "(Ban hành theo Thông tư số 200/2014/TT-BTC)",
+                    metaItalicRightStyle
+            );
+        }
+
+        // 4. Dòng trống
+        rowIdx++;
+
+        // 5. Tiêu đề chính
+        Row titleRow = sheet.createRow(rowIdx++);
+        titleRow.setHeightInPoints(30);
+
+        createMergedCell(
+                sheet, titleRow, 0, lastCol,
+                "BÁO CÁO DỰ BÁO DÒNG TIỀN",
+                titleStyle
+        );
+
+        // 6. Phụ đề kỳ báo cáo
+        Row subRow = sheet.createRow(rowIdx++);
+        subRow.setHeightInPoints(24);
+
+        String subText;
+        DateTimeFormatter formatter = DateTimeFormatter
+                .ofPattern("MM/yyyy")
+                .withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
+
+        if (request.getFromDate() != null || request.getToDate() != null) {
+            String fromDate = request.getFromDate() != null
+                    ? formatter.format(request.getFromDate())
+                    : "...";
+
+            String toDate = request.getToDate() != null
+                    ? formatter.format(request.getToDate())
+                    : "...";
+
+            subText = "Kỳ báo cáo: Từ " + fromDate
+                    + " đến " + toDate
+                    + " | Dự báo kế hoạch";
+        } else {
+            subText = "Năm tài chính: " + request.getYear()
+                    + " | Dự báo kế hoạch";
+        }
+
+        createMergedCell(
+                sheet, subRow, 0, lastCol,
+                subText,
+                subtitleStyle
+        );
+
+        // 7. Đơn vị tính
+        Row unitRow = sheet.createRow(rowIdx++);
+        unitRow.setHeightInPoints(20);
+
+        int unitStartCol = Math.max(0, totalDataCols - 3);
+
+        createMergedCell(
+                sheet, unitRow, unitStartCol, lastCol,
+                "Đơn vị tính: " + currencyName,
+                unitStyle
+        );
+    }
+
+
     private void writeForecastHeadersByColumn(
             Sheet sheet,
             List<CashflowForecastHeaderDTO> data,
@@ -699,37 +934,58 @@ public class CashflowReportExcelExportService {
 
         // 1. Tạo style
 
+        // Style tiêu đề cột
         CellStyle headerStyle = workbook.createCellStyle();
         headerStyle.setAlignment(HorizontalAlignment.CENTER);
         headerStyle.setVerticalAlignment(VerticalAlignment.CENTER);
         headerStyle.setFillForegroundColor(IndexedColors.GREY_25_PERCENT.getIndex());
         headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+        headerStyle.setWrapText(true);
         setCellBorders(headerStyle);
 
         Font headerFont = workbook.createFont();
+        headerFont.setFontName("Times New Roman");
+        headerFont.setFontHeightInPoints((short) 11);
         headerFont.setBold(true);
+        headerFont.setColor(IndexedColors.BLACK.getIndex());
         headerStyle.setFont(headerFont);
 
+        // Style nhãn thông thường
         CellStyle labelStyle = workbook.createCellStyle();
+        labelStyle.setAlignment(HorizontalAlignment.LEFT);
         labelStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+        labelStyle.setWrapText(true);
         setCellBorders(labelStyle);
 
+        Font normalFont = workbook.createFont();
+        normalFont.setFontName("Times New Roman");
+        normalFont.setFontHeightInPoints((short) 11);
+        labelStyle.setFont(normalFont);
+
+        // Style số tiền thông thường
         CellStyle amountStyle = workbook.createCellStyle();
         amountStyle.setAlignment(HorizontalAlignment.RIGHT);
         amountStyle.setVerticalAlignment(VerticalAlignment.CENTER);
-        amountStyle.setDataFormat(workbook.createDataFormat().getFormat("#,##0;[Red](#,##0);-")); //TODO
+        amountStyle.setDataFormat(
+                workbook.createDataFormat().getFormat("#,##0;[Red](#,##0);-")
+        );
         setCellBorders(amountStyle);
+        amountStyle.setFont(normalFont);
 
+        // Style nhãn in đậm
         CellStyle boldLabelStyle = workbook.createCellStyle();
         boldLabelStyle.cloneStyleFrom(labelStyle);
 
-        CellStyle boldAmountStyle = workbook.createCellStyle();
-        boldAmountStyle.cloneStyleFrom(amountStyle);
-
         Font boldFont = workbook.createFont();
+        boldFont.setFontName("Times New Roman");
+        boldFont.setFontHeightInPoints((short) 11);
         boldFont.setBold(true);
 
         boldLabelStyle.setFont(boldFont);
+
+        // Style số tiền in đậm
+        CellStyle boldAmountStyle = workbook.createCellStyle();
+        boldAmountStyle.cloneStyleFrom(amountStyle);
         boldAmountStyle.setFont(boldFont);
 
         // 2. Ghi dòng tiêu đề kỳ
@@ -745,7 +1001,8 @@ public class CashflowReportExcelExportService {
             CashflowForecastHeaderDTO header = data.get(i);
 
             Cell cell = headerRow.createCell(i + 1);
-            cell.setCellValue(header.getForecastPeriod() == null
+            cell.setCellValue(
+                    header.getForecastPeriod() == null
                             ? ""
                             : header.getForecastPeriod());
             cell.setCellStyle(headerStyle);
@@ -769,7 +1026,8 @@ public class CashflowReportExcelExportService {
 
         // 4. Gom detail và sắp xếp theo phân cấp cashflowTypeParentId.
 
-        List<CashflowForecastDetailDTO> sortedDetails = buildSortedDetails(data);
+        List<CashflowForecastDetailDTO> sortedDetails =
+                buildSortedDetails(data);
 
         // 5. Tính tổng dòng tiền vào và dòng tiền ra cho từng kỳ.
 
@@ -783,7 +1041,8 @@ public class CashflowReportExcelExportService {
 
             String nature = detail.getNature();
 
-            if (!"inflow".equalsIgnoreCase(nature) && !"outflow".equalsIgnoreCase(nature)) {
+            if (!"inflow".equalsIgnoreCase(nature)
+                    && !"outflow".equalsIgnoreCase(nature)) {
                 continue;
             }
 
@@ -816,7 +1075,9 @@ public class CashflowReportExcelExportService {
 
             String nature = representative.getNature();
 
-            boolean isNewGroup = currentNature == null || !currentNature.equalsIgnoreCase(nature == null ? "" : nature);
+            boolean isNewGroup = currentNature == null
+                    || !currentNature.equalsIgnoreCase(
+                    nature == null ? "" : nature);
 
             if (isNewGroup) {
 
@@ -865,8 +1126,7 @@ public class CashflowReportExcelExportService {
 
             boolean bold = Integer.valueOf(1).equals(representative.getIsBold());
 
-            labelCell.setCellStyle(bold ? boldLabelStyle : labelStyle
-            );
+            labelCell.setCellStyle(bold ? boldLabelStyle : labelStyle);
 
             for (int i = 0; i < data.size(); i++) {
 
@@ -885,7 +1145,8 @@ public class CashflowReportExcelExportService {
                     amountCell.setBlank();
                 }
 
-                amountCell.setCellStyle(bold ? boldAmountStyle : amountStyle);
+                amountCell.setCellStyle(bold ? boldAmountStyle : amountStyle
+                );
             }
         }
 
@@ -896,7 +1157,7 @@ public class CashflowReportExcelExportService {
         writeHeaderAmountRow(
                 sheet,
                 rowIndex++,
-                "Dòng tiền thuần",
+                "DÒNG TIỀN TRONG KỲ",
                 data,
                 CashflowForecastHeaderDTO::getNetCashflow,
                 labelStyle,
@@ -913,7 +1174,7 @@ public class CashflowReportExcelExportService {
         writeHeaderAmountRow(
                 sheet,
                 rowIndex,
-                "Số dư cuối kỳ",
+                "SỐ DƯ CUỐI KỲ",
                 data,
                 CashflowForecastHeaderDTO::getClosingBalance,
                 labelStyle,
@@ -923,7 +1184,11 @@ public class CashflowReportExcelExportService {
                 true
         );
 
-        // Bổ sung 4 cột quý bên phải tháng cuối cùng.
+        // 9. Bổ sung 4 cột quý bên phải tháng cuối cùng.
+        // Số dư đầu quý: lấy số dư đầu kỳ của tháng đầu tiên trong quý.
+        // Số dư cuối quý: lấy số dư cuối kỳ của tháng cuối cùng trong quý.
+        // Các dòng còn lại: cộng giá trị của các tháng trong quý.
+
         writeQuarterColumns(
                 sheet,
                 data,
@@ -935,13 +1200,27 @@ public class CashflowReportExcelExportService {
 
         // 10. Định dạng sheet
 
-        sheet.setColumnWidth(0, 40 * 256);
+        // Cột chỉ tiêu
+        sheet.setColumnWidth(0, 45 * 256);
 
-        for (int i = 1; i <= data.size() + 4; i++) {
-            sheet.setColumnWidth(i, 18 * 256);
+        // Các cột tháng
+        for (int i = 1; i <= data.size(); i++) {
+            sheet.setColumnWidth(i, 22 * 256);
         }
 
-        sheet.createFreezePane(1, 1);
+        // Cột trống phân cách trước các cột quý
+        sheet.setColumnWidth(data.size() + 1, 4 * 256);
+
+        // Tăng chiều cao toàn bộ các dòng
+        for (int i = 0; i <= sheet.getLastRowNum(); i++) {
+            Row row = sheet.getRow(i);
+            if (row != null) {
+                row.setHeightInPoints(24); // Chiều cao 24 points
+            }
+        }
+
+        // Cố định 8 dòng đầu, không cố định cột đầu tiên
+        sheet.createFreezePane(0, 8);
     }
 
     private void writeQuarterColumns(
@@ -956,12 +1235,7 @@ public class CashflowReportExcelExportService {
             return;
         }
 
-        String[] quarterNames = {
-                "Quý I",
-                "Quý II",
-                "Quý III",
-                "Quý IV"
-        };
+        String[] quarterNames = {"Quý I", "Quý II", "Quý III", "Quý IV"};
 
         // 1. Gom các tháng theo quý.
         List<List<Integer>> quarterMonths = new ArrayList<>();
@@ -1051,7 +1325,8 @@ public class CashflowReportExcelExportService {
                 Cell firstMonthCell = row.getCell(firstMonthColumn);
 
                 if (firstMonthCell != null) {
-                    quarterCell.setCellStyle(firstMonthCell.getCellStyle());
+                    quarterCell.setCellStyle(firstMonthCell.getCellStyle()
+                    );
                 }
 
                 // 5.1. Dòng số dư đầu kỳ:
@@ -1089,11 +1364,13 @@ public class CashflowReportExcelExportService {
 
                     Cell monthCell = row.getCell(monthIndex + 1);
 
-                    if (monthCell == null || monthCell.getCellType() != CellType.NUMERIC) {
+                    if (monthCell == null
+                            || monthCell.getCellType() != CellType.NUMERIC) {
                         continue;
                     }
 
-                    total = total.add(BigDecimal.valueOf(
+                    total = total.add(
+                            BigDecimal.valueOf(
                                     monthCell.getNumericCellValue()
                             )
                     );
@@ -1296,11 +1573,11 @@ public class CashflowReportExcelExportService {
         String label;
 
         if ("inflow".equalsIgnoreCase(nature)) {
-            label = "Tổng dòng tiền vào";
+            label = "DÒNG TIỀN THU";
         } else if ("outflow".equalsIgnoreCase(nature)) {
-            label = "Tổng dòng tiền ra";
+            label = "DÒNG TIỀN CHI";
         } else {
-            label = "Tổng dòng tiền khác";
+            label = "DÒNG TIỀN KHÁC";
         }
 
         Cell labelCell = row.createCell(0);
@@ -1345,7 +1622,7 @@ public class CashflowReportExcelExportService {
             CellStyle boldAmountStyle) {
 
         writeHeaderAmountRow(
-                sheet, rowIndex++, "Số dư đầu kỳ", data,
+                sheet, rowIndex++, "SỐ DƯ TIỀN ĐẦU KỲ", data,
                 CashflowForecastHeaderDTO::getOpeningBalance,
                 labelStyle, amountStyle, boldLabelStyle, boldAmountStyle, true
         );
@@ -1422,21 +1699,7 @@ public class CashflowReportExcelExportService {
     public List<CashflowForecastHeaderDTO> getExportDataV2( // TODO
             Long cid,
             Instant fromDate, Instant toDate) {
-
-        List<CashflowForecastHeaderDTO> results = new ArrayList<>();
-
-        List<CashflowForecastHeader> data = headerRepo.findHeadersInDateRange(cid, fromDate, toDate);
-
-        if (cid == null || fromDate == null || toDate == null) {
-            return Collections.emptyList();
-        }
-
-        for (CashflowForecastHeader header : data) {
-            CashflowForecastHeaderDTO dto = cashflowForecastService.getById(cid, header.getId());
-            results.add(dto);
-        }
-
-        return results;
+        return cashflowForecastService.getExportDataV2(cid, fromDate, toDate);
     }
 
     private CashFlowReportRequest convertJsonToRequest(String jsonData) {
