@@ -5,11 +5,9 @@ import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.erp.accounting.model.ArTransHeader;
 import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.erp.accounting.new_feature.constant.ApplicationConstant.ValidationCode;
-import com.xdp.erp.accounting.new_feature.dto.AvailableForecastDocumentDTO;
-import com.xdp.erp.accounting.new_feature.dto.CashflowForecastDetailDTO;
-import com.xdp.erp.accounting.new_feature.dto.CashflowForecastHeaderDTO;
-import com.xdp.erp.accounting.new_feature.dto.CashflowForecastItemDTO;
+import com.xdp.erp.accounting.new_feature.dto.*;
 import com.xdp.erp.accounting.new_feature.dto.request.*;
+import com.xdp.erp.accounting.new_feature.dto.response.SyncPastCashflowHistoryResponse;
 import com.xdp.erp.accounting.new_feature.helper.CashflowBalanceResolver;
 import com.xdp.erp.accounting.new_feature.model.*;
 import com.xdp.erp.accounting.new_feature.provider.DocumentSearchCriteria;
@@ -28,6 +26,7 @@ import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.dto.erp.CashflowTypeDTO;
 import com.xdp.md.sdk.dto.erp.FiscalYearDTO;
+import com.xdp.md.sdk.dto.erp.PeriodDTO;
 import com.xdp.md.sdk.enums.ForecastingMethod;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,6 +40,8 @@ import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
@@ -66,9 +67,9 @@ public class CashflowForecastService {
     private final TreasuryProfileRepo treasuryProfileRepo;
     private final TreasuryForecastRepo treasuryForecastRepo;
     private final TreasuryPaymentRepo treasuryPaymentRepo;
-
-    @Autowired(required = false)
     private CashflowBalanceResolver cashflowBalanceResolver;
+    private CashflowForecastHistoryService historyService;
+    private CashflowForecastHistoryRepo historyRepo;
 
     public CashflowForecastService(CashflowForecastHeaderRepo headerRepo,
                                   CashflowForecastDetailRepo detailRepo,
@@ -82,7 +83,7 @@ public class CashflowForecastService {
                                   CashflowActualAmountService actualAmountService) {
         this(headerRepo, detailRepo, indicatorRepo, glTransDetailsRepo, erpMdModuleService,
              strategyRegistry, documentSourceRegistry, operationEvaluator, objectMapper, actualAmountService,
-             null, null, null, null, null, null);
+             null, null, null, null, null, null, null);
     }
 
     @Autowired
@@ -101,7 +102,8 @@ public class CashflowForecastService {
                                   @Autowired(required = false) GlTransHeaderRepo glTransHeaderRepo,
                                   @Autowired(required = false) TreasuryProfileRepo treasuryProfileRepo,
                                   @Autowired(required = false) TreasuryForecastRepo treasuryForecastRepo,
-                                  @Autowired(required = false) TreasuryPaymentRepo treasuryPaymentRepo) {
+                                  @Autowired(required = false) TreasuryPaymentRepo treasuryPaymentRepo,
+                                  @Autowired(required = false) CashflowForecastHistoryRepo historyRepo) {
         this.headerRepo = headerRepo;
         this.detailRepo = detailRepo;
         this.indicatorRepo = indicatorRepo;
@@ -118,6 +120,34 @@ public class CashflowForecastService {
         this.treasuryProfileRepo = treasuryProfileRepo;
         this.treasuryForecastRepo = treasuryForecastRepo;
         this.treasuryPaymentRepo = treasuryPaymentRepo;
+        this.historyRepo = historyRepo;
+        if (historyRepo != null) {
+            this.historyService = new CashflowForecastHistoryService(historyRepo);
+        }
+    }
+
+    public CashflowForecastHistoryService getHistoryService() {
+        if (this.historyService != null) {
+            return this.historyService;
+        }
+        if (this.historyRepo != null) {
+            this.historyService = new CashflowForecastHistoryService(this.historyRepo);
+            return this.historyService;
+        }
+        return null;
+    }
+
+    @Autowired(required = false)
+    public void setHistoryService(CashflowForecastHistoryService historyService) {
+        this.historyService = historyService;
+    }
+
+    @Autowired(required = false)
+    public void setHistoryRepo(CashflowForecastHistoryRepo historyRepo) {
+        this.historyRepo = historyRepo;
+        if (this.historyService == null && historyRepo != null) {
+            this.historyService = new CashflowForecastHistoryService(historyRepo);
+        }
     }
 
     private CashflowBalanceResolver getCashflowBalanceResolver() {
@@ -660,14 +690,19 @@ public class CashflowForecastService {
                 .map(d -> d.getForecastAmount() != null ? d.getForecastAmount() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        // Xác định lại OpeningBalance nếu cần (ưu tiên kỳ trước có closing balance, nếu chưa có thì lấy GL Actual Cash)
+        // Xác định lại OpeningBalance phân rã theo 3 loại tiền (Tiền mặt, Tiền gửi NH, Kỳ phiếu / TGTK dưới 1 tháng)
+        CashBalanceBreakdownDTO openingBreakdown;
         if (header.getOpeningBalance() == null || header.getOpeningBalance().compareTo(BigDecimal.ZERO) == 0) {
-            header.setOpeningBalance(resolveOpeningBalance(cid, uid, header.getStartDate(), null));
+            openingBreakdown = resolveOpeningBalanceBreakdown(cid, uid, header.getStartDate(), null);
+            header.setOpeningBalance(openingBreakdown.getTotalAmount());
         } else {
             Optional<CashflowForecastHeader> prevPeriod = headerRepo
                     .findFirstByCompanyIdAndStatusAndStartDateLessThanOrderByStartDateDesc(cid, 1, header.getStartDate());
             if (prevPeriod.isPresent() && prevPeriod.get().getClosingBalance() != null && prevPeriod.get().getClosingBalance().compareTo(BigDecimal.ZERO) != 0) {
-                header.setOpeningBalance(prevPeriod.get().getClosingBalance());
+                openingBreakdown = resolveOpeningBalanceBreakdown(cid, uid, header.getStartDate(), prevPeriod.get().getClosingBalance());
+                header.setOpeningBalance(openingBreakdown.getTotalAmount());
+            } else {
+                openingBreakdown = resolveOpeningBalanceBreakdown(cid, uid, header.getStartDate(), header.getOpeningBalance());
             }
         }
 
@@ -680,6 +715,9 @@ public class CashflowForecastService {
         header.setUpdateBy(uid);
         header.setModifiedDate(Instant.now());
         headerRepo.save(header);
+
+        // Lưu / Cập nhật Snapshot ma trận vào bảng cashflow_forecast_history
+        saveSnapshotForPeriod(cid, uid, header, openingBreakdown, allDetails, totalInflow, totalOutflow, net, closing);
 
         // Đẩy xuôi dòng (Forward Roll-Forward) sang kỳ kế tiếp nếu kỳ kế tiếp đã tồn tại
         syncOpeningBalanceToNextPeriod(cid, header);
@@ -916,6 +954,26 @@ public class CashflowForecastService {
             }
             List<ForecastingIndicator> indicators = indicatorRepo.findByForecastHeaderIdAndStatusOrderBySortAsc(headerId, 1);
             evaluateFormulasAndSave(header, details, indicators != null ? indicators : Collections.emptyList(), uid);
+
+            BigDecimal totalInflow = details.stream()
+                    .filter(d -> (d.getStatus() == null || d.getStatus() == 1)
+                            && "inflow".equalsIgnoreCase(d.getNature())
+                            && !StringUtils.hasText(d.getOperation()))
+                    .map(d -> d.getForecastAmount() != null ? d.getForecastAmount() : BigDecimal.ZERO)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            BigDecimal totalOutflow = details.stream()
+                    .filter(d -> (d.getStatus() == null || d.getStatus() == 1)
+                            && "outflow".equalsIgnoreCase(d.getNature())
+                            && !StringUtils.hasText(d.getOperation()))
+                    .map(d -> d.getForecastAmount() != null ? d.getForecastAmount() : BigDecimal.ZERO)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            BigDecimal net = totalInflow.subtract(totalOutflow);
+            BigDecimal opening = header.getOpeningBalance() != null ? header.getOpeningBalance() : BigDecimal.ZERO;
+            BigDecimal closing = opening.add(net);
+            CashBalanceBreakdownDTO openingBreakdown = resolveOpeningBalanceBreakdown(cid, uid, header.getStartDate(), opening);
+            saveSnapshotForPeriod(cid, uid, header, openingBreakdown, details, totalInflow, totalOutflow, net, closing);
         }
         return getById(cid, headerId);
     }
@@ -952,9 +1010,306 @@ public class CashflowForecastService {
         }
     }
 
+    /**
+     * Tìm ngày chứng từ sớm nhất đã được duyệt trong hệ thống (AR, AP, GL) của công ty
+     */
+    public Instant findEarliestApprovedDocumentDate(Long cid) {
+        List<Instant> candidates = new ArrayList<>();
+        if (arTransHeaderRepo != null) {
+            try {
+                List<ArTransHeader> ars = arTransHeaderRepo.findApprovedInvoicesForForecast(cid, null, null);
+                if (!CollectionUtils.isEmpty(ars)) {
+                    ArTransHeader ar = ars.get(0);
+                    Instant d = ar.getPostingDate() != null ? ar.getPostingDate() : (ar.getDocDate() != null ? ar.getDocDate() : ar.getCreateDate());
+                    if (d != null) candidates.add(d);
+                }
+            } catch (Exception ex) {
+                log.debug("Get earliest AR document date error: {}", ex.getMessage());
+            }
+        }
+        if (apTransHeaderRepo != null) {
+            try {
+                List<ApTransHeader> aps = apTransHeaderRepo.findApprovedInvoicesForForecast(cid, null, null);
+                if (!CollectionUtils.isEmpty(aps)) {
+                    ApTransHeader ap = aps.get(0);
+                    Instant d = ap.getPostingDate() != null ? ap.getPostingDate() : (ap.getDocDate() != null ? ap.getDocDate() : ap.getCreateDate());
+                    if (d != null) candidates.add(d);
+                }
+            } catch (Exception ex) {
+                log.debug("Get earliest AP document date error: {}", ex.getMessage());
+            }
+        }
+        if (glTransHeaderRepo != null) {
+            try {
+                List<GlTransHeader> gls = glTransHeaderRepo.findApprovedGlTransactionsForForecast(cid, null, null);
+                if (!CollectionUtils.isEmpty(gls)) {
+                    GlTransHeader gl = gls.get(0);
+                    Instant d = gl.getPostingDate() != null ? gl.getPostingDate() : (gl.getDocDate() != null ? gl.getDocDate() : gl.getCreateDate());
+                    if (d != null) candidates.add(d);
+                }
+            } catch (Exception ex) {
+                log.debug("Get earliest GL document date error: {}", ex.getMessage());
+            }
+        }
+        return candidates.stream().min(Instant::compareTo).orElse(null);
+    }
+
+    /**
+     * Đồng bộ / Quét và tạo snapshot các kỳ trong quá khứ lưu vào bảng cashflow_forecast_history:
+     * - Quét tuần tự từ hóa đơn/chứng từ sớm nhất đến trước kỳ báo cáo (hoặc theo dải fromDate - toDate).
+     * - Tồn đầu tháng sau kế thừa từ Tồn cuối tháng trước.
+     * - Tồn cuối tháng = Tồn đầu + Thu - Chi (phân rã 111, 112, 128).
+     */
+    @Transactional(noRollbackFor = Exception.class)
+    public SyncPastCashflowHistoryResponse syncPastHistory(Long cid, String uid, SyncPastCashflowHistoryRequest req) {
+        log.info("Starting syncPastHistory for cid={}, uid={}, req={}", cid, uid, req);
+
+        YearMonth startYm = req != null ? CashflowCommonUtils.parseYearMonthSafely(req.getFromDate()) : null;
+        if (startYm == null) {
+            Instant earliestDate = findEarliestApprovedDocumentDate(cid);
+            startYm = earliestDate != null
+                    ? YearMonth.from(earliestDate.atZone(CashflowCommonUtils.VN_ZONE))
+                    : YearMonth.now(CashflowCommonUtils.VN_ZONE).minusMonths(12);
+        }
+
+        YearMonth endYm = req != null ? CashflowCommonUtils.parseYearMonthSafely(req.getToDate()) : null;
+        if (endYm == null) {
+            endYm = YearMonth.now(CashflowCommonUtils.VN_ZONE).minusMonths(1);
+        }
+
+        if (startYm.isAfter(endYm)) {
+            YearMonth temp = startYm;
+            startYm = endYm;
+            endYm = temp;
+        }
+
+        boolean dryRun = req != null && Boolean.TRUE.equals(req.getDryRun());
+        List<String> syncedPeriods = new ArrayList<>();
+        int successCount = 0;
+
+        YearMonth curr = startYm;
+        while (!curr.isAfter(endYm)) {
+            String pStr = String.format("%02d/%04d", curr.getMonthValue(), curr.getYear());
+            syncedPeriods.add(pStr);
+
+            if (!dryRun) {
+                try {
+                    syncSinglePastMonth(cid, uid, curr);
+                    successCount++;
+                } catch (Exception ex) {
+                    log.error("Failed to sync past snapshot for cid={}, period {}: {}", cid, pStr, ex.getMessage(), ex);
+                }
+            }
+            curr = curr.plusMonths(1);
+        }
+
+        if (dryRun) {
+            successCount = syncedPeriods.size();
+        }
+
+        String msg = dryRun
+                ? String.format("Chạy thử thành công. Có %d kỳ cần đồng bộ từ %02d/%04d đến %02d/%04d.",
+                syncedPeriods.size(), startYm.getMonthValue(), startYm.getYear(), endYm.getMonthValue(), endYm.getYear())
+                : String.format("Đồng bộ thành công %d/%d kỳ snapshot từ %02d/%04d đến %02d/%04d.",
+                successCount, syncedPeriods.size(), startYm.getMonthValue(), startYm.getYear(), endYm.getMonthValue(), endYm.getYear());
+
+        return SyncPastCashflowHistoryResponse.builder()
+                .totalPeriods(syncedPeriods.size())
+                .successCount(successCount)
+                .fromPeriod(String.format("%02d/%04d", startYm.getMonthValue(), startYm.getYear()))
+                .toPeriod(String.format("%02d/%04d", endYm.getMonthValue(), endYm.getYear()))
+                .syncedPeriods(syncedPeriods)
+                .message(msg)
+                .build();
+    }
+
+    private void syncSinglePastMonth(Long cid, String uid, YearMonth ym) {
+        Instant monthStart = CashflowCommonUtils.toMonthStartInstant(ym);
+        Instant monthEnd = CashflowCommonUtils.toMonthEndInstant(ym);
+
+        // 1. Nếu tháng này đã có Header dự báo -> gọi syncActualAmounts
+        List<CashflowForecastHeader> headers = headerRepo.findHeadersInDateRange(cid, monthStart, monthEnd);
+        if (!CollectionUtils.isEmpty(headers)) {
+            CashflowForecastHeader h = headers.get(0);
+            syncActualAmounts(cid, uid, h.getId());
+            return;
+        }
+
+        // 2. Chưa có Header dự báo -> Tự động sinh snapshot lưu trực tiếp vào cashflow_forecast_history
+        CashflowForecastHistoryService histSvc = getHistoryService();
+        if (histSvc == null) return;
+
+        // Xác định số dư đầu kỳ phân rã: kế thừa từ tháng trước nếu có
+        CashBalanceBreakdownDTO openingBreakdown;
+        YearMonth prevYm = ym.minusMonths(1);
+        List<CashflowForecastHistory> prevRows = histSvc.getActiveHistoryByMonth(cid, prevYm.getYear(), prevYm.getMonthValue());
+        Map<String, CashflowForecastHistory> prevMap = !CollectionUtils.isEmpty(prevRows)
+                ? prevRows.stream().filter(h -> StringUtils.hasText(h.getRowKey())).collect(Collectors.toMap(h -> h.getRowKey().trim().toUpperCase(), h -> h, (a, b) -> a))
+                : Collections.emptyMap();
+
+        if (prevMap.containsKey("CLOSING_BALANCE")) {
+            openingBreakdown = CashflowCommonUtils.extractActualBalanceBreakdown(prevMap, "CLOSING");
+        } else {
+            openingBreakdown = resolveOpeningBalanceBreakdown(cid, uid, monthStart, null);
+        }
+
+        // Tính phát sinh thực tế trực tiếp từ chứng từ trong tháng
+        Map<Long, BigDecimal> directActuals = actualAmountService != null
+                ? actualAmountService.calculateDirectActualAmounts(cid, monthStart, monthEnd)
+                : Collections.emptyMap();
+
+        List<CashflowTypeDTO> allCashflowTypes = fetchCashflowTypes(cid, uid);
+
+        BigDecimal totalActualInflow = BigDecimal.ZERO;
+        BigDecimal totalActualOutflow = BigDecimal.ZERO;
+
+        for (CashflowTypeDTO c : allCashflowTypes) {
+            BigDecimal actAmt = directActuals.getOrDefault(c.getId(), BigDecimal.ZERO);
+            String nat = c.getNature() != null ? c.getNature().toLowerCase() : "";
+            if ("inflow".equalsIgnoreCase(nat)) {
+                totalActualInflow = totalActualInflow.add(actAmt);
+            } else if ("outflow".equalsIgnoreCase(nat)) {
+                totalActualOutflow = totalActualOutflow.add(actAmt);
+            }
+        }
+
+        BigDecimal netActual = totalActualInflow.subtract(totalActualOutflow);
+        BigDecimal closingActual = openingBreakdown.getTotalAmount().add(netActual);
+
+        PeriodDTO period = erpMdModuleService != null ? erpMdModuleService.getPeriodByDate(cid, uid, monthStart) : null;
+        Long periodId = period != null ? period.getId() : (long) (ym.getYear() * 100 + ym.getMonthValue());
+
+        List<CashflowForecastHistory> snapshots = new ArrayList<>();
+
+        // 1. Số dư đầu kỳ
+        appendBalanceSnapshotRows(snapshots, cid, periodId, ym.getMonthValue(), ym.getYear(), null, 1, openingBreakdown, closingActual, closingActual);
+
+        // 2. Dòng tiền thu (Tổng)
+        snapshots.add(CashflowForecastHistory.builder()
+                .companyId(cid).periodId(periodId).month(ym.getMonthValue()).year(ym.getYear())
+                .rowKey("INFLOW_TOTAL").displayName("DÒNG TIỀN THU").nature("inflow")
+                .level(1).isBold(true).isGroup(true).sort(20)
+                .forecastAmount(totalActualInflow).actualAmount(totalActualInflow)
+                .variance(BigDecimal.ZERO).isClosed(1).status(1).build());
+
+        // Chi tiết loại dòng tiền
+        int sortIdx = 30;
+        for (CashflowTypeDTO c : allCashflowTypes) {
+            BigDecimal actAmt = directActuals.getOrDefault(c.getId(), BigDecimal.ZERO);
+            String nat = c.getNature() != null ? c.getNature().toLowerCase() : "";
+            String rKey = StringUtils.hasText(c.getCashflowTypeCode()) ? "CF_" + c.getCashflowTypeCode().trim().toUpperCase() : "DETAIL_" + c.getId();
+            snapshots.add(CashflowForecastHistory.builder()
+                    .companyId(cid).periodId(periodId).month(ym.getMonthValue()).year(ym.getYear())
+                    .rowKey(rKey).displayName(c.getCashflowTypeName())
+                    .cashflowTypeId(c.getId()).cashflowTypeCode(c.getCashflowTypeCode())
+                    .nature(nat).cashflowTypeGroup(c.getCashflowTypeGroup()).cashflowTypeGroupName(c.getCashflowTypeGroupName())
+                    .level(3).isBold(false).isGroup(false).sort(sortIdx++)
+                    .forecastAmount(BigDecimal.ZERO).actualAmount(actAmt)
+                    .variance(actAmt).isClosed(1).status(1).build());
+        }
+
+        // 3. Dòng tiền chi (Tổng)
+        snapshots.add(CashflowForecastHistory.builder()
+                .companyId(cid).periodId(periodId).month(ym.getMonthValue()).year(ym.getYear())
+                .rowKey("OUTFLOW_TOTAL").displayName("DÒNG TIỀN CHI").nature("outflow")
+                .level(1).isBold(true).isGroup(true).sort(80)
+                .forecastAmount(totalActualOutflow).actualAmount(totalActualOutflow)
+                .variance(BigDecimal.ZERO).isClosed(1).status(1).build());
+
+        // 4. Dòng tiền trong kỳ
+        snapshots.add(CashflowForecastHistory.builder()
+                .companyId(cid).periodId(periodId).month(ym.getMonthValue()).year(ym.getYear())
+                .rowKey("NET_CASHFLOW").displayName("DÒNG TIỀN TRONG KỲ").nature("net_cashflow")
+                .level(1).isBold(true).isGroup(false).sort(90)
+                .forecastAmount(netActual).actualAmount(netActual)
+                .variance(BigDecimal.ZERO).isClosed(1).status(1).build());
+
+        // 5. Số dư cuối kỳ
+        appendClosingSnapshotRows(snapshots, cid, periodId, ym.getMonthValue(), ym.getYear(), null, 1, openingBreakdown, netActual, netActual, closingActual, closingActual);
+
+        histSvc.saveSnapshotsForPastMonth(cid, ym.getYear(), ym.getMonthValue(), snapshots);
+        log.info("Synthesized and saved {} snapshot rows for past month {}/{}", snapshots.size(), ym.getMonthValue(), ym.getYear());
+    }
+
+    private List<CashflowTypeDTO> fetchCashflowTypes(Long cid, String uid) {
+        if (erpMdModuleService == null) return Collections.emptyList();
+        try {
+            List<CashflowTypeDTO> list = erpMdModuleService.getAllCashflowTypes(cid, uid);
+            return list != null ? list : Collections.emptyList();
+        } catch (Exception ex) {
+            log.warn("Fetch cashflow types error: {}", ex.getMessage());
+            return Collections.emptyList();
+        }
+    }
+
+    private void appendBalanceSnapshotRows(List<CashflowForecastHistory> list,
+                                           Long cid, Long periodId, Integer month, Integer year,
+                                           Long headerId, Integer isClosed,
+                                           CashBalanceBreakdownDTO opening,
+                                           BigDecimal closingF, BigDecimal closingA) {
+        BigDecimal openTotal = opening != null && opening.getTotalAmount() != null ? opening.getTotalAmount() : BigDecimal.ZERO;
+        BigDecimal openCash = opening != null && opening.getCashAmount() != null ? opening.getCashAmount() : BigDecimal.ZERO;
+        BigDecimal openBank = opening != null && opening.getBankAmount() != null ? opening.getBankAmount() : BigDecimal.ZERO;
+        BigDecimal openDeposit = opening != null && opening.getDepositAmount() != null ? opening.getDepositAmount() : BigDecimal.ZERO;
+
+        list.add(CashflowForecastHistory.builder()
+                .companyId(cid).periodId(periodId).month(month).year(year).forecastHeaderId(headerId)
+                .rowKey("OPENING_BALANCE").displayName("SỐ DƯ TIỀN ĐẦU KỲ").nature("opening_balance")
+                .level(1).isBold(true).isGroup(true).sort(10)
+                .forecastAmount(openTotal).actualAmount(openTotal).variance(BigDecimal.ZERO)
+                .openForecastBalance(openTotal).openActualBalance(openTotal)
+                .closeForecastBalance(closingF).closeActualBalance(closingA).isClosed(isClosed).status(1).build());
+        list.add(buildSubBalanceSnapshotRow(cid, periodId, month, year, headerId, isClosed,
+                "OPENING_CASH", "1.1. Tiền mặt", "opening_balance", 11, openCash, openCash));
+        list.add(buildSubBalanceSnapshotRow(cid, periodId, month, year, headerId, isClosed,
+                "OPENING_BANK", "1.2. Tiền gửi ngân hàng", "opening_balance", 12, openBank, openBank));
+        list.add(buildSubBalanceSnapshotRow(cid, periodId, month, year, headerId, isClosed,
+                "OPENING_DEPOSIT", "1.3. Kỳ phiếu / TGTK dưới 1 tháng", "opening_balance", 13, openDeposit, openDeposit));
+    }
+
+    private void appendClosingSnapshotRows(List<CashflowForecastHistory> list,
+                                           Long cid, Long periodId, Integer month, Integer year,
+                                           Long headerId, Integer isClosed,
+                                           CashBalanceBreakdownDTO opening,
+                                           BigDecimal netF, BigDecimal netA,
+                                           BigDecimal closingF, BigDecimal closingA) {
+        BigDecimal openTotal = opening != null && opening.getTotalAmount() != null ? opening.getTotalAmount() : BigDecimal.ZERO;
+        BigDecimal openCash = opening != null && opening.getCashAmount() != null ? opening.getCashAmount() : BigDecimal.ZERO;
+        BigDecimal openBank = opening != null && opening.getBankAmount() != null ? opening.getBankAmount() : BigDecimal.ZERO;
+        BigDecimal openDeposit = opening != null && opening.getDepositAmount() != null ? opening.getDepositAmount() : BigDecimal.ZERO;
+
+        list.add(CashflowForecastHistory.builder()
+                .companyId(cid).periodId(periodId).month(month).year(year).forecastHeaderId(headerId)
+                .rowKey("CLOSING_BALANCE").displayName("SỐ DƯ CUỐI KỲ").nature("closing_balance")
+                .level(1).isBold(true).isGroup(true).sort(100)
+                .forecastAmount(closingF).actualAmount(closingA).variance(closingA.subtract(closingF))
+                .openForecastBalance(openTotal).openActualBalance(openTotal)
+                .closeForecastBalance(closingF).closeActualBalance(closingA).isClosed(isClosed).status(1).build());
+        list.add(buildSubBalanceSnapshotRow(cid, periodId, month, year, headerId, isClosed,
+                "CLOSING_CASH", "5.1. Tiền mặt", "closing_balance", 101, openCash, openCash));
+        list.add(buildSubBalanceSnapshotRow(cid, periodId, month, year, headerId, isClosed,
+                "CLOSING_BANK", "5.2. Tiền gửi ngân hàng", "closing_balance", 102, openBank.add(netF), openBank.add(netA)));
+        list.add(buildSubBalanceSnapshotRow(cid, periodId, month, year, headerId, isClosed,
+                "CLOSING_DEPOSIT", "5.3. Kỳ phiếu / TGTK dưới 1 tháng", "closing_balance", 103, openDeposit, openDeposit));
+    }
+
+    private CashflowForecastHistory buildSubBalanceSnapshotRow(Long cid, Long periodId, Integer month, Integer year,
+                                                               Long headerId, Integer isClosed,
+                                                               String rowKey, String displayName, String nature,
+                                                               int sort, BigDecimal fAmt, BigDecimal aAmt) {
+        BigDecimal f = fAmt != null ? fAmt : BigDecimal.ZERO;
+        BigDecimal a = aAmt != null ? aAmt : BigDecimal.ZERO;
+        return CashflowForecastHistory.builder()
+                .companyId(cid).periodId(periodId).month(month).year(year).forecastHeaderId(headerId)
+                .rowKey(rowKey).displayName(displayName).nature(nature)
+                .level(2).isBold(false).isGroup(false).sort(sort)
+                .forecastAmount(f).actualAmount(a).variance(a.subtract(f))
+                .isClosed(isClosed).status(1).build();
+    }
+
     public BigDecimal resolveOpeningBalance(Long cid, String uid, Instant startDate, BigDecimal requestedOpeningBalance) {
-        // Tầng 1: Người dùng chủ động nhập số dư đầu kỳ
-        if (requestedOpeningBalance != null) {
+        // Tầng 1: Người dùng chủ động nhập số dư đầu kỳ (khác 0)
+        if (requestedOpeningBalance != null && requestedOpeningBalance.compareTo(BigDecimal.ZERO) != 0) {
             return requestedOpeningBalance;
         }
 
@@ -976,6 +1331,199 @@ public class CashflowForecastService {
 
         // Tầng 4: Mặc định bằng 0 nếu không có dữ liệu
         return BigDecimal.ZERO;
+    }
+
+    public CashBalanceBreakdownDTO resolveOpeningBalanceBreakdown(Long cid, String uid, Instant startDate, BigDecimal requestedOpeningBalance) {
+        BigDecimal totalBalance = resolveOpeningBalance(cid, uid, startDate, requestedOpeningBalance);
+        if (totalBalance == null || totalBalance.compareTo(BigDecimal.ZERO) == 0) {
+            return new CashBalanceBreakdownDTO();
+        }
+
+        // Tầng 2: Nếu có snapshot kỳ trước đã lưu phân rã tiền mặt, tiền gửi, tiền gửi tiết kiệm
+        if (requestedOpeningBalance == null) {
+            Optional<CashflowForecastHeader> prevPeriodOpt = headerRepo
+                    .findFirstByCompanyIdAndStatusAndStartDateLessThanOrderByStartDateDesc(cid, 1, startDate);
+            if (prevPeriodOpt.isPresent()) {
+                CashflowForecastHeader prevPeriod = prevPeriodOpt.get();
+                CashflowForecastHistoryService histSvc = getHistoryService();
+                if (histSvc != null) {
+                    Optional<CashflowForecastHistory> prevCash = histSvc.getHistoryByPeriodAndRowKey(cid, prevPeriod.getId(), "CLOSING_CASH");
+                    Optional<CashflowForecastHistory> prevBank = histSvc.getHistoryByPeriodAndRowKey(cid, prevPeriod.getId(), "CLOSING_BANK");
+                    Optional<CashflowForecastHistory> prevDeposit = histSvc.getHistoryByPeriodAndRowKey(cid, prevPeriod.getId(), "CLOSING_DEPOSIT");
+
+                    if (prevCash.isPresent() || prevBank.isPresent() || prevDeposit.isPresent()) {
+                        BigDecimal c = prevCash.map(CashflowForecastHistory::getForecastAmount).orElse(BigDecimal.ZERO);
+                        BigDecimal b = prevBank.map(CashflowForecastHistory::getForecastAmount).orElse(BigDecimal.ZERO);
+                        BigDecimal d = prevDeposit.map(CashflowForecastHistory::getForecastAmount).orElse(BigDecimal.ZERO);
+                        return CashBalanceBreakdownDTO.of(c, b, d);
+                    }
+                }
+            }
+        }
+
+        // Tầng 3 hoặc Tầng 1: Lấy chi tiết phân rã từ GL
+        CashBalanceBreakdownDTO actualBreakdown = getCashflowBalanceResolver().resolveActualCashBalanceBreakdown(cid, uid, startDate);
+        BigDecimal c = actualBreakdown != null && actualBreakdown.getCashAmount() != null ? actualBreakdown.getCashAmount() : BigDecimal.ZERO;
+        BigDecimal d = actualBreakdown != null && actualBreakdown.getDepositAmount() != null ? actualBreakdown.getDepositAmount() : BigDecimal.ZERO;
+        BigDecimal b = totalBalance.subtract(c).subtract(d);
+        if (b.compareTo(BigDecimal.ZERO) < 0 && actualBreakdown != null && actualBreakdown.getBankAmount() != null && actualBreakdown.getBankAmount().compareTo(BigDecimal.ZERO) > 0) {
+            b = actualBreakdown.getBankAmount();
+        }
+        return CashBalanceBreakdownDTO.builder()
+                .cashAmount(c)
+                .bankAmount(b)
+                .depositAmount(d)
+                .totalAmount(totalBalance)
+                .build();
+    }
+
+    private void saveSnapshotForPeriod(Long cid, String uid, CashflowForecastHeader header,
+                                       CashBalanceBreakdownDTO openingBreakdown,
+                                       List<CashflowForecastDetail> allDetails,
+                                       BigDecimal totalInflow, BigDecimal totalOutflow,
+                                       BigDecimal netCashflow, BigDecimal closingBalance) {
+        CashflowForecastHistoryService histSvc = getHistoryService();
+        if (histSvc == null || header == null) {
+            return;
+        }
+        try {
+            PeriodDTO period = erpMdModuleService != null && header.getStartDate() != null
+                    ? erpMdModuleService.getPeriodByDate(cid, uid, header.getStartDate())
+                    : null;
+            Long periodId = period != null ? period.getId() : header.getId();
+            YearMonth ym = CashflowCommonUtils.resolveYearMonthFromHeader(header);
+            int month = ym != null ? ym.getMonthValue() : 1;
+            int year = ym != null ? ym.getYear() : LocalDate.now().getYear();
+
+            List<CashflowForecastHistory> snapshots = new ArrayList<>();
+
+            BigDecimal totalActualInflow = allDetails.stream()
+                    .filter(d -> (d.getStatus() == null || d.getStatus() == 1)
+                            && "inflow".equalsIgnoreCase(d.getNature())
+                            && !StringUtils.hasText(d.getOperation()))
+                    .map(d -> d.getActualAmount() != null ? d.getActualAmount() : BigDecimal.ZERO)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            BigDecimal totalActualOutflow = allDetails.stream()
+                    .filter(d -> (d.getStatus() == null || d.getStatus() == 1)
+                            && "outflow".equalsIgnoreCase(d.getNature())
+                            && !StringUtils.hasText(d.getOperation()))
+                    .map(d -> d.getActualAmount() != null ? d.getActualAmount() : BigDecimal.ZERO)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            BigDecimal netActual = totalActualInflow.subtract(totalActualOutflow);
+            BigDecimal closingActual = openingBreakdown.getTotalAmount().add(netActual);
+
+            // 1. SỐ DƯ TIỀN ĐẦU KỲ
+            appendBalanceSnapshotRows(snapshots, cid, periodId, month, year, header.getId(), 0, openingBreakdown, closingBalance, closingActual);
+
+            // 2. DÒNG TIỀN THU (Tổng)
+            snapshots.add(CashflowForecastHistory.builder()
+                    .companyId(cid)
+                    .periodId(periodId)
+                    .month(month)
+                    .year(year)
+                    .forecastHeaderId(header.getId())
+                    .rowKey("INFLOW_TOTAL")
+                    .displayName("DÒNG TIỀN THU")
+                    .nature("inflow")
+                    .level(1)
+                    .isBold(true)
+                    .isGroup(true)
+                    .sort(20)
+                    .forecastAmount(totalInflow)
+                    .actualAmount(totalActualInflow)
+                    .variance(totalActualInflow.subtract(totalInflow))
+                    .isClosed(0)
+                    .status(1)
+                    .build());
+
+            // Từng dòng detail chi tiết loại dòng tiền
+            int sortIndex = 30;
+            for (CashflowForecastDetail d : allDetails) {
+                if (d.getStatus() != null && d.getStatus() == 0) continue;
+                String rKey = StringUtils.hasText(d.getCashflowTypeCode())
+                        ? "CF_" + d.getCashflowTypeCode().trim().toUpperCase()
+                        : "DETAIL_" + d.getId();
+                BigDecimal fAmt = d.getForecastAmount() != null ? d.getForecastAmount() : BigDecimal.ZERO;
+                BigDecimal aAmt = d.getActualAmount() != null ? d.getActualAmount() : BigDecimal.ZERO;
+                snapshots.add(CashflowForecastHistory.builder()
+                        .companyId(cid)
+                        .periodId(periodId)
+                        .month(month)
+                        .year(year)
+                        .forecastHeaderId(header.getId())
+                        .rowKey(rKey)
+                        .displayName(d.getCashflowTypeName())
+                        .cashflowTypeId(d.getCashflowTypeId())
+                        .cashflowTypeCode(d.getCashflowTypeCode())
+                        .nature(d.getNature() != null ? d.getNature().toLowerCase() : null)
+                        .cashflowTypeGroup(d.getCashflowTypeGroup())
+                        .cashflowTypeGroupName(d.getCashflowTypeGroupName())
+                        .level(3)
+                        .isBold(Integer.valueOf(1).equals(d.getIsBold()))
+                        .isGroup(false)
+                        .operation(d.getOperation())
+                        .type(d.getType())
+                        .sort(d.getSort() != null ? d.getSort() : sortIndex++)
+                        .forecastAmount(fAmt)
+                        .actualAmount(aAmt)
+                        .variance(aAmt.subtract(fAmt))
+                        .isClosed(0)
+                        .status(1)
+                        .build());
+            }
+
+            // 3. DÒNG TIỀN CHI (Tổng)
+            snapshots.add(CashflowForecastHistory.builder()
+                    .companyId(cid)
+                    .periodId(periodId)
+                    .month(month)
+                    .year(year)
+                    .forecastHeaderId(header.getId())
+                    .rowKey("OUTFLOW_TOTAL")
+                    .displayName("DÒNG TIỀN CHI")
+                    .nature("outflow")
+                    .level(1)
+                    .isBold(true)
+                    .isGroup(true)
+                    .sort(80)
+                    .forecastAmount(totalOutflow)
+                    .actualAmount(totalActualOutflow)
+                    .variance(totalActualOutflow.subtract(totalOutflow))
+                    .isClosed(0)
+                    .status(1)
+                    .build());
+
+            // 4. DÒNG TIỀN TRONG KỲ (Net Cashflow)
+            snapshots.add(CashflowForecastHistory.builder()
+                    .companyId(cid)
+                    .periodId(periodId)
+                    .month(month)
+                    .year(year)
+                    .forecastHeaderId(header.getId())
+                    .rowKey("NET_CASHFLOW")
+                    .displayName("DÒNG TIỀN TRONG KỲ")
+                    .nature("net_cashflow")
+                    .level(1)
+                    .isBold(true)
+                    .isGroup(false)
+                    .sort(90)
+                    .forecastAmount(netCashflow)
+                    .actualAmount(netActual)
+                    .variance(netActual.subtract(netCashflow))
+                    .isClosed(0)
+                    .status(1)
+                    .build());
+
+            // 5. SỐ DƯ CUỐI KỲ
+            appendClosingSnapshotRows(snapshots, cid, periodId, month, year, header.getId(), 0, openingBreakdown, netCashflow, netActual, closingBalance, closingActual);
+
+            histSvc.saveSnapshotsForHeader(cid, header.getId(), snapshots);
+            log.info("Saved {} cashflow forecast history snapshot rows for cid={}, headerId={}", snapshots.size(), cid, header.getId());
+        } catch (Exception ex) {
+            log.error("Failed to save cashflow forecast snapshot for headerId={}: {}", header.getId(), ex.getMessage(), ex);
+        }
     }
 
     private void syncOpeningBalanceToNextPeriod(Long cid, CashflowForecastHeader currentHeader) {

@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.new_feature.dto.AvailableForecastDocumentDTO;
 import com.xdp.erp.accounting.new_feature.dto.CashflowForecastHeaderDTO;
 import com.xdp.erp.accounting.new_feature.dto.CashflowForecastItemDTO;
 import com.xdp.erp.accounting.new_feature.dto.request.*;
+import com.xdp.erp.accounting.new_feature.dto.response.SyncPastCashflowHistoryResponse;
 import com.xdp.erp.accounting.new_feature.service.CashflowForecastExportService;
 import com.xdp.erp.accounting.new_feature.service.CashflowForecastService;
 import com.xdp.lib.exceptions.BusinessException;
@@ -730,4 +731,66 @@ class CashflowForecastApiTest {
 
         verify(exportService).exportForecastExcel(eq(CID), eq(UID), isNull(), eq(jsonData));
     }
+
+    // ==========================================
+    // 15. POST /cashflow-forecast/history/sync-past & /rebuild-history
+    // ==========================================
+    @Test
+    @DisplayName("syncPastHistory - Success with POST /history/sync-past")
+    void testSyncPastHistory_Success() throws Exception {
+        SyncPastCashflowHistoryRequest req = SyncPastCashflowHistoryRequest.builder()
+                .fromDate("01/2024")
+                .toDate("05/2026")
+                .dryRun(false)
+                .build();
+
+        SyncPastCashflowHistoryResponse mockRes = SyncPastCashflowHistoryResponse.builder()
+                .totalPeriods(29)
+                .successCount(29)
+                .fromPeriod("01/2024")
+                .toPeriod("05/2026")
+                .syncedPeriods(List.of("01/2024", "02/2024", "05/2026"))
+                .message("Đồng bộ thành công 29/29 kỳ")
+                .build();
+
+        when(forecastService.syncPastHistory(eq(CID), eq(UID), any(SyncPastCashflowHistoryRequest.class)))
+                .thenReturn(mockRes);
+
+        mockMvc.perform(post("/cashflow-forecast/history/sync-past")
+                        .header("cid", CID)
+                        .header("uid", UID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.totalPeriods").value(29))
+                .andExpect(jsonPath("$.data.successCount").value(29));
+    }
+
+    @Test
+    @DisplayName("syncPastHistory - Success with alias POST /rebuild-history")
+    void testSyncPastHistory_AliasRebuild_Success() throws Exception {
+        SyncPastCashflowHistoryRequest req = SyncPastCashflowHistoryRequest.builder()
+                .dryRun(true)
+                .build();
+
+        SyncPastCashflowHistoryResponse mockRes = SyncPastCashflowHistoryResponse.builder()
+                .totalPeriods(12)
+                .successCount(12)
+                .message("Chạy thử thành công")
+                .build();
+
+        when(forecastService.syncPastHistory(eq(CID), eq(UID), any(SyncPastCashflowHistoryRequest.class)))
+                .thenReturn(mockRes);
+
+        mockMvc.perform(post("/cashflow-forecast/rebuild-history")
+                        .header("cid", CID)
+                        .header("uid", UID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.totalPeriods").value(12));
+    }
 }
+
