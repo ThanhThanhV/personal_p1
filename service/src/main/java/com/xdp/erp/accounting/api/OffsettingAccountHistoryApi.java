@@ -47,4 +47,27 @@ public class OffsettingAccountHistoryApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @PostMapping("/compute-offsetting-account-history")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Tính lại OffsettingAccountHistory theo năm tài chính / kỳ"
+            , description = "Tính lại history theo fiscalYearId/periodId (bỏ trống = tất cả). " +
+            "Mỗi kỳ được tính lại sẽ tự lan truyền số dư đầu kỳ/cuối kỳ sang các kỳ sau. Ghi trực tiếp DB."
+            , tags = { "OffsettingAccountHistory" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity computeOffsettingAccountHistory(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @Parameter(description = "Năm tài chính (bỏ trống = tất cả)") @RequestParam(required = false) Long fiscalYearId
+            , @Parameter(description = "Kỳ kế toán (bỏ trống = tất cả)") @RequestParam(required = false) Long periodId
+    ) {
+        try {
+            service.computePeriodsByCid(cid, fiscalYearId, periodId);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }

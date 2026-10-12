@@ -43,6 +43,11 @@ import java.util.stream.Collectors;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ARAccountCustomerHistoryService {
 
+    // Các cột tiền: giá trị 0 để trống khi xuất Excel
+    private static final String[] AMOUNT_KEYS = {
+            "openDebitAmount", "openCreditAmount", "debitAmount", "creditAmount", "closeDebitAmount", "closeCreditAmount"
+    };
+
     static Logger LOGGER = LoggerFactory.getLogger(ARAccountCustomerHistoryService.class);
 
     AccountCustomerHistoryService accountCustomerHistoryService;
@@ -198,6 +203,7 @@ public class ARAccountCustomerHistoryService {
                     excelRow.setStyle(style);
                 }
 
+                ExcelUtils.blankZeroAmounts(rowData, AMOUNT_KEYS);
                 excelRow.setData(rowData);
                 excelRows.add(excelRow);
             }
@@ -221,6 +227,7 @@ public class ARAccountCustomerHistoryService {
         );
 
         ExcelRow excelRow = new ExcelRow();
+        ExcelUtils.blankZeroAmounts(sumRow, AMOUNT_KEYS);
         excelRow.setData(sumRow);
         excelRow.setStyle(Map.of("stt", style));
         excelRows.add(excelRow);
@@ -450,6 +457,7 @@ public class ARAccountCustomerHistoryService {
 
             ExcelRow excelRow = new ExcelRow();
             excelRow.setStyle(styleAlignLeft);
+            ExcelUtils.blankZeroAmounts(rowData, AMOUNT_KEYS);
             excelRow.setData(rowData);
             excelRows.add(excelRow);
         }
@@ -471,6 +479,7 @@ public class ARAccountCustomerHistoryService {
         );
 
         ExcelRow excelRow = new ExcelRow();
+        ExcelUtils.blankZeroAmounts(sumRow, AMOUNT_KEYS);
         excelRow.setData(sumRow);
         excelRow.setStyle(Map.of("stt", style));
         excelRows.add(excelRow);
