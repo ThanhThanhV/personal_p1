@@ -4,6 +4,7 @@ import com.xdp.erp.accounting.new_feature.dto.AvailableForecastDocumentDTO;
 import com.xdp.erp.accounting.new_feature.dto.CashflowForecastHeaderDTO;
 import com.xdp.erp.accounting.new_feature.dto.CashflowForecastItemDTO;
 import com.xdp.erp.accounting.new_feature.dto.request.*;
+import com.xdp.erp.accounting.new_feature.dto.response.SyncPastCashflowHistoryResponse;
 import com.xdp.erp.accounting.new_feature.service.CashflowForecastExportService;
 import com.xdp.erp.accounting.new_feature.service.CashflowForecastService;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
@@ -157,6 +158,21 @@ public class CashflowForecastApi {
             @PathVariable("id") Long id) {
         try {
             CashflowForecastHeaderDTO result = forecastService.syncActualAmounts(cid, uid, id);
+            return ResponseUtils.handlerSuccess(result);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping(value = {"/history/sync-past", "/rebuild-history"})
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Đồng bộ snapshot các kỳ trong quá khứ vào bảng history (từ hóa đơn đầu tiên đến trước fromDate)")
+    public ResponseEntity<?> syncPastHistory(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @RequestBody(required = false) SyncPastCashflowHistoryRequest req) {
+        try {
+            SyncPastCashflowHistoryResponse result = forecastService.syncPastHistory(cid, uid, req);
             return ResponseUtils.handlerSuccess(result);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);

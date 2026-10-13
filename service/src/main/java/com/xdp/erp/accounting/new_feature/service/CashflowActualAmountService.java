@@ -424,7 +424,12 @@ public class CashflowActualAmountService {
                                 gl.getCompanyId() != null ? gl.getCompanyId() : 0L, List.of(gl.getId()), 1
                         );
                         if (!CollectionUtils.isEmpty(gldList)) {
-                            BigDecimal actualGl = gldList.stream()
+                            BigDecimal debitSum = gldList.stream()
+                                    .filter(d -> d.getRecordType() != null && d.getRecordType() == 1)
+                                    .map(d -> d.getLocalAmount() != null ? d.getLocalAmount().abs()
+                                            : (d.getTransactionAmount() != null ? d.getTransactionAmount().abs() : BigDecimal.ZERO))
+                                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+                            BigDecimal actualGl = debitSum.compareTo(BigDecimal.ZERO) > 0 ? debitSum : gldList.stream()
                                     .map(d -> d.getLocalAmount() != null ? d.getLocalAmount().abs()
                                             : (d.getTransactionAmount() != null ? d.getTransactionAmount().abs() : BigDecimal.ZERO))
                                     .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -656,6 +661,10 @@ public class CashflowActualAmountService {
                         for (GlTransDetails d : details) {
                             Long cfId = d.getCashflowTypeId() != null ? d.getCashflowTypeId() : gl.getCashflowTypeId();
                             if (cfId != null) {
+                                // Tránh nhân đôi (2x) Nợ/Có khi kế thừa cashflowTypeId từ Header
+                                if (d.getCashflowTypeId() == null && d.getRecordType() != null && d.getRecordType() != 1) {
+                                    continue;
+                                }
                                 BigDecimal lineAmt = d.getLocalAmount() != null ? d.getLocalAmount().abs()
                                         : (d.getTransactionAmount() != null ? d.getTransactionAmount().abs() : BigDecimal.ZERO);
                                 if (lineAmt.compareTo(BigDecimal.ZERO) > 0) {

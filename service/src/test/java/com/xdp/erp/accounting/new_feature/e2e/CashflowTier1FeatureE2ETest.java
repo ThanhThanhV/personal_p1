@@ -27,6 +27,7 @@ import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 
@@ -1092,7 +1093,14 @@ public class CashflowTier1FeatureE2ETest extends CashflowE2ETestBase {
         @DisplayName("13.1 Full year report produces 12 period columns")
         void testMatrixReport_FullYear_Generates12PeriodColumns() {
             CashflowReportFilterReq req = CashflowReportFilterReq.builder().year(2026).displayType("ALL").build();
-            when(headerRepo.findHeadersInDateRangeAsc(eq(CID), any(), any(), anyString())).thenReturn(Collections.emptyList());
+            List<CashflowForecastHeader> headers = new ArrayList<>();
+            for (int m = 1; m <= 12; m++) {
+                Instant mStart = LocalDate.of(2026, m, 1).atStartOfDay(VN_ZONE).toInstant();
+                Instant mEnd = LocalDate.of(2026, m, YearMonth.of(2026, m).lengthOfMonth()).atTime(23, 59, 59).atZone(VN_ZONE).toInstant();
+                headers.add(buildForecastHeader(1300L + m, CID, String.format("%02d/2026", m), "MONTH", mStart, mEnd,
+                        BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, "Month " + m, 1));
+            }
+            when(headerRepo.findHeadersInDateRangeAsc(eq(CID), any(), any(), anyString())).thenReturn(headers);
 
             CashflowReportMatrixResponse res = reportService.generateReport(CID, UID, req);
             assertNotNull(res);
@@ -1109,8 +1117,15 @@ public class CashflowTier1FeatureE2ETest extends CashflowE2ETestBase {
                     .toDate("06/2026")
                     .displayType("ALL")
                     .build();
+            List<CashflowForecastHeader> headers = new ArrayList<>();
+            for (int m = 3; m <= 6; m++) {
+                Instant mStart = LocalDate.of(2026, m, 1).atStartOfDay(VN_ZONE).toInstant();
+                Instant mEnd = LocalDate.of(2026, m, YearMonth.of(2026, m).lengthOfMonth()).atTime(23, 59, 59).atZone(VN_ZONE).toInstant();
+                headers.add(buildForecastHeader(1350L + m, CID, String.format("%02d/2026", m), "MONTH", mStart, mEnd,
+                        BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, "Month " + m, 1));
+            }
             when(headerRepo.findHeadersInDateRange(eq(CID), any(), any()))
-                    .thenReturn(Collections.emptyList());
+                    .thenReturn(headers);
 
             CashflowReportMatrixResponse res = reportService.generateReport(CID, UID, req);
             assertNotNull(res);
