@@ -231,4 +231,108 @@ class CashflowReportApiTest {
 
         verify(exportService).exportReportExcel(eq(CID), eq(UID), any(), eq(jsonData), isNull());
     }
+
+    @Test
+    @DisplayName("Test POST /cashflow-report/snapshot trả về dữ liệu ma trận từ snapshot thành công")
+    void testGetReportFromSnapshot_Success() {
+        CashflowReportFilterReq req = CashflowReportFilterReq.builder()
+                .year(2026)
+                .displayType("ALL")
+                .build();
+
+        when(reportService.generateReportFromSnapshot(eq(CID), eq(UID), any()))
+                .thenReturn(CashflowReportMatrixResponse.builder().year(2026).build());
+
+        ResponseEntity<?> res = reportApi.getReportFromSnapshot(CID, UID, req);
+        assertNotNull(res);
+        assertEquals(200, res.getStatusCode().value());
+        verify(reportService).generateReportFromSnapshot(eq(CID), eq(UID), any());
+    }
+
+    @Test
+    @DisplayName("Test POST /cashflow-forecast/report/matrix/snapshot URL route alias thành công")
+    void testGetReportFromSnapshot_AliasRoute_Success() throws Exception {
+        CashflowReportFilterReq req = CashflowReportFilterReq.builder()
+                .year(2026)
+                .displayType("ALL")
+                .build();
+
+        when(reportService.generateReportFromSnapshot(eq(CID), eq(UID), any()))
+                .thenReturn(CashflowReportMatrixResponse.builder().year(2026).build());
+
+        mockMvc.perform(post("/cashflow-forecast/report/matrix/snapshot")
+                        .header("cid", CID)
+                        .header("uid", UID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Test POST /cashflow-report/snapshot exception handling")
+    void testGetReportFromSnapshot_Exception() {
+        when(reportService.generateReportFromSnapshot(eq(CID), eq(UID), any()))
+                .thenThrow(new BusinessException("Lỗi snapshot"));
+
+        ResponseEntity<?> res = reportApi.getReportFromSnapshot(CID, UID, new CashflowReportFilterReq());
+        assertNotNull(res);
+        assertEquals(400, res.getStatusCode().value());
+    }
+
+    @Test
+    @DisplayName("Test POST /cashflow-report/snapshot/export-excel thành công với MultipartFile và jsonData")
+    void testExportSnapshotExcel_Multipart_Success() {
+        String jsonData = "{\"year\": 2026, \"displayType\": \"ALL\"}";
+        ResponseEntity<?> mockExcelRes = ResponseEntity.ok(new ByteArrayResource(new byte[]{1, 2, 3}));
+        doReturn(mockExcelRes).when(exportService).exportReportSnapshotExcel(eq(CID), eq(UID), isNull(), eq(jsonData), isNull());
+
+        ResponseEntity<?> res = reportApi.exportSnapshotExcel(CID, UID, null, jsonData);
+        assertNotNull(res);
+        assertEquals(200, res.getStatusCode().value());
+        verify(exportService).exportReportSnapshotExcel(eq(CID), eq(UID), isNull(), eq(jsonData), isNull());
+    }
+
+    @Test
+    @DisplayName("Test POST /cashflow-forecast/report/snapshot/export-excel URL alias thành công")
+    void testExportSnapshotExcel_Alias_Success() throws Exception {
+        String jsonData = "{\"year\": 2026}";
+        ResponseEntity<?> mockExcelRes = ResponseEntity.ok(new ByteArrayResource(new byte[]{1, 2, 3}));
+        doReturn(mockExcelRes).when(exportService).exportReportSnapshotExcel(eq(CID), eq(UID), any(), eq(jsonData), isNull());
+
+        MockMultipartFile jsonPart = new MockMultipartFile("jsonData", "", "text/plain", jsonData.getBytes());
+        mockMvc.perform(multipart("/cashflow-forecast/report/snapshot/export-excel")
+                        .file(jsonPart)
+                        .header("cid", CID)
+                        .header("uid", UID))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Test POST /cashflow-report/snapshot/export-excel JSON body thành công")
+    void testExportSnapshotExcelJson_Success() throws Exception {
+        CashflowReportFilterReq req = CashflowReportFilterReq.builder()
+                .year(2026)
+                .displayType("ALL")
+                .build();
+        ResponseEntity<?> mockExcelRes = ResponseEntity.ok(new ByteArrayResource(new byte[]{1, 2, 3}));
+        doReturn(mockExcelRes).when(exportService).exportReportSnapshotExcel(eq(CID), eq(UID), isNull(), isNull(), any());
+
+        mockMvc.perform(post("/cashflow-report/snapshot/export-excel")
+                        .header("cid", CID)
+                        .header("uid", UID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Test POST /cashflow-report/snapshot/export-excel exception handling")
+    void testExportSnapshotExcel_Exception() {
+        when(exportService.exportReportSnapshotExcel(eq(CID), eq(UID), any(), any(), any()))
+                .thenThrow(new BusinessException("Lỗi export snapshot"));
+
+        ResponseEntity<?> res = reportApi.exportSnapshotExcel(CID, UID, null, "{}");
+        assertNotNull(res);
+        assertEquals(400, res.getStatusCode().value());
+    }
 }

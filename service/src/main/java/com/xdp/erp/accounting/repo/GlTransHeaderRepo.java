@@ -695,9 +695,9 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
            "AND gl.status = 1 " +
            "AND gl.transactionStage = 3 " +
            "AND (gl.cancelStatus IS NULL OR gl.cancelStatus = 0) " +
-           "AND (cast(:fromDate as timestamp) IS NULL OR COALESCE(gl.docDate, gl.postingDate, gl.createDate) >= :fromDate) " +
-           "AND (cast(:toDate as timestamp) IS NULL OR COALESCE(gl.docDate, gl.postingDate, gl.createDate) <= :toDate) " +
-           "ORDER BY COALESCE(gl.docDate, gl.postingDate, gl.createDate) ASC, gl.id ASC")
+           "AND (cast(:fromDate as timestamp) IS NULL OR COALESCE(gl.postingDate, gl.docDate, gl.createDate) >= :fromDate) " +
+           "AND (cast(:toDate as timestamp) IS NULL OR COALESCE(gl.postingDate, gl.docDate, gl.createDate) <= :toDate) " +
+           "ORDER BY COALESCE(gl.postingDate, gl.docDate, gl.createDate) ASC, gl.id ASC")
     List<GlTransHeader> findApprovedGlTransactionsForForecast(
             @Param("companyId") Long companyId,
             @Param("fromDate") Instant fromDate,

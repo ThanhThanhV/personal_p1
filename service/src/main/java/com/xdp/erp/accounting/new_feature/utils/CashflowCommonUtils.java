@@ -13,11 +13,16 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.*;
 import java.util.stream.Collectors;
+
+import com.xdp.erp.accounting.new_feature.dto.CashBalanceBreakdownDTO;
+import com.xdp.erp.accounting.new_feature.model.CashflowForecastHistory;
 
 @Slf4j
 public final class CashflowCommonUtils {
@@ -107,9 +112,7 @@ public final class CashflowCommonUtils {
     }
 
     public static boolean isBalanceRow(String rowKey) {
-        return "OPENING_BALANCE".equals(rowKey)
-                || "NET_CASHFLOW".equals(rowKey)
-                || "CLOSING_BALANCE".equals(rowKey);
+        return rowKey != null && (rowKey.startsWith("OPENING_") || rowKey.startsWith("CLOSING_") || "NET_CASHFLOW".equals(rowKey));
     }
 
     public static Set<String> parseCsvSources(Collection<String> sources) {
@@ -124,5 +127,124 @@ public final class CashflowCommonUtils {
                 .filter(StringUtils::hasText)
                 .filter(s -> !s.contains("OVERDUE"))
                 .collect(Collectors.toSet());
+    }
+
+    public static String formatPeriodKey(int month, int year) {
+        return String.format("M_%02d_%d", month, year);
+    }
+
+    public static String formatPeriodName(int month, int year) {
+        return String.format("Tháng %02d/%d", month, year);
+    }
+
+    public static String formatCumulativePeriodName(YearMonth prevYm) {
+        if (prevYm == null) {
+            return "Lũy kế";
+        }
+        return String.format("Lũy kế đến %02d/%02d/%d", prevYm.lengthOfMonth(), prevYm.getMonthValue(), prevYm.getYear());
+    }
+
+    public static YearMonth parseYearMonthSafely(String periodStr) {
+        if (!StringUtils.hasText(periodStr)) {
+            return null;
+        }
+        YearMonth ym = DateTimeUtils.parseYearMonth(periodStr.trim());
+        if (ym != null) {
+            return ym;
+        }
+        try {
+            return YearMonth.parse(periodStr.trim());
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    public static String normalizeDisplayType(String displayType) {
+        if (!StringUtils.hasText(displayType)) {
+            return "ALL";
+        }
+        String dt = displayType.trim().toUpperCase();
+        if ("DIFF".equals(dt) || "DIFFERENCE".equals(dt)) {
+            return "VARIANCE";
+        }
+        return dt;
+    }
+
+    public static BigDecimal firstNonZero(BigDecimal... values) {
+        if (values == null) {
+            return BigDecimal.ZERO;
+        }
+        return Arrays.stream(values)
+                .filter(v -> v != null && v.signum() != 0)
+                .findFirst()
+                .orElse(BigDecimal.ZERO);
+    }
+
+    public static CashBalanceBreakdownDTO extractActualBalanceBreakdown(Map<String, CashflowForecastHistory> map, String prefix) {
+        if (map == null || map.isEmpty()) {
+            return CashBalanceBreakdownDTO.builder().build();
+        }
+        return CashBalanceBreakdownDTO.builder()
+                .totalAmount(getActualAmountOrDefault(map.get(prefix + "_BALANCE")))
+                .cashAmount(getActualAmountOrDefault(map.get(prefix + "_CASH")))
+                .bankAmount(getActualAmountOrDefault(map.get(prefix + "_BANK")))
+                .depositAmount(getActualAmountOrDefault(map.get(prefix + "_DEPOSIT")))
+                .build();
+    }
+
+    private static BigDecimal getActualAmountOrDefault(CashflowForecastHistory h) {
+        return h != null && h.getActualAmount() != null ? h.getActualAmount() : BigDecimal.ZERO;
+    }
+
+    public record ResolvedDateRange(YearMonth startYm, YearMonth endYm, boolean hasCustomDateRange, int reportYear) {}
+
+    public static ResolvedDateRange resolveDateRange(String fromDate, String toDate, Integer year) {
+        int defaultYear = (year != null && year >= 1900) ? year : LocalDate.now(VN_ZONE).getYear();
+        YearMonth parsedFrom = parseYearMonthSafely(fromDate);
+        YearMonth parsedTo = parseYearMonthSafely(toDate);
+        boolean hasCustomDateRange = (parsedFrom != null || parsedTo != null);
+
+        YearMonth startYm;
+        YearMonth endYm;
+        int reportYear = defaultYear;
+        if (hasCustomDateRange) {
+            startYm = parsedFrom != null ? parsedFrom : YearMonth.of(reportYear, 1);
+            endYm = parsedTo != null ? parsedTo : YearMonth.of(startYm.getYear(), 12);
+            if (startYm.isAfter(endYm)) {
+                YearMonth temp = startYm;
+                startYm = endYm;
+                endYm = temp;
+            }
+            reportYear = startYm.getYear();
+        } else {
+            startYm = YearMonth.of(reportYear, 1);
+            endYm = YearMonth.of(reportYear, 12);
+        }
+        return new ResolvedDateRange(startYm, endYm, hasCustomDateRange, reportYear);
+    }
+
+    public static Instant toMonthStartInstant(YearMonth ym) {
+        if (ym == null) {
+            return null;
+        }
+        return ym.atDay(1).atStartOfDay(VN_ZONE).toInstant();
+    }
+
+    public static Instant toMonthEndInstant(YearMonth ym) {
+        if (ym == null) {
+            return null;
+        }
+        return ym.atEndOfMonth().atTime(23, 59, 59, 999999999).atZone(VN_ZONE).toInstant();
+    }
+
+    public static int resolveCurrentMonth(Integer reqCurrentMonth, int reportYear) {
+        if (reqCurrentMonth != null && reqCurrentMonth >= 1 && reqCurrentMonth <= 12) {
+            return reqCurrentMonth;
+        }
+        LocalDate today = LocalDate.now(VN_ZONE);
+        if (today.getYear() == reportYear) {
+            return today.getMonthValue();
+        }
+        return 6;
     }
 }

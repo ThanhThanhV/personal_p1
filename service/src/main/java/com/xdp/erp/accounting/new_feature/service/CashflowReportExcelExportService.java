@@ -48,6 +48,8 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import com.xdp.erp.accounting.new_feature.utils.CashflowCommonUtils;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -62,11 +64,19 @@ public class CashflowReportExcelExportService {
     private static final String FONT_FAMILY = "Times New Roman";
     private final CashflowForecastService cashflowForecastService;
 
-    public ResponseEntity<?> exportReportExcel(Long cid, String uid, MultipartFile file, String jsonData) {
-        return exportReportExcel(cid, uid, file, jsonData, null);
+    public ResponseEntity<?> exportReportExcel(Long cid, String uid, MultipartFile file, String jsonData, CashflowReportFilterReq directReq) {
+        CashflowReportFilterReq req = parseFilterReq(jsonData, directReq);
+        CashflowReportMatrixResponse reportData = reportService.generateReport(cid, uid, req);
+        return buildExcelResponse(cid, uid, file, req, reportData);
     }
 
-    public ResponseEntity<?> exportReportExcel(Long cid, String uid, MultipartFile file, String jsonData, CashflowReportFilterReq directReq) {
+    public ResponseEntity<?> exportReportSnapshotExcel(Long cid, String uid, MultipartFile file, String jsonData, CashflowReportFilterReq directReq) {
+        CashflowReportFilterReq req = parseFilterReq(jsonData, directReq);
+        CashflowReportMatrixResponse reportData = reportService.generateReportFromSnapshot(cid, uid, req);
+        return buildExcelResponse(cid, uid, file, req, reportData);
+    }
+
+    private CashflowReportFilterReq parseFilterReq(String jsonData, CashflowReportFilterReq directReq) {
         CashflowReportFilterReq req = directReq;
         if (req == null && StringUtils.hasText(jsonData)) {
             try {
@@ -75,11 +85,10 @@ public class CashflowReportExcelExportService {
                 log.warn("Failed to parse jsonData into CashflowReportFilterReq: {}", ex.getMessage());
             }
         }
-        if (req == null) {
-            req = new CashflowReportFilterReq();
-        }
+        return req != null ? req : new CashflowReportFilterReq();
+    }
 
-        CashflowReportMatrixResponse reportData = reportService.generateReport(cid, uid, req);
+    private ResponseEntity<?> buildExcelResponse(Long cid, String uid, MultipartFile file, CashflowReportFilterReq req, CashflowReportMatrixResponse reportData) {
 
         // Lấy thông tin công ty từ MDM (Đơn vị báo cáo, Địa chỉ, Loại tiền)
         String companyName = "";
@@ -158,13 +167,14 @@ public class CashflowReportExcelExportService {
             }
             sheet.setDisplayGridlines(true);
 
-            String displayType = reportData.getDisplayType() != null ? reportData.getDisplayType().toUpperCase() : "ALL";
-            boolean showForecast = "ALL".equals(displayType) || "FORECAST".equals(displayType);
-            boolean showActual = "ALL".equals(displayType) || "ACTUAL".equals(displayType);
-            int colsPerPeriod = (showForecast && showActual) ? 2 : 1;
+            String displayType = CashflowCommonUtils.normalizeDisplayType(reportData.getDisplayType());
+            boolean showForecast = "FORECAST".equals(displayType);
+            boolean showActual = "ACTUAL".equals(displayType);
+            boolean showVariance = "VARIANCE".equals(displayType);
+            int colsPerPeriod = (showForecast || showActual || showVariance) ? 1 : 3;
 
-            List<CashflowReportPeriodDTO> periods = reportData.getPeriods();
-            int totalDataCols = 2 + periods.size() * colsPerPeriod;
+            List<CashflowReportPeriodDTO> periods = reportData.getPeriods() != null ? reportData.getPeriods() : java.util.Collections.emptyList();
+            int totalDataCols = Math.max(6, 2 + periods.size() * colsPerPeriod);
 
             int rowIdx = sheet.getLastRowNum();
             if (rowIdx > 0 || isCustomTemplate) {
@@ -198,7 +208,12 @@ public class CashflowReportExcelExportService {
                 // 3. Phụ đề kỳ báo cáo
                 Row subRow = sheet.createRow(rowIdx++);
                 subRow.setHeightInPoints(20);
-                String displayLabel = "ALL".equals(displayType) ? "Dự báo & Thực tế" : ("FORECAST".equals(displayType) ? "Chỉ Dự báo" : "Chỉ Thực tế");
+                String displayLabel = switch (displayType) {
+                    case "FORECAST" -> "Chỉ Dự báo";
+                    case "ACTUAL" -> "Chỉ Thực tế";
+                    case "VARIANCE" -> "Chỉ Chênh lệch";
+                    default -> "Dự báo, Thực tế & Chênh lệch";
+                };
                 String subText;
                 if (req != null && (StringUtils.hasText(req.getFromDate()) || StringUtils.hasText(req.getToDate()))) {
                     String f = StringUtils.hasText(req.getFromDate()) ? req.getFromDate() : "...";
@@ -236,16 +251,20 @@ public class CashflowReportExcelExportService {
             // Các cột Kỳ báo cáo
             int currentCol = 2;
             for (CashflowReportPeriodDTO period : periods) {
-                createCell(hRow1, currentCol, period.getPeriodName(), headerStyle);
-                if (colsPerPeriod == 2) {
+                if (colsPerPeriod == 3) {
+                    createCell(hRow1, currentCol, period.getPeriodName(), headerStyle);
                     createCell(hRow1, currentCol + 1, "", headerStyle);
-                    sheet.addMergedRegion(new CellRangeAddress(headerRow1Idx, headerRow1Idx, currentCol, currentCol + 1));
+                    createCell(hRow1, currentCol + 2, "", headerStyle);
+                    sheet.addMergedRegion(new CellRangeAddress(headerRow1Idx, headerRow1Idx, currentCol, currentCol + 2));
 
                     createCell(hRow2, currentCol, "Dự báo", subHeaderStyle);
                     createCell(hRow2, currentCol + 1, "Thực tế", subHeaderStyle);
-                    currentCol += 2;
+                    createCell(hRow2, currentCol + 2, "Chênh lệch", subHeaderStyle);
+                    currentCol += 3;
                 } else {
-                    createCell(hRow2, currentCol, showForecast ? "Dự báo" : "Thực tế", subHeaderStyle);
+                    createCell(hRow1, currentCol, period.getPeriodName(), headerStyle);
+                    String subTitle = showForecast ? "Dự báo" : (showActual ? "Thực tế" : "Chênh lệch");
+                    createCell(hRow2, currentCol, subTitle, subHeaderStyle);
                     currentCol += 1;
                 }
             }
@@ -264,8 +283,7 @@ public class CashflowReportExcelExportService {
 
                 // Cột STT
                 String sttStr = "";
-                if (!"OPENING_BALANCE".equals(rowData.getRowKey())
-                        && !"CLOSING_BALANCE".equals(rowData.getRowKey()) && !"NET_CASHFLOW".equals(rowData.getRowKey())) {
+                if (!CashflowCommonUtils.isBalanceRow(rowData.getRowKey())) {
                     sttStr = String.valueOf(stt++);
                 }
                 createCell(row, 0, sttStr, dataCenterStyle);
@@ -290,14 +308,18 @@ public class CashflowReportExcelExportService {
 
                     BigDecimal fVal = (val != null && val.getForecastAmount() != null) ? val.getForecastAmount() : BigDecimal.ZERO;
                     BigDecimal aVal = (val != null && val.getActualAmount() != null) ? val.getActualAmount() : BigDecimal.ZERO;
+                    BigDecimal vVal = (val != null && val.getVariance() != null) ? val.getVariance() : aVal.subtract(fVal);
 
-                    if (colsPerPeriod == 2) {
+                    if (colsPerPeriod == 3) {
                         createCell(row, cellCol++, fVal.doubleValue(), curAmtStyle);
                         createCell(row, cellCol++, aVal.doubleValue(), curAmtStyle);
+                        createCell(row, cellCol++, vVal.doubleValue(), curAmtStyle);
                     } else if (showForecast) {
                         createCell(row, cellCol++, fVal.doubleValue(), curAmtStyle);
-                    } else {
+                    } else if (showActual) {
                         createCell(row, cellCol++, aVal.doubleValue(), curAmtStyle);
+                    } else {
+                        createCell(row, cellCol++, vVal.doubleValue(), curAmtStyle);
                     }
                 }
             }
