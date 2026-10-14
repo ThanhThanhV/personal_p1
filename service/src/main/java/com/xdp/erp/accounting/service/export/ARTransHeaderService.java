@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.service.export;
 
 import com.aspose.cells.*;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import tools.jackson.databind.ObjectMapper;
 import com.xdp.document.utils.Constants;
 import com.xdp.erp.accounting.dto.*;
@@ -654,12 +655,11 @@ public class ARTransHeaderService {
             throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
         ARReportRequest reportRequest = convertJsonToRequest(jsonData);
-        List<SalesInvoiceListReportDTO> reportDTOs = arTransHeaderService.listInvoiceReport(
-                cid, uid,
-                reportRequest.getFromDate(),
-                reportRequest.getToDate(),
-                reportRequest.getFromDateInvoice(),
-                reportRequest.getToDateInvoice()
+        List<SalesInvoiceListReportDTO> reportDTOs = arTransHeaderService.listInvoiceReport(cid, uid,
+                DateTimeUtils.normalizeFromDate(reportRequest.getFromDate()),
+                DateTimeUtils.normalizeToDateExclusive(reportRequest.getToDate()),
+                DateTimeUtils.normalizeFromDate(reportRequest.getFromDateInvoice()),
+                DateTimeUtils.normalizeToDateExclusive(reportRequest.getToDateInvoice())
         );
         if (ObjectUtils.isEmpty(reportDTOs)) {
             throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_data);
@@ -780,12 +780,11 @@ public class ARTransHeaderService {
             throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
         ARReportRequest reportRequest = convertJsonToRequest(jsonData);
-        List<SalesInvoiceListReportDTO> reportDTOs = arTransHeaderService.listInvoiceReport(
-                cid, uid,
-                reportRequest.getFromDate(),
-                reportRequest.getToDate(),
-                reportRequest.getFromDateInvoice(),
-                reportRequest.getToDateInvoice()
+        List<SalesInvoiceListReportDTO> reportDTOs = arTransHeaderService.listInvoiceReport(cid, uid,
+                DateTimeUtils.normalizeFromDate(reportRequest.getFromDate()),
+                DateTimeUtils.normalizeToDateExclusive(reportRequest.getToDate()),
+                DateTimeUtils.normalizeFromDate(reportRequest.getFromDateInvoice()),
+                DateTimeUtils.normalizeToDateExclusive(reportRequest.getToDateInvoice())
         );
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
