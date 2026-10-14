@@ -1,9 +1,11 @@
 package com.xdp.erp.accounting.new_feature.api;
 
 import com.xdp.erp.accounting.new_feature.dto.TreasuryPaymentDTO;
+import com.xdp.erp.accounting.new_feature.dto.request.CreateApTransHeaderPayment;
 import com.xdp.erp.accounting.new_feature.model.TreasuryPayment;
 import com.xdp.erp.accounting.new_feature.service.TreasuryHeaderService;
 import com.xdp.erp.accounting.new_feature.service.TreasuryPaymentService;
+import com.xdp.erp.accounting.request.CreateApTransHeader;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
@@ -19,6 +21,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -179,6 +182,36 @@ public class TreasuryPaymentApi {
             return ResponseUtils.handlerSuccess(treasuryPaymentService.countTask(RequestContext.of(cid, uid)));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/import-ap")
+    @ActionMapping(action = Permission.CREATE)
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity importAp(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @RequestBody List<CreateApTransHeaderPayment> dto) {
+        try {
+            return ResponseUtils.handlerSuccess(treasuryPaymentService.importPaymentAp(cid, uid, dto));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/validate-import-ap")
+    @ActionMapping(action = Permission.CREATE)
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity validateImportAP(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @RequestBody List<CreateApTransHeaderPayment> dto) {
+        try {
+            return ResponseUtils.handlerSuccess(treasuryPaymentService.validateImportPaymentAP(cid, uid, dto));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
         }
     }
 }
