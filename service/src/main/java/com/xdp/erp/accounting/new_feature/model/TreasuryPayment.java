@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.new_feature.model;
 import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
 import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryPaymentDTO;
+import com.xdp.erp.accounting.new_feature.dto.request.CreateApTransHeaderPayment;
 import com.xdp.erp.accounting.share.dto.XDPBasePersistModel;
 import com.xdp.lib.annotation.IdSnowflake;
 import jakarta.persistence.*;

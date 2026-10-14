@@ -3,10 +3,14 @@ package com.xdp.erp.accounting.new_feature.service;
 import com.xdp.erp.accounting.dto.TaskCountResponse;
 import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryPaymentDTO;
+import com.xdp.erp.accounting.new_feature.dto.request.CreateApTransHeaderPayment;
 import com.xdp.erp.accounting.new_feature.model.TreasuryPayment;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryDetailsRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryPaymentRepo;
 import com.xdp.erp.accounting.repo.WorkflowConfigRepo;
+import com.xdp.erp.accounting.request.CreateApTransHeader;
+import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
+import com.xdp.erp.accounting.service.ApTransHeaderService;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.kafka.service.EventPublish;
@@ -26,6 +30,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -36,6 +41,7 @@ public class TreasuryPaymentService {
 
     private final CommonErrorLogService commonErrorLogService;
     private final WorkflowService workflowService;
+    private final TreasuryImportService treasuryImportService;
 
     private final TreasuryPaymentRepo treasuryPaymentRepo;
     private final TreasuryDetailsRepo treasuryDetailsRepo;
@@ -144,6 +150,23 @@ public class TreasuryPaymentService {
 
     public TaskCountResponse countTask(RequestContext context) {
         return treasuryPaymentRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
+    }
+
+    @Transactional
+    public List<CreateApTransHeaderPayment> importPaymentAp(
+            Long cid,
+            String uid,
+            List<CreateApTransHeaderPayment> requests) {
+
+        return treasuryImportService.importPaymentAp(cid, uid, requests);
+    }
+
+    public ImportModelResponse<CreateApTransHeaderPayment> validateImportPaymentAP(
+            Long cid,
+            String uid,
+            List<CreateApTransHeaderPayment> requests) {
+
+        return treasuryImportService.validateImportPaymentAP(cid, uid, requests);
     }
 
     private void validateCreateRequest(TreasuryPaymentDTO createRequest) {
