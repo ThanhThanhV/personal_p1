@@ -655,8 +655,7 @@ public class ARTransHeaderService {
             throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
         ARReportRequest reportRequest = convertJsonToRequest(jsonData);
-        List<SalesInvoiceListReportDTO> reportDTOs = arTransHeaderService.listInvoiceReport(
-                cid, uid,
+        List<SalesInvoiceListReportDTO> reportDTOs = arTransHeaderService.listInvoiceReport(cid, uid,
                 DateTimeUtils.normalizeFromDate(reportRequest.getFromDate()),
                 DateTimeUtils.normalizeToDateExclusive(reportRequest.getToDate()),
                 DateTimeUtils.normalizeFromDate(reportRequest.getFromDateInvoice()),
@@ -781,8 +780,7 @@ public class ARTransHeaderService {
             throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
         ARReportRequest reportRequest = convertJsonToRequest(jsonData);
-        List<SalesInvoiceListReportDTO> reportDTOs = arTransHeaderService.listInvoiceReport(
-                cid, uid,
+        List<SalesInvoiceListReportDTO> reportDTOs = arTransHeaderService.listInvoiceReport(cid, uid,
                 DateTimeUtils.normalizeFromDate(reportRequest.getFromDate()),
                 DateTimeUtils.normalizeToDateExclusive(reportRequest.getToDate()),
                 DateTimeUtils.normalizeFromDate(reportRequest.getFromDateInvoice()),
