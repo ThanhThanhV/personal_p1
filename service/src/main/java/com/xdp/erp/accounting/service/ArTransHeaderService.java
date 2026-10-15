@@ -13,6 +13,7 @@ import com.xdp.erp.accounting.new_feature.dto.TreasuryDetailsDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryHeaderDTO;
 import com.xdp.erp.accounting.new_feature.model.TreasuryHeader;
 import com.xdp.erp.accounting.new_feature.service.TreasuryHeaderService;
+import com.xdp.erp.accounting.new_feature.service.TreasuryImportService;
 import com.xdp.erp.accounting.new_feature.service.TreasuryPaymentService;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
@@ -154,6 +155,8 @@ public class ArTransHeaderService {
 
     @Autowired
     EventPublish eventPublish;
+    @Autowired
+    private TreasuryImportService treasuryImportService;
 
     /**
      * create Account
@@ -7161,234 +7164,11 @@ public class ArTransHeaderService {
     }
 
     public ImportModelResponse<CreateArTransHeader> validateImport(Long cid, String uid, List<CreateArTransHeader> requests) {
-        if (CollectionUtils.isEmpty(requests)) throw new BusinessException(AppConstants.ValidationCode.data_not_found);
-        int line = 1;
-        int duplicate = 0;
-        List<CreateArTransHeader> listValid = new ArrayList<>();
-        List<CreateArTransHeader> listInValid = new ArrayList<>();
-        List<CreateArTransHeader> listDuplicate = new ArrayList<>();
-        //getBaseCurrency
-        ExchangeRateDTO baseExchangeRate = erpMdModuleService.getBaseExchangeRate(cid, uid);
-        Set<Long> ListIds = new HashSet<>();
-        requests.forEach(request -> {
-            if (request.getItems() != null && !request.getItems().isEmpty()) {
-                for (var item : request.getItems()) {
-                    if (item.getAccountId() != null) {
-                        ListIds.add(item.getAccountId());
-                    }
-                }
-            }
-        });
-        List<ManagementAccountingDTO> managementAccountingDTOS = erpMdModuleService.getAccountManagementDTOs(cid, uid);
-        List<Long> accountIdList = managementAccountingDTOS.stream()
-                .map(ManagementAccountingDTO::getAccountId)
-                .filter(Objects::nonNull)
-                .toList();
-        List<ErpAccountDTO> ErpAccountDTOList = erpMdModuleService.listAccountByIds(cid, uid, ListIds);
-        for (CreateArTransHeader request : requests) {
-            boolean valid = true;
-            List<String> fieldErrs = new ArrayList<>();
-            List<String> errMessages = new ArrayList<>();
-            if (Objects.isNull(request.getTransactionTypeId())) {
-                valid = false;
-                fieldErrs.add("transactionTypeId");
-                errMessages.add(MessageContext.getMessage("transaction_type_id_is_null", new Object[]{line}));
-            }
-
-            if (Objects.isNull(request.getFromCurrencyId())) {
-                valid = false;
-                fieldErrs.add("currencyId");
-                errMessages.add(MessageContext.getMessage("from_currency_id_is_null", new Object[]{line}));
-            }
-
-            if (Objects.isNull(request.getPostingDate())) {
-                valid = false;
-                fieldErrs.add("postingDate");
-                errMessages.add(MessageContext.getMessage("posting_date_is_null", new Object[]{line}));
-            }
-
-            if (Objects.isNull(request.getDocDate())) {
-                valid = false;
-                fieldErrs.add("docDate");
-                errMessages.add(MessageContext.getMessage("doc_date_is_null", new Object[]{line}));
-            }
-
-            if (Objects.isNull(request.getDescription())) {
-                valid = false;
-                fieldErrs.add("description");
-                errMessages.add(MessageContext.getMessage("description_is_null", new Object[]{line}));
-            }
-
-            if (Objects.isNull(request.getSobId())) {
-                valid = false;
-                fieldErrs.add("sobId");
-                errMessages.add(MessageContext.getMessage("sob_id_is_null", new Object[]{line}));
-            }
-
-            if (Objects.isNull(request.getPeriodId())) {
-                valid = false;
-                fieldErrs.add("periodId");
-                errMessages.add(MessageContext.getMessage("period_id_is_null", new Object[]{line}));
-            }
-
-            if (request.getExchangeRate() == null) {
-                valid = false;
-                fieldErrs.add("exchangeRate");
-                errMessages.add(MessageContext.getMessage("exchange_rate_is_null", new Object[]{line}));
-            }
-            //moduleId
-            if (Objects.isNull(request.getModuleId())) {
-                valid = false;
-                fieldErrs.add("moduleId");
-                errMessages.add(MessageContext.getMessage("module_id_is_null", new Object[]{line}));
-            }
-            //postingType
-            if (Objects.isNull(request.getPostingType())) {
-                valid = false;
-                fieldErrs.add("postingType");
-                errMessages.add(MessageContext.getMessage("posting_type_is_null", new Object[]{line}));
-            }
-            //Description
-            if (Objects.isNull(request.getDescription())) {
-                valid = false;
-                fieldErrs.add("description");
-                errMessages.add(MessageContext.getMessage("description_must_be_null", new Object[]{line}));
-            }
-            Set<Long> listAccountIds = new HashSet<Long>();
-            for (var item : request.getItems()) {
-                if (Objects.isNull(item.getDescription())) {
-                    valid = false;
-                    fieldErrs.add("description");
-                    errMessages.add(MessageContext.getMessage("description_must_be_null", new Object[]{line}));
-                }
-                if (item.getAccountId() != null) {
-                    listAccountIds.add(item.getAccountId());
-                } else {
-                    valid = false;
-                    fieldErrs.add("items");
-                    errMessages.add(MessageContext.getMessage("account_id_is_null", new Object[]{line}));
-                    break;
-                }
-            }
-            List<ErpAccountDTO> accountIds = ErpAccountDTOList.stream()
-                    .filter(account -> listAccountIds.contains(account.getId()))
-                    .toList();
-
-            for (var accountId : accountIds) {
-                if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())) {
-                    continue;
-                } else {
-                    if (accountId.getCurrencyId().equals(request.getFromCurrencyId())) {
-                        continue;
-                    } else {
-                        valid = false;
-                        fieldErrs.add("items");
-                        errMessages.add(MessageContext.getMessage("currency-account-not-equals-currency-transaction", new Object[]{line}));
-                        break;
-                    }
-                }
-            }
-
-            BigDecimal debit = BigDecimal.ZERO;
-            BigDecimal credit = BigDecimal.ZERO;
-            for (ArTransDetailsDTO glItem : request.getItems()) {
-                //validate credit - debit = 0
-                if (glItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                    if (glItem.getLocalAmount() != null) {
-                        debit = debit.add(glItem.getLocalAmount());
-                    }
-                } else {
-                    if (glItem.getLocalAmount() != null) {
-                        credit = credit.add(glItem.getLocalAmount());
-                    }
-                }
-                Long accountId = glItem.getAccountId();
-                if (accountIdList.contains(accountId)) {
-                    if (Objects.isNull(glItem.getSegments()) || glItem.getSegments().isEmpty()) {
-                        valid = false;
-                        fieldErrs.add("items");
-                        errMessages.add(MessageContext.getMessage("segment_is_null", new Object[]{line}));
-                    }
-                }
-            }
-
-            if (debit.abs().subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {
-                valid = false;
-                fieldErrs.add("items");
-                errMessages.add(MessageContext.getMessage("debit_and_credit_not_equal", new Object[]{line}));
-            }
-
-            request.setFieldErrors(fieldErrs);
-            request.setErrorMessage(errMessages);
-            line++;
-
-            if (valid) {
-                listValid.add(request);
-            } else {
-                listInValid.add(request);
-            }
-        }
-        ImportModelResponse<CreateArTransHeader> response = new ImportModelResponse<>();
-        response.setListInvalid(listInValid);
-        response.setListValid(listValid);
-        response.setListDuplicate(listDuplicate);
-        response.setCountDuplicate(duplicate);
-        return response;
+        return treasuryImportService.validateImportAR(cid, uid, requests);
     }
 
     public List<CreateArTransHeader> importAr(Long cid, String uid, List<CreateArTransHeader> requests) {
-        ImportModelResponse<CreateArTransHeader> result = validateImport(cid, uid, requests);
-        if (result.getListInvalid() != null && !result.getListInvalid().isEmpty()) {
-            throw new BusinessException(Constants.ValidationCode.data_invalid);
-        }
-        List<ArTransHeaderDTO> results = new ArrayList<>();
-        List<ArTransHeader> savedHeaders = new ArrayList<>();
-        List<ArTransDetails> savedDetails = new ArrayList<>();
-        List<CoElement> savedCoElements = new ArrayList<>();
-        List<CoElementDetail> savedCoElementDetails = new ArrayList<>();
-        Long salePersonId = null;
-        //create transaction header
-        if (!uid.equals("system")) {
-            ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
-            salePersonId = salePersonDTO.getId();
-        } else {
-            salePersonId = 1L;
-        }
-        // Batch fetch period 1 lần cho cả import thay vì gọi getPeriod() per-row (tránh N+1 REST call).
-        List<Long> periodIds = requests.stream()
-                .map(CreateArTransHeader::getPeriodId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .collect(Collectors.toList());
-        Map<Long, Long> periodFiscalYearMap = periodIds.isEmpty() ? Collections.emptyMap()
-                : erpMdModuleService.listPeriodByIds(cid, uid, periodIds).stream()
-                .filter(p -> p.getId() != null && p.getFiscalYearId() != null)
-                .collect(Collectors.toMap(PeriodDTO::getId, PeriodDTO::getFiscalYearId, (a, b) -> a));
-        for (CreateArTransHeader request : requests) {
-            request.setSalePersonId(salePersonId);
-            ArTransImport arByImport = createArByImport(cid, uid, request, periodFiscalYearMap);
-            ArTransHeader arTransHeader = arByImport.getArTransHeader();
-            if (arTransHeader != null) {
-                savedHeaders.add(arTransHeader);
-            }
-            List<ArTransDetails> arTransDetails = arByImport.getArTransDetails();
-            if (arTransDetails != null && !arTransDetails.isEmpty()) {
-                savedDetails.addAll(arTransDetails);
-            }
-            List<CoElement> coElements = arByImport.getSavedCoElements();
-            if (coElements != null && !coElements.isEmpty()) {
-                savedCoElements.addAll(coElements);
-            }
-            List<CoElementDetail> coElementDetails = arByImport.getSavedCoElementDetails();
-            if (coElementDetails != null && !coElementDetails.isEmpty()) {
-                savedCoElementDetails.addAll(coElementDetails);
-            }
-        }
-        List<ArTransHeader> arTransHeaders = runningImportRepo.insertArTransHeader(cid, uid, savedHeaders);
-        List<ArTransDetails> arTransDetails = runningImportRepo.insertArTransDetails(cid, uid, savedDetails);
-        List<CoElement> coElements = runningImportRepo.insertOrUpdateCoElement(cid, uid, savedCoElements);
-        List<CoElementDetail> coElementDetails = runningImportRepo.insertOrUpdateCoElementDetail(cid, uid, savedCoElementDetails);
-        return requests;
+        return treasuryImportService.importAr(cid, uid, requests);
     }
 
     /**

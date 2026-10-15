@@ -4,13 +4,12 @@ import com.xdp.erp.accounting.dto.TaskCountResponse;
 import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryPaymentDTO;
 import com.xdp.erp.accounting.new_feature.dto.request.CreateApTransHeaderPayment;
+import com.xdp.erp.accounting.new_feature.dto.request.CreateArTransHeaderPayment;
+import com.xdp.erp.accounting.new_feature.dto.request.CreateGlTransHeaderPayment;
+import com.xdp.erp.accounting.new_feature.dto.request.CreateTreasuryHeaderPayment;
 import com.xdp.erp.accounting.new_feature.model.TreasuryPayment;
-import com.xdp.erp.accounting.new_feature.repo.TreasuryDetailsRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryPaymentRepo;
-import com.xdp.erp.accounting.repo.WorkflowConfigRepo;
-import com.xdp.erp.accounting.request.CreateApTransHeader;
 import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
-import com.xdp.erp.accounting.service.ApTransHeaderService;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.kafka.service.EventPublish;
@@ -30,7 +29,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
-import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -44,8 +42,7 @@ public class TreasuryPaymentService {
     private final TreasuryImportService treasuryImportService;
 
     private final TreasuryPaymentRepo treasuryPaymentRepo;
-    private final TreasuryDetailsRepo treasuryDetailsRepo;
-    private final WorkflowConfigRepo workflowConfigRepo;
+
 
     @Autowired
     EventPublish eventPublish;
@@ -54,8 +51,7 @@ public class TreasuryPaymentService {
     public TreasuryPaymentDTO create(Long cid, String uid, TreasuryPaymentDTO request) {
         validateCreateRequest(request);
         TreasuryPayment header = createHeader(cid, uid, request);
-        TreasuryPaymentDTO result = TreasuryPayment.toDTO(header);
-        return result;
+        return TreasuryPayment.toDTO(header);
     }
 
     @Transactional
@@ -167,6 +163,57 @@ public class TreasuryPaymentService {
             List<CreateApTransHeaderPayment> requests) {
 
         return treasuryImportService.validateImportPaymentAP(cid, uid, requests);
+    }
+
+    @Transactional
+    public List<CreateArTransHeaderPayment> importPaymentAr(
+            Long cid,
+            String uid,
+            List<CreateArTransHeaderPayment> requests) {
+
+        return treasuryImportService.importPaymentAr(cid, uid, requests);
+    }
+
+    public ImportModelResponse<CreateArTransHeaderPayment> validateImportPaymentAR(
+            Long cid,
+            String uid,
+            List<CreateArTransHeaderPayment> requests) {
+
+        return treasuryImportService.validateImportPaymentAR(cid, uid, requests);
+    }
+
+    @Transactional
+    public List<CreateGlTransHeaderPayment> importPaymentGl(
+            Long cid,
+            String uid,
+            List<CreateGlTransHeaderPayment> requests) {
+
+        return treasuryImportService.importPaymentGl(cid, uid, requests);
+    }
+
+    public ImportModelResponse<CreateGlTransHeaderPayment> validateImportPaymentGL(
+            Long cid,
+            String uid,
+            List<CreateGlTransHeaderPayment> requests) {
+
+        return treasuryImportService.validateImportPaymentGL(cid, uid, requests);
+    }
+
+    @Transactional
+    public List<CreateTreasuryHeaderPayment> importPaymentBorrow(
+            Long cid,
+            String uid,
+            List<CreateTreasuryHeaderPayment> requests) {
+
+        return treasuryImportService.importPaymentBorrow(cid, uid, requests);
+    }
+
+    public ImportModelResponse<CreateTreasuryHeaderPayment> validateImportPaymentBorrow(
+            Long cid,
+            String uid,
+            List<CreateTreasuryHeaderPayment> requests) {
+
+        return treasuryImportService.validateImportPaymentBorrow(cid, uid, requests);
     }
 
     private void validateCreateRequest(TreasuryPaymentDTO createRequest) {
