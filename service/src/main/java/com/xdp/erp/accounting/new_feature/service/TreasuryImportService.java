@@ -1058,7 +1058,10 @@ public class TreasuryImportService {
 
             for (var accountId : accountIds) {
                 if (accountId.getReconAccountType() != null && request.getFuncType() == 0) {
-                    throw new BusinessException(Constants.ValidationCode.recon_account_is_not_posting);
+                    //throw new BusinessException(Constants.ValidationCode.recon_account_is_not_posting);
+                    valid = false;
+                    fieldErrs.add("items");
+                    errMessages.add(MessageContext.getMessage(Constants.ValidationCode.recon_account_is_not_posting.getMsg(), new Object[]{line}));
                 }
 
                 if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())) {
