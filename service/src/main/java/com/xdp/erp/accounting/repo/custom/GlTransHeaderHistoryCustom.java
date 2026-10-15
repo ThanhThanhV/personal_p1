@@ -50,7 +50,7 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 .append("original_amount, local_amount, description, \n")
                 .append("segment01, segment02, segment03, segment04, segment05, \n")
                 .append("segment06, segment07, segment08, segment09, segment10, \n")
-                .append("activity_center_id, item_id, controlling_area_id, secondary_cost_elementId \n")
+                .append("activity_center_id, item_id, controlling_area_id, secondary_cost_element_id \n")
                 .append(") VALUES ( \n")
                 .append(StringUtils.generateSymbolByQuantity(29, "?"))
                 .append(" )");
