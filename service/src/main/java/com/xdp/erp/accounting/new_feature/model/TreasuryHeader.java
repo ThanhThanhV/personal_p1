@@ -25,8 +25,6 @@ import java.time.Instant;
 @EqualsAndHashCode(callSuper = false)
 public class TreasuryHeader extends XDPBasePersistModel<Long> {
     @Id
-    @IdSnowflake
-    @GeneratedValue(generator = "id")
     private Long id;
     // Loại sản phẩm tài chính
     private Long productTypeId;

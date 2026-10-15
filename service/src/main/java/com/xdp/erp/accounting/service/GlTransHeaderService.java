@@ -9,6 +9,7 @@ import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.handler.IntegrationService;
 import com.xdp.erp.accounting.job.service.OffsettingAccountHistoryJobService;
 import com.xdp.erp.accounting.model.*;
+import com.xdp.erp.accounting.new_feature.service.TreasuryImportService;
 import com.xdp.erp.accounting.new_feature.service.TreasuryPaymentService;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
@@ -142,6 +143,8 @@ public class GlTransHeaderService {
     private final TreasuryPaymentService treasuryPaymentService;
     @Autowired
     EventPublish eventPublish;
+    @Autowired
+    private TreasuryImportService treasuryImportService;
 
     /**
      * create Account
@@ -2400,200 +2403,7 @@ public class GlTransHeaderService {
     }
 
     public ImportModelResponse<CreateGlTransHeader> validateImport(Long cid, String uid, List<CreateGlTransHeader> requests) {
-        if (CollectionUtils.isEmpty(requests)) throw new BusinessException(AppConstants.ValidationCode.data_not_found);
-        int line = 1;
-        int duplicate = 0;
-        List<CreateGlTransHeader> listValid = new ArrayList<>();
-        List<CreateGlTransHeader> listInValid = new ArrayList<>();
-        List<CreateGlTransHeader> listDuplicate = new ArrayList<>();
-        //getBaseCurrency
-        ExchangeRateDTO baseExchangeRate = erpMdModuleService.getBaseExchangeRate(cid, uid);
-        Set<Long> ListIds = new HashSet<>();
-        requests.forEach(request -> {
-            if (request.getItems() != null && !request.getItems().isEmpty()) {
-                for (var item : request.getItems()) {
-                    if (item.getAccountId() != null) {
-                        ListIds.add(item.getAccountId());
-                    }
-                }
-            }
-        });
-        List<ManagementAccountingDTO> managementAccountingDTOS = erpMdModuleService.getAccountManagementDTOs(cid, uid);
-        List<Long> accountIdList = managementAccountingDTOS.stream()
-                .map(ManagementAccountingDTO::getAccountId)
-                .filter(Objects::nonNull)
-                .toList();
-        List<ErpAccountDTO> accountDTOList = erpMdModuleService.listAccountByIds(cid, uid, ListIds);
-        for (CreateGlTransHeader request : requests) {
-            boolean valid = true;
-            List<String> fieldErrs = new ArrayList<>();
-            List<String> errMessages = new ArrayList<>();
-            if (Objects.isNull(request.getTransactionTypeId())) {
-                valid = false;
-                fieldErrs.add("transactionTypeId");
-                errMessages.add(MessageContext.getMessage("transaction_type_id_is_null", new Object[]{line}));
-            }
-
-            if (Objects.isNull(request.getCurrencyId())) {
-                valid = false;
-                fieldErrs.add("currencyId");
-                errMessages.add(MessageContext.getMessage("currency_id_is_null", new Object[]{line}));
-            }
-
-            if (Objects.isNull(request.getPostingDate())) {
-                valid = false;
-                fieldErrs.add("postingDate");
-                errMessages.add(MessageContext.getMessage("posting_date_is_null", new Object[]{line}));
-            }
-
-            if (Objects.isNull(request.getDocDate())) {
-                valid = false;
-                fieldErrs.add("docDate");
-                errMessages.add(MessageContext.getMessage("doc_date_is_null", new Object[]{line}));
-            }
-
-            if (Objects.isNull(request.getSobId())) {
-                valid = false;
-                fieldErrs.add("sobId");
-                errMessages.add(MessageContext.getMessage("sob_id_is_null", new Object[]{line}));
-            }
-
-            if (Objects.isNull(request.getPeriodId())) {
-                valid = false;
-                fieldErrs.add("periodId");
-                errMessages.add(MessageContext.getMessage("period_id_is_null", new Object[]{line}));
-            }
-
-            if (request.getExchangeRate() == null) {
-                valid = false;
-                fieldErrs.add("exchangeRate");
-                errMessages.add(MessageContext.getMessage("exchange_rate_is_null", new Object[]{line}));
-            }
-            //funcTypeId
-            if (Objects.isNull(request.getFuncType())) {
-                valid = false;
-                fieldErrs.add("funcType");
-                errMessages.add(MessageContext.getMessage("func_type_id_is_null", new Object[]{line}));
-            } else {
-                if (!request.getFuncType().equals(Constants.FUNC_TYPE.gl.v()) && Objects.isNull(request.getFuncId())) {
-                    valid = false;
-                    fieldErrs.add("funcType");
-                    errMessages.add(MessageContext.getMessage("func_id_is_not_null", new Object[]{line}));
-                }
-            }
-            //moduleId
-            if (Objects.isNull(request.getModuleId())) {
-                valid = false;
-                fieldErrs.add("moduleId");
-                errMessages.add(MessageContext.getMessage("module_id_is_null", new Object[]{line}));
-            }
-            //postingType
-            if (Objects.isNull(request.getPostingType())) {
-                valid = false;
-                fieldErrs.add("postingType");
-                errMessages.add(MessageContext.getMessage("posting_type_is_null", new Object[]{line}));
-            }
-            //DocumentNumberRoot
-            if (Objects.nonNull(request.getDocumentNumberRoot())) {
-                if (Objects.isNull(request.getEditFromId())) {
-                    valid = false;
-                    fieldErrs.add("editFromId");
-                    errMessages.add(MessageContext.getMessage("edit_from_id_is_null", new Object[]{line}));
-                }
-            }
-            //Description
-            if (Objects.isNull(request.getDescription())) {
-                valid = false;
-                fieldErrs.add("description");
-                errMessages.add(MessageContext.getMessage("description_must_be_null", new Object[]{line}));
-            }
-
-            Set<Long> listAccountIds = new HashSet<Long>();
-            for (var item : request.getItems()) {
-                if (Objects.isNull(item.getDescription())) {
-                    valid = false;
-                    fieldErrs.add("description");
-                    errMessages.add(MessageContext.getMessage("description_must_be_null", new Object[]{line}));
-                }
-
-                if (item.getAccountId() != null) {
-                    listAccountIds.add(item.getAccountId());
-                } else {
-                    valid = false;
-                    fieldErrs.add("items");
-                    errMessages.add(MessageContext.getMessage("account_id_is_null", new Object[]{line}));
-                    break;
-                }
-            }
-            List<ErpAccountDTO> accountIds = accountDTOList.stream()
-                    .filter(account -> listAccountIds.contains(account.getId()))
-                    .toList();
-
-            for (var accountId : accountIds) {
-                if (accountId.getReconAccountType() != null && request.getFuncType() == 0) {
-                    throw new BusinessException(Constants.ValidationCode.recon_account_is_not_posting);
-                }
-
-                if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())) {
-                    continue;
-                } else {
-                    if (accountId.getCurrencyId().equals(request.getCurrencyId())) {
-                        continue;
-                    } else {
-                        valid = false;
-                        fieldErrs.add("items");
-                        errMessages.add(MessageContext.getMessage("currency-account-not-equals-currency-transaction", new Object[]{line}));
-                        break;
-                    }
-                }
-            }
-
-            BigDecimal debit = BigDecimal.ZERO;
-            BigDecimal credit = BigDecimal.ZERO;
-            for (GlTransDetailsDTO glItem : request.getItems()) {
-                //validate credit - debit = 0
-                if (glItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                    if (glItem.getLocalAmount() != null) {
-                        debit = debit.add(glItem.getLocalAmount());
-                    }
-                } else {
-                    if (glItem.getLocalAmount() != null) {
-                        credit = credit.add(glItem.getLocalAmount());
-                    }
-                }
-                Long accountId = glItem.getAccountId();
-                if (accountIdList.contains(accountId)) {
-                    if (Objects.isNull(glItem.getSegments()) || glItem.getSegments().isEmpty()) {
-                        valid = false;
-                        fieldErrs.add("items");
-                        errMessages.add(MessageContext.getMessage("segment_is_null", new Object[]{line}));
-                    }
-                }
-
-            }
-
-            if (debit.abs().subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {
-                valid = false;
-                fieldErrs.add("items");
-                errMessages.add(MessageContext.getMessage("debit_and_credit_not_equal", new Object[]{line}));
-            }
-
-            request.setFieldErrors(fieldErrs);
-            request.setErrorMessage(errMessages);
-            line++;
-
-            if (valid) {
-                listValid.add(request);
-            } else {
-                listInValid.add(request);
-            }
-        }
-        ImportModelResponse<CreateGlTransHeader> response = new ImportModelResponse<>();
-        response.setListInvalid(listInValid);
-        response.setListValid(listValid);
-        response.setListDuplicate(listDuplicate);
-        response.setCountDuplicate(duplicate);
-        return response;
+        return treasuryImportService.validateImportGL(cid, uid, requests);
     }
 
     public List<CreateGlTransHeader> importGl(Long cid, String uid, List<CreateGlTransHeader> requests) {

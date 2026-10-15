@@ -13,6 +13,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.data.domain.Pageable;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -377,4 +378,6 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
             @Param("fromDate") Instant fromDate,
             @Param("toDate") Instant toDate
     );
+
+    List<TreasuryProfile> findByCompanyIdAndStatusAndIdIn(Long companyId, Integer status, Collection<Long> ids);
 }
