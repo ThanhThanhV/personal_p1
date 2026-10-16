@@ -1210,56 +1210,90 @@ public class TreasuryImportService {
                 errMessages.add(MessageContext.getMessage("description_must_be_null", new Object[]{line}));
             }
 
-            Set<Long> listAccountIds = new HashSet<Long>();
-            for (var item : request.getTreasuryDetails()) {
-                if (Objects.isNull(item.getDescription())) {
-                    valid = false;
-                    fieldErrs.add("description");
-                    errMessages.add(MessageContext.getMessage("description_must_be_null", new Object[]{line}));
-                }
+            // validate detail
+            List<TreasuryDetailsDTO> details = request.getTreasuryDetails();
 
-                if (item.getAccountId() != null) {
-                    listAccountIds.add(item.getAccountId());
-                } else {
-                    valid = false;
-                    fieldErrs.add("items");
-                    errMessages.add(MessageContext.getMessage("account_id_is_null", new Object[]{line}));
-                    break;
-                }
-            }
-            List<ErpAccountDTO> accountIds = accountDTOList.stream()
-                    .filter(account -> listAccountIds.contains(account.getId()))
-                    .toList();
+            if (details == null || details.isEmpty()) {
+                valid = false;
+                fieldErrs.add("items");
+                errMessages.add(MessageContext.getMessage("account_id_is_null", new Object[]{line}));
+            } else {
+                Set<Long> listAccountIds = new HashSet<>();
 
+                BigDecimal debit = BigDecimal.ZERO;
+                BigDecimal credit = BigDecimal.ZERO;
 
-            BigDecimal debit = BigDecimal.ZERO;
-            BigDecimal credit = BigDecimal.ZERO;
-            for (TreasuryDetailsDTO treasuryItem : request.getTreasuryDetails()) {
-                //validate credit - debit = 0
-                if (treasuryItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                    if (treasuryItem.getLocalAmount() != null) {
-                        debit = debit.add(treasuryItem.getLocalAmount());
+                for (TreasuryDetailsDTO item : details) {
+                    // Validate description
+                    if (item.getDescription() == null) {
+                        valid = false;
+                        fieldErrs.add("description");
+                        errMessages.add(MessageContext.getMessage("description_must_not_be_null", new Object[]{line}));
                     }
-                } else {
-                    if (treasuryItem.getLocalAmount() != null) {
-                        credit = credit.add(treasuryItem.getLocalAmount());
+
+                    // Validate accountId
+                    Long accountId = item.getAccountId();
+                    if (accountId == null) {
+                        valid = false;
+                        fieldErrs.add("items");
+                        errMessages.add(MessageContext.getMessage("account_id_is_null", new Object[]{line}));
+                    } else {
+                        listAccountIds.add(accountId);
                     }
-                }
-                Long accountId = treasuryItem.getAccountId();
-                if (accountIdList.contains(accountId)) {
-                    if (Objects.isNull(treasuryItem.getSegments()) || treasuryItem.getSegments().isEmpty()) {
+
+                    // Validate segments
+                    if (accountId != null && accountIdList.contains(accountId)
+                            && (item.getSegments() == null || item.getSegments().isEmpty())) {
                         valid = false;
                         fieldErrs.add("items");
                         errMessages.add(MessageContext.getMessage("segment_is_null", new Object[]{line}));
                     }
+
+                    // Calculate debit / credit
+                    BigDecimal amount = item.getLocalAmount();
+                    if (amount != null) {
+                        if (Objects.equals(item.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                            debit = debit.add(amount);
+                        } else {
+                            credit = credit.add(amount);
+                        }
+                    }
                 }
 
+                // Validate debit = credit
+                if (debit.abs().subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {
+                    valid = false;
+                    fieldErrs.add("items");
+                    errMessages.add(MessageContext.getMessage("debit_and_credit_not_equal", new Object[]{line}));
+                }
+
+                // Validate account
+                List<ErpAccountDTO> accountIds = accountDTOList.stream()
+                        .filter(account -> listAccountIds.contains(account.getId()))
+                        .toList();
+
+                for (var account : accountIds) {
+                    Long accountCurrencyId = account.getCurrencyId();
+
+                    if (Objects.equals(accountCurrencyId, baseExchangeRate.getFromCurrency())
+                            || Objects.equals(accountCurrencyId, request.getCurrencyId())) {
+                        continue;
+                    }
+
+                    valid = false;
+                    fieldErrs.add("items");
+                    errMessages.add(MessageContext.getMessage("currency-account-not-equals-currency-transaction", new Object[]{line}));
+                    break;
+                }
             }
 
-            if (debit.abs().subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {
+            // Validate paid amount
+            List<TreasuryTransactionDTO> treasuryTransactionDTOS = request.getTreasuryTransactionDTOS();
+
+            if (treasuryTransactionDTOS == null || treasuryTransactionDTOS.isEmpty()) {
                 valid = false;
                 fieldErrs.add("items");
-                errMessages.add(MessageContext.getMessage("debit_and_credit_not_equal", new Object[]{line}));
+                errMessages.add(MessageContext.getMessage("transaction_to_pay_null", new Object[]{line}));
             }
 
             request.setFieldErrors(fieldErrs);
