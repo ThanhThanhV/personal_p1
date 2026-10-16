@@ -23,8 +23,6 @@ import java.util.List;
 @EqualsAndHashCode(callSuper = false)
 public class TreasuryDetails extends XDPBasePersistModel<Long> {
     @Id
-    @IdSnowflake
-    @GeneratedValue(generator = "id")
     private Long id;
     private Long treasuryHeaderId;  // id của treasury header
     private Long accountId;  // tài khoản

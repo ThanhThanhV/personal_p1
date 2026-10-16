@@ -97,4 +97,8 @@ public class TreasuryHeaderDTO extends XDPBaseDTO {
     private List<TreasuryTransactionDTO> treasuryTransactionDTOS;
 
     Map<String, Object> workflowConfig;
+
+    private List<String> fieldErrors;
+    private List<String> errorMessage;
+    private String no;
 }
