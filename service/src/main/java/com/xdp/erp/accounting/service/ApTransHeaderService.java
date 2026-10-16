@@ -531,6 +531,9 @@ public class ApTransHeaderService {
                 (req.getTransactionStageIds() == null || req.getTransactionStageIds().isEmpty())
                         ? null
                         : req.getTransactionStageIds(),
+                (req.getTransactionTypeIds() == null || req.getTransactionTypeIds().isEmpty())
+                        ? null
+                        : req.getTransactionTypeIds(),
                 cancelStatuses,
                 cancelStatusEmpty,
                 search,
