@@ -39,6 +39,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
+import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.md.sdk.dto.erp.AccountRefDTO;
 import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
 import com.xdp.md.sdk.dto.erp.PeriodDTO;
@@ -993,6 +994,7 @@ public class TreasuryHeaderService {
         header.setStatus(Constants.ENTITY_ACTIVE);
         header.setDocumentNumber(generateCode(cid, uid, header.getPostingDate()));
         header.setFiscalYearId(getFiscalYearId(cid, uid, header.getPeriodId()));
+        header.setId((SnowflakeId.getInstance().nextId()));
         updateTotalAmount(header, headerDTO);
         return treasuryHeaderRepo.save(header);
     }
@@ -1030,6 +1032,7 @@ public class TreasuryHeaderService {
             treasuryDetails.setTransactionAmount(detailsDTO.getTransactionAmount());
             treasuryDetails.setTreasuryHeaderId(header.getId());
             treasuryDetails.setVendorId(detailsDTO.getVendorId() != null ? detailsDTO.getVendorId() : header.getVendorId());
+            treasuryDetails.setId((SnowflakeId.getInstance().nextId()));
             detailsListSave.add(treasuryDetails);
         });
         return treasuryDetailsRepo.saveAll(detailsListSave);
@@ -1320,7 +1323,7 @@ public class TreasuryHeaderService {
         return periodDTO.getFiscalYearId();
     }
 
-    private void processSegments(
+    public void processSegments(
             Long cid,
             String uid,
             List<TreasuryDetailsDTO> detailDTOs,
