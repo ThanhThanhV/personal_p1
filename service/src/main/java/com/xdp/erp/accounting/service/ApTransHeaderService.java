@@ -30,6 +30,7 @@ import com.xdp.kafka.dto.EventRequest;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.erp.accounting.service.print.VoucherAttachmentBuilder;
 import com.xdp.lib.utils.CompareUtil;
 import com.xdp.lib.utils.MapperUtils;
 import com.xdp.lib.utils.MessageContext;
@@ -90,6 +91,7 @@ public class ApTransHeaderService {
     private final ArTransDetailsRepo arTransDetailsRepo;
 
     private final ErpMdModuleService erpMdModuleService;
+    private final VoucherAttachmentBuilder voucherAttachmentBuilder;
 
     private final CoElementRepo coElementRepo;
 
@@ -504,6 +506,51 @@ public class ApTransHeaderService {
         final int end = Math.min((start + pageable.getPageSize()), listApDocument.size());
 
         return new PageImpl<>(listApDocument.subList(start, end), pageable, listApDocument.size());
+    }
+
+    /**
+     * Dữ liệu điền file đính kèm Phiếu chi (Mẫu 02-TT) cho chứng từ AP. payload: {"rootId": id chứng từ AP}.
+     * Người nhận tiền / địa chỉ lấy theo nhà cung cấp (VendorDTO); số tiền = tổng phát sinh Nợ.
+     */
+    public Map<String, Object> actionAttachment(Long cid, String uid, Map<String, Object> payload) {
+        Long rootId = org.apache.commons.collections.MapUtils.getLong(payload, "rootId", 0L);
+        if (CompareUtil.compare(rootId, 0L)) {
+            throw new BusinessException(Constants.ValidationCode.data_not_found);
+        }
+        ApTransHeader header = repo.findByCompanyIdAndId(cid, rootId)
+                .orElseThrow(() -> new EntityNotFoundException(ApTransHeader.class, rootId));
+
+        String receiverName = "";
+        String receiverAddress = "";
+        if (header.getVendorId() != null) {
+            try {
+                VendorDTO vendor = erpMdModuleService.findVendorDTOById(cid, uid, header.getVendorId());
+                if (vendor != null) {
+                    receiverName = Objects.toString(vendor.getVendorName(), "");
+                    receiverAddress = Objects.toString(vendor.getAddress1(), "");
+                }
+            } catch (Exception e) {
+                log.warn("actionAttachment: failed to load vendor {} for cid={}", header.getVendorId(), cid, e);
+            }
+        }
+
+        List<Long> debitAccountIds = new ArrayList<>();
+        List<Long> creditAccountIds = new ArrayList<>();
+        BigDecimal debitTotal = BigDecimal.ZERO;
+        for (ApTransDetails d : apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(
+                cid, header.getId(), Constants.ENTITY_ACTIVE)) {
+            if (Constants.TRANSACTION_RECORD_TYPE_DEBIT.equals(d.getRecordType())) {
+                debitAccountIds.add(d.getAccountId());
+                debitTotal = debitTotal.add(d.getLocalAmount() != null ? d.getLocalAmount().abs() : BigDecimal.ZERO);
+            } else {
+                creditAccountIds.add(d.getAccountId());
+            }
+        }
+
+        return voucherAttachmentBuilder.build(cid, uid, new VoucherAttachmentBuilder.VoucherSource(
+                header.getDocumentNumber(), header.getPostingDate(), header.getDescription(), header.getReferenceDocument(),
+                header.getSobId(), header.getFromCurrencyId(), receiverName, receiverAddress,
+                debitAccountIds, creditAccountIds, debitTotal));
     }
 
     public Page<ApDocumentDTO> filterDocument(Long cid, String uid, ApTransHeaderFilterReq req, Integer statusWork, Pageable pageable) {
