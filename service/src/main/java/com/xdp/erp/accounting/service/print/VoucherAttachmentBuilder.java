@@ -87,7 +87,7 @@ public class VoucherAttachmentBuilder {
     }
 
     // Đơn vị / địa chỉ: tổ chức hạch toán theo đồng tiền chứng từ, fallback theo công ty
-    private CompanyCodeDTO resolveCompanyCode(Long cid, String uid, Long currencyId) {
+    public CompanyCodeDTO resolveCompanyCode(Long cid, String uid, Long currencyId) {
         try {
             List<CompanyCodeDTO> companyCodes = erpMdModuleService.getListCompanyCode(cid, uid);
             if (companyCodes == null || companyCodes.isEmpty()) {
@@ -164,7 +164,7 @@ public class VoucherAttachmentBuilder {
     }
 
     /** Định dạng số tiền kiểu Việt Nam: nghìn ".", thập phân ",". */
-    private static String formatAmount(BigDecimal amount) {
+    public static String formatAmount(BigDecimal amount) {
         DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.US);
         symbols.setGroupingSeparator('.');
         symbols.setDecimalSeparator(',');
