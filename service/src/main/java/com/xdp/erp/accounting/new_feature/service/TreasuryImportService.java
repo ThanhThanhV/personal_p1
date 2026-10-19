@@ -1408,15 +1408,6 @@ public class TreasuryImportService {
                 }
             }
 
-            // Validate paid amount
-            List<TreasuryTransactionDTO> treasuryTransactionDTOS = request.getTreasuryTransactionDTOS();
-
-            if (treasuryTransactionDTOS == null || treasuryTransactionDTOS.isEmpty()) {
-                valid = false;
-                fieldErrs.add("items");
-                errMessages.add(MessageContext.getMessage("transaction_to_pay_null", new Object[]{line}));
-            }
-
             request.setFieldErrors(fieldErrs);
             request.setErrorMessage(errMessages);
             line++;
