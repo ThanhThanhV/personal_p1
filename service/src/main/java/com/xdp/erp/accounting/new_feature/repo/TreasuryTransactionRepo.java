@@ -292,4 +292,6 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
           AND t.type = :type
     """)
     BigDecimal sumPaidAmountByForecastIdAndType(@Param("forecastId") Long forecastId, @Param("type") String type);
+
+    List<TreasuryTransaction> findByCompanyIdAndCodeIn(Long companyId, Set<String> codes);
 }
