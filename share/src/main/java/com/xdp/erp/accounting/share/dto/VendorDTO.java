@@ -49,4 +49,9 @@ public class VendorDTO extends XDPBaseDTO {
     private BigDecimal totalAmount;
 
     private String invoiceType;
+
+    private String nameViPri;
+    private String nameEnPri;
+    private String nameViAlt;
+    private String nameEnAlt;
 }

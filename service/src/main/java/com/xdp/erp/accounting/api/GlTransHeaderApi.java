@@ -173,6 +173,18 @@ public class GlTransHeaderApi {
         }
     }
 
+    @PostMapping("/action/attachment")
+    @ActionMapping(action = Permission.UPDATE)
+    protected ResponseEntity<?> actionAttachment(@RequestHeader Long cid
+            , @RequestHeader String uid
+            , @RequestBody Map<String, Object> data) {
+        try {
+            return ResponseUtils.handlerSuccess(service.actionAttachment(cid, uid, data));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @PostMapping("/get-by-func/{funcId}")
     @ActionMapping(action = Permission.CREATE)
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"

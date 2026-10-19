@@ -40,6 +40,7 @@ import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.erp.accounting.service.print.VoucherAttachmentBuilder;
 import com.xdp.lib.utils.CompareUtil;
 import com.xdp.lib.utils.MapperUtils;
 import com.xdp.lib.utils.MessageContext;
@@ -111,6 +112,7 @@ public class ArTransHeaderService {
     private final ApTransDetailsRepo apTransDetailsRepo;
 
     private final ErpMdModuleService erpMdModuleService;
+    private final VoucherAttachmentBuilder voucherAttachmentBuilder;
 
     private final CoElementRepo coElementRepo;
 
@@ -2506,6 +2508,51 @@ public class ArTransHeaderService {
         return result;
     }
 
+    /**
+     * Dữ liệu điền file đính kèm Phiếu (Mẫu 02-TT) cho chứng từ AR. payload: {"rootId": id chứng từ AR}.
+     * Người nhận tiền / địa chỉ lấy theo khách hàng (CustomerDTO); số tiền = tổng phát sinh Nợ.
+     */
+    public Map<String, Object> actionAttachment(Long cid, String uid, Map<String, Object> payload) {
+        Long rootId = org.apache.commons.collections.MapUtils.getLong(payload, "rootId", 0L);
+        if (CompareUtil.compare(rootId, 0L)) {
+            throw new BusinessException(Constants.ValidationCode.data_not_found);
+        }
+        ArTransHeader header = repo.findByCompanyIdAndId(cid, rootId)
+                .orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class, rootId));
+
+        String receiverName = "";
+        String receiverAddress = "";
+        if (header.getCustomerId() != null) {
+            try {
+                CustomerDTO customer = erpMdModuleService.findCustomerDTOById(cid, uid, header.getCustomerId());
+                if (customer != null) {
+                    receiverName = Objects.toString(customer.getAccountName(), "");
+                    receiverAddress = Objects.toString(customer.getAccountAddress(), "");
+                }
+            } catch (Exception e) {
+                log.warn("actionAttachment: failed to load customer {} for cid={}", header.getCustomerId(), cid, e);
+            }
+        }
+
+        List<Long> debitAccountIds = new ArrayList<>();
+        List<Long> creditAccountIds = new ArrayList<>();
+        BigDecimal debitTotal = BigDecimal.ZERO;
+        for (ArTransDetails d : arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(
+                cid, header.getId(), Constants.ENTITY_ACTIVE)) {
+            if (Constants.TRANSACTION_RECORD_TYPE_DEBIT.equals(d.getRecordType())) {
+                debitAccountIds.add(d.getAccountId());
+                debitTotal = debitTotal.add(d.getLocalAmount() != null ? d.getLocalAmount().abs() : BigDecimal.ZERO);
+            } else {
+                creditAccountIds.add(d.getAccountId());
+            }
+        }
+
+        return voucherAttachmentBuilder.build(cid, uid, new VoucherAttachmentBuilder.VoucherSource(
+                header.getDocumentNumber(), header.getPostingDate(), header.getDescription(), header.getReferenceDocument(),
+                header.getSobId(), header.getFromCurrencyId(), receiverName, receiverAddress,
+                debitAccountIds, creditAccountIds, debitTotal));
+    }
+
     public Page<ArDocumentDTO> filterDocument(Long cid, String uid, ArTransHeaderFilterReq req, Integer statusWork, Pageable pageable) {
 
         var listArDocument = new ArrayList<ArDocumentDTO>();
@@ -2533,6 +2580,9 @@ public class ArTransHeaderService {
                 (req.getTransactionStageIds() == null || req.getTransactionStageIds().isEmpty())
                         ? null
                         : req.getTransactionStageIds(),
+                (req.getTransactionTypeIds() == null || req.getTransactionTypeIds().isEmpty())
+                        ? null
+                        : req.getTransactionTypeIds(),
                 cancelStatuses,
                 cancelStatusEmpty,
                 search,

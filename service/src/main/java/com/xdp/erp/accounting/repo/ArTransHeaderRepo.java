@@ -124,6 +124,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
                     "where ath.companyId = :companyId " +
                     "and (ath.customerId in :customerIds or (COALESCE(:customerIds, '1') = '1') ) " +
                     "and (ath.transStage in :transStage or (COALESCE(:transStage, '1') = '1') ) " +
+                    "and (ath.transactionTypeId in :transactionTypeIds or (COALESCE(:transactionTypeIds, '1') = '1') ) " +
                     "and (:cancelStatusEmpty = true or ath.cancelStatus in :cancelStatus) " +
                     "and (:arDocType IS NULL OR ath.arDocType = :arDocType) " +
                     " and (cast(:fromDate as timestamp) is null or ath.postingDate >= :fromDate)" +
@@ -164,6 +165,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             @Param("fromDate") Instant fromDate,
             @Param("toDate") Instant toDate,
             @Param("transStage") List<Integer> transStage,
+            @Param("transactionTypeIds") List<Long> transactionTypeIds,
             @Param("cancelStatus") List<Integer> cancelStatus,
             @Param("cancelStatusEmpty") boolean cancelStatusEmpty,
             @Param("search") String search,
