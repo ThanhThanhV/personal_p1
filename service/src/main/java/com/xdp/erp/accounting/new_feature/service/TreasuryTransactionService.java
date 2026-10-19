@@ -390,6 +390,7 @@ public class TreasuryTransactionService {
                     .periodTo(profile.getDisbursementDate())
                     .code(sequenceService.nextTreasuryProfileCode(cid, SequenceCode.TREASURY_TRANSACTION))
                     .treasuryTransactionState(Constants.WORKFLOW_STATUS.approved.v())
+                    .cancelStatus(Constants.CANCEL_STATUS_NORMAL)
                     .companyId(cid)
                     .createBy(uid)
                     .build();

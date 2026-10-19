@@ -39,6 +39,8 @@ public class TreasuryDetailsDTO extends XDPBaseDTO {
     private Long taxId;
     // nha cung cap
     private Long vendorId;
+    // ma giao dich
+    private String transactionCode;
 
     @Builder.Default
     private Integer indexItem = 0;
