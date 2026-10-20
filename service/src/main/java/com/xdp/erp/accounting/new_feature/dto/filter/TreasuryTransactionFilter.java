@@ -57,6 +57,7 @@ public class TreasuryTransactionFilter {
             types = List.of(Constants.TREASURY_TRANSACTION_TYPE.principal.v(),
                     Constants.TREASURY_TRANSACTION_TYPE.interest.v(),
                     Constants.TREASURY_TRANSACTION_TYPE.penalty.v(),
+                    Constants.TREASURY_TRANSACTION_TYPE.disbursement.v(),
                     Constants.TREASURY_TRANSACTION_TYPE.fee.v());
         }
     }

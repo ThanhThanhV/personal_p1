@@ -204,7 +204,8 @@ public class TreasuryHeaderService {
             }
             TreasuryHeader form = treasuryHeaderRepo.findByCompanyIdAndId(cid, rootId).orElseThrow(() -> new EntityNotFoundException(TreasuryHeader.class, rootId));
             form.setTransactionStage(state);
-            treasuryTransactionService.updatePaidAmountByHeaderId(cid, uid, form.getId(), form.getTreasuryProfileId());
+            treasuryTransactionService.updatePaidAmountByHeaderId(cid, uid, form.getId(), form.getTreasuryProfileId(),
+                    Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v()));
             List<TreasuryDetails> details = getDetails(form.getId());
             // sync GL, AP, AR
             syncErp(cid, uid, form, details);

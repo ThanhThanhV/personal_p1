@@ -72,7 +72,7 @@ public class TreasuryTransactionService {
     private final TreasuryProfileRepo profileRepo;
     private final TreasuryForecastRepo forecastRepo;
     private final TreasuryProfileRepo treasuryProfileRepo;
-    private final EContractBalanceRepo contractBalanceRepo;
+    private final ContractCreditGuard contractCreditGuard;
     private final CoElementRepo coElementRepo;
     private final CoElementDetailRepo coElementDetailRepo;
     private final TreasuryTransactionDetailRepo treasuryTransactionDetailRepo;
@@ -390,9 +390,20 @@ public class TreasuryTransactionService {
                     .periodTo(profile.getDisbursementDate())
                     .code(sequenceService.nextTreasuryProfileCode(cid, SequenceCode.TREASURY_TRANSACTION))
                     .treasuryTransactionState(Constants.WORKFLOW_STATUS.approved.v())
+                    .cancelStatus(Constants.CANCEL_STATUS_NORMAL)
                     .companyId(cid)
                     .createBy(uid)
                     .build();
+
+            if (profile.getTreasuryType() == 1){ // treasuryType = 1(cho vay) -> gd thu
+                transaction.setCustomerId(profile.getBorrowerId());
+                transaction.setBankAccount(profile.getBorrowerBankAccount());
+                transaction.setBank(profile.getBorrowerBank());
+            }else { // treasuryType = 0(vay) -> gd chi
+                transaction.setVendorId(profile.getLenderId());
+                transaction.setBankAccount(profile.getLenderBankAccount());
+                transaction.setBank(profile.getLenderBank());
+            }
 
             transactionRepo.save(transaction);
         }
@@ -770,15 +781,23 @@ public class TreasuryTransactionService {
         } else {
             transaction.setState("PARTIAL");
         }
+        // Trả gốc KHÔNG khôi phục hạn mức hợp đồng: khả dụng = tổng hạn mức − Σ đã giải ngân thực tế.
+    }
 
-        // tang han muc kha dung neu la tra goc
-        if (Constants.TREASURY_TRANSACTION_TYPE.principal.v().equals(transaction.getType())){
-            EContractBalance contractBalance = contractBalanceRepo
-                    .findByCompanyIdAndContractId(history.getCompanyId(), history.getContractId());
-            BigDecimal balance = contractBalance.getBalance().add(history.getAmount());
-            contractBalance.setBalance(balance);
-            contractBalanceRepo.save(contractBalance);
-        }
+    /**
+     * Σ tiền giải ngân (bản tệ) trong các dòng lịch sử thanh toán. Dòng huỷ mang số âm nên tự trừ đi.
+     */
+    private BigDecimal disbursementLcy(List<TransactionPaymentHistory> histories,
+                                       Map<Long, TreasuryTransaction> transactionMap, TreasuryProfile profile) {
+        BigDecimal rate = Optional.ofNullable(profile.getExchangeRate()).orElse(BigDecimal.ONE);
+        return histories.stream()
+                .filter(h -> {
+                    TreasuryTransaction tx = transactionMap.get(h.getTreasuryTransactionId());
+                    return tx != null && Constants.TREASURY_TRANSACTION_TYPE.disbursement.v().equals(tx.getType());
+                })
+                .map(h -> Optional.ofNullable(h.getAmount()).orElse(BigDecimal.ZERO))
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .multiply(rate);
     }
 
     private void updateForecasts(Set<Long> forecastIds, Map<Long, TreasuryForecast> forecastMap) {
@@ -866,6 +885,10 @@ public class TreasuryTransactionService {
                 referenceId,
                 transDocType);
 
+        // Báo sớm lúc lập/sửa phiếu giải ngân. Không khoá: chốt chặn thật ở updatePaidAmountByHeaderId.
+        contractCreditGuard.assertCanDisburse(cid, uid, profile.getContractId(),
+                disbursementLcy(histories, toTransactionMap(transactions), profile));
+
         transactionPaymentHistoryRepo.saveAll(histories);
 
     }
@@ -901,17 +924,38 @@ public class TreasuryTransactionService {
 
     }
 
-    public void updatePaidAmountByHeaderId(Long cid, String uid, Long treasuryHeaderId, Long treasuryProfileId){
+    /**
+     * @param enforceCreditLimit true khi phiếu được DUYỆT — chặn giải ngân vượt hạn mức hợp đồng. Các trạng
+     *                           thái khác (vd từ chối) không chặn, để thao tác từ chối phiếu không bị kẹt
+     *                           vì chính phiếu vượt hạn mức đó.
+     */
+    public void updatePaidAmountByHeaderId(Long cid, String uid, Long treasuryHeaderId, Long treasuryProfileId,
+                                           boolean enforceCreditLimit){
 
         List<TransactionPaymentHistory> histories = transactionPaymentHistoryRepo
                 .findByTreasuryHeaderIdAndCompanyId(treasuryHeaderId, cid);
 
+        // Khoá theo hợp đồng TRƯỚC khi nạp HSV: hai phiếu giải ngân cùng hợp đồng duyệt đồng thời sẽ
+        // chạy tuần tự, phiếu sau đọc được số đã giải ngân của phiếu trước (kể cả khi cùng một HSV).
+        // Gom đủ tập hợp đồng (trên phiếu + hiện tại của HSV, vì HSV có thể đã đổi hợp đồng sau khi lập
+        // phiếu) rồi khoá MỘT lượt theo thứ tự tăng dần — khoá lẻ từng cái dễ chờ vòng tròn (deadlock).
+        Set<Long> contractIds = new HashSet<>();
+        histories.forEach(h -> contractIds.add(h.getContractId()));
+        contractIds.add(profileRepo.findContractIdById(treasuryProfileId));
+        contractCreditGuard.lockAll(cid, contractIds);
         TreasuryProfile profile = getActiveProfile(treasuryProfileId);
         List<Long> transactionIds = getTransactionIdsByPayment(histories);
         List<TreasuryTransaction> transactions = getTransactions(transactionIds, cid);
         Map<Long, TreasuryTransaction> transactionMap = toTransactionMap(transactions);
         Set<Long> forecastIds = getForecastIds(transactions);
         Map<Long, TreasuryForecast> forecastMap = getForecastMap(forecastIds);
+
+        // Giải ngân thực tế: kiểm lại hạn mức NGAY trước khi ghi nhận, kể cả HSV đã duyệt — không dựa
+        // vào lần kiểm lúc tạo HSV hay lúc lập phiếu.
+        if (enforceCreditLimit) {
+            contractCreditGuard.assertCanDisburse(cid, uid, profile.getContractId(),
+                    disbursementLcy(histories, transactionMap, profile));
+        }
 
         for (TransactionPaymentHistory history : histories) {
             TreasuryTransaction transaction = transactionMap.get(history.getTreasuryTransactionId());

@@ -107,6 +107,8 @@ public class TreasuryImportService {
             TreasuryPaymentDTO paymentDTO = request.getTreasuryPayment();
             paymentDTO.setReferenceTransactionId(ap.getId());
             paymentDTO.setReferenceTransaction("AP");
+            paymentDTO.setDocumentNumber(ap.getDocumentNumber());
+            paymentDTO.setDocDate(ap.getDocDate());
 
             savedPayments.add(TreasuryPayment.of(cid, uid, paymentDTO));
 
@@ -153,6 +155,8 @@ public class TreasuryImportService {
             TreasuryPaymentDTO paymentDTO = request.getTreasuryPayment();
             paymentDTO.setReferenceTransactionId(ar.getId());
             paymentDTO.setReferenceTransaction("AR");
+            paymentDTO.setDocumentNumber(ar.getDocumentNumber());
+            paymentDTO.setDocDate(ar.getDocDate());
 
             savedPayments.add(TreasuryPayment.of(cid, uid, paymentDTO));
 
@@ -199,6 +203,8 @@ public class TreasuryImportService {
             TreasuryPaymentDTO paymentDTO = request.getTreasuryPayment();
             paymentDTO.setReferenceTransactionId(gl.getId());
             paymentDTO.setReferenceTransaction("GL");
+            paymentDTO.setDocumentNumber(gl.getDocumentNumber());
+            paymentDTO.setDocDate(gl.getDocDate());
 
             savedPayments.add(TreasuryPayment.of(cid, uid, paymentDTO));
 
@@ -245,6 +251,8 @@ public class TreasuryImportService {
             TreasuryPaymentDTO paymentDTO = request.getTreasuryPayment();
             paymentDTO.setReferenceTransactionId(th.getId());
             paymentDTO.setReferenceTransaction("TREASURY_HEADER");
+            paymentDTO.setDocumentNumber(th.getDocumentNumber());
+            paymentDTO.setDocDate(th.getDocDate());
 
             savedPayments.add(TreasuryPayment.of(cid, uid, paymentDTO));
 
@@ -1151,6 +1159,23 @@ public class TreasuryImportService {
                 .filter(Objects::nonNull)
                 .toList();
         List<ErpAccountDTO> accountDTOList = erpMdModuleService.listAccountByIds(cid, uid, ListIds);
+
+        Set<String> transactionCodes = getTransactionCodes(requests);
+        Map<String, TreasuryTransaction> transactionByCode = new HashMap<>();
+
+        if (!transactionCodes.isEmpty()) {
+            List<TreasuryTransaction> transactions = transactionRepo.findByCompanyIdAndCodeIn(cid, transactionCodes);
+
+            transactionByCode = transactions.stream()
+                    .filter(transaction -> transaction.getCode() != null)
+                    .collect(Collectors.toMap(
+                            TreasuryTransaction::getCode,
+                            Function.identity(),
+                            (existing, replacement) -> existing
+                    ));
+        }
+
+        Set<String> existingTransactionCodes = transactionByCode.keySet();
         for (TreasuryHeaderDTO request : requests) {
             boolean valid = true;
             List<String> fieldErrs = new ArrayList<>();
@@ -1211,24 +1236,65 @@ public class TreasuryImportService {
             }
 
             // validate detail
+            // validate detail
             List<TreasuryDetailsDTO> details = request.getTreasuryDetails();
 
             if (details == null || details.isEmpty()) {
                 valid = false;
                 fieldErrs.add("items");
-                errMessages.add(MessageContext.getMessage("account_id_is_null", new Object[]{line}));
+                errMessages.add(
+                        MessageContext.getMessage(
+                                "account_id_is_null",
+                                new Object[]{line}
+                        )
+                );
             } else {
                 Set<Long> listAccountIds = new HashSet<>();
 
                 BigDecimal debit = BigDecimal.ZERO;
                 BigDecimal credit = BigDecimal.ZERO;
 
+                boolean hasDebit = false;
+                boolean hasCredit = false;
+
                 for (TreasuryDetailsDTO item : details) {
+
+                    String transactionCode = item.getTransactionCode();
+
+                    if (transactionCode == null || transactionCode.isBlank()) {
+                        valid = false;
+                        fieldErrs.add("transactionCode");
+                        errMessages.add(
+                                MessageContext.getMessage(
+                                        "transaction_code_must_not_be_null",
+                                        new Object[]{line}
+                                )
+                        );
+                    } else if (Objects.equals(
+                            item.getRecordType(),
+                            Constants.TRANSACTION_RECORD_TYPE_DEBIT)
+                            && !existingTransactionCodes.contains(transactionCode.trim())) {
+
+                        valid = false;
+                        fieldErrs.add("transactionCode");
+                        errMessages.add(
+                                MessageContext.getMessage(
+                                        "transaction_code_not_found",
+                                        new Object[]{line, transactionCode}
+                                )
+                        );
+                    }
+
                     // Validate description
                     if (item.getDescription() == null) {
                         valid = false;
                         fieldErrs.add("description");
-                        errMessages.add(MessageContext.getMessage("description_must_not_be_null", new Object[]{line}));
+                        errMessages.add(
+                                MessageContext.getMessage(
+                                        "description_must_not_be_null",
+                                        new Object[]{line}
+                                )
+                        );
                     }
 
                     // Validate accountId
@@ -1236,35 +1302,89 @@ public class TreasuryImportService {
                     if (accountId == null) {
                         valid = false;
                         fieldErrs.add("items");
-                        errMessages.add(MessageContext.getMessage("account_id_is_null", new Object[]{line}));
+                        errMessages.add(
+                                MessageContext.getMessage(
+                                        "account_id_is_null",
+                                        new Object[]{line}
+                                )
+                        );
                     } else {
                         listAccountIds.add(accountId);
                     }
 
                     // Validate segments
-                    if (accountId != null && accountIdList.contains(accountId)
-                            && (item.getSegments() == null || item.getSegments().isEmpty())) {
+                    if (accountId != null
+                            && accountIdList.contains(accountId)
+                            && (item.getSegments() == null
+                            || item.getSegments().isEmpty())) {
                         valid = false;
                         fieldErrs.add("items");
-                        errMessages.add(MessageContext.getMessage("segment_is_null", new Object[]{line}));
+                        errMessages.add(
+                                MessageContext.getMessage(
+                                        "segment_is_null",
+                                        new Object[]{line}
+                                )
+                        );
                     }
 
-                    // Calculate debit / credit
+                    // Validate recordType và tính tổng Nợ/Có
+                    Integer recordType = item.getRecordType();
                     BigDecimal amount = item.getLocalAmount();
-                    if (amount != null) {
-                        if (Objects.equals(item.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+
+                    if (Objects.equals(
+                            recordType,
+                            Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+
+                        hasDebit = true;
+
+                        if (amount != null) {
                             debit = debit.add(amount);
-                        } else {
+                        }
+
+                    } else if (Objects.equals(
+                            recordType,
+                            Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+
+                        hasCredit = true;
+
+                        if (amount != null) {
                             credit = credit.add(amount);
                         }
+
+                    } else {
+                        valid = false;
+                        fieldErrs.add("items");
+                        errMessages.add(
+                                MessageContext.getMessage(
+                                        "record_type_invalid",
+                                        new Object[]{line}
+                                )
+                        );
                     }
                 }
 
-                // Validate debit = credit
-                if (debit.abs().subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {
+                // Validate phải có ít nhất một dòng Nợ và một dòng Có
+                if (!hasDebit || !hasCredit) {
                     valid = false;
                     fieldErrs.add("items");
-                    errMessages.add(MessageContext.getMessage("debit_and_credit_not_equal", new Object[]{line}));
+                    errMessages.add(
+                            MessageContext.getMessage(
+                                    "debit_credit_required",
+                                    new Object[]{line}
+                            )
+                    );
+                }
+
+                // Validate tổng Nợ = tổng Có
+                if (debit.abs().compareTo(credit.abs()) != 0) {
+                    valid = false;
+                    fieldErrs.add("items");
+                    errMessages.add(
+                            MessageContext.getMessage(
+                                    "debit_and_credit_not_equal",
+                                    new Object[]{line}
+                            )
+                    );
                 }
 
                 // Validate account
@@ -1275,25 +1395,25 @@ public class TreasuryImportService {
                 for (var account : accountIds) {
                     Long accountCurrencyId = account.getCurrencyId();
 
-                    if (Objects.equals(accountCurrencyId, baseExchangeRate.getFromCurrency())
-                            || Objects.equals(accountCurrencyId, request.getCurrencyId())) {
+                    if (Objects.equals(
+                            accountCurrencyId,
+                            baseExchangeRate.getFromCurrency())
+                            || Objects.equals(
+                            accountCurrencyId,
+                            request.getCurrencyId())) {
                         continue;
                     }
 
                     valid = false;
                     fieldErrs.add("items");
-                    errMessages.add(MessageContext.getMessage("currency-account-not-equals-currency-transaction", new Object[]{line}));
+                    errMessages.add(
+                            MessageContext.getMessage(
+                                    "currency-account-not-equals-currency-transaction",
+                                    new Object[]{line}
+                            )
+                    );
                     break;
                 }
-            }
-
-            // Validate paid amount
-            List<TreasuryTransactionDTO> treasuryTransactionDTOS = request.getTreasuryTransactionDTOS();
-
-            if (treasuryTransactionDTOS == null || treasuryTransactionDTOS.isEmpty()) {
-                valid = false;
-                fieldErrs.add("items");
-                errMessages.add(MessageContext.getMessage("transaction_to_pay_null", new Object[]{line}));
             }
 
             request.setFieldErrors(fieldErrs);
@@ -1306,6 +1426,7 @@ public class TreasuryImportService {
                 listInValid.add(request);
             }
         }
+
         ImportModelResponse<TreasuryHeaderDTO> response = new ImportModelResponse<>();
         response.setListInvalid(listInValid);
         response.setListValid(listValid);
@@ -1484,6 +1605,10 @@ public class TreasuryImportService {
         if (valid.getListInvalid() != null && !valid.getListInvalid().isEmpty()) {
             throw new BusinessException(Constants.ValidationCode.data_invalid);
         }
+
+        // Enrich giao dịch và số tiền thanh toán cho từng header trước khi save.
+        enrichTransactionsForImport(cid, requests);
+
         List<TreasuryHeaderDTO> results = new ArrayList<>();
         List<TreasuryHeader> headersToSave = new ArrayList<>();
         List<TreasuryDetails> detailsToSave = new ArrayList<>();
@@ -1535,6 +1660,107 @@ public class TreasuryImportService {
         treasuryDetailsRepo.saveAll(detailsToSave);
         return results;
     }
+
+    private Set<String> getTransactionCodes(List<TreasuryHeaderDTO> requests){
+        Set<String> transactionCodes = new HashSet<>();
+
+        for (TreasuryHeaderDTO header : requests) {
+            List<TreasuryDetailsDTO> details = header.getTreasuryDetails();
+
+            if (CollectionUtils.isEmpty(details)) {
+                continue;
+            }
+
+            for (TreasuryDetailsDTO detail : details) {
+                if (!Objects.equals(
+                        detail.getRecordType(),
+                        Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                    continue;
+                }
+
+                String code = detail.getTransactionCode();
+
+                if (code != null && !code.isBlank()) {
+                    transactionCodes.add(code);
+                }
+            }
+        }
+        return transactionCodes;
+    }
+
+    private void enrichTransactionsForImport(
+            Long cid,
+            List<TreasuryHeaderDTO> requests) {
+
+        if (CollectionUtils.isEmpty(requests)) {
+            return;
+        }
+
+        // Thu thập tất cả mã giao dịch từ các dòng Nợ.
+        Set<String> transactionCodes = getTransactionCodes(requests);
+
+        if (transactionCodes.isEmpty()) {
+            return;
+        }
+
+        // Query giao dịch một lần.
+        List<TreasuryTransaction> transactions = transactionRepo.findByCompanyIdAndCodeIn(cid, transactionCodes);
+
+        Map<String, TreasuryTransaction> transactionByCode = transactions.stream()
+                        .collect(Collectors.toMap(
+                                TreasuryTransaction::getCode,
+                                Function.identity(),
+                                (existing, replacement) -> existing));
+
+        // Enrich riêng từng header, không cộng chéo giữa các header.
+        for (TreasuryHeaderDTO header : requests) {
+            List<TreasuryDetailsDTO> details = header.getTreasuryDetails();
+
+            if (CollectionUtils.isEmpty(details)) {
+                continue;
+            }
+
+            Map<String, BigDecimal> paymentMap = new LinkedHashMap<>();
+
+            for (TreasuryDetailsDTO detail : details) {
+                if (!Objects.equals(
+                        detail.getRecordType(),
+                        Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                    continue;
+                }
+
+                String code = detail.getTransactionCode();
+                BigDecimal amount = detail.getLocalAmount();
+
+                if (code == null || code.isBlank() || amount == null) {
+                    continue;
+                }
+
+                TreasuryTransaction transaction = transactionByCode.get(code);
+
+                if (transaction == null) {
+                    throw new BusinessException(Constants.ValidationCode.data_invalid);
+                }
+
+                // Cộng tiền theo mã giao dịch trong header hiện tại.
+                paymentMap.merge(code, amount, BigDecimal::add);
+            }
+
+            // Tạo lại danh sách giao dịch của header từ paymentMap.
+            List<TreasuryTransactionDTO> transactionDTOs = new ArrayList<>();
+
+            for (Map.Entry<String, BigDecimal> entry : paymentMap.entrySet()) {
+                TreasuryTransaction transaction = transactionByCode.get(entry.getKey());
+
+                TreasuryTransactionDTO dto = TreasuryTransaction.toDTO(transaction);
+                dto.setPayAmount(entry.getValue());
+                transactionDTOs.add(dto);
+            }
+
+            header.setTreasuryTransactionDTOS(transactionDTOs);
+        }
+    }
+
 
     @Transactional
     public ApTransImport createApByImport(Long cid, String uid, CreateApTransHeader request, boolean postFm, Map<Long, Long> periodFiscalYearMap) {

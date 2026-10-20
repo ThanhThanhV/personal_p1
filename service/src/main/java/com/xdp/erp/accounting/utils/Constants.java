@@ -342,7 +342,12 @@ public class Constants extends com.xdp.lib.utils.Constants {
         cancel_multi_too_many_ids("2232", "cancel_multi_too_many_ids", "cancel-multi-too-many-ids"),
         cancel_document_from_other_module("2233", "cancel_document_from_other_module", "cancel-document-from-other-module"),
 
-        finish_request_failed("2234", "finish_request_failed", "finish-request-failed");
+        finish_request_failed("2234", "finish_request_failed", "finish-request-failed"),
+
+        // ContractCreditGuard — giải ngân vượt hạn mức tín dụng của hợp đồng
+        contract_credit_disbursement_exceeded("2235", "contract_credit_disbursement_exceeded", "contract-credit-disbursement-exceeded"),
+        // ContractCreditGuard — hợp đồng không ở trạng thái Phê duyệt / Hoàn thành ký
+        contract_credit_contract_not_selectable("2236", "contract_credit_contract_not_selectable", "contract-credit-contract-not-selectable");
 
         final String code;
         final String title;
