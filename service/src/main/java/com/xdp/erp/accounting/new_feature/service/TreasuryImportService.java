@@ -107,6 +107,8 @@ public class TreasuryImportService {
             TreasuryPaymentDTO paymentDTO = request.getTreasuryPayment();
             paymentDTO.setReferenceTransactionId(ap.getId());
             paymentDTO.setReferenceTransaction("AP");
+            paymentDTO.setDocumentNumber(ap.getDocumentNumber());
+            paymentDTO.setDocDate(ap.getDocDate());
 
             savedPayments.add(TreasuryPayment.of(cid, uid, paymentDTO));
 
@@ -153,6 +155,8 @@ public class TreasuryImportService {
             TreasuryPaymentDTO paymentDTO = request.getTreasuryPayment();
             paymentDTO.setReferenceTransactionId(ar.getId());
             paymentDTO.setReferenceTransaction("AR");
+            paymentDTO.setDocumentNumber(ar.getDocumentNumber());
+            paymentDTO.setDocDate(ar.getDocDate());
 
             savedPayments.add(TreasuryPayment.of(cid, uid, paymentDTO));
 
@@ -199,6 +203,8 @@ public class TreasuryImportService {
             TreasuryPaymentDTO paymentDTO = request.getTreasuryPayment();
             paymentDTO.setReferenceTransactionId(gl.getId());
             paymentDTO.setReferenceTransaction("GL");
+            paymentDTO.setDocumentNumber(gl.getDocumentNumber());
+            paymentDTO.setDocDate(gl.getDocDate());
 
             savedPayments.add(TreasuryPayment.of(cid, uid, paymentDTO));
 
@@ -245,6 +251,8 @@ public class TreasuryImportService {
             TreasuryPaymentDTO paymentDTO = request.getTreasuryPayment();
             paymentDTO.setReferenceTransactionId(th.getId());
             paymentDTO.setReferenceTransaction("TREASURY_HEADER");
+            paymentDTO.setDocumentNumber(th.getDocumentNumber());
+            paymentDTO.setDocDate(th.getDocDate());
 
             savedPayments.add(TreasuryPayment.of(cid, uid, paymentDTO));
 
