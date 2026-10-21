@@ -4454,6 +4454,315 @@ public class ApTransHeaderService {
         return false;
     }
 
+    /**
+     * Vế (Nợ/Có) của 1 dòng OffsettingAccountItem đối với tài khoản accountLine của nhà cung cấp — cùng logic
+     * xác định vế/tài khoản đối ứng như trialBalanceReport. localAmount/transactionAmount đã mang dấu thật
+     * (âm nếu "hạch toán âm"), nguyên tệ lấy dấu theo tiền quy đổi.
+     */
+    private record ApCurrencyLineSide(boolean debit, Long offsetAccountId, BigDecimal localAmount, BigDecimal transactionAmount) {
+    }
+
+    private ApCurrencyLineSide resolveApCurrencyLineSide(OffSettingItemReportAp ap, Long accountLine,
+                                                         Map<Long, ApTransDetails> apTransDetailsMap,
+                                                         Map<Long, GlTransDetails> glTransDetailsMap,
+                                                         Map<String, BigDecimal> apSignedAmountMap,
+                                                         Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType) {
+        Long idTransApDebit = glTransDetailsMap.containsKey(ap.getReferenceDebitId())
+                ? glTransDetailsMap.get(ap.getReferenceDebitId()).getReferenceItemId()
+                : null;
+        Long vendorDebit = idTransApDebit != null && apTransDetailsMap.containsKey(idTransApDebit)
+                ? apTransDetailsMap.get(idTransApDebit).getVendorId()
+                : null;
+        Long idTransApCredit = glTransDetailsMap.containsKey(ap.getReferenceCreditId())
+                ? glTransDetailsMap.get(ap.getReferenceCreditId()).getReferenceItemId()
+                : null;
+        Long vendorCredit = idTransApCredit != null && apTransDetailsMap.containsKey(idTransApCredit)
+                ? apTransDetailsMap.get(idTransApCredit).getVendorId()
+                : null;
+
+        if (!isReportTrialBalance(ap, accountLine, vendorDebit, vendorCredit)) return null;
+
+        Long debitAcct = ap.getDebitAcct();
+        Long creditAcct = ap.getCreditAcct();
+        Boolean debit = null;
+        Long offsetAccountId = null;
+        if (!debitAcct.equals(creditAcct)) {
+            if (creditAcct.equals(accountLine)) {
+                debit = false;
+                offsetAccountId = debitAcct;
+            } else if (debitAcct.equals(accountLine)) {
+                debit = true;
+                offsetAccountId = creditAcct;
+            }
+        } else if (vendorCredit != null && creditAcct.equals(accountLine) && vendorCredit.equals(ap.getVendorId())) {
+            debit = false;
+            offsetAccountId = creditAcct;
+        } else if (vendorDebit != null && debitAcct.equals(accountLine) && vendorDebit.equals(ap.getVendorId())) {
+            debit = true;
+            offsetAccountId = debitAcct;
+        }
+        if (debit == null) return null;
+
+        BigDecimal localAmount = signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                ap.getDocumentNumber(), accountLine,
+                debit ? Constants.TRANSACTION_RECORD_TYPE_DEBIT : Constants.TRANSACTION_RECORD_TYPE_CREDIT,
+                debit ? ap.getReferenceDebitId() : ap.getReferenceCreditId(), ap.getLocalAmount());
+        BigDecimal transactionAmount = ap.getTransactionAmount() == null ? BigDecimal.ZERO : ap.getTransactionAmount().abs();
+        if (localAmount.signum() < 0) transactionAmount = transactionAmount.negate();
+        return new ApCurrencyLineSide(debit, offsetAccountId, localAmount, transactionAmount);
+    }
+
+    /**
+     * SỔ CHI TIẾT CÔNG NỢ PHẢI TRẢ THEO NGOẠI TỆ — cùng logic trialBalanceReport (chọn nhà cung cấp/tài khoản,
+     * xác định vế Nợ/Có, hạch toán âm, lọc tài khoản đối ứng, search), bổ sung lọc loại tiền và cột số tiền
+     * nguyên tệ. Mỗi nhà cung cấp tách thành từng nhóm theo loại tiền (đầu kỳ / chứng từ / phát sinh / cuối kỳ).
+     * <p>
+     * Số dư đầu kỳ tính từ các chứng từ trước fromDate (không lấy từ account_vendor_history vì bảng này chỉ
+     * lưu tiền quy đổi, không có loại tiền/nguyên tệ). Mirror ArTransHeaderService#trialBalanceDetailCurrencyReport.
+     */
+    public List<ApTrialBalanceDetailCurrencyReportDTO> trialBalanceCurrencyReport(Long cid, String uid, String vendorIds, Long vendorIdSelected, String accountIds, String offsetAccountIds, Long currencyId, String search, Instant fromDate, Instant toDate) {
+
+        String searchLower = (search == null || search.isBlank()) ? null : search.trim().toLowerCase();
+
+        var response = new ArrayList<ApTrialBalanceDetailCurrencyReportDTO>();
+
+        Instant toDateFilter = DateTimeUtils.getLastDayOfMonth(toDate);
+
+        var listVendorIds = new ArrayList<Long>();
+        // HashSet (không phải LinkedHashSet) để thứ tự nhà cung cấp trả về giống hệt trialBalanceReport
+        var listVendorIdsTemp = new HashSet<Long>();
+        var listAccountIds = new ArrayList<Long>();
+        var listAccountIdsTemp = new HashSet<Long>();
+        var listOffsetAccountIds = new HashSet<Long>();
+        if (offsetAccountIds != null && !offsetAccountIds.trim().isEmpty()) {
+            for (String offsetAccount : offsetAccountIds.split(",")) {
+                if (!offsetAccount.trim().isEmpty()) {
+                    listOffsetAccountIds.add(Long.parseLong(offsetAccount.trim()));
+                }
+            }
+        }
+        var listPeriodIds = new ArrayList<Long>();
+
+        var listVendor = erpMdModuleService.getAllVendorByCid(cid, uid);
+
+        try {
+            if (vendorIds != null && !vendorIds.isBlank()) {
+                listVendorIds.addAll(
+                        Arrays.stream(vendorIds.split(","))
+                                .map(String::trim)
+                                .filter(s -> !s.isEmpty())
+                                .map(Long::parseLong)
+                                .toList()
+                );
+            }
+        } catch (Exception e) {
+            listVendorIds.clear();
+        }
+
+        if (listVendorIds.isEmpty() && listVendor != null && !listVendor.isEmpty()) {
+            listVendorIds.addAll(listVendor.stream().map(VendorDTO::getId).toList());
+        }
+
+        var listAccount = erpMdModuleService
+                .listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
+
+        try {
+            if (accountIds != null && !accountIds.isBlank()) {
+                listAccountIds.addAll(
+                        Arrays.stream(accountIds.split(","))
+                                .map(String::trim)
+                                .filter(s -> !s.isEmpty())
+                                .map(Long::parseLong)
+                                .toList()
+                );
+            }
+        } catch (Exception e) {
+            listAccountIds.clear();
+        }
+
+        if (listAccountIds.isEmpty()) {
+            listAccountIds.addAll(listAccount.stream().map(ErpAccountDTO::getId).toList());
+        }
+
+        var listBeforeToPeriod = erpMdModuleService.getBeforePeriodByDate(cid, uid, toDate);
+        for (var periodBeforeTo : listBeforeToPeriod) {
+            listPeriodIds.add(periodBeforeTo.getId());
+        }
+
+        var listAccVenHistoryBefore = accountVendorHistoryRepo.listTrialBalance(cid, listPeriodIds, listAccountIds, listVendorIds);
+
+        if (vendorIdSelected.compareTo(0L) != 0) {
+            listVendorIdsTemp.add(vendorIdSelected);
+        } else if (!listAccVenHistoryBefore.isEmpty()) {
+            listVendorIdsTemp.addAll(listAccVenHistoryBefore.stream().map(AccountVendorHistory::getVendorId).toList());
+        } else if (!listVendorIds.isEmpty() && listVendorIds.getFirst() != 0) {
+            listVendorIdsTemp.addAll(listVendorIds);
+        } else {
+            listVendorIdsTemp.addAll(listVendor.stream().map(VendorDTO::getId).toList());
+        }
+
+        if (!listAccVenHistoryBefore.isEmpty()) {
+            listAccountIdsTemp.addAll(listAccVenHistoryBefore.stream().map(AccountVendorHistory::getAccountId).toList());
+        } else {
+            listAccountIdsTemp.addAll(listAccountIds);
+        }
+
+        // Chứng từ trong kỳ + chứng từ trước kỳ (để tính số dư đầu kỳ theo từng loại tiền)
+        var listReport = offsettingItemRepo.getListReportByCurrency(cid, listAccountIdsTemp, currencyId, fromDate, toDateFilter)
+                .stream().filter(i -> listVendorIdsTemp.contains(i.getVendorId()) && listAccountIdsTemp.contains(i.getAccountId())).toList();
+        var listOpenReport = offsettingItemRepo.getListReportByCurrency(cid, listAccountIdsTemp, currencyId, null, fromDate)
+                .stream().filter(i -> listVendorIdsTemp.contains(i.getVendorId()) && listAccountIdsTemp.contains(i.getAccountId())).toList();
+
+        var allItems = new ArrayList<OffSettingItemReportAp>(listReport);
+        allItems.addAll(listOpenReport);
+        List<Instant> docDates = allItems.stream().map(OffSettingItemReportAp::getDocumentDate).distinct().sorted().toList();
+        Set<Long> referenceItemIds = new HashSet<>();
+        for (OffSettingItemReportAp item : allItems) {
+            referenceItemIds.add(item.getReferenceCreditId());
+            referenceItemIds.add(item.getReferenceDebitId());
+        }
+
+        Map<Long, ApTransDetails> apTransDetailsMap = docDates.isEmpty() ? Map.of()
+                : apTransDetailsRepo.getByReport(cid, listAccountIds, docDates).stream()
+                .collect(Collectors.toMap(ApTransDetails::getId, Function.identity()));
+        List<GlTransDetails> glTransDetailsList = referenceItemIds.isEmpty() ? List.of()
+                : glTransDetailsRepo.findAllByCompanyIdAndStatusAndReferenceItemIdInOrIdIn(cid, Constants.ENTITY_ACTIVE, referenceItemIds, referenceItemIds);
+        Map<Long, GlTransDetails> glTransDetailsMap = glTransDetailsList.stream().collect(Collectors.toMap(GlTransDetails::getId, Function.identity()));
+        Map<String, BigDecimal> apSignedAmountMap = docDates.isEmpty() ? Map.of()
+                : apTransDetailsRepo.getSignedAmountsByReport(cid, listAccountIds, docDates).stream()
+                .collect(Collectors.toMap(ApSignedAmountDTO::key, ApSignedAmountDTO::getLocalAmount, (a, b) -> a));
+        Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType =
+                GlSignedAmountResolver.buildRefItemIdRecordTypeMap(glTransDetailsList);
+
+        Map<Long, List<OffSettingItemReportAp>> reportByVendor = listReport.stream().collect(Collectors.groupingBy(OffSettingItemReportAp::getVendorId));
+        Map<Long, List<OffSettingItemReportAp>> openByVendor = listOpenReport.stream().collect(Collectors.groupingBy(OffSettingItemReportAp::getVendorId));
+
+        for (var vendorLine : listVendorIdsTemp) {
+
+            // Số dư đầu kỳ NET (Nợ - Có) theo loại tiền: [quy đổi, nguyên tệ]
+            Map<Long, BigDecimal[]> openByCurrency = new LinkedHashMap<>();
+            for (OffSettingItemReportAp ap : openByVendor.getOrDefault(vendorLine, List.of())) {
+                var side = resolveApCurrencyLineSide(ap, ap.getAccountId(), apTransDetailsMap, glTransDetailsMap, apSignedAmountMap, mapRefItemIdAndRecordType);
+                if (side == null) continue;
+                var open = openByCurrency.computeIfAbsent(ap.getCurrencyId(), k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+                open[0] = side.debit() ? open[0].add(side.localAmount()) : open[0].subtract(side.localAmount());
+                open[1] = side.debit() ? open[1].add(side.transactionAmount()) : open[1].subtract(side.transactionAmount());
+            }
+
+            // Dòng chứng từ trong kỳ theo loại tiền — thứ tự theo tài khoản rồi ngày hạch toán như trialBalanceReport
+            Map<Long, List<ApTrialBalanceDetailCurrencyReportDTO>> linesByCurrency = new LinkedHashMap<>();
+            var vendorItems = reportByVendor.getOrDefault(vendorLine, List.of());
+            for (var accountLine : listAccountIdsTemp) {
+                for (OffSettingItemReportAp ap : vendorItems) {
+                    if (!accountLine.equals(ap.getAccountId())) continue;
+
+                    var side = resolveApCurrencyLineSide(ap, accountLine, apTransDetailsMap, glTransDetailsMap, apSignedAmountMap, mapRefItemIdAndRecordType);
+                    if (side == null) continue;
+                    if (!listOffsetAccountIds.isEmpty() && !listOffsetAccountIds.contains(side.offsetAccountId())) continue;
+
+                    GlTransDetails glDesc = glTransDetailsMap.getOrDefault(
+                            ap.getDebitAcct().equals(accountLine) ? ap.getReferenceCreditId() : ap.getReferenceDebitId(),
+                            new GlTransDetails());
+                    String description = glDesc.getDescription() == null ? ap.getDescription() : glDesc.getDescription();
+
+                    if (searchLower != null) {
+                        boolean matchDescription = description != null && description.toLowerCase().contains(searchLower);
+                        boolean matchInvoiceNumber = ap.getInvoiceNumber() != null && ap.getInvoiceNumber().toLowerCase().contains(searchLower);
+                        if (!matchDescription && !matchInvoiceNumber) continue;
+                    }
+
+                    ApTrialBalanceDetailCurrencyReportDTO line = new ApTrialBalanceDetailCurrencyReportDTO();
+                    line.setVendorId(vendorLine);
+                    line.setAccountId(accountLine);
+                    line.setCurrencyId(ap.getCurrencyId());
+                    line.setPostingDate(ap.getPostingDate());
+                    line.setDocumentNumber(ap.getDocumentNumber());
+                    line.setInvoiceNumber(ap.getInvoiceNumber());
+                    line.setTransHeaderId(ap.getTransHeaderId());
+                    line.setApDocType(ap.getApDocType());
+                    line.setDescription(description);
+                    line.setOffsetAccountId(side.offsetAccountId());
+                    if (side.debit()) {
+                        line.setDebitAmount(side.localAmount());
+                        line.setTransactionDebitAmount(side.transactionAmount());
+                    } else {
+                        line.setCreditAmount(side.localAmount());
+                        line.setTransactionCreditAmount(side.transactionAmount());
+                    }
+                    linesByCurrency.computeIfAbsent(ap.getCurrencyId(), k -> new ArrayList<>()).add(line);
+                }
+            }
+
+            var currencies = new LinkedHashSet<Long>(openByCurrency.keySet());
+            currencies.addAll(linesByCurrency.keySet());
+
+            for (Long currencyLine : currencies) {
+                var open = openByCurrency.getOrDefault(currencyLine, new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+                var lines = linesByCurrency.getOrDefault(currencyLine, List.of());
+                if (lines.isEmpty() && open[0].signum() == 0 && open[1].signum() == 0) continue;
+
+                ApTrialBalanceDetailCurrencyReportDTO openLine = new ApTrialBalanceDetailCurrencyReportDTO();
+                openLine.setVendorId(vendorLine);
+                openLine.setCurrencyId(currencyLine);
+                openLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v());
+                setCurrencyBalance(openLine, open[0], open[1]);
+
+                BigDecimal sumDebit = BigDecimal.ZERO, sumCredit = BigDecimal.ZERO;
+                BigDecimal sumTransDebit = BigDecimal.ZERO, sumTransCredit = BigDecimal.ZERO;
+                for (var line : lines) {
+                    sumDebit = sumDebit.add(line.getDebitAmount());
+                    sumCredit = sumCredit.add(line.getCreditAmount());
+                    sumTransDebit = sumTransDebit.add(line.getTransactionDebitAmount());
+                    sumTransCredit = sumTransCredit.add(line.getTransactionCreditAmount());
+                }
+
+                ApTrialBalanceDetailCurrencyReportDTO ariseLine = new ApTrialBalanceDetailCurrencyReportDTO();
+                ariseLine.setVendorId(vendorLine);
+                ariseLine.setCurrencyId(currencyLine);
+                ariseLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v());
+                ariseLine.setDebitAmount(sumDebit);
+                ariseLine.setCreditAmount(sumCredit);
+                ariseLine.setTransactionDebitAmount(sumTransDebit);
+                ariseLine.setTransactionCreditAmount(sumTransCredit);
+
+                ApTrialBalanceDetailCurrencyReportDTO endLine = new ApTrialBalanceDetailCurrencyReportDTO();
+                endLine.setVendorId(vendorLine);
+                endLine.setCurrencyId(currencyLine);
+                endLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
+                setCurrencyBalance(endLine,
+                        open[0].add(sumDebit).subtract(sumCredit),
+                        open[1].add(sumTransDebit).subtract(sumTransCredit));
+
+                List<ApTrialBalanceDetailCurrencyReportDTO> result = new ArrayList<>();
+                result.add(openLine);
+                result.addAll(lines);
+                result.add(ariseLine);
+                result.add(endLine);
+                result.forEach(r -> {
+                    if (r.getDocumentNumber() == null) r.setDocumentNumber("");
+                    if (r.getDescription() == null) r.setDescription("");
+                });
+                response.addAll(result);
+            }
+        }
+
+        return response;
+    }
+
+    // Số dư NET >= 0 -> bên Nợ, < 0 -> bên Có (quy đổi và nguyên tệ xét dấu riêng)
+    private void setCurrencyBalance(ApTrialBalanceDetailCurrencyReportDTO line, BigDecimal localNet, BigDecimal transactionNet) {
+        if (localNet.signum() >= 0) {
+            line.setDebitAmount(localNet);
+        } else {
+            line.setCreditAmount(localNet.abs());
+        }
+        if (transactionNet.signum() >= 0) {
+            line.setTransactionDebitAmount(transactionNet);
+        } else {
+            line.setTransactionCreditAmount(transactionNet.abs());
+        }
+    }
+
     public List<ApTrialBalanceDetailReportDTO> trialBalanceDetailReport(Long cid, String uid, String vendorIds, Long vendorIdSlected, String accountIds, Instant fromDate, Instant toDate) {
 
         var result = new ArrayList<ApTrialBalanceDetailReportDTO>();

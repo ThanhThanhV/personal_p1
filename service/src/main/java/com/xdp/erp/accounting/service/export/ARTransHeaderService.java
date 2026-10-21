@@ -19,6 +19,7 @@ import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
+import com.xdp.md.sdk.dto.UnitDTO;
 import com.xdp.md.sdk.dto.erp.*;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
@@ -69,6 +70,7 @@ public class ARTransHeaderService {
     static Logger LOGGER = LoggerFactory.getLogger(ARTransHeaderService.class);
 
     static final String TYPE_REPORT_1 = "trial_balance_detail_report";
+    static final String TYPE_REPORT_1_CURRENCY = "trial_balance_detail_currency_report";
     static final String TYPE_REPORT_2 = "account_payable_payment_report";
     static final String TYPE_REPORT_2_DETAIL = "account_payable_payment_report_detail";
     static final String TYPE_REPORT_3 = "invoice_sales_report";
@@ -372,6 +374,137 @@ public class ARTransHeaderService {
         listDataFieldsTemplate.put("address", address);
 
         return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_1);
+    }
+
+    /**
+     * TYPE_REPORT_1_CURRENCY
+     * Sổ chi tiết công nợ phải thu theo ngoại tệ
+     */
+    public ResponseEntity<?> exportDataTrialBalanceDetailCurrency(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
+        }
+
+        ARReportRequest reportRequest = convertJsonToRequest(jsonData);
+
+        reportRequest.setCustomerId(Optional.ofNullable(reportRequest.getCustomerId()).orElse(0L));
+
+        String customerIds = ObjectUtils.isEmpty(reportRequest.getCustomerIds())
+                ? "" : CommonUtils.arrayToString(reportRequest.getCustomerIds().toArray(), ",");
+        String accountIds = ObjectUtils.isEmpty(reportRequest.getAccountIds())
+                ? "" : CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
+        String offsetAccountIds = ObjectUtils.isEmpty(reportRequest.getOffsetAccountIds())
+                ? "" : CommonUtils.arrayToString(reportRequest.getOffsetAccountIds().toArray(), ",");
+
+        List<ArTrialBalanceDetailCurrencyReportDTO> reportDTOs = arTransHeaderService.trialBalanceDetailCurrencyReport(
+                cid, uid,
+                customerIds,
+                reportRequest.getCustomerId(),
+                accountIds,
+                offsetAccountIds,
+                reportRequest.getCurrencyId(),
+                ObjectUtils.isEmpty(reportRequest.getSearch()) ? "" : reportRequest.getSearch(),
+                reportRequest.getFromDate(),
+                reportRequest.getToDate()
+        );
+
+        if (ObjectUtils.isEmpty(reportDTOs)) {
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_data);
+        }
+
+        Map<Long, ErpAccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
+        Map<Long, UnitDTO> currencyDTOByMap = CommonDataUtils.getCurrencyDTOByMap(cid, uid);
+
+        Map<Long, CustomerDTO> customerDTOMap =
+                erpMdModuleService.getAllCustomerByCid(cid, uid)
+                        .stream()
+                        .collect(Collectors.toMap(
+                                CustomerDTO::getId,
+                                Function.identity(),
+                                BinaryOperator.maxBy(
+                                        Comparator.comparing(
+                                                CustomerDTO::getCreateDate,
+                                                Comparator.nullsFirst(Comparator.naturalOrder())
+                                        )
+                                )
+                        ));
+
+        List<Map<String, Object>> listResult = new ArrayList<>();
+
+        // Tổng cộng số dư cuối kỳ theo từng loại tiền: [quy đổi Nợ, quy đổi Có, nguyên tệ Nợ, nguyên tệ Có]
+        Map<Long, BigDecimal[]> totalByCurrency = new LinkedHashMap<>();
+
+        int rowIndex = 1;
+        for (ArTrialBalanceDetailCurrencyReportDTO dto : reportDTOs) {
+            if (ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v().equals(dto.getDescription())) {
+                BigDecimal[] total = totalByCurrency.computeIfAbsent(dto.getCurrencyId(),
+                        k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO});
+                total[0] = total[0].add(Optional.ofNullable(dto.getDebitAmount()).orElse(BigDecimal.ZERO));
+                total[1] = total[1].add(Optional.ofNullable(dto.getCreditAmount()).orElse(BigDecimal.ZERO));
+                total[2] = total[2].add(Optional.ofNullable(dto.getTransactionDebitAmount()).orElse(BigDecimal.ZERO));
+                total[3] = total[3].add(Optional.ofNullable(dto.getTransactionCreditAmount()).orElse(BigDecimal.ZERO));
+            }
+            CustomerDTO customer = customerDTOMap.get(dto.getCustomerId());
+            ErpAccountDTO account = accountDTOByMap.getOrDefault(dto.getAccountId(), new ErpAccountDTO());
+            ErpAccountDTO offsetAccount = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), new ErpAccountDTO());
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("stt", rowIndex++);
+            row.put("customerCode", customer != null ? customer.getAccountCode() : "");
+            row.put("customerName", customer != null ? customer.getAccountName() : "");
+            row.put("documentNumber", dto.getDocumentNumber());
+            row.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
+            row.put("invoiceNumber", dto.getInvoiceNumber() != null ? dto.getInvoiceNumber() : "");
+            row.put("explain", dto.getDescription());
+            row.put("accountCode", account.getAccountCode());
+            row.put("offsetAccountCode", offsetAccount.getAccountCode());
+            row.put("currencyCode", currencyCode(currencyDTOByMap, dto.getCurrencyId()));
+            ExcelUtils.putAmountToRowDataV2(row, "transactionDebitAmount", dto.getTransactionDebitAmount());
+            ExcelUtils.putAmountToRowDataV2(row, "transactionCreditAmount", dto.getTransactionCreditAmount());
+            ExcelUtils.putAmountToRowDataV2(row, "debitAmount", dto.getDebitAmount());
+            ExcelUtils.putAmountToRowDataV2(row, "creditAmount", dto.getCreditAmount());
+            mapDescription(row, dto.getDescription());
+            listResult.add(row);
+        }
+
+        // Nguyên tệ khác loại không cộng chung được -> mỗi loại tiền 1 dòng Tổng cộng
+        for (Map.Entry<Long, BigDecimal[]> entry : totalByCurrency.entrySet()) {
+            BigDecimal[] total = entry.getValue();
+            Map<String, Object> totalRow = new LinkedHashMap<>();
+            totalRow.put("documentNumber", totalByCurrency.size() > 1
+                    ? "Tổng cộng (" + currencyCode(currencyDTOByMap, entry.getKey()) + ")"
+                    : "Tổng cộng");
+            totalRow.put("mergeColumn", 9);
+            ExcelUtils.putAmountToRowDataV2(totalRow, "transactionDebitAmount", total[2]);
+            ExcelUtils.putAmountToRowDataV2(totalRow, "transactionCreditAmount", total[3]);
+            ExcelUtils.putAmountToRowDataV2(totalRow, "debitAmount", total[0]);
+            ExcelUtils.putAmountToRowDataV2(totalRow, "creditAmount", total[1]);
+            listResult.add(totalRow);
+        }
+
+        List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
+        String companyName = "";
+        String address = "";
+        if (resultList != null && !resultList.isEmpty()) {
+            Object[] row = resultList.getFirst();
+            if (row.length >= 2) {
+                companyName = (String) row[0];
+                address = (String) row[1];
+            } else if (row.length == 1) {
+                companyName = (String) row[0];
+            }
+        }
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        listDataFieldsTemplate.put("reportTitle", "Sổ chi tiết công nợ phải thu theo ngoại tệ".toUpperCase());
+        listDataFieldsTemplate.put("companyName", companyName.toUpperCase());
+        listDataFieldsTemplate.put("fromDate", ExcelUtils.formatDate(reportRequest.getFromDate()));
+        listDataFieldsTemplate.put("toDate", ExcelUtils.formatDate(reportRequest.getToDate()));
+        listDataFieldsTemplate.put("address", address);
+        return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_1_CURRENCY);
+    }
+
+    private String currencyCode(Map<Long, UnitDTO> currencyDTOByMap, Long currencyId) {
+        UnitDTO currency = currencyId == null ? null : currencyDTOByMap.get(currencyId);
+        return currency != null && StringUtils.isNotBlank(currency.getCode()) ? currency.getCode() : "";
     }
 
     private boolean isSummaryLine(ArTrialBalanceDetailReportDTO dto) {
@@ -1494,6 +1627,14 @@ public class ARTransHeaderService {
                         styleAlignLeft, "documentNumber"
                 );
                 break;
+            case TYPE_REPORT_1_CURRENCY:
+                listHeader = renderExcelHeaderTrialBalanceCurrency();
+                excelSheet.setHeaders(listHeader);
+                ExcelUtils.setupExcelSheet(
+                        excelSheet, listHeader, listResult,
+                        styleAlignLeft, "documentNumber"
+                );
+                break;
             case TYPE_REPORT_2:
                 listHeader = renderExcelHeaderAccountPayablePayments();
                 excelSheet.setHeaders(listHeader);
@@ -1585,6 +1726,10 @@ public class ARTransHeaderService {
             if(typeReport.equals(TYPE_REPORT_1)){
                 int dataStartRow = 9;
                 forceLeftAlignGroupRowsByText(finalWorkbook, "(", 7, dataStartRow);
+            }
+            if(typeReport.equals(TYPE_REPORT_1_CURRENCY)){
+                int dataStartRow = 9;
+                forceLeftAlignGroupRowsByText(finalWorkbook, "Tổng cộng", 9, dataStartRow);
             }
             if(typeReport.equals(TYPE_REPORT_3)){
                 int dataStartRow = 9;
@@ -1936,6 +2081,72 @@ public class ARTransHeaderService {
         renderHeaderExcel.put("amount",
                 new ExcelHeaderDTO(
                         "Số tiền",
+                        List.of(
+                                new ExcelHeaderChildDTO("debitAmount", "Nợ", styleAlignRightNumber),
+                                new ExcelHeaderChildDTO("creditAmount", "Có", styleAlignRightNumber)
+                        ),
+                        styleAlignRightNumber
+                )
+        );
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
+    }
+
+    /**
+     * TYPE_REPORT_1_CURRENCY
+     * Sổ chi tiết công nợ phải thu theo ngoại tệ
+     */
+    private List<ExcelHeader> renderExcelHeaderTrialBalanceCurrency() {
+        Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put(Constants.ALIGN_KEY, Constants.ALIGN_CENTER_KEY);
+
+        // Nguyên tệ có thể có phần thập phân (USD, EUR...)
+        Map<String, Object> styleTransactionNumber = new HashMap<>();
+        styleTransactionNumber.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
+        styleTransactionNumber.put("isWrapText", false);
+        styleTransactionNumber.put("format", "#,##0.00");
+        styleTransactionNumber.put("width", Double.valueOf(20));
+
+        Map<String, Object> styleAlignRightNumber = new HashMap<>();
+        styleAlignRightNumber.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
+        styleAlignRightNumber.put("isWrapText", false);
+        styleAlignRightNumber.put("format", "#,##0");
+        styleAlignRightNumber.put("width", Double.valueOf(20));
+
+        renderHeaderExcel.put("customerCode", new ExcelHeaderDTO("Mã khách hàng", styleAlignLeft));
+        renderHeaderExcel.put("customerName", new ExcelHeaderDTO("Tên khách hàng", styleAlignLeft));
+        renderHeaderExcel.put("document",
+                new ExcelHeaderDTO(
+                        "Chứng từ",
+                        List.of(
+                                new ExcelHeaderChildDTO("documentNumber", "Số chứng từ", styleAlignLeft),
+                                new ExcelHeaderChildDTO("postingDate", "Ngày tháng", styleAlignLeft)
+                        ),
+                        styleAlignLeft
+                )
+        );
+        renderHeaderExcel.put("invoiceNumber", new ExcelHeaderDTO("Hóa đơn", styleAlignLeft));
+        renderHeaderExcel.put("explain", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
+        renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("Tài khoản", styleAlignLeft));
+        renderHeaderExcel.put("offsetAccountCode", new ExcelHeaderDTO("Tài khoản đối ứng", styleAlignLeft));
+        renderHeaderExcel.put("currencyCode", new ExcelHeaderDTO("Loại tiền", styleAlignCenter));
+        renderHeaderExcel.put("transactionAmount",
+                new ExcelHeaderDTO(
+                        "Số tiền nguyên tệ",
+                        List.of(
+                                new ExcelHeaderChildDTO("transactionDebitAmount", "Nợ", styleTransactionNumber),
+                                new ExcelHeaderChildDTO("transactionCreditAmount", "Có", styleTransactionNumber)
+                        ),
+                        styleTransactionNumber
+                )
+        );
+        renderHeaderExcel.put("amount",
+                new ExcelHeaderDTO(
+                        "Số tiền quy đổi",
                         List.of(
                                 new ExcelHeaderChildDTO("debitAmount", "Nợ", styleAlignRightNumber),
                                 new ExcelHeaderChildDTO("creditAmount", "Có", styleAlignRightNumber)
