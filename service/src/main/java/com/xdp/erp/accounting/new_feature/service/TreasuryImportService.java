@@ -1776,7 +1776,6 @@ public class TreasuryImportService {
         syncFiscalYearId(apTransHeader, periodFiscalYearMap);
         apTransHeader.setId(SnowflakeId.getInstance().nextId());
         request.setId(apTransHeader.getId());
-        request.setDocumentNumber(apTransHeader.getDocumentNumber());
         if(request.getBaseLineDate() != null) {
             apTransHeader.setBaseLineDate(request.getBaseLineDate());
         }
@@ -1808,6 +1807,7 @@ public class TreasuryImportService {
             String documentNumber = generateCode(cid, uid, apTransHeader.getPostingDate());
             apTransHeader.setDocumentNumber(documentNumber);
         }
+        request.setDocumentNumber(apTransHeader.getDocumentNumber());
         //coElement
         List<Integer> accountType = new ArrayList<>();
         accountType.add(Constants.ACCOUNT_TYPE_REVENUE_COST);
@@ -1917,12 +1917,12 @@ public class TreasuryImportService {
             arTransHeader.setInternalTransaction(1);
             arTransHeader.setInternalUnit(request.getInternalUnit());
         }
-        request.setDocumentNumber(arTransHeader.getDocumentNumber());
         //create invoiceFormatLog
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
             String documentNumber = generateCode(cid, uid, arTransHeader.getPostingDate());
             arTransHeader.setDocumentNumber(documentNumber);
         }
+        request.setDocumentNumber(arTransHeader.getDocumentNumber());
         //coElement
         List<Integer> accountType = new ArrayList<>();
         accountType.add(Constants.ACCOUNT_TYPE_REVENUE_COST);
@@ -2011,7 +2011,6 @@ public class TreasuryImportService {
         glTransHeader.setId(SnowflakeId.getInstance().nextId());
         request.setId(glTransHeader.getId());
         syncFiscalYearId(glTransHeader, periodFiscalYearMap);
-        request.setDocumentNumber(glTransHeader.getDocumentNumber());
         //funcID
         // off_balance tự self-reference funcId = chính id header, giống gl (không có module/chứng từ
         // gốc nào khác để tham chiếu).
@@ -2025,6 +2024,7 @@ public class TreasuryImportService {
             String documentNumber = generateCode(cid, uid, glTransHeader.getPostingDate());
             glTransHeader.setDocumentNumber(documentNumber);
         }
+        request.setDocumentNumber(glTransHeader.getDocumentNumber());
 
         List<Integer> accountType = new ArrayList<>();
         accountType.add(Constants.ACCOUNT_TYPE_REVENUE_COST);
