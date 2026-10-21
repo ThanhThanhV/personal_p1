@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.dto.EContractCreditFacilityDTO;
 import com.xdp.erp.accounting.dto.EContractDTO;
 import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.exceptions.BusinessException;
@@ -50,6 +51,26 @@ public class ErpContractModuleService {
                 throw new BusinessException("Cannot-found-e-contract-with-id-" + contractId);
             }
             return response.getBody().getData();
+        } catch (Exception e) {
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
+    /** Tổng hạn mức tín dụng của hợp đồng (theo hàng hoá hoặc TSĐB, do contract-service quyết định). */
+    public EContractCreditFacilityDTO getCreditFacility(Long cid, String uid, Long contractId) {
+        try {
+            // includeDisbursed=false: kế toán chỉ cần tổng hạn mức (số đã giải ngân tự tính trong DB của
+            // mình) — không để contract-service gọi ngược lại kế toán trong lúc đang giữ khoá giải ngân.
+            String url = erpContractServiceURL + "/contract/" + contractId + "/credit-facility?includeDisbursed=false";
+            var request = new HttpEntity<>(createHeader(uid, cid));
+            var response = new RestTemplate().exchange(url, HttpMethod.GET, request,
+                    new ParameterizedTypeReference<BaseResponse<EContractCreditFacilityDTO>>() {
+                    });
+            EContractCreditFacilityDTO data = response.getBody() == null ? null : response.getBody().getData();
+            if (data == null || data.getTotalLimit() == null) {
+                throw new BusinessException("Cannot-found-e-contract-credit-facility-with-id-" + contractId);
+            }
+            return data;
         } catch (Exception e) {
             throw new RuntimeException(e.getMessage());
         }

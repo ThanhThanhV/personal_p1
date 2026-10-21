@@ -109,6 +109,22 @@ public class TreasuryProfileApi {
         }
     }
 
+    /**
+     * HSV còn hiệu lực gắn hợp đồng + số đã giải ngân thực tế (bản tệ). contract-service gọi để dựng tab
+     * "Hợp đồng tín dụng" — không đọc chéo schema kế toán.
+     */
+    @GetMapping("/by-contract/{contractId}")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> getLoanProfilesByContract(@RequestHeader(name = "cid") Long cid,
+                                                       @RequestHeader(name = "uid") String uid,
+                                                       @PathVariable("contractId") Long contractId) {
+        try {
+            return ResponseUtils.handlerSuccess(treasuryProfileService.getLoanProfilesByContract(cid, contractId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @GetMapping("/history/detail/{id}")
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity<?> getDetailHistory(@PathVariable("id") Long id) {

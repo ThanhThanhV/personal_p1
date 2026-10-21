@@ -3,8 +3,6 @@ package com.xdp.erp.accounting.new_feature.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.XDPBasePersistModel;
-import com.xdp.erp.accounting.dto.CommodityServiceDTO;
-import com.xdp.erp.accounting.dto.EContractDTO;
 import com.xdp.erp.accounting.dto.TaskCountResponse;
 import com.xdp.erp.accounting.new_feature.constant.SequenceCode;
 import com.xdp.erp.accounting.new_feature.dto.*;
@@ -15,7 +13,6 @@ import com.xdp.erp.accounting.new_feature.model.*;
 import com.xdp.erp.accounting.new_feature.repo.*;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
-import com.xdp.erp.accounting.service.ErpContractModuleService;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
@@ -28,7 +25,6 @@ import io.vertx.core.json.JsonObject;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.collections.MapUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -54,13 +50,12 @@ public class TreasuryProfileService {
     private final CommonErrorLogService commonErrorLogService;
     private final SequenceService sequenceService;
     private final WorkflowService workflowService;
-    private final ErpContractModuleService erpContractModuleService;
     private final TreasuryTransactionService treasuryTransactionService;
 
     private final TreasuryInterestRepo treasuryInterestRepo;
     private final TreasuryProfileHistoryRepo treasuryProfileHistoryRepo;
-    private final EContractBalanceRepo contractBalanceRepo;
     private final TreasuryProfileRepo treasuryProfileRepo;
+    private final ContractCreditGuard contractCreditGuard;
 
     private final ObjectMapper objectMapper;
 
@@ -68,6 +63,10 @@ public class TreasuryProfileService {
     @Transactional
     public TreasuryProfileDTO create(Long cid, String uid, TreasuryProfileDTO headerDTO) {
         validateCreateRequest(headerDTO);
+        // Hạn mức: số tiền đề nghị (bản tệ) ≤ khả dụng = tổng hạn mức − Σ đã giải ngân thực tế.
+        // limitAmount/balance trên HSV ghi lại số máy chủ tính lúc tạo (chỉ để tham khảo), không tin số client gửi.
+        applyCreditSnapshot(headerDTO, contractCreditGuard.assertCanCreateProfile(
+                cid, uid, headerDTO.getContractId(), lcyOf(headerDTO.getAmount(), headerDTO.getExchangeRate())));
         TreasuryProfile header = createHeader(cid, uid, headerDTO);
         InterestProcessResult interests = processInterest(cid, uid, headerDTO);
         TreasuryProfileDTO result = TreasuryProfile.toDTO(header);
@@ -75,33 +74,53 @@ public class TreasuryProfileService {
         return result;
     }
 
+    /**
+     * "Hạn mức hợp đồng" + "Hạn mức khả dụng" cho màn HSV khi chọn hợp đồng. Tính tại chỗ (tổng hạn mức
+     * từ contract-service, đã giải ngân từ DB kế toán) — không còn đọc/ghi bảng EContractBalance.
+     */
     public EContractBalanceDTO getByContractId(Long cid, String uid, Long contractId) {
-        EContractBalance existing = contractBalanceRepo.findByCompanyIdAndContractId(cid, contractId);
-        if (existing != null) {
-            return EContractBalance.toDTO(existing);
-        }
-        // Neu chua co balance thi tao moi
-        EContractDTO contract = erpContractModuleService.getContractDetail(cid, uid, contractId);
-        BigDecimal limitAmount = CollectionUtils.isEmpty(contract.getCommodityServices())
-                ? BigDecimal.ZERO
-                : contract.getCommodityServices().stream()
-                .map(CommodityServiceDTO::getTotalValue)
-                .filter(Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        EContractBalance newBalance = EContractBalance.builder()
-                .companyId(cid)
+        ContractCreditGuard.Snapshot s = contractCreditGuard.snapshot(cid, uid, contractId);
+        return EContractBalanceDTO.builder()
                 .contractId(contractId)
-                .contractCode(contract.getCode())
-                .limitAmount(limitAmount)
-                .balance(limitAmount)
-                .companyId(cid)
-                .createBy(uid)
-                .createDate(Instant.now())
+                .contractCode(s.contractCode())
+                .limitAmount(s.totalLimit())
+                .balance(s.available())
                 .build();
+    }
 
-        newBalance = contractBalanceRepo.save(newBalance);
-        return EContractBalance.toDTO(newBalance);
+    /** HSV còn hiệu lực gắn hợp đồng, kèm số đã giải ngân thực tế — contract-service hiển thị ở tab Hợp đồng tín dụng. */
+    public List<ContractLoanProfileDTO> getLoanProfilesByContract(Long cid, Long contractId) {
+        return treasuryProfileRepo
+                .findByCompanyIdAndContractIdAndStatusOrderByEffectiveDateAscIdAsc(cid, contractId, Constants.ENTITY_ACTIVE)
+                .stream().map(ContractLoanProfileDTO::of).toList();
+    }
+
+    private static BigDecimal lcyOf(BigDecimal amount, BigDecimal exchangeRate) {
+        BigDecimal a = Optional.ofNullable(amount).orElse(BigDecimal.ZERO);
+        return a.multiply(Optional.ofNullable(exchangeRate).orElse(BigDecimal.ONE));
+    }
+
+    private static void applyCreditSnapshot(TreasuryProfileDTO dto, ContractCreditGuard.Snapshot s) {
+        if (s == null) return;
+        dto.setLimitAmount(s.totalLimit());
+        dto.setBalance(s.available());
+    }
+
+    /**
+     * Sửa HSV đổi số tiền / tỷ giá / hợp đồng ⇒ kiểm lại như lúc tạo, trên phần CHƯA giải ngân của
+     * chính HSV này (phần đã giải ngân đã nằm trong Σ đã giải ngân của hợp đồng).
+     */
+    private void checkCreditOnUpdate(Long cid, String uid, TreasuryProfile current, TreasuryProfileDTO dto) {
+        Long newContractId = dto.getContractId();
+        if (newContractId == null) return;
+        BigDecimal newLcy = lcyOf(dto.getAmount(), dto.getExchangeRate());
+        boolean sameContract = Objects.equals(newContractId, current.getContractId());
+        boolean amountChanged = newLcy.compareTo(lcyOf(current.getAmount(), current.getExchangeRate())) != 0;
+        if (sameContract && !amountChanged) return;
+        // Đổi sang hợp đồng khác thì phần đã giải ngân của HSV này cũng chuyển theo ⇒ tính cả số tiền.
+        BigDecimal ownDisbursed = Optional.ofNullable(current.getTotalDisbursedAmountLcy()).orElse(BigDecimal.ZERO);
+        BigDecimal requested = sameContract ? newLcy.subtract(ownDisbursed) : newLcy;
+        applyCreditSnapshot(dto, contractCreditGuard.assertCanCreateProfile(cid, uid, newContractId, requested));
     }
 
     @Transactional
@@ -122,7 +141,8 @@ public class TreasuryProfileService {
             result.setTreasuryInterests(TreasuryInterest.toDTOList(interestResult.getInterests()));
             return result;
         }
-        // Có thay đổi -> update Header
+        // Có thay đổi -> kiểm hạn mức (trước khi ghi đè entity) -> update Header
+        checkCreditOnUpdate(cid, uid, header, headerDTO);
         updateHeader(cid, uid, header, headerDTO);
         // Build Snapshot SAU UPDATE
         TreasuryProfileHistorySnapshot snapshot = buildSnapshot(header, interestResult.getInterests());
@@ -257,8 +277,7 @@ public class TreasuryProfileService {
             form.setTreasuryProfileState(state);
             // tao transaction giai ngan goc
             treasuryTransactionService.createDisbursement(cid, uid, form.getId());
-            // sync han muc hop dong
-            syncContractBalance(cid, uid, form);
+            // Duyệt HSV KHÔNG trừ hạn mức hợp đồng — chỉ giải ngân thực tế mới trừ (ContractCreditGuard).
             commonErrorLogService.afterSuccess(cid, rootId, logType);
         } catch (Exception e){
             // Create err log
@@ -307,9 +326,8 @@ public class TreasuryProfileService {
             throw new BusinessException(Constants.ValidationCode.treasury_interests_is_required);
         }
 
-        if (headerDTO.getLimitAmount().subtract(headerDTO.getAmount()).compareTo(BigDecimal.ZERO) < 0) {
-            throw new BusinessException(Constants.ValidationCode.contract_balance_not_enough);
-        }
+        // Hạn mức hợp đồng kiểm bằng ContractCreditGuard (số máy chủ tính) trong create()/update(),
+        // không so với limitAmount do client gửi lên.
 
     }
 
@@ -321,9 +339,8 @@ public class TreasuryProfileService {
             throw new BusinessException(Constants.ValidationCode.treasury_interests_is_required);
         }
 
-        if (headerDTO.getLimitAmount().subtract(headerDTO.getAmount()).compareTo(BigDecimal.ZERO) < 0) {
-            throw new BusinessException(Constants.ValidationCode.contract_balance_not_enough);
-        }
+        // Hạn mức hợp đồng kiểm bằng ContractCreditGuard (số máy chủ tính) trong create()/update(),
+        // không so với limitAmount do client gửi lên.
 
         switch (headerDTO.getTermUnit()) {
             case "DAY":
@@ -1072,24 +1089,5 @@ public class TreasuryProfileService {
         styleWidthRow.put("borrower", 40D);
 
         return styleWidthRow;
-    }
-
-    private void syncContractBalance(Long cid, String uid, TreasuryProfile header) {
-        BigDecimal amount = Optional.ofNullable(header.getAmount()).orElse(BigDecimal.ZERO);
-        EContractBalance existing = contractBalanceRepo.findByCompanyIdAndContractId(cid, header.getContractId());
-        // Neu da co balance thi giam han muc
-        if (existing != null) {
-            BigDecimal balance = Optional.ofNullable(existing.getBalance()).orElse(BigDecimal.ZERO);
-            BigDecimal balanceAfter = balance.subtract(amount);
-
-            if (balanceAfter.compareTo(BigDecimal.ZERO) < 0) {
-                throw new BusinessException("Contract-balance-not-enough");
-            }
-
-            existing.setBalance(balanceAfter);
-            contractBalanceRepo.save(existing);
-        }else {
-            throw new BusinessException("Contract-balance-not-found");
-        }
     }
 }
