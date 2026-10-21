@@ -845,6 +845,63 @@ public class ArTransHeaderApi {
         }
     }
 
+
+    @GetMapping("/sales-receivable-item-detail")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Sổ chi tiết công nợ phải thu theo mặt hàng"
+            , description = "Báo cáo sổ chi tiết công nợ phải thu theo từng mặt hàng cho SCM-SO"
+            , tags = {"ArTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity salesReceivableItemDetail(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @Parameter(description = "accountIds") @RequestParam(value = "accountIds", defaultValue = "") String accountIds
+            , @Parameter(description = "offsetAccountIds") @RequestParam(value = "offsetAccountIds", required = false, defaultValue = "") String offsetAccountIds
+            , @RequestParam(value = "customerIds", required = false, defaultValue = "") String customerIds
+            , @RequestParam(value = "customerId", required = false, defaultValue = "0") Long customerId
+            , @Parameter(description = "search theo diễn giải hoặc số hoá đơn") @RequestParam(value = "search", required = false, defaultValue = "") String search
+            , @RequestParam(value = "fromDate", required = false) String fromDate
+            , @RequestParam(value = "toDate", required = false) String toDate
+    ) {
+        try {
+            Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
+            Instant toDateInstant = DateTimeUtils.convertStringToInstant(toDate);
+            return ResponseUtils.handlerSuccess(service.salesReceivableItemDetailReport(
+                    cid, uid, customerIds, customerId, accountIds, offsetAccountIds, search,
+                    normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant)));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("sales-receivable-item-detail/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_AR - List By Sales Receivable Item Detail - Export Data",
+            description = "ERP_AR - List By Sales Receivable Item Detail - Export Data",
+            tags = {"ArTransHeaderAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataSalesReceivableItemDetail(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData
+    ) {
+        try {
+            return arService.exportDataSalesReceivableItemDetail(cid, uid, file, jsonData);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PostMapping("trial-balance-detail/export-data")
     @ActionMapping(action = Permission.VIEW)
     @Operation(
