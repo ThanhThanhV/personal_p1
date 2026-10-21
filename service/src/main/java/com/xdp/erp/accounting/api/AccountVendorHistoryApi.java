@@ -3,7 +3,9 @@ package com.xdp.erp.accounting.api;
 import com.xdp.erp.accounting.request.ListTrialBalanceReq;
 import com.xdp.erp.accounting.request.RebuildAccountVendorHistoryRequest;
 import com.xdp.erp.accounting.request.ReportExportRequest;
+import com.xdp.erp.accounting.model.AccountPartnerCurrencyHistory;
 import com.xdp.erp.accounting.service.AccountVendorHistoryService;
+import com.xdp.erp.accounting.service.PartnerCurrencyHistoryService;
 import com.xdp.erp.accounting.service.export.APAccountVendorHistoryService;
 import com.xdp.erp.accounting.utils.ReportExcelExporter;
 import com.xdp.lib.annotation.ActionMapping;
@@ -32,6 +34,7 @@ public class AccountVendorHistoryApi {
 
     private final AccountVendorHistoryService service;
     private final APAccountVendorHistoryService apService;
+    private final PartnerCurrencyHistoryService partnerCurrencyHistoryService;
 
     @PostMapping("/list-trial-balance")
     @ActionMapping(action = Permission.VIEW)
@@ -93,6 +96,31 @@ public class AccountVendorHistoryApi {
             RebuildAccountVendorHistoryRequest req = request != null ? request : RebuildAccountVendorHistoryRequest.builder().build();
             Boolean dryRun = req.getDryRun() == null || req.getDryRun();
             return ResponseUtils.handlerSuccess(service.rebuildAccountVendorHistory(cid, uid, req.getAccountIds(), req.getVendorIds(), dryRun));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/rebuild-currency-history")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Rebuild số dư công nợ phải trả theo loại tiền"
+            , description = "Tính lại account_partner_currency_history (nhà cung cấp) cho các accountIds/vendorIds (rỗng = tất cả) " +
+            "trong công ty cid từ ApTransHeader/ApTransDetails đã duyệt — nguồn số dư đầu kỳ của Sổ chi tiết công nợ phải trả theo ngoại tệ. " +
+            "Chạy 1 lần để khởi tạo dữ liệu; sau đó bảng tự cập nhật khi duyệt/hủy chứng từ. dryRun=true (mặc định) chỉ trả về số lượng, không ghi DB."
+            , tags = {"AccountVendorHistory"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity rebuildCurrencyHistory(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @RequestBody(required = false) RebuildAccountVendorHistoryRequest request
+    ) {
+        try {
+            RebuildAccountVendorHistoryRequest req = request != null ? request : RebuildAccountVendorHistoryRequest.builder().build();
+            Boolean dryRun = req.getDryRun() == null || req.getDryRun();
+            return ResponseUtils.handlerSuccess(partnerCurrencyHistoryService.rebuild(cid, uid,
+                    AccountPartnerCurrencyHistory.PARTNER_TYPE_VENDOR, req.getAccountIds(), req.getVendorIds(), dryRun));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

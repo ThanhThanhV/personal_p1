@@ -26,6 +26,10 @@ public class AccountHistoryLockService {
         return Objects.hash("account_customer_history", cid, accountId, customerId);
     }
 
+    public long partnerCurrencyKey(Long cid, Integer partnerType, Long accountId, Long partnerId) {
+        return Objects.hash("account_partner_currency_history", cid, partnerType, accountId, partnerId);
+    }
+
     public long glKey(Long cid, Long accountId) {
         return Objects.hash("account_history", cid, accountId);
     }

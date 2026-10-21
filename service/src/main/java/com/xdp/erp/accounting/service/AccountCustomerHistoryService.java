@@ -10,6 +10,7 @@ import com.xdp.erp.accounting.dto.HistoryReconcileResultDTO;
 import com.xdp.erp.accounting.dto.trialBalance.ApSignedAmountDTO;
 import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAr;
 import com.xdp.erp.accounting.model.AccountCustomerHistory;
+import com.xdp.erp.accounting.model.AccountPartnerCurrencyHistory;
 import com.xdp.erp.accounting.model.ArTransDetails;
 import com.xdp.erp.accounting.model.GlTransDetails;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
@@ -70,7 +71,11 @@ public class AccountCustomerHistoryService {
 
     private final AccountHistoryLockService accountHistoryLockService;
 
-    public AccountCustomerHistoryService(AccountCustomerHistoryRepo repo, ErpMdModuleService erpMdModuleService, ArTransHeaderRepo arTransHeaderRepo, ArTransDetailsRepo arTransDetailsRepo, OffsettingItemRepo offsettingItemRepo, GlTransDetailsRepo glTransDetailsRepo, ImportTransactionGLService importTransactionGLService, AccountHistoryLockService accountHistoryLockService) {
+    private final PartnerCurrencyHistoryService partnerCurrencyHistoryService;
+
+    private final PartnerCurrencyHistoryScheduler partnerCurrencyHistoryScheduler;
+
+    public AccountCustomerHistoryService(AccountCustomerHistoryRepo repo, ErpMdModuleService erpMdModuleService, ArTransHeaderRepo arTransHeaderRepo, ArTransDetailsRepo arTransDetailsRepo, OffsettingItemRepo offsettingItemRepo, GlTransDetailsRepo glTransDetailsRepo, ImportTransactionGLService importTransactionGLService, AccountHistoryLockService accountHistoryLockService, PartnerCurrencyHistoryService partnerCurrencyHistoryService, PartnerCurrencyHistoryScheduler partnerCurrencyHistoryScheduler) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
         this.arTransHeaderRepo = arTransHeaderRepo;
@@ -78,6 +83,8 @@ public class AccountCustomerHistoryService {
         this.offsettingItemRepo = offsettingItemRepo;
         this.glTransDetailsRepo = glTransDetailsRepo;
         this.accountHistoryLockService = accountHistoryLockService;
+        this.partnerCurrencyHistoryService = partnerCurrencyHistoryService;
+        this.partnerCurrencyHistoryScheduler = partnerCurrencyHistoryScheduler;
     }
 
     /**
@@ -110,6 +117,10 @@ public class AccountCustomerHistoryService {
         // Serialize concurrent create() calls for the same (cid, accountId, customerId) so the find-then-insert
         // below can't race across periods and create duplicate active history rows.
         repo.acquireLock(lockKey(cid, request.getAccountId(), request.getCustomerId()));
+
+        // Tính lại số dư theo loại tiền (account_partner_currency_history) sau khi transaction commit
+        partnerCurrencyHistoryScheduler.scheduleRefresh(cid, uid, AccountPartnerCurrencyHistory.PARTNER_TYPE_CUSTOMER,
+                request.getAccountId(), request.getCustomerId());
 
         AccountCustomerHistory exists = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, request.getAccountId(), request.getPeriodId(), request.getCustomerId(), Constants.ENTITY_ACTIVE).orElse(null);
 
@@ -619,6 +630,9 @@ public class AccountCustomerHistoryService {
                 }
             }
             if (!toSave.isEmpty()) repo.saveAll(toSave);
+
+            // Rebuild luôn số dư theo loại tiền cho cùng phạm vi
+            partnerCurrencyHistoryService.rebuild(cid, uid, AccountPartnerCurrencyHistory.PARTNER_TYPE_CUSTOMER, accountIds, customerIds, false);
         }
 
         return HistoryReconcileResultDTO.builder()
@@ -757,6 +771,9 @@ public class AccountCustomerHistoryService {
         }
 
         for (ArUpdateAccountHistoryDTO arItem : listArItemsGroup) {
+
+            partnerCurrencyHistoryScheduler.scheduleRefresh(arItem.getCompanyId(), arItem.getCreateBy(),
+                    AccountPartnerCurrencyHistory.PARTNER_TYPE_CUSTOMER, arItem.getAccountId(), arItem.getCustomerItemId());
 
             AccountCustomerHistory exists = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(
                     arItem.getCompanyId(),

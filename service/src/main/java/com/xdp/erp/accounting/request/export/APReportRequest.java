@@ -19,5 +19,8 @@ public class APReportRequest extends ReportRequest {
 
     Set<Long> apTranHeaderIds;
 
+    // Loại tiền — dùng cho Sổ chi tiết công nợ phải trả theo ngoại tệ (null = tất cả)
+    Long currencyId;
+
 
 }

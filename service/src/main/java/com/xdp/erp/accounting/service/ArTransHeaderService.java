@@ -128,6 +128,8 @@ public class ArTransHeaderService {
 
     private final AccountVendorHistoryService accountVendorHistoryService;
 
+    private final PartnerCurrencyHistoryService partnerCurrencyHistoryService;
+
     private final AccountCustomerHistoryRepo accountCustomerHistoryRepo;
 
     private final GlTransHeaderRepo glTransHeaderRepo;
@@ -4197,6 +4199,365 @@ public class ArTransHeaderService {
             }
         }
         return false;
+    }
+
+    /**
+     * Vế (Nợ/Có) của 1 dòng OffsettingAccountItem đối với tài khoản accountLine của khách hàng — cùng logic
+     * xác định vế/tài khoản đối ứng như trialBalanceDetailReportV2. localAmount/transactionAmount đã mang dấu
+     * thật (âm nếu "hạch toán âm"), nguyên tệ lấy dấu theo tiền quy đổi.
+     */
+    private record ArCurrencyLineSide(boolean debit, Long offsetAccountId, BigDecimal localAmount, BigDecimal transactionAmount) {
+    }
+
+    private ArCurrencyLineSide resolveArCurrencyLineSide(OffSettingItemReportAr ar, Long accountLine,
+                                                         Map<Long, ArTransDetails> arTransDetailsMap,
+                                                         Map<Long, GlTransDetails> glTransDetailsMap,
+                                                         Map<String, BigDecimal> arSignedAmountMap,
+                                                         Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType) {
+        Long idTransArDebit = glTransDetailsMap.containsKey(ar.getReferenceDebitId())
+                ? glTransDetailsMap.get(ar.getReferenceDebitId()).getReferenceItemId()
+                : null;
+        Long customerDebit = idTransArDebit != null && arTransDetailsMap.containsKey(idTransArDebit)
+                ? arTransDetailsMap.get(idTransArDebit).getCustomerId()
+                : null;
+        Long idTransArCredit = glTransDetailsMap.containsKey(ar.getReferenceCreditId())
+                ? glTransDetailsMap.get(ar.getReferenceCreditId()).getReferenceItemId()
+                : null;
+        Long customerCredit = idTransArCredit != null && arTransDetailsMap.containsKey(idTransArCredit)
+                ? arTransDetailsMap.get(idTransArCredit).getCustomerId()
+                : null;
+
+        if (!isReportTrialBalance(ar, accountLine, customerDebit, customerCredit)) return null;
+
+        Long debitAcct = ar.getDebitAcct();
+        Long creditAcct = ar.getCreditAcct();
+        Boolean debit = null;
+        Long offsetAccountId = null;
+        if (!debitAcct.equals(creditAcct)) {
+            if (creditAcct.equals(accountLine)) {
+                debit = false;
+                offsetAccountId = debitAcct;
+            } else if (debitAcct.equals(accountLine)) {
+                debit = true;
+                offsetAccountId = creditAcct;
+            }
+        } else if (customerCredit != null && creditAcct.equals(accountLine) && customerCredit.equals(ar.getCustomerId())) {
+            debit = false;
+            offsetAccountId = creditAcct;
+        } else if (customerDebit != null && debitAcct.equals(accountLine) && customerDebit.equals(ar.getCustomerId())) {
+            debit = true;
+            offsetAccountId = debitAcct;
+        }
+        if (debit == null) return null;
+
+        BigDecimal localAmount = signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                ar.getDocumentNumber(), accountLine,
+                debit ? Constants.TRANSACTION_RECORD_TYPE_DEBIT : Constants.TRANSACTION_RECORD_TYPE_CREDIT,
+                debit ? ar.getReferenceDebitId() : ar.getReferenceCreditId(), ar.getLocalAmount());
+        BigDecimal transactionAmount = ar.getTransactionAmount() == null ? BigDecimal.ZERO : ar.getTransactionAmount().abs();
+        if (localAmount.signum() < 0) transactionAmount = transactionAmount.negate();
+        return new ArCurrencyLineSide(debit, offsetAccountId, localAmount, transactionAmount);
+    }
+
+    /**
+     * SỔ CHI TIẾT CÔNG NỢ PHẢI THU THEO NGOẠI TỆ — cùng logic trialBalanceDetailReportV2 (chọn khách hàng/tài
+     * khoản, xác định vế Nợ/Có, hạch toán âm, lọc tài khoản đối ứng, search), bổ sung lọc loại tiền và cột số
+     * tiền nguyên tệ. Mỗi khách hàng tách thành từng nhóm theo loại tiền (đầu kỳ / chứng từ / phát sinh / cuối kỳ).
+     * <p>
+     * Số dư đầu kỳ lấy từ account_partner_currency_history (cùng nguồn với account_customer_history nhưng tách
+     * theo loại tiền, có nguyên tệ) — xem PartnerCurrencyHistoryService.
+     */
+    public List<ArTrialBalanceDetailCurrencyReportDTO> trialBalanceDetailCurrencyReport(Long cid, String uid, String customerIds, Long customerIdSlected, String accountIds, String offsetAccountIds, Long currencyId, String search, Instant fromDate, Instant toDate) {
+
+        String searchLower = (search == null || search.isBlank()) ? null : search.trim().toLowerCase();
+
+        var response = new ArrayList<ArTrialBalanceDetailCurrencyReportDTO>();
+
+        Instant toDateFilter = DateTimeUtils.getLastDayOfMonth(toDate);
+
+        var listCustomerIds = new ArrayList<Long>();
+        // HashSet (không phải LinkedHashSet) để thứ tự khách hàng trả về giống hệt trialBalanceDetailReportV2
+        var listCustomerIdsTemp = new HashSet<Long>();
+        var listAccountIds = new ArrayList<Long>();
+        var listAccountIdsTemp = new HashSet<Long>();
+        var listOffsetAccountIds = new HashSet<Long>();
+        if (offsetAccountIds != null && !offsetAccountIds.trim().isEmpty()) {
+            for (String offsetAccount : offsetAccountIds.split(",")) {
+                if (!offsetAccount.trim().isEmpty()) {
+                    listOffsetAccountIds.add(Long.parseLong(offsetAccount.trim()));
+                }
+            }
+        }
+        var listPeriodIds = new ArrayList<Long>();
+        var listBetweenFiscalYearIds = new ArrayList<Long>();
+
+        var listCustomer = erpMdModuleService.getAllCustomerByCid(cid, uid);
+
+        try {
+            if (customerIds != null && !customerIds.isBlank()) {
+                listCustomerIds.addAll(
+                        Arrays.stream(customerIds.split(","))
+                                .map(String::trim)
+                                .filter(s -> !s.isEmpty())
+                                .map(Long::parseLong)
+                                .toList()
+                );
+            }
+        } catch (Exception e) {
+            listCustomerIds.clear();
+        }
+
+        if (listCustomerIds.isEmpty() && listCustomer != null && !listCustomer.isEmpty()) {
+            listCustomerIds.addAll(listCustomer.stream().map(CustomerDTO::getId).toList());
+        }
+
+        var listAccount = erpMdModuleService
+                .listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
+
+        try {
+            if (accountIds != null && !accountIds.isBlank()) {
+                listAccountIds.addAll(
+                        Arrays.stream(accountIds.split(","))
+                                .map(String::trim)
+                                .filter(s -> !s.isEmpty())
+                                .map(Long::parseLong)
+                                .toList()
+                );
+            }
+        } catch (Exception e) {
+            listAccountIds.clear();
+        }
+
+        if (listAccountIds.isEmpty()) {
+            listAccountIds.addAll(listAccount.stream().map(ErpAccountDTO::getId).toList());
+        }
+
+        var fromPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
+        var betweenPeriodDTO = erpMdModuleService.getBetweenPeriod(cid, uid, fromDate, toDate);
+        var toPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, toDate);
+        var listBeforeToPeriod = erpMdModuleService.getBeforePeriodByDate(cid, uid, toDate);
+        for (var periodBeforeTo : listBeforeToPeriod) {
+            listPeriodIds.add(periodBeforeTo.getId());
+        }
+
+        if (fromPeriodDTO.getId() != null) {
+            listBetweenFiscalYearIds.add(fromPeriodDTO.getFiscalYearId());
+        }
+        for (var periodBetween : betweenPeriodDTO) {
+            listBetweenFiscalYearIds.add(periodBetween.getFiscalYearId());
+        }
+        if (toPeriodDTO.getId() != null) {
+            listBetweenFiscalYearIds.add(toPeriodDTO.getFiscalYearId());
+        }
+
+        var listAccCusHistoryBefore = accountCustomerHistoryRepo.listTrialBalance(cid, listPeriodIds, listAccountIds, listCustomerIds);
+
+        if (customerIdSlected.compareTo(0L) != 0) {
+            listCustomerIdsTemp.add(customerIdSlected);
+        } else if (!listAccCusHistoryBefore.isEmpty()) {
+            listCustomerIdsTemp.addAll(listAccCusHistoryBefore.stream().map(AccountCustomerHistory::getCustomerId).toList());
+        } else if (!listCustomerIds.isEmpty() && listCustomerIds.getFirst() != 0) {
+            listCustomerIdsTemp.addAll(listCustomerIds);
+        } else {
+            listCustomerIdsTemp.addAll(listCustomer.stream().map(CustomerDTO::getId).toList());
+        }
+
+        if (!listAccCusHistoryBefore.isEmpty()) {
+            listAccountIdsTemp.addAll(listAccCusHistoryBefore.stream().map(AccountCustomerHistory::getAccountId).toList());
+        } else {
+            listAccountIdsTemp.addAll(listAccountIds);
+        }
+
+        // Chứng từ trong kỳ
+        var listReport = offsettingItemRepo.getListReportArByCurrency(cid, listAccountIdsTemp, listBetweenFiscalYearIds, currencyId, fromDate, toDateFilter)
+                .stream().filter(i -> listCustomerIdsTemp.contains(i.getCustomerId()) && listAccountIdsTemp.contains(i.getAccountId())).toList();
+
+        // Số dư đầu kỳ theo loại tiền = account_partner_currency_history tới đầu kỳ chứa fromDate
+        // + chứng từ từ đầu kỳ đó tới trước fromDate (khi fromDate không phải ngày đầu kỳ).
+        // Danh sách đối tượng lớn -> truyền 0 (tất cả) rồi lọc trong Java, tránh vượt giới hạn tham số IN.
+        Collection<Long> openingCustomerIds = listCustomerIdsTemp.size() > 1000 ? List.of(0L) : listCustomerIdsTemp;
+        Map<Long, List<Map.Entry<PartnerCurrencyHistoryService.BalanceKey, BigDecimal[]>>> openingHistoryByCustomer =
+                partnerCurrencyHistoryService.getOpeningBalances(cid, uid, AccountPartnerCurrencyHistory.PARTNER_TYPE_CUSTOMER,
+                                listAccountIdsTemp, openingCustomerIds, currencyId, fromDate)
+                        .entrySet().stream()
+                        .collect(Collectors.groupingBy(e -> e.getKey().partnerId()));
+        Instant openingPeriodStart = partnerCurrencyHistoryService.getOpeningPeriodStart(cid, uid, fromDate);
+        List<OffSettingItemReportAr> listOpenReport = openingPeriodStart == null ? List.of()
+                : offsettingItemRepo.getListReportArByCurrency(cid, listAccountIdsTemp, List.of(0L), currencyId, openingPeriodStart, fromDate)
+                .stream().filter(i -> listCustomerIdsTemp.contains(i.getCustomerId()) && listAccountIdsTemp.contains(i.getAccountId())).toList();
+
+        var allItems = new ArrayList<OffSettingItemReportAr>(listReport);
+        allItems.addAll(listOpenReport);
+        List<Instant> docDates = allItems.stream().map(OffSettingItemReportAr::getDocumentDate).distinct().sorted().toList();
+        Set<Long> referenceItemIds = new HashSet<>();
+        for (OffSettingItemReportAr item : allItems) {
+            referenceItemIds.add(item.getReferenceCreditId());
+            referenceItemIds.add(item.getReferenceDebitId());
+        }
+
+        Map<Long, ArTransDetails> arTransDetailsMap = docDates.isEmpty() ? Map.of()
+                : arTransDetailsRepo.getByReport(cid, listAccountIds, docDates).stream()
+                .collect(Collectors.toMap(ArTransDetails::getId, Function.identity()));
+        List<GlTransDetails> glTransDetailsList = referenceItemIds.isEmpty() ? List.of()
+                : glTransDetailsRepo.findAllByCompanyIdAndStatusAndReferenceItemIdInOrIdIn(cid, Constants.ENTITY_ACTIVE, referenceItemIds, referenceItemIds);
+        Map<Long, GlTransDetails> glTransDetailsMap = glTransDetailsList.stream().collect(Collectors.toMap(GlTransDetails::getId, Function.identity()));
+        Map<String, BigDecimal> arSignedAmountMap = docDates.isEmpty() ? Map.of()
+                : arTransDetailsRepo.getSignedAmountsByReport(cid, listAccountIds, docDates).stream()
+                .collect(Collectors.toMap(ApSignedAmountDTO::key, ApSignedAmountDTO::getLocalAmount, (a, b) -> a));
+        Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType =
+                GlSignedAmountResolver.buildRefItemIdRecordTypeMap(glTransDetailsList);
+
+        Map<Long, List<OffSettingItemReportAr>> reportByCustomer = listReport.stream().collect(Collectors.groupingBy(OffSettingItemReportAr::getCustomerId));
+        Map<Long, List<OffSettingItemReportAr>> openByCustomer = listOpenReport.stream().collect(Collectors.groupingBy(OffSettingItemReportAr::getCustomerId));
+
+        for (var customerLine : listCustomerIdsTemp) {
+
+            // Số dư đầu kỳ NET (Nợ - Có) theo loại tiền -> tài khoản: [quy đổi, nguyên tệ]
+            Map<Long, Map<Long, BigDecimal[]>> openByCurrency = new LinkedHashMap<>();
+            for (var opening : openingHistoryByCustomer.getOrDefault(customerLine, List.of())) {
+                if (!listAccountIdsTemp.contains(opening.getKey().accountId())) continue;
+                addCurrencyOpening(openByCurrency, opening.getKey().currencyId(), opening.getKey().accountId(),
+                        opening.getValue()[0], opening.getValue()[1]);
+            }
+            for (OffSettingItemReportAr ar : openByCustomer.getOrDefault(customerLine, List.of())) {
+                var side = resolveArCurrencyLineSide(ar, ar.getAccountId(), arTransDetailsMap, glTransDetailsMap, arSignedAmountMap, mapRefItemIdAndRecordType);
+                if (side == null) continue;
+                addCurrencyOpening(openByCurrency, ar.getCurrencyId(), ar.getAccountId(),
+                        side.debit() ? side.localAmount() : side.localAmount().negate(),
+                        side.debit() ? side.transactionAmount() : side.transactionAmount().negate());
+            }
+
+            // Dòng chứng từ trong kỳ theo loại tiền — thứ tự theo tài khoản rồi ngày hạch toán như V2
+            Map<Long, List<ArTrialBalanceDetailCurrencyReportDTO>> linesByCurrency = new LinkedHashMap<>();
+            var customerItems = reportByCustomer.getOrDefault(customerLine, List.of());
+            for (var accountLine : listAccountIdsTemp) {
+                for (OffSettingItemReportAr ar : customerItems) {
+                    if (!accountLine.equals(ar.getAccountId())) continue;
+
+                    var side = resolveArCurrencyLineSide(ar, accountLine, arTransDetailsMap, glTransDetailsMap, arSignedAmountMap, mapRefItemIdAndRecordType);
+                    if (side == null) continue;
+                    if (!listOffsetAccountIds.isEmpty() && !listOffsetAccountIds.contains(side.offsetAccountId())) continue;
+
+                    GlTransDetails glDesc = glTransDetailsMap.getOrDefault(
+                            ar.getDebitAcct().equals(accountLine) ? ar.getReferenceCreditId() : ar.getReferenceDebitId(),
+                            new GlTransDetails());
+                    String description = glDesc.getDescription() == null ? ar.getDescription() : glDesc.getDescription();
+
+                    if (searchLower != null) {
+                        boolean matchDescription = description != null && description.toLowerCase().contains(searchLower);
+                        boolean matchInvoiceNumber = ar.getInvoiceNumber() != null && ar.getInvoiceNumber().toLowerCase().contains(searchLower);
+                        if (!matchDescription && !matchInvoiceNumber) continue;
+                    }
+
+                    ArTrialBalanceDetailCurrencyReportDTO line = new ArTrialBalanceDetailCurrencyReportDTO();
+                    line.setCustomerId(customerLine);
+                    line.setAccountId(accountLine);
+                    line.setCurrencyId(ar.getCurrencyId());
+                    line.setPostingDate(ar.getPostingDate());
+                    line.setDocumentNumber(ar.getDocumentNumber());
+                    line.setInvoiceNumber(ar.getInvoiceNumber());
+                    line.setTransHeaderId(ar.getTransHeaderId());
+                    line.setArDocType(ar.getArDocType());
+                    line.setDescription(description);
+                    line.setOffsetAccountId(side.offsetAccountId());
+                    if (side.debit()) {
+                        line.setDebitAmount(side.localAmount());
+                        line.setTransactionDebitAmount(side.transactionAmount());
+                    } else {
+                        line.setCreditAmount(side.localAmount());
+                        line.setTransactionCreditAmount(side.transactionAmount());
+                    }
+                    linesByCurrency.computeIfAbsent(ar.getCurrencyId(), k -> new ArrayList<>()).add(line);
+                }
+            }
+
+            var currencies = new LinkedHashSet<Long>(openByCurrency.keySet());
+            currencies.addAll(linesByCurrency.keySet());
+
+            for (Long currencyLine : currencies) {
+                var openByAccount = openByCurrency.getOrDefault(currencyLine, Map.of());
+                var lines = linesByCurrency.getOrDefault(currencyLine, List.of());
+
+                // Giống trialBalanceDetailReportV2: số dư NET của TỪNG tài khoản dương -> cột Nợ, âm -> cột Có
+                // (không bù trừ giữa các tài khoản). open = NET tổng, dùng tính số dư cuối kỳ.
+                ArTrialBalanceDetailCurrencyReportDTO openLine = new ArTrialBalanceDetailCurrencyReportDTO();
+                openLine.setCustomerId(customerLine);
+                openLine.setCurrencyId(currencyLine);
+                openLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v());
+                BigDecimal[] open = {BigDecimal.ZERO, BigDecimal.ZERO};
+                for (BigDecimal[] accountOpen : openByAccount.values()) {
+                    open[0] = open[0].add(accountOpen[0]);
+                    open[1] = open[1].add(accountOpen[1]);
+                    if (accountOpen[0].signum() > 0) openLine.setDebitAmount(openLine.getDebitAmount().add(accountOpen[0]));
+                    if (accountOpen[0].signum() < 0) openLine.setCreditAmount(openLine.getCreditAmount().add(accountOpen[0].abs()));
+                    if (accountOpen[1].signum() > 0) openLine.setTransactionDebitAmount(openLine.getTransactionDebitAmount().add(accountOpen[1]));
+                    if (accountOpen[1].signum() < 0) openLine.setTransactionCreditAmount(openLine.getTransactionCreditAmount().add(accountOpen[1].abs()));
+                }
+                if (lines.isEmpty() && openLine.getDebitAmount().signum() == 0 && openLine.getCreditAmount().signum() == 0
+                        && openLine.getTransactionDebitAmount().signum() == 0 && openLine.getTransactionCreditAmount().signum() == 0) continue;
+
+                BigDecimal sumDebit = BigDecimal.ZERO, sumCredit = BigDecimal.ZERO;
+                BigDecimal sumTransDebit = BigDecimal.ZERO, sumTransCredit = BigDecimal.ZERO;
+                for (var line : lines) {
+                    sumDebit = sumDebit.add(line.getDebitAmount());
+                    sumCredit = sumCredit.add(line.getCreditAmount());
+                    sumTransDebit = sumTransDebit.add(line.getTransactionDebitAmount());
+                    sumTransCredit = sumTransCredit.add(line.getTransactionCreditAmount());
+                }
+
+                ArTrialBalanceDetailCurrencyReportDTO ariseLine = new ArTrialBalanceDetailCurrencyReportDTO();
+                ariseLine.setCustomerId(customerLine);
+                ariseLine.setCurrencyId(currencyLine);
+                ariseLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v());
+                ariseLine.setDebitAmount(sumDebit);
+                ariseLine.setCreditAmount(sumCredit);
+                ariseLine.setTransactionDebitAmount(sumTransDebit);
+                ariseLine.setTransactionCreditAmount(sumTransCredit);
+
+                ArTrialBalanceDetailCurrencyReportDTO endLine = new ArTrialBalanceDetailCurrencyReportDTO();
+                endLine.setCustomerId(customerLine);
+                endLine.setCurrencyId(currencyLine);
+                endLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
+                setCurrencyBalance(endLine,
+                        open[0].add(sumDebit).subtract(sumCredit),
+                        open[1].add(sumTransDebit).subtract(sumTransCredit));
+
+                List<ArTrialBalanceDetailCurrencyReportDTO> result = new ArrayList<>();
+                result.add(openLine);
+                result.addAll(lines);
+                result.add(ariseLine);
+                result.add(endLine);
+                result.forEach(r -> {
+                    if (r.getDocumentNumber() == null) r.setDocumentNumber("");
+                    if (r.getDescription() == null) r.setDescription("");
+                });
+                response.addAll(result);
+            }
+        }
+
+        return response;
+    }
+
+    private static void addCurrencyOpening(Map<Long, Map<Long, BigDecimal[]>> openByCurrency, Long currencyId, Long accountId,
+                                           BigDecimal localNet, BigDecimal transactionNet) {
+        var open = openByCurrency.computeIfAbsent(currencyId, k -> new LinkedHashMap<>())
+                .computeIfAbsent(accountId, k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+        open[0] = open[0].add(localNet);
+        open[1] = open[1].add(transactionNet);
+    }
+
+    // Số dư NET >= 0 -> bên Nợ, < 0 -> bên Có (quy đổi và nguyên tệ xét dấu riêng)
+    private void setCurrencyBalance(ArTrialBalanceDetailCurrencyReportDTO line, BigDecimal localNet, BigDecimal transactionNet) {
+        if (localNet.signum() >= 0) {
+            line.setDebitAmount(localNet);
+        } else {
+            line.setCreditAmount(localNet.abs());
+        }
+        if (transactionNet.signum() >= 0) {
+            line.setTransactionDebitAmount(transactionNet);
+        } else {
+            line.setTransactionCreditAmount(transactionNet.abs());
+        }
     }
 
 

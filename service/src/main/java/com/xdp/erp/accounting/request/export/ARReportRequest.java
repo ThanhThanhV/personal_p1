@@ -23,4 +23,7 @@ public class ARReportRequest extends ReportRequest {
 
     Set<Long> arTranHeaderIds;
 
+    // Loại tiền — dùng cho Sổ chi tiết công nợ phải thu theo ngoại tệ (null = tất cả)
+    Long currencyId;
+
 }

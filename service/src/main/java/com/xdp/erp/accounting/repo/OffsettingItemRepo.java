@@ -147,6 +147,56 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             @Param("toDate") Instant toDate
     );
 
+    /**
+     * Giống hệt getListReport (AP) nhưng trả thêm loại tiền (ap.fromCurrencyId) và lọc theo loại tiền —
+     * dùng cho Sổ chi tiết công nợ phải trả theo ngoại tệ.
+     * currencyId null = mọi loại tiền; fromDate null = từ đầu (dùng để tính số dư đầu kỳ).
+     */
+    @Query(value = "select new com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAp(" +
+            "oi.id," +
+            "oi.offsetHeaderId," +
+            "oi.debitAcct," +
+            "oi.creditAcct," +
+            "oi.localAmount," +
+            "oi.transactionAmount," +
+            "oi.postingType," +
+            "oi.referenceDebitId," +
+            "oi.referenceCreditId," +
+            "ap.documentNumber," +
+            "ad.accountId," +
+            "ad.vendorId," +
+            "ap.description," +
+            "ap.postingDate," +
+            "ap.docDate," +
+            "i.invoiceNumber," +
+            "ap.id," +
+            "ap.apDocType," +
+            "ap.fromCurrencyId) " +
+            "from ApTransHeader ap " +
+            "inner join ApTransDetails ad on ap.id = ad.apTransHeaderId " +
+            "inner join GlTransHeader gl on gl.documentNumber = ap.documentNumber and gl.postingDate = ap.postingDate and gl.companyId = ap.companyId " +
+            "inner join OffsettingAccountHeader oh on oh.transHeaderId = gl.id " +
+            "inner join OffsettingAccountItem oi on oh.id = oi.offsetHeaderId " +
+            "left join Invoice i on i.transHeaderId = ap.id " +
+            "where ap.status = 1 and oh.offsetStatus = 1 and " +
+            "gl.transactionStage = 3 and gl.cancelStatus = 0 and " +
+            "ap.companyId = :cid and " +
+            "ap.transStage = 3 and " +
+            "ap.cancelStatus = 0 and " +
+            "(cast(:fromDate as timestamp) is null or ap.postingDate >= :fromDate) and " +
+            "(cast(:toDate as timestamp) is null or ap.postingDate < :toDate) and " +
+            "(ad.accountId in :accountIds or 0 in :accountIds) and " +
+            "(:currencyId is null or ap.fromCurrencyId = :currencyId) " +
+            "group by oi.id, oi.offsetHeaderId, oi.debitAcct, oi.creditAcct, oi.localAmount, oi.transactionAmount, oi.postingType, oi.referenceDebitId, oi.referenceCreditId, ap.documentNumber, ad.accountId, ad.vendorId, ap.description, ap.postingDate, ap.docDate, i.invoiceNumber, ap.id, ap.apDocType, ap.fromCurrencyId " +
+            "order by ap.postingDate, ap.documentNumber ")
+    List<OffSettingItemReportAp> getListReportByCurrency(
+            @Param("cid") Long cid,
+            @Param("accountIds") Set<Long> accountIds,
+            @Param("currencyId") Long currencyId,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate
+    );
+
 
     @Query(value = "select new com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAr(" +
             "oi.id," +
@@ -191,6 +241,58 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             @Param("customerIds") HashSet<Long> customerIds,
             @Param("accountIds") HashSet<Long> accountIds,
             @Param("fiscalYearIds") List<Long> fiscalYearIds,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate
+    );
+
+    /**
+     * Giống hệt getListReportAr (cùng điều kiện chứng từ AR/GL đã duyệt, không hủy) nhưng trả thêm loại tiền
+     * (ar.fromCurrencyId) và lọc theo loại tiền — dùng cho Sổ chi tiết công nợ phải thu theo ngoại tệ.
+     * currencyId null = mọi loại tiền; fromDate null = từ đầu (dùng để tính số dư đầu kỳ).
+     */
+    @Query(value = "select new com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAr(" +
+            "oi.id," +
+            "oi.offsetHeaderId," +
+            "oi.debitAcct," +
+            "oi.creditAcct," +
+            "oi.localAmount," +
+            "oi.transactionAmount," +
+            "oi.postingType," +
+            "oi.referenceDebitId," +
+            "oi.referenceCreditId," +
+            "ar.documentNumber," +
+            "ad.accountId," +
+            "ad.customerId," +
+            "ar.description," +
+            "ar.postingDate," +
+            "ar.docDate," +
+            "i.invoiceNumber," +
+            "ar.id," +
+            "ar.arDocType," +
+            "ar.fromCurrencyId) " +
+            "from ArTransHeader ar " +
+            "inner join ArTransDetails ad on ar.id = ad.arTransHeaderId " +
+            "inner join GlTransHeader gl on gl.documentNumber = ar.documentNumber and gl.postingDate = ar.postingDate and gl.companyId = ar.companyId " +
+            "inner join OffsettingAccountHeader oh on oh.transHeaderId = gl.id " +
+            "inner join OffsettingAccountItem oi on oh.id = oi.offsetHeaderId " +
+            "left join Invoice i on i.transHeaderId = ar.id " +
+            "where " +
+            "gl.transactionStage = 3 and gl.cancelStatus = 0 and " +
+            "ar.companyId = :cid and " +
+            "(ar.fiscalYearId in :fiscalYearIds or 0 in :fiscalYearIds) and " +
+            "ar.transStage = 3 and " +
+            "ar.cancelStatus = 0 and " +
+            "(cast(:fromDate as timestamp) is null or ar.postingDate >= :fromDate) and " +
+            "(cast(:toDate as timestamp) is null or ar.postingDate < :toDate) and " +
+            "(ad.accountId in :accountIds or 0 in :accountIds) and " +
+            "(:currencyId is null or ar.fromCurrencyId = :currencyId) " +
+            "group by oi.id, oi.offsetHeaderId, oi.debitAcct, oi.creditAcct, oi.localAmount, oi.transactionAmount, oi.postingType, oi.referenceDebitId, oi.referenceCreditId, ar.documentNumber, ad.accountId, ad.customerId, ar.description, ar.postingDate, ar.docDate, i.invoiceNumber, ar.id, ar.arDocType, ar.fromCurrencyId " +
+            "order by ar.postingDate, ar.documentNumber ")
+    List<OffSettingItemReportAr> getListReportArByCurrency(
+            @Param("cid") Long cid,
+            @Param("accountIds") HashSet<Long> accountIds,
+            @Param("fiscalYearIds") List<Long> fiscalYearIds,
+            @Param("currencyId") Long currencyId,
             @Param("fromDate") Instant fromDate,
             @Param("toDate") Instant toDate
     );

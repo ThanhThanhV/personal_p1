@@ -40,5 +40,35 @@ public class CashBookDTO {
     private BigDecimal closingBalance;     // số tồn lũy kế
     private Boolean isSummary; // dòng "Cộng"
     private BigDecimal exchangeRate;
+    private Long currencyId;
+    private String currencyCode;
+    private Integer treasuryType;
+    private Long transactionTypeId;
+
+    // Trạng thái chứng từ
+    private Integer documentStatus;         // 1: Draft, 2: Waiting, 3: Approved, 4: Rejected, 5: Cancelled
+    private String documentStatusName;      // Nháp, Chờ duyệt, Đã duyệt, Từ chối, Đã hủy
+    private Integer transStage;
+    private Integer cancelStatus;
+
+    // Quỹ tiền mặt / Tài khoản ngân hàng
+    private Long houseBankId;
+    private String houseBankName;
+
+    // Loại dòng tiền
+    private Long cashflowTypeId;
+    private String cashflowTypeCode;
+    private String cashflowTypeName;
+
+    // Đối tượng giao dịch (khách hàng / nhà cung cấp)
+    private String objectCode;
+    private String objectName;
+
+    // Sổ và tài khoản
+    private Long sobId;
+    private Long accountId;
+    private Long contraAccountId;
+    private Integer accountLevel;
+    private Integer level;
 
 }

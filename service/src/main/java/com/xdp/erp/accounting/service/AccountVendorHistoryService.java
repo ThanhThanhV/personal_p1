@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.dto.HistoryReconcileChangeDTO;
 import com.xdp.erp.accounting.dto.HistoryReconcileResultDTO;
 import com.xdp.erp.accounting.dto.trialBalance.ApSignedAmountDTO;
 import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAp;
+import com.xdp.erp.accounting.model.AccountPartnerCurrencyHistory;
 import com.xdp.erp.accounting.model.AccountVendorHistory;
 import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.GlTransDetails;
@@ -59,7 +60,11 @@ public class AccountVendorHistoryService {
 
     private final AccountHistoryLockService accountHistoryLockService;
 
-    public AccountVendorHistoryService(AccountVendorHistoryRepo repo, ErpMdModuleService erpMdModuleService, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, OffsettingItemRepo offsettingItemRepo, GlTransDetailsRepo glTransDetailsRepo, AccountHistoryLockService accountHistoryLockService) {
+    private final PartnerCurrencyHistoryService partnerCurrencyHistoryService;
+
+    private final PartnerCurrencyHistoryScheduler partnerCurrencyHistoryScheduler;
+
+    public AccountVendorHistoryService(AccountVendorHistoryRepo repo, ErpMdModuleService erpMdModuleService, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, OffsettingItemRepo offsettingItemRepo, GlTransDetailsRepo glTransDetailsRepo, AccountHistoryLockService accountHistoryLockService, PartnerCurrencyHistoryService partnerCurrencyHistoryService, PartnerCurrencyHistoryScheduler partnerCurrencyHistoryScheduler) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
         this.apTransHeaderRepo = apTransHeaderRepo;
@@ -67,6 +72,8 @@ public class AccountVendorHistoryService {
         this.offsettingItemRepo = offsettingItemRepo;
         this.glTransDetailsRepo = glTransDetailsRepo;
         this.accountHistoryLockService = accountHistoryLockService;
+        this.partnerCurrencyHistoryService = partnerCurrencyHistoryService;
+        this.partnerCurrencyHistoryScheduler = partnerCurrencyHistoryScheduler;
     }
 
     /**
@@ -98,6 +105,10 @@ public class AccountVendorHistoryService {
         // AccountHistoryLockService#acquireAll instead of relying on this single-key lock, to avoid deadlocks;
         // this call is then a harmless no-op re-lock of a key the transaction already holds.
         accountHistoryLockService.acquire(accountHistoryLockService.vendorKey(cid, request.getAccountId(), request.getVendorId()));
+
+        // Tính lại số dư theo loại tiền (account_partner_currency_history) sau khi transaction commit
+        partnerCurrencyHistoryScheduler.scheduleRefresh(cid, uid, AccountPartnerCurrencyHistory.PARTNER_TYPE_VENDOR,
+                request.getAccountId(), request.getVendorId());
 
         AccountVendorHistory exists = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, request.getAccountId(), request.getPeriodId(), request.getVendorId(), Constants.ENTITY_ACTIVE).orElse(null);
 
@@ -1131,6 +1142,9 @@ public class AccountVendorHistoryService {
                 }
             }
             if (!toSave.isEmpty()) repo.saveAll(toSave);
+
+            // Rebuild luôn số dư theo loại tiền cho cùng phạm vi
+            partnerCurrencyHistoryService.rebuild(cid, uid, AccountPartnerCurrencyHistory.PARTNER_TYPE_VENDOR, accountIds, vendorIds, false);
         }
 
         return HistoryReconcileResultDTO.builder()
@@ -1269,6 +1283,9 @@ public class AccountVendorHistoryService {
         }
 
         for (ApUpdateAccountHistoryDTO apItem : listApItemsGroup) {
+
+            partnerCurrencyHistoryScheduler.scheduleRefresh(apItem.getCompanyId(), apItem.getCreateBy(),
+                    AccountPartnerCurrencyHistory.PARTNER_TYPE_VENDOR, apItem.getAccountId(), apItem.getVendorItemId());
 
             AccountVendorHistory exists = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(
                     apItem.getCompanyId(),

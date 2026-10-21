@@ -108,13 +108,22 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
     List<TreasuryPayment> findByCompanyIdAndStatus(Long companyId, Integer status);
 
     @Query("SELECT tp FROM TreasuryPayment tp WHERE tp.companyId = :companyId " +
-           "AND tp.status = 1 " +
            "AND tp.transactionStage = 3 " +
            "AND (tp.state IS NULL OR UPPER(tp.state) NOT IN ('CANCELLED', 'REJECTED')) " +
-           "AND (cast(:fromDate as timestamp) IS NULL OR COALESCE(tp.docDate, tp.postingDate, tp.createDate) >= :fromDate) " +
-           "AND (cast(:toDate as timestamp) IS NULL OR COALESCE(tp.docDate, tp.postingDate, tp.createDate) <= :toDate) " +
+           "AND (cast(:fromDate as timestamp) IS NULL OR COALESCE(tp.postingDate, tp.docDate, tp.createDate) >= :fromDate) " +
+           "AND (cast(:toDate as timestamp) IS NULL OR COALESCE(tp.postingDate, tp.docDate, tp.createDate) <= :toDate) " +
            "ORDER BY COALESCE(tp.docDate, tp.postingDate, tp.createDate) ASC")
     List<TreasuryPayment> findApprovedPaymentsForForecast(
+            @Param("companyId") Long companyId,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate
+    );
+
+    @Query("SELECT tp FROM TreasuryPayment tp WHERE tp.companyId = :companyId " +
+           "AND (cast(:fromDate as timestamp) IS NULL OR COALESCE(tp.postingDate, tp.docDate, tp.createDate) >= :fromDate) " +
+           "AND (cast(:toDate as timestamp) IS NULL OR COALESCE(tp.postingDate, tp.docDate, tp.createDate) <= :toDate) " +
+           "ORDER BY COALESCE(tp.postingDate, tp.docDate, tp.createDate) ASC, tp.id ASC")
+    List<TreasuryPayment> findPaymentsForCashBankReport(
             @Param("companyId") Long companyId,
             @Param("fromDate") Instant fromDate,
             @Param("toDate") Instant toDate
