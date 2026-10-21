@@ -5,14 +5,12 @@ import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.config.FmServiceProperties;
 import com.xdp.erp.accounting.config.MoonStoneProperties;
 import com.xdp.erp.accounting.dto.*;
-import com.xdp.erp.accounting.dto.ManagementAccountingDTO;
 import com.xdp.erp.accounting.dto.trialBalance.ApSignedAmountDTO;
 import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAr;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryDetailsDTO;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryHeaderDTO;
 import com.xdp.erp.accounting.new_feature.model.TreasuryHeader;
-import com.xdp.erp.accounting.new_feature.service.TreasuryHeaderService;
 import com.xdp.erp.accounting.new_feature.service.TreasuryImportService;
 import com.xdp.erp.accounting.new_feature.service.TreasuryPaymentService;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
@@ -28,22 +26,20 @@ import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
 import com.xdp.erp.accounting.request.importExel.ArTransImport;
 import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
+import com.xdp.erp.accounting.service.print.VoucherAttachmentBuilder;
 import com.xdp.erp.accounting.share.dto.*;
 import com.xdp.erp.accounting.utils.*;
 import com.xdp.fm.sdk.api.ShareTransactionAPI;
 import com.xdp.fm.sdk.dto.BudgetTransactionDTO;
 import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
 import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
-import com.xdp.fm.sdk.utils.AppConstants;
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.erp.accounting.service.print.VoucherAttachmentBuilder;
 import com.xdp.lib.utils.CompareUtil;
 import com.xdp.lib.utils.MapperUtils;
-import com.xdp.lib.utils.MessageContext;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.md.sdk.dto.UnitDTO;
 import com.xdp.md.sdk.dto.erp.*;
@@ -57,6 +53,7 @@ import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -65,7 +62,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -94,7 +90,6 @@ import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-import com.xdp.erp.accounting.utils.ErrorUtil;
 import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 
 
@@ -139,6 +134,7 @@ public class ArTransHeaderService {
     private final OffsettingHeaderRepo offsettingHeaderRepo;
 
     private final OffsettingItemRepo offsettingItemRepo;
+    private final com.xdp.erp.accounting.new_feature.client.ScmInvoiceShareService scmInvoiceShareService;
 
     private final ObjectMapper objectMapper;
 
@@ -7961,5 +7957,75 @@ public class ArTransHeaderService {
     public TaskCountResponse countTask(RequestContext context) {
         return repo.countTaskSummary(context.getCompanyId(), context.getRequester());
     }
-}
 
+    public List<ArSalesReceivableItemDetailReportDTO> salesReceivableItemDetailReport(
+            Long cid, String uid, String customerIds, Long customerIdSelected,
+            String accountIds, String offsetAccountIds, String search,
+            Instant fromDate, Instant toDate
+    ) {
+        List<ArTrialBalanceDetailReportDTO> rawList = trialBalanceDetailReportV2(
+                cid, uid, customerIds, customerIdSelected, accountIds, offsetAccountIds, search, fromDate, toDate
+        );
+
+        if (rawList == null || rawList.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        Map<Long, com.xdp.md.sdk.dto.erp.ErpAccountDTO> accountMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
+        Map<Long, com.xdp.erp.accounting.dto.CustomerDTO> customerMap = erpMdModuleService.getAllCustomerByCid(cid, uid)
+                .stream()
+                .collect(Collectors.toMap(com.xdp.erp.accounting.dto.CustomerDTO::getId, Function.identity(), (a, b) -> a));
+
+        Set<String> docNumbers = rawList.stream()
+                .map(ArTrialBalanceDetailReportDTO::getDocumentNumber)
+                .filter(StringUtils::isNotEmpty)
+                .collect(Collectors.toSet());
+
+        rawList.stream()
+                .map(ArTrialBalanceDetailReportDTO::getInvoiceNumber)
+                .filter(StringUtils::isNotEmpty)
+                .forEach(docNumbers::add);
+
+        Map<String, List<ArTrialBalanceItemDTO>> itemsByDoc = scmInvoiceShareService.fetchArItemsByDocNumbers(cid, uid, docNumbers);
+
+        List<ArSalesReceivableItemDetailReportDTO> result = new ArrayList<>();
+        for (ArTrialBalanceDetailReportDTO dto : rawList) {
+            com.xdp.erp.accounting.dto.CustomerDTO customer = customerMap.get(dto.getCustomerId());
+            com.xdp.md.sdk.dto.erp.ErpAccountDTO account = accountMap.get(dto.getAccountId());
+            com.xdp.md.sdk.dto.erp.ErpAccountDTO offsetAccount = accountMap.get(dto.getOffsetAccountId());
+
+            List<ArTrialBalanceItemDTO> items = null;
+            if (StringUtils.isNotEmpty(dto.getDocumentNumber()) && itemsByDoc.containsKey(dto.getDocumentNumber())) {
+                items = itemsByDoc.get(dto.getDocumentNumber());
+            } else if (StringUtils.isNotEmpty(dto.getInvoiceNumber()) && itemsByDoc.containsKey(dto.getInvoiceNumber())) {
+                items = itemsByDoc.get(dto.getInvoiceNumber());
+            }
+
+            ArSalesReceivableItemDetailReportDTO itemReportDTO = ArSalesReceivableItemDetailReportDTO.builder()
+                    .documentNumber(dto.getDocumentNumber())
+                    .postingDate(dto.getPostingDate())
+                    .docDate(dto.getPostingDate())
+                    .description(dto.getDescription())
+                    .offsetAccountId(dto.getOffsetAccountId())
+                    .offsetAccountCode(offsetAccount != null ? offsetAccount.getAccountCode() : null)
+                    .debitAmount(dto.getDebitAmount() != null ? dto.getDebitAmount() : BigDecimal.ZERO)
+                    .creditAmount(dto.getCreditAmount() != null ? dto.getCreditAmount() : BigDecimal.ZERO)
+                    .noted(dto.getNoted())
+                    .accountId(dto.getAccountId())
+                    .accountCode(account != null ? account.getAccountCode() : null)
+                    .customerId(dto.getCustomerId())
+                    .customerCode(customer != null ? customer.getAccountCode() : null)
+                    .customerName(customer != null ? customer.getAccountName() : null)
+                    .invoiceNumber(dto.getInvoiceNumber())
+                    .transHeaderId(dto.getTransHeaderId())
+                    .arDocType(dto.getArDocType())
+                    .items(items)
+                    .build();
+
+            result.add(itemReportDTO);
+        }
+
+        return result;
+    }
+
+}

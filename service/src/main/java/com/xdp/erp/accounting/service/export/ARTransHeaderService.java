@@ -80,6 +80,7 @@ public class ARTransHeaderService {
     static final String TYPE_REPORT_5 = "custom_report";
     static final String TYPE_REPORT_6 = "custom_detail_report";
     static final String TYPE_REPORT_7 = "document_report";
+    static final String TYPE_REPORT_SALES_RECEIVABLE_ITEM_DETAIL = "sales_receivable_item_detail_report";
 
     private String formatAccountCodeName(ErpAccountDTO account) {
         if (account != null && StringUtils.isNotBlank(account.getAccountCode())) {
@@ -1542,6 +1543,285 @@ public class ARTransHeaderService {
         return processExportData(file, listDataFieldsTemplate, listResult, request.getExportType(), TYPE_REPORT_7);
     }
 
+    
+    /**
+     * Sổ chi tiết công nợ phải thu theo mặt hàng
+     */
+    public ResponseEntity<?> exportDataSalesReceivableItemDetail(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
+        }
+        ARReportRequest reportRequest = convertJsonToRequest(jsonData);
+        reportRequest.setCustomerId(Optional.ofNullable(reportRequest.getCustomerId()).orElse(0L));
+        String customerIds = reportRequest.getCustomerIds() != null
+                ? CommonUtils.arrayToString(reportRequest.getCustomerIds().toArray(), ",")
+                : "";
+        String accountIds = reportRequest.getAccountIds() != null
+                ? CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",")
+                : "";
+        String offsetAccountIds = ObjectUtils.isEmpty(reportRequest.getOffsetAccountIds())
+                ? "" : CommonUtils.arrayToString(reportRequest.getOffsetAccountIds().toArray(), ",");
+
+        List<ArSalesReceivableItemDetailReportDTO> reportDTOs = arTransHeaderService.salesReceivableItemDetailReport(
+                cid, uid,
+                customerIds,
+                reportRequest.getCustomerId(),
+                accountIds,
+                offsetAccountIds,
+                ObjectUtils.isEmpty(reportRequest.getSearch()) ? "" : reportRequest.getSearch(),
+                reportRequest.getFromDate(),
+                reportRequest.getToDate()
+        );
+
+        if (ObjectUtils.isEmpty(reportDTOs)) {
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_data);
+        }
+
+        Map<Long, com.xdp.erp.accounting.dto.CustomerDTO> customerDTOMap = erpMdModuleService.getAllCustomerByCid(cid, uid)
+                .stream()
+                .collect(Collectors.toMap(com.xdp.erp.accounting.dto.CustomerDTO::getId, Function.identity(), (c1, c2) -> c1));
+
+        Map<Long, List<ArSalesReceivableItemDetailReportDTO>> groupedByCustomer =
+                reportDTOs.stream()
+                        .collect(Collectors.groupingBy(
+                                dto -> dto.getCustomerId() != null ? dto.getCustomerId() : 0L,
+                                LinkedHashMap::new,
+                                Collectors.toList()
+                        ));
+
+        List<Map<String, Object>> listResult = new ArrayList<>();
+
+        Double totalGrandQuantity = 0.0;
+        BigDecimal totalGrandReceivable = BigDecimal.ZERO;
+        BigDecimal totalGrandCollected = BigDecimal.ZERO;
+        BigDecimal finalGrandBalance = BigDecimal.ZERO;
+
+        for (Map.Entry<Long, List<ArSalesReceivableItemDetailReportDTO>> entry : groupedByCustomer.entrySet()) {
+            Long customerId = entry.getKey();
+            List<ArSalesReceivableItemDetailReportDTO> customerRows = entry.getValue();
+            com.xdp.erp.accounting.dto.CustomerDTO customer = customerDTOMap.get(customerId);
+
+            String customerCode = customer != null ? customer.getAccountCode() : "";
+            String customerName = customer != null ? customer.getAccountName() : "";
+            if (StringUtils.isEmpty(customerCode)) {
+                for (ArSalesReceivableItemDetailReportDTO r : customerRows) {
+                    if (StringUtils.isNotEmpty(r.getCustomerCode())) {
+                        customerCode = r.getCustomerCode();
+                        customerName = r.getCustomerName();
+                        break;
+                    }
+                }
+            }
+
+            // 1. Số dư đầu kỳ (TK 131: Dư Nợ đầu kỳ = Nợ đầu kỳ - Có đầu kỳ)
+            ArSalesReceivableItemDetailReportDTO openLine = customerRows.stream()
+                    .filter(x -> ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v().equals(x.getDescription()))
+                    .findFirst()
+                    .orElse(null);
+
+            BigDecimal openDebit = openLine != null && openLine.getDebitAmount() != null ? openLine.getDebitAmount() : BigDecimal.ZERO;
+            BigDecimal openCredit = openLine != null && openLine.getCreditAmount() != null ? openLine.getCreditAmount() : BigDecimal.ZERO;
+            BigDecimal runningBalance = openDebit.subtract(openCredit);
+
+            Map<String, Object> openRow = new LinkedHashMap<>();
+            openRow.put("customerCode", customerCode);
+            openRow.put("customerName", customerName);
+            openRow.put("description", "Số dư đầu kỳ");
+            openRow.put("balance", runningBalance);
+            openRow.put("fontStyle", "B");
+            listResult.add(openRow);
+
+            // 2. Chứng từ phát sinh
+            Map<String, List<ArSalesReceivableItemDetailReportDTO>> docMap = new LinkedHashMap<>();
+            for (ArSalesReceivableItemDetailReportDTO line : customerRows) {
+                if (StringUtils.isNotEmpty(line.getDocumentNumber())) {
+                    docMap.computeIfAbsent(line.getDocumentNumber(), k -> new ArrayList<>()).add(line);
+                }
+            }
+
+            Double customerTotalQuantity = 0.0;
+            BigDecimal customerTotalReceivable = BigDecimal.ZERO;
+            BigDecimal customerTotalCollected = BigDecimal.ZERO;
+
+            for (Map.Entry<String, List<ArSalesReceivableItemDetailReportDTO>> docEntry : docMap.entrySet()) {
+                String docNo = docEntry.getKey();
+                List<ArSalesReceivableItemDetailReportDTO> docGroup = docEntry.getValue();
+                ArSalesReceivableItemDetailReportDTO firstLine = docGroup.get(0);
+
+                String postingDateStr = ExcelUtils.getDateString(firstLine.getPostingDate());
+                String docDateStr = ExcelUtils.getDateString(firstLine.getDocDate() != null ? firstLine.getDocDate() : firstLine.getPostingDate());
+                String invoiceNo = firstLine.getInvoiceNumber() != null ? firstLine.getInvoiceNumber() : "";
+                String docDesc = StringUtils.isNotEmpty(firstLine.getDescription()) ? firstLine.getDescription() : "";
+                String lineCustomerCode = StringUtils.isNotEmpty(firstLine.getCustomerCode()) ? firstLine.getCustomerCode() : customerCode;
+                String lineCustomerName = StringUtils.isNotEmpty(firstLine.getCustomerName()) ? firstLine.getCustomerName() : customerName;
+
+                BigDecimal docReceivable = BigDecimal.ZERO;
+                BigDecimal docCollected = BigDecimal.ZERO;
+                for (ArSalesReceivableItemDetailReportDTO l : docGroup) {
+                    if (l.getDebitAmount() != null) docReceivable = docReceivable.add(l.getDebitAmount());
+                    if (l.getCreditAmount() != null) docCollected = docCollected.add(l.getCreditAmount());
+                }
+
+                List<ArTrialBalanceItemDTO> itemsWithDetails = null;
+                for (ArSalesReceivableItemDetailReportDTO l : docGroup) {
+                    if (ObjectUtils.isNotEmpty(l.getItems())) {
+                        itemsWithDetails = l.getItems();
+                        break;
+                    }
+                }
+
+                if (docReceivable.compareTo(BigDecimal.ZERO) > 0) {
+                    // --- CHỨNG TỪ BÁN HÀNG ---
+                    Map<String, Object> headerRow = new LinkedHashMap<>();
+                    headerRow.put("customerCode", lineCustomerCode);
+                    headerRow.put("customerName", lineCustomerName);
+                    headerRow.put("postingDate", postingDateStr);
+                    headerRow.put("docDate", docDateStr);
+                    headerRow.put("documentNumber", docNo);
+                    headerRow.put("invoiceNumber", invoiceNo);
+                    headerRow.put("description", StringUtils.isNotEmpty(docDesc) ? docDesc : ("Bán hàng theo hóa đơn số " + (StringUtils.isNotEmpty(invoiceNo) ? invoiceNo : docNo)));
+                    headerRow.put("fontStyle", "B");
+                    listResult.add(headerRow);
+
+                    Double docQuantity = 0.0;
+                    if (ObjectUtils.isNotEmpty(itemsWithDetails)) {
+                        for (ArTrialBalanceItemDTO it : itemsWithDetails) {
+                            Double itQty = it.getQuantity() != null ? it.getQuantity() : 0.0;
+                            docQuantity += itQty;
+
+                            Map<String, Object> itemRow = new LinkedHashMap<>();
+                            String itemDesc = (StringUtils.isNotEmpty(it.getItemCode()) ? it.getItemCode() + " - " : "") + (it.getItemName() != null ? it.getItemName() : "");
+                            itemRow.put("description", "    " + itemDesc);
+                            itemRow.put("accountCode", firstLine.getAccountCode());
+                            itemRow.put("offsetAccountCode", firstLine.getOffsetAccountCode());
+                            itemRow.put("unit", it.getUnit());
+                            itemRow.put("quantity", it.getQuantity());
+                            itemRow.put("unitPrice", it.getUnitPrice());
+                            itemRow.put("receivableAmount", it.getAmountBeforeTax());
+                            itemRow.put("discountAmount", it.getDiscountAmount());
+                            listResult.add(itemRow);
+                        }
+
+                        // Dòng thuế GTGT bán ra (TK 33311)
+                        BigDecimal itemsBeforeTaxSum = BigDecimal.ZERO;
+                        for (ArTrialBalanceItemDTO it : itemsWithDetails) {
+                            if (it.getAmountBeforeTax() != null) itemsBeforeTaxSum = itemsBeforeTaxSum.add(it.getAmountBeforeTax());
+                        }
+
+                        ArSalesReceivableItemDetailReportDTO taxLine = null;
+                        for (ArSalesReceivableItemDetailReportDTO l : docGroup) {
+                            if ((l.getOffsetAccountCode() != null && l.getOffsetAccountCode().startsWith("333")) ||
+                                (l.getDescription() != null && l.getDescription().toLowerCase().contains("thuế"))) {
+                                taxLine = l;
+                                break;
+                            }
+                        }
+
+                        BigDecimal taxAmount = taxLine != null && taxLine.getDebitAmount() != null ? taxLine.getDebitAmount() : (docReceivable.compareTo(itemsBeforeTaxSum) > 0 ? docReceivable.subtract(itemsBeforeTaxSum) : BigDecimal.ZERO);
+                        String taxOffset = taxLine != null ? taxLine.getOffsetAccountCode() : (docGroup.size() > 1 ? docGroup.get(1).getOffsetAccountCode() : "33311");
+
+                        if (taxAmount.compareTo(BigDecimal.ZERO) > 0) {
+                            Map<String, Object> taxRow = new LinkedHashMap<>();
+                            taxRow.put("description", "    Thuế GTGT");
+                            taxRow.put("accountCode", firstLine.getAccountCode());
+                            taxRow.put("offsetAccountCode", taxOffset);
+                            taxRow.put("receivableAmount", taxAmount);
+                            listResult.add(taxRow);
+                        }
+                    } else {
+                        for (ArSalesReceivableItemDetailReportDTO line : docGroup) {
+                            Map<String, Object> lineRow = new LinkedHashMap<>();
+                            lineRow.put("description", "    " + (StringUtils.isNotEmpty(line.getDescription()) ? line.getDescription() : docDesc));
+                            lineRow.put("accountCode", line.getAccountCode());
+                            lineRow.put("offsetAccountCode", line.getOffsetAccountCode());
+                            lineRow.put("receivableAmount", line.getDebitAmount());
+                            listResult.add(lineRow);
+                        }
+                    }
+
+                    runningBalance = runningBalance.add(docReceivable).subtract(docCollected);
+                    customerTotalQuantity += docQuantity;
+                    customerTotalReceivable = customerTotalReceivable.add(docReceivable);
+                    customerTotalCollected = customerTotalCollected.add(docCollected);
+
+                    Map<String, Object> subtotalRow = new LinkedHashMap<>();
+                    subtotalRow.put("description", "Cộng theo chứng từ");
+                    if (docQuantity > 0) subtotalRow.put("quantity", docQuantity);
+                    subtotalRow.put("receivableAmount", docReceivable);
+                    if (docCollected.compareTo(BigDecimal.ZERO) > 0) subtotalRow.put("collectedAmount", docCollected);
+                    subtotalRow.put("balance", runningBalance);
+                    subtotalRow.put("fontStyle", "B");
+                    listResult.add(subtotalRow);
+                } else if (docCollected.compareTo(BigDecimal.ZERO) > 0) {
+                    // --- CHỨNG TỪ THU TIỀN ---
+                    Map<String, Object> payRow = new LinkedHashMap<>();
+                    payRow.put("customerCode", lineCustomerCode);
+                    payRow.put("customerName", lineCustomerName);
+                    payRow.put("postingDate", postingDateStr);
+                    payRow.put("docDate", docDateStr);
+                    payRow.put("documentNumber", docNo);
+                    payRow.put("invoiceNumber", invoiceNo);
+                    payRow.put("description", StringUtils.isNotEmpty(docDesc) ? docDesc : "Thu tiền khách hàng");
+                    payRow.put("accountCode", firstLine.getAccountCode());
+                    payRow.put("offsetAccountCode", firstLine.getOffsetAccountCode());
+                    payRow.put("collectedAmount", docCollected);
+                    payRow.put("fontStyle", "B");
+                    listResult.add(payRow);
+
+                    runningBalance = runningBalance.subtract(docCollected);
+                    customerTotalCollected = customerTotalCollected.add(docCollected);
+
+                    Map<String, Object> subtotalRow = new LinkedHashMap<>();
+                    subtotalRow.put("description", "Cộng theo chứng từ");
+                    subtotalRow.put("collectedAmount", docCollected);
+                    subtotalRow.put("balance", runningBalance);
+                    subtotalRow.put("fontStyle", "B");
+                    listResult.add(subtotalRow);
+                }
+            }
+
+            totalGrandQuantity += customerTotalQuantity;
+            totalGrandReceivable = totalGrandReceivable.add(customerTotalReceivable);
+            totalGrandCollected = totalGrandCollected.add(customerTotalCollected);
+            finalGrandBalance = runningBalance;
+        }
+
+        // Dòng Tổng cộng
+        if (!listResult.isEmpty()) {
+            Map<String, Object> grandTotalRow = new LinkedHashMap<>();
+            grandTotalRow.put("description", "Tổng cộng");
+            if (totalGrandQuantity > 0) grandTotalRow.put("quantity", totalGrandQuantity);
+            grandTotalRow.put("receivableAmount", totalGrandReceivable);
+            grandTotalRow.put("collectedAmount", totalGrandCollected);
+            grandTotalRow.put("balance", finalGrandBalance);
+            grandTotalRow.put("fontStyle", "B");
+            listResult.add(grandTotalRow);
+        }
+
+        List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
+        String companyName = "";
+        String address = "";
+
+        if (resultList != null && !resultList.isEmpty()) {
+            Object[] row = resultList.get(0);
+            if (row.length >= 2) {
+                companyName = (String) row[0];
+                address = (String) row[1];
+            } else if (row.length == 1) {
+                companyName = (String) row[0];
+            }
+        }
+
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        listDataFieldsTemplate.put("reportTitle", "SỔ CHI TIẾT CÔNG NỢ PHẢI THU THEO MẶT HÀNG");
+        listDataFieldsTemplate.put("companyName", companyName != null ? companyName.toUpperCase() : "");
+        listDataFieldsTemplate.put("fromDate", ExcelUtils.formatDate(reportRequest.getFromDate()));
+        listDataFieldsTemplate.put("toDate", ExcelUtils.formatDate(reportRequest.getToDate()));
+        listDataFieldsTemplate.put("address", address != null ? address : "");
+
+        return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_SALES_RECEIVABLE_ITEM_DETAIL);
+    }
+
     private ResponseEntity<?> processExportDataV2(MultipartFile file,
                                                   Map<String, Object> listDataFieldsTemplate,
                                                   List<Map<String, Object>> result,
@@ -1619,6 +1899,14 @@ public class ARTransHeaderService {
         // Cai nay tu tao kieu gi ra List<ExcelColumn> tuong ung voi cac cot trong file excel
         List<ExcelHeader> listHeader;
         switch (typeReport) {
+            case TYPE_REPORT_SALES_RECEIVABLE_ITEM_DETAIL:
+                listHeader = renderExcelHeaderSalesReceivableItemDetail();
+                excelSheet.setHeaders(listHeader);
+                ExcelUtils.setupExcelSheet(
+                        excelSheet, listHeader, listResult,
+                        styleAlignLeft, "documentNumber"
+                );
+                break;
             case TYPE_REPORT_1:
                 listHeader = renderExcelHeaderTrialBalance();
                 excelSheet.setHeaders(listHeader);
@@ -2640,6 +2928,43 @@ public class ARTransHeaderService {
                         styleAlignRightNumber
                 )
         );
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
+    }
+
+
+    /**
+     * Header Sổ chi tiết công nợ phải thu theo mặt hàng (17 cột chuẩn mẫu ảnh)
+     */
+    private List<ExcelHeader> renderExcelHeaderSalesReceivableItemDetail() {
+        Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+
+        Map<String, Object> styleAlignLeft = Map.of(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+        Map<String, Object> styleAlignCenter = Map.of(Constants.ALIGN_KEY, Constants.ALIGN_CENTER_KEY);
+        Map<String, Object> styleAlignRightNumber = Map.of(
+                Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY,
+                "isWrapText", false,
+                "format", "#,##0",
+                "width", 18d
+        );
+
+        renderHeaderExcel.put("customerCode", new ExcelHeaderDTO("Mã khách hàng", styleAlignLeft));
+        renderHeaderExcel.put("customerName", new ExcelHeaderDTO("Tên khách hàng", styleAlignLeft));
+        renderHeaderExcel.put("postingDate", new ExcelHeaderDTO("Ngày hạch toán", styleAlignCenter));
+        renderHeaderExcel.put("docDate", new ExcelHeaderDTO("Ngày chứng từ", styleAlignCenter));
+        renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số Chứng từ", styleAlignLeft));
+        renderHeaderExcel.put("invoiceNumber", new ExcelHeaderDTO("Số HĐ GTGT", styleAlignLeft));
+        renderHeaderExcel.put("description", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
+        renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("Tài khoản", styleAlignCenter));
+        renderHeaderExcel.put("offsetAccountCode", new ExcelHeaderDTO("Tài khoản đối ứng", styleAlignCenter));
+        renderHeaderExcel.put("unit", new ExcelHeaderDTO("Đơn vị tính", styleAlignCenter));
+        renderHeaderExcel.put("quantity", new ExcelHeaderDTO("Số lượng", styleAlignRightNumber));
+        renderHeaderExcel.put("unitPrice", new ExcelHeaderDTO("Đơn giá", styleAlignRightNumber));
+        renderHeaderExcel.put("receivableAmount", new ExcelHeaderDTO("Số phải thu", styleAlignRightNumber));
+        renderHeaderExcel.put("discountAmount", new ExcelHeaderDTO("Chiết khấu", styleAlignRightNumber));
+        renderHeaderExcel.put("otherDiscountAmount", new ExcelHeaderDTO("CK thanh toán/ giảm trừ khác", styleAlignRightNumber));
+        renderHeaderExcel.put("collectedAmount", new ExcelHeaderDTO("Số đã thu", styleAlignRightNumber));
+        renderHeaderExcel.put("balance", new ExcelHeaderDTO("Số dư", styleAlignRightNumber));
+
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 

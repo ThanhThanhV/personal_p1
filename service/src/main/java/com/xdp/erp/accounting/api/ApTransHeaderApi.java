@@ -699,6 +699,36 @@ public class ApTransHeaderApi {
         }
     }
 
+    
+    @GetMapping("/purchase-payable-item-detail")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Sổ chi tiết công nợ phải trả theo mặt hàng"
+            , description = "Báo cáo sổ chi tiết công nợ phải trả theo từng mặt hàng cho SCM-PO"
+            , tags = {"ApTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity purchasePayableItemDetail(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @Parameter(description = "accountIds") @RequestParam(value = "accountIds", defaultValue = "") String accountIds
+            , @Parameter(description = "offsetAccountIds") @RequestParam(value = "offsetAccountIds", required = false, defaultValue = "") String offsetAccountIds
+            , @RequestParam(value = "vendorIds", required = false, defaultValue = "") String vendorIds
+            , @RequestParam(value = "vendorId", required = false, defaultValue = "0") Long vendorId
+            , @Parameter(description = "search theo diễn giải hoặc số hoá đơn") @RequestParam(value = "search", required = false, defaultValue = "") String search
+            , @RequestParam(value = "fromDate", required = false) String fromDate
+            , @RequestParam(value = "toDate", required = false) String toDate
+    ) {
+        try {
+            Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
+            Instant toDateInstant = DateTimeUtils.convertStringToInstant(toDate);
+            return ResponseUtils.handlerSuccess(service.purchasePayableItemDetailReport(cid, uid, vendorIds, vendorId, accountIds, offsetAccountIds, search,
+                    normalizeFromDate(fromDateInstant), toDateInstant));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @GetMapping("/accounts-payable-payments")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Accounts Payable Payments Report"
@@ -791,6 +821,33 @@ public class ApTransHeaderApi {
             return ResponseUtils.handlerSuccess(service.accountInTransaction(cid, uid, ids));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
+        }
+    }
+
+
+    @PostMapping("purchase-payable-item-detail/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_AP - List By Purchase Payable Item Detail - Export Data",
+            description = "ERP_AP - List By Purchase Payable Item Detail - Export Data",
+            tags = {"ApTransHeaderAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataPurchasePayableItemDetail(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData
+    ) {
+        try {
+            return apService.exportDataPurchasePayableItemDetail(cid, uid, file, jsonData);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 

@@ -81,6 +81,7 @@ public class APTransHeaderService {
     static final String TYPE_REPORT_5 = "vendor_report";
     static final String TYPE_REPORT_6 = "vendor_detail_report";
     static final String TYPE_REPORT_7 = "document_report";
+    static final String TYPE_REPORT_PURCHASE_PAYABLE_ITEM_DETAIL = "purchase_payable_item_detail_report";
 
     ApTransHeaderService apTransHeaderService;
 
@@ -1496,6 +1497,91 @@ public class APTransHeaderService {
         return processExportData(file, listDataFieldsTemplate, listResult, request.getExportType(), TYPE_REPORT_7);
     }
 
+    
+    /**
+     * Sổ chi tiết công nợ phải trả theo mặt hàng
+     */
+    public ResponseEntity<?> exportDataPurchasePayableItemDetail(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
+        }
+        APReportRequest reportRequest = convertJsonToRequest(jsonData);
+        reportRequest.setVendorId(Optional.ofNullable(reportRequest.getVendorId()).orElse(0L));
+        String vendorIds = reportRequest.getVendorIds() != null
+                ? CommonUtils.arrayToString(reportRequest.getVendorIds().toArray(), ",")
+                : "";
+        String accountIds = reportRequest.getAccountIds() != null
+                ? CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",")
+                : "";
+        String offsetAccountIds = ObjectUtils.isEmpty(reportRequest.getOffsetAccountIds())
+                ? "" : CommonUtils.arrayToString(reportRequest.getOffsetAccountIds().toArray(), ",");
+
+        List<ApPurchasePayableItemDetailReportDTO> reportDTOs = apTransHeaderService.purchasePayableItemDetailReport(
+                cid, uid,
+                vendorIds,
+                reportRequest.getVendorId(),
+                accountIds,
+                offsetAccountIds,
+                ObjectUtils.isEmpty(reportRequest.getSearch()) ? "" : reportRequest.getSearch(),
+                reportRequest.getFromDate(),
+                reportRequest.getToDate()
+        );
+
+        if (ObjectUtils.isEmpty(reportDTOs)) {
+            throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.common_export_not_found_data);
+        }
+
+        List<Map<String, Object>> listResult = new ArrayList<>();
+        for (ApPurchasePayableItemDetailReportDTO dto : reportDTOs) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("vendorCode", dto.getVendorCode());
+            row.put("vendorName", dto.getVendorName());
+            row.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
+            row.put("docDate", ExcelUtils.getDateString(dto.getDocDate()));
+            row.put("documentNumber", dto.getDocumentNumber());
+            row.put("invoiceNumber", dto.getInvoiceNumber());
+            String desc = dto.getDescription();
+            if ("ITEM_LINE".equals(dto.getRowType()) || "TAX_LINE".equals(dto.getRowType())) {
+                desc = "    " + (desc != null ? desc : "");
+            }
+            row.put("description", desc);
+            row.put("accountCode", dto.getAccountCode());
+            row.put("offsetAccountCode", dto.getOffsetAccountCode());
+            row.put("unit", dto.getUnit());
+            row.put("quantity", dto.getQuantity());
+            row.put("unitPrice", dto.getUnitPrice());
+            row.put("payableAmount", dto.getPayableAmount());
+            row.put("discountAmount", dto.getDiscountAmount());
+            row.put("paidAmount", dto.getPaidAmount());
+            row.put("balance", dto.getBalance());
+            row.put("fontStyle", dto.getFontStyle());
+            listResult.add(row);
+        }
+
+        List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
+        String companyName = "";
+        String address = "";
+
+        if (resultList != null && !resultList.isEmpty()) {
+            Object[] row = resultList.get(0);
+            if (row.length >= 2) {
+                companyName = (String) row[0];
+                address = (String) row[1];
+            } else if (row.length == 1) {
+                companyName = (String) row[0];
+            }
+        }
+
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        listDataFieldsTemplate.put("reportTitle", "SỔ CHI TIẾT CÔNG NỢ PHẢI TRẢ THEO MẶT HÀNG");
+        listDataFieldsTemplate.put("companyName", companyName != null ? companyName.toUpperCase() : "");
+        listDataFieldsTemplate.put("fromDate", ExcelUtils.formatDate(reportRequest.getFromDate()));
+        listDataFieldsTemplate.put("toDate", ExcelUtils.formatDate(reportRequest.getToDate()));
+        listDataFieldsTemplate.put("address", address != null ? address : "");
+
+        return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_PURCHASE_PAYABLE_ITEM_DETAIL);
+    }
+
     private ResponseEntity<?> processExportDataV2(MultipartFile file,
                                                   Map<String, Object> listDataFieldsTemplate,
                                                   List<Map<String, Object>> result,
@@ -1576,6 +1662,14 @@ public class APTransHeaderService {
         // Cai nay tu tao kieu gi ra List<ExcelColumn> tuong ung voi cac cot trong file excel
         List<ExcelHeader> listHeader;
         switch (typeReport) {
+            case TYPE_REPORT_PURCHASE_PAYABLE_ITEM_DETAIL:
+                listHeader = renderExcelHeaderPurchasePayableItemDetail();
+                excelSheet.setHeaders(listHeader);
+                ExcelUtils.setupExcelSheet(
+                        excelSheet, listHeader, listResult,
+                        styleAlignLeft, "documentNumber"
+                );
+                break;
             case TYPE_REPORT_1:
                 listHeader = renderExcelHeaderTrialBalance();
                 excelSheet.setHeaders(listHeader);
@@ -2626,6 +2720,42 @@ public class APTransHeaderService {
                 break;
         }
         return name;
+    }
+
+
+    /**
+     * Header Sổ chi tiết công nợ phải trả theo mặt hàng (16 cột)
+     */
+    private List<ExcelHeader> renderExcelHeaderPurchasePayableItemDetail() {
+        Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+
+        Map<String, Object> styleAlignLeft = Map.of(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+        Map<String, Object> styleAlignCenter = Map.of(Constants.ALIGN_KEY, Constants.ALIGN_CENTER_KEY);
+        Map<String, Object> styleAlignRightNumber = Map.of(
+                Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY,
+                "isWrapText", false,
+                "format", "#,##0",
+                "width", 18d
+        );
+
+        renderHeaderExcel.put("vendorCode", new ExcelHeaderDTO("Mã KH/NCC", styleAlignLeft));
+        renderHeaderExcel.put("vendorName", new ExcelHeaderDTO("Tên KH/NCC", styleAlignLeft));
+        renderHeaderExcel.put("postingDate", new ExcelHeaderDTO("Ngày HT", styleAlignCenter));
+        renderHeaderExcel.put("docDate", new ExcelHeaderDTO("Ngày CT", styleAlignCenter));
+        renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số Chứng từ", styleAlignLeft));
+        renderHeaderExcel.put("invoiceNumber", new ExcelHeaderDTO("Số HĐ GTGT", styleAlignLeft));
+        renderHeaderExcel.put("description", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
+        renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("Tài khoản", styleAlignCenter));
+        renderHeaderExcel.put("offsetAccountCode", new ExcelHeaderDTO("TK đối ứng", styleAlignCenter));
+        renderHeaderExcel.put("unit", new ExcelHeaderDTO("ĐVT", styleAlignCenter));
+        renderHeaderExcel.put("quantity", new ExcelHeaderDTO("Số lượng", styleAlignRightNumber));
+        renderHeaderExcel.put("unitPrice", new ExcelHeaderDTO("Đơn giá", styleAlignRightNumber));
+        renderHeaderExcel.put("payableAmount", new ExcelHeaderDTO("Số phải trả", styleAlignRightNumber));
+        renderHeaderExcel.put("discountAmount", new ExcelHeaderDTO("CK / Giảm trừ", styleAlignRightNumber));
+        renderHeaderExcel.put("paidAmount", new ExcelHeaderDTO("Số đã trả", styleAlignRightNumber));
+        renderHeaderExcel.put("balance", new ExcelHeaderDTO("Số dư", styleAlignRightNumber));
+
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
 }
