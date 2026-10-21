@@ -26,7 +26,7 @@ public class ApTransHeaderFilterReq extends ApTransHeaderDTO {
     private List<Integer> cancelStatuses;
     private BigDecimal fromAmount; // loc theo totalPaymentAmount
     private BigDecimal toAmount;   // loc theo totalPaymentAmount
-
+    private List<Long> transactionTypeIds;
     Set<Long> apTranHeaderIds;
 
     String exportType; // (pdf || excel)

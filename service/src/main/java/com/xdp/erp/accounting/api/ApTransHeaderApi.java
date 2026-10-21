@@ -108,6 +108,18 @@ public class ApTransHeaderApi {
         }
     }
 
+    @PostMapping("/action/attachment")
+    @ActionMapping(action = Permission.UPDATE)
+    protected ResponseEntity<?> actionAttachment(@RequestHeader Long cid
+            , @RequestHeader String uid
+            , @RequestBody Map<String, Object> data) {
+        try {
+            return ResponseUtils.handlerSuccess(service.actionAttachment(cid, uid, data));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @PostMapping("/filter-document")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Search all ApTrans with vendorId"

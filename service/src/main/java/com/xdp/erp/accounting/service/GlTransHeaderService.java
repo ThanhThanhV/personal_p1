@@ -9,6 +9,7 @@ import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.handler.IntegrationService;
 import com.xdp.erp.accounting.job.service.OffsettingAccountHistoryJobService;
 import com.xdp.erp.accounting.model.*;
+import com.xdp.erp.accounting.new_feature.service.TreasuryImportService;
 import com.xdp.erp.accounting.new_feature.service.TreasuryPaymentService;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
@@ -38,6 +39,7 @@ import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.erp.accounting.service.print.VoucherAttachmentBuilder;
 import com.xdp.lib.utils.*;
 import com.xdp.md.sdk.dto.erp.*;
 import com.xdp.workflow.sdk.service.WorkflowService;
@@ -74,6 +76,8 @@ import java.text.DecimalFormatSymbols;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
@@ -100,6 +104,7 @@ public class GlTransHeaderService {
     private final CoElementRepo coElementRepo;
 
     private final ErpMdModuleService erpMdModuleService;
+    private final VoucherAttachmentBuilder voucherAttachmentBuilder;
 
     private final AccountHistoryService accountHistoryService;
 
@@ -142,6 +147,8 @@ public class GlTransHeaderService {
     private final TreasuryPaymentService treasuryPaymentService;
     @Autowired
     EventPublish eventPublish;
+    @Autowired
+    private TreasuryImportService treasuryImportService;
 
     /**
      * create Account
@@ -2400,200 +2407,7 @@ public class GlTransHeaderService {
     }
 
     public ImportModelResponse<CreateGlTransHeader> validateImport(Long cid, String uid, List<CreateGlTransHeader> requests) {
-        if (CollectionUtils.isEmpty(requests)) throw new BusinessException(AppConstants.ValidationCode.data_not_found);
-        int line = 1;
-        int duplicate = 0;
-        List<CreateGlTransHeader> listValid = new ArrayList<>();
-        List<CreateGlTransHeader> listInValid = new ArrayList<>();
-        List<CreateGlTransHeader> listDuplicate = new ArrayList<>();
-        //getBaseCurrency
-        ExchangeRateDTO baseExchangeRate = erpMdModuleService.getBaseExchangeRate(cid, uid);
-        Set<Long> ListIds = new HashSet<>();
-        requests.forEach(request -> {
-            if (request.getItems() != null && !request.getItems().isEmpty()) {
-                for (var item : request.getItems()) {
-                    if (item.getAccountId() != null) {
-                        ListIds.add(item.getAccountId());
-                    }
-                }
-            }
-        });
-        List<ManagementAccountingDTO> managementAccountingDTOS = erpMdModuleService.getAccountManagementDTOs(cid, uid);
-        List<Long> accountIdList = managementAccountingDTOS.stream()
-                .map(ManagementAccountingDTO::getAccountId)
-                .filter(Objects::nonNull)
-                .toList();
-        List<ErpAccountDTO> accountDTOList = erpMdModuleService.listAccountByIds(cid, uid, ListIds);
-        for (CreateGlTransHeader request : requests) {
-            boolean valid = true;
-            List<String> fieldErrs = new ArrayList<>();
-            List<String> errMessages = new ArrayList<>();
-            if (Objects.isNull(request.getTransactionTypeId())) {
-                valid = false;
-                fieldErrs.add("transactionTypeId");
-                errMessages.add(MessageContext.getMessage("transaction_type_id_is_null", new Object[]{line}));
-            }
-
-            if (Objects.isNull(request.getCurrencyId())) {
-                valid = false;
-                fieldErrs.add("currencyId");
-                errMessages.add(MessageContext.getMessage("currency_id_is_null", new Object[]{line}));
-            }
-
-            if (Objects.isNull(request.getPostingDate())) {
-                valid = false;
-                fieldErrs.add("postingDate");
-                errMessages.add(MessageContext.getMessage("posting_date_is_null", new Object[]{line}));
-            }
-
-            if (Objects.isNull(request.getDocDate())) {
-                valid = false;
-                fieldErrs.add("docDate");
-                errMessages.add(MessageContext.getMessage("doc_date_is_null", new Object[]{line}));
-            }
-
-            if (Objects.isNull(request.getSobId())) {
-                valid = false;
-                fieldErrs.add("sobId");
-                errMessages.add(MessageContext.getMessage("sob_id_is_null", new Object[]{line}));
-            }
-
-            if (Objects.isNull(request.getPeriodId())) {
-                valid = false;
-                fieldErrs.add("periodId");
-                errMessages.add(MessageContext.getMessage("period_id_is_null", new Object[]{line}));
-            }
-
-            if (request.getExchangeRate() == null) {
-                valid = false;
-                fieldErrs.add("exchangeRate");
-                errMessages.add(MessageContext.getMessage("exchange_rate_is_null", new Object[]{line}));
-            }
-            //funcTypeId
-            if (Objects.isNull(request.getFuncType())) {
-                valid = false;
-                fieldErrs.add("funcType");
-                errMessages.add(MessageContext.getMessage("func_type_id_is_null", new Object[]{line}));
-            } else {
-                if (!request.getFuncType().equals(Constants.FUNC_TYPE.gl.v()) && Objects.isNull(request.getFuncId())) {
-                    valid = false;
-                    fieldErrs.add("funcType");
-                    errMessages.add(MessageContext.getMessage("func_id_is_not_null", new Object[]{line}));
-                }
-            }
-            //moduleId
-            if (Objects.isNull(request.getModuleId())) {
-                valid = false;
-                fieldErrs.add("moduleId");
-                errMessages.add(MessageContext.getMessage("module_id_is_null", new Object[]{line}));
-            }
-            //postingType
-            if (Objects.isNull(request.getPostingType())) {
-                valid = false;
-                fieldErrs.add("postingType");
-                errMessages.add(MessageContext.getMessage("posting_type_is_null", new Object[]{line}));
-            }
-            //DocumentNumberRoot
-            if (Objects.nonNull(request.getDocumentNumberRoot())) {
-                if (Objects.isNull(request.getEditFromId())) {
-                    valid = false;
-                    fieldErrs.add("editFromId");
-                    errMessages.add(MessageContext.getMessage("edit_from_id_is_null", new Object[]{line}));
-                }
-            }
-            //Description
-            if (Objects.isNull(request.getDescription())) {
-                valid = false;
-                fieldErrs.add("description");
-                errMessages.add(MessageContext.getMessage("description_must_be_null", new Object[]{line}));
-            }
-
-            Set<Long> listAccountIds = new HashSet<Long>();
-            for (var item : request.getItems()) {
-                if (Objects.isNull(item.getDescription())) {
-                    valid = false;
-                    fieldErrs.add("description");
-                    errMessages.add(MessageContext.getMessage("description_must_be_null", new Object[]{line}));
-                }
-
-                if (item.getAccountId() != null) {
-                    listAccountIds.add(item.getAccountId());
-                } else {
-                    valid = false;
-                    fieldErrs.add("items");
-                    errMessages.add(MessageContext.getMessage("account_id_is_null", new Object[]{line}));
-                    break;
-                }
-            }
-            List<ErpAccountDTO> accountIds = accountDTOList.stream()
-                    .filter(account -> listAccountIds.contains(account.getId()))
-                    .toList();
-
-            for (var accountId : accountIds) {
-                if (accountId.getReconAccountType() != null && request.getFuncType() == 0) {
-                    throw new BusinessException(Constants.ValidationCode.recon_account_is_not_posting);
-                }
-
-                if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())) {
-                    continue;
-                } else {
-                    if (accountId.getCurrencyId().equals(request.getCurrencyId())) {
-                        continue;
-                    } else {
-                        valid = false;
-                        fieldErrs.add("items");
-                        errMessages.add(MessageContext.getMessage("currency-account-not-equals-currency-transaction", new Object[]{line}));
-                        break;
-                    }
-                }
-            }
-
-            BigDecimal debit = BigDecimal.ZERO;
-            BigDecimal credit = BigDecimal.ZERO;
-            for (GlTransDetailsDTO glItem : request.getItems()) {
-                //validate credit - debit = 0
-                if (glItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                    if (glItem.getLocalAmount() != null) {
-                        debit = debit.add(glItem.getLocalAmount());
-                    }
-                } else {
-                    if (glItem.getLocalAmount() != null) {
-                        credit = credit.add(glItem.getLocalAmount());
-                    }
-                }
-                Long accountId = glItem.getAccountId();
-                if (accountIdList.contains(accountId)) {
-                    if (Objects.isNull(glItem.getSegments()) || glItem.getSegments().isEmpty()) {
-                        valid = false;
-                        fieldErrs.add("items");
-                        errMessages.add(MessageContext.getMessage("segment_is_null", new Object[]{line}));
-                    }
-                }
-
-            }
-
-            if (debit.abs().subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {
-                valid = false;
-                fieldErrs.add("items");
-                errMessages.add(MessageContext.getMessage("debit_and_credit_not_equal", new Object[]{line}));
-            }
-
-            request.setFieldErrors(fieldErrs);
-            request.setErrorMessage(errMessages);
-            line++;
-
-            if (valid) {
-                listValid.add(request);
-            } else {
-                listInValid.add(request);
-            }
-        }
-        ImportModelResponse<CreateGlTransHeader> response = new ImportModelResponse<>();
-        response.setListInvalid(listInValid);
-        response.setListValid(listValid);
-        response.setListDuplicate(listDuplicate);
-        response.setCountDuplicate(duplicate);
-        return response;
+        return treasuryImportService.validateImportGL(cid, uid, requests);
     }
 
     public List<CreateGlTransHeader> importGl(Long cid, String uid, List<CreateGlTransHeader> requests) {
@@ -4629,6 +4443,133 @@ public class GlTransHeaderService {
         return MapperUtils.map(glTransHeader, GLtransHeaderShareDto.class);
     }
 
+
+    /**
+     * Dữ liệu điền file đính kèm Phiếu kế toán cho chứng từ GL. payload: {"rootId": id chứng từ GL}.
+     * Bảng chi tiết (detailTable): mỗi dòng bút toán, dòng Nợ trước - dòng Có sau; số tiền quy đổi (local).
+     */
+    public Map<String, Object> actionAttachment(Long cid, String uid, Map<String, Object> payload) {
+        Long rootId = org.apache.commons.collections.MapUtils.getLong(payload, "rootId", 0L);
+        if (CompareUtil.compare(rootId, 0L)) {
+            throw new BusinessException(Constants.ValidationCode.data_not_found);
+        }
+        GlTransHeader header = repo.findByCompanyIdAndId(cid, rootId)
+                .orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, rootId));
+
+        List<GlTransDetails> details = new ArrayList<>(glTransDetailsRepo.findByCompanyIdAndGlTransHeaderIdAndStatus(cid, header.getId(), Constants.ENTITY_ACTIVE));
+        details.sort(Comparator
+                .comparing((GlTransDetails d) -> Constants.TRANSACTION_RECORD_TYPE_DEBIT.equals(d.getRecordType()) ? 0 : 1)
+                .thenComparing(GlTransDetails::getId, Comparator.nullsLast(Comparator.naturalOrder())));
+
+        Map<Long, ErpAccountDTO> accountById = new HashMap<>();
+        Set<Long> accountIds = details.stream().map(GlTransDetails::getAccountId).filter(Objects::nonNull).collect(Collectors.toCollection(LinkedHashSet::new));
+        if (!accountIds.isEmpty()) {
+            try {
+                List<ErpAccountDTO> accounts = erpMdModuleService.listAccountByIds(cid, uid, accountIds);
+                if (accounts != null) {
+                    accounts.stream().filter(a -> a.getId() != null).forEach(a -> accountById.putIfAbsent(a.getId(), a));
+                }
+            } catch (Exception e) {
+                log.warn("actionAttachment: failed to load accounts for cid={}", cid, e);
+            }
+        }
+
+        // Bảng chi tiết bút toán. Nợ: localAmount (dương), Có: -localAmount (Có lưu âm) -> giữ dấu khi hạch toán âm
+        List<Map<String, Object>> detailTable = new ArrayList<>();
+        BigDecimal totalDebit = BigDecimal.ZERO;
+        BigDecimal totalCredit = BigDecimal.ZERO;
+        int count = 0;
+        for (GlTransDetails d : details) {
+            boolean isDebit = Constants.TRANSACTION_RECORD_TYPE_DEBIT.equals(d.getRecordType());
+            BigDecimal local = d.getLocalAmount() != null ? d.getLocalAmount() : BigDecimal.ZERO;
+            BigDecimal amount = isDebit ? local : local.negate();
+            ErpAccountDTO account = accountById.get(d.getAccountId());
+            String code = account != null ? Objects.toString(account.getAccountCode(), "") : Objects.toString(d.getAccountId(), "");
+            String name = account != null ? Objects.toString(account.getAccountName(), "") : "";
+
+            Map<String, Object> row = new HashMap<>();
+            row.put("count", ++count);
+            row.put("accountCode", code);
+            row.put("accountName", name);
+            row.put("account", name.isEmpty() ? code : code + " - " + name);
+            row.put("accountType", account != null ? accountTypeName(account.getAccountType()) : "");
+            row.put("reconAccountType", account != null ? reconAccountTypeName(account.getReconAccountType()) : "");
+            row.put("description", Objects.toString(d.getDescription(), ""));
+            row.put("recordType", isDebit ? "Nợ" : "Có");
+            row.put("debitAmount", isDebit ? VoucherAttachmentBuilder.formatAmount(amount) : "");
+            row.put("creditAmount", isDebit ? "" : VoucherAttachmentBuilder.formatAmount(amount));
+            detailTable.add(row);
+            if (isDebit) {
+                totalDebit = totalDebit.add(amount);
+            } else {
+                totalCredit = totalCredit.add(amount);
+            }
+        }
+
+        // Số chứng từ gốc: chứng từ bị hủy mà chứng từ này hủy từ (cancelFromId)
+        String originalDocumentNumber = "";
+        if (header.getCancelFromId() != null) {
+            originalDocumentNumber = repo.findByCompanyIdAndId(cid, header.getCancelFromId())
+                    .map(g -> Objects.toString(g.getDocumentNumber(), ""))
+                    .orElse("");
+        }
+
+        CompanyCodeDTO companyCode = voucherAttachmentBuilder.resolveCompanyCode(cid, uid, header.getCurrencyId());
+
+        Map<String, Object> props = new HashMap<>();
+        props.put("org", companyCode != null ? Objects.toString(companyCode.getCompanyName(), "") : "");
+        props.put("address", companyCode != null ? Objects.toString(companyCode.getAddress(), "") : "");
+        if (header.getPostingDate() != null) {
+            LocalDate date = header.getPostingDate().atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toLocalDate();
+            props.put("day", String.format("%02d", date.getDayOfMonth()));
+            props.put("month", String.format("%02d", date.getMonthValue()));
+            props.put("year", String.valueOf(date.getYear()));
+            props.put("postingDate", String.format("%02d/%02d/%d", date.getDayOfMonth(), date.getMonthValue(), date.getYear()));
+        } else {
+            props.put("day", "");
+            props.put("month", "");
+            props.put("year", "");
+            props.put("postingDate", "");
+        }
+        props.put("documentNumber", Objects.toString(header.getDocumentNumber(), ""));
+        props.put("originalDocumentNumber", originalDocumentNumber);
+        props.put("exchangeRate", header.getExchangeRate() != null ? VoucherAttachmentBuilder.formatAmount(header.getExchangeRate()) : "");
+        props.put("description", Objects.toString(header.getDescription(), ""));
+        props.put("detailTable", detailTable);
+        props.put("totalDebit", VoucherAttachmentBuilder.formatAmount(totalDebit));
+        props.put("totalCredit", VoucherAttachmentBuilder.formatAmount(totalCredit));
+        props.put("amountInWords", NumberToVietnameseWords.convert(totalDebit.abs()));
+        return props;
+    }
+
+    // Loại tài khoản theo Constants.ACCOUNT_TYPE_* của erp-accounting
+    private static String accountTypeName(Integer accountType) {
+        if (accountType == null) {
+            return "";
+        }
+        return switch (accountType) {
+            case 1 -> "Doanh thu/Chi phí";
+            case 2 -> "Bảng cân đối kế toán";
+            case 3 -> "Khoản mục chi phí";
+            case 4 -> "Tiền";
+            default -> "";
+        };
+    }
+
+    // Loại tài khoản đối chiếu theo Constants.RECON_ACCOUNT_TYPE
+    private static String reconAccountTypeName(Integer reconAccountType) {
+        if (reconAccountType == null) {
+            return "";
+        }
+        return switch (reconAccountType) {
+            case 1 -> "Tài sản";
+            case 2 -> "Khách hàng";
+            case 3 -> "Nhà cung cấp";
+            case 4 -> "Tài khoản";
+            case 5 -> "Tài khoản thường";
+            default -> "";
+        };
+    }
 
     public static class NumberToVietnameseWords {
 

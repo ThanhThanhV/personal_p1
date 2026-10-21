@@ -13,6 +13,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.data.domain.Pageable;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -117,6 +118,28 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
     Optional<TreasuryProfile> findByCompanyIdAndId(Long companyId, Long id);
 
     Optional<TreasuryProfile> findByIdAndStatus(Long id, Integer status);
+
+    /** HSV còn hiệu lực gắn hợp đồng — cùng điều kiện với sumDisbursedLcyByContract để hai số luôn khớp. */
+    List<TreasuryProfile> findByCompanyIdAndContractIdAndStatusOrderByEffectiveDateAscIdAsc(
+            Long companyId, Long contractId, Integer status);
+
+    /** Σ đã giải ngân thực tế (bản tệ) của mọi hồ sơ vay còn hiệu lực gắn hợp đồng — xem ContractCreditGuard. */
+    @Query("""
+            select coalesce(sum(tp.totalDisbursedAmountLcy), 0) from TreasuryProfile tp
+            where tp.companyId = :cid and tp.contractId = :contractId and tp.status = :status
+            """)
+    java.math.BigDecimal sumDisbursedLcyByContract(@Param("cid") Long cid,
+                                                   @Param("contractId") Long contractId,
+                                                   @Param("status") Integer status);
+
+    /** Chỉ lấy contractId (không nạp entity vào persistence context) — dùng trước khi khoá giải ngân. */
+    @Query("select tp.contractId from TreasuryProfile tp where tp.id = :id")
+    Long findContractIdById(@Param("id") Long id);
+
+    // Khoá theo hợp đồng trong phạm vi transaction: hai lần giải ngân cùng hợp đồng chạy tuần tự,
+    // lần sau đọc được số đã giải ngân của lần trước — xem ContractCreditGuard#assertCanDisburse.
+    @Query(value = "select pg_advisory_xact_lock(:lockKey)", nativeQuery = true)
+    void acquireLock(@Param("lockKey") long lockKey);
 
     @Query("""
                 SELECT
@@ -377,4 +400,6 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
             @Param("fromDate") Instant fromDate,
             @Param("toDate") Instant toDate
     );
+
+    List<TreasuryProfile> findByCompanyIdAndStatusAndIdIn(Long companyId, Integer status, Collection<Long> ids);
 }
