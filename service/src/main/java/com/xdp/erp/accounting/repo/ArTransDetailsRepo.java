@@ -233,4 +233,6 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
             @Param("cid") Long cid,
             @Param("referenceItemIds") Collection<Long> referenceItemIds
     );
+
+    List<ArTransDetails> findByCompanyIdAndArTransHeaderIdInAndStatus(Long companyId, Collection<Long> arTransHeaderIds, Integer status);
 }

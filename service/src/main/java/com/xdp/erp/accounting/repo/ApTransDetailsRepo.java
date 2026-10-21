@@ -241,4 +241,6 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
             @Param("cid") Long cid,
             @Param("referenceItemIds") Collection<Long> referenceItemIds
     );
+
+    List<ApTransDetails> findByCompanyIdAndApTransHeaderIdInAndStatus(Long companyId, Collection<Long> apTransHeaderIds, Integer status);
 }

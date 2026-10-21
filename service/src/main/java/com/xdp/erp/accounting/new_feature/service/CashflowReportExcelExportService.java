@@ -25,6 +25,7 @@ import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFCellStyle;
 import org.apache.poi.xssf.usermodel.XSSFFont;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -51,7 +52,6 @@ import java.util.stream.Collectors;
 import com.xdp.erp.accounting.new_feature.utils.CashflowCommonUtils;
 
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class CashflowReportExcelExportService {
 
@@ -63,6 +63,32 @@ public class CashflowReportExcelExportService {
 
     private static final String FONT_FAMILY = "Times New Roman";
     private final CashflowForecastService cashflowForecastService;
+
+    @Autowired
+    public CashflowReportExcelExportService(
+            CashflowReportService reportService,
+            ObjectMapper objectMapper,
+            ErpMdModuleService erpMdModuleService,
+            @Autowired(required = false) CashflowForecastHeaderRepo headerRepo,
+            @Autowired(required = false) CashflowForecastDetailRepo detailRepo,
+            @Autowired(required = false) CashflowForecastService cashflowForecastService
+    ) {
+        this.reportService = reportService;
+        this.objectMapper = objectMapper;
+        this.erpMdModuleService = erpMdModuleService;
+        this.headerRepo = headerRepo;
+        this.detailRepo = detailRepo;
+        this.cashflowForecastService = cashflowForecastService;
+    }
+
+    public CashflowReportExcelExportService(
+            CashflowReportService reportService,
+            ObjectMapper objectMapper,
+            ErpMdModuleService erpMdModuleService
+    ) {
+        this(reportService, objectMapper, erpMdModuleService, null, null, null);
+    }
+
 
     public ResponseEntity<?> exportReportExcel(Long cid, String uid, MultipartFile file, String jsonData, CashflowReportFilterReq directReq) {
         CashflowReportFilterReq req = parseFilterReq(jsonData, directReq);
