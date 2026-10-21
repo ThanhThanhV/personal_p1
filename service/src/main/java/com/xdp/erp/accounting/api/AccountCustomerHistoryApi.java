@@ -2,7 +2,9 @@ package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.request.RebuildAccountCustomerHistoryRequest;
 import com.xdp.erp.accounting.request.TrialBalanceReport2Request;
+import com.xdp.erp.accounting.model.AccountPartnerCurrencyHistory;
 import com.xdp.erp.accounting.service.AccountCustomerHistoryService;
+import com.xdp.erp.accounting.service.PartnerCurrencyHistoryService;
 import com.xdp.erp.accounting.service.export.ARAccountCustomerHistoryService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -29,6 +31,8 @@ public class AccountCustomerHistoryApi {
     private final AccountCustomerHistoryService service;
 
     private final ARAccountCustomerHistoryService arService;
+
+    private final PartnerCurrencyHistoryService partnerCurrencyHistoryService;
 
     @GetMapping("/end-balance-credit-management")
     @ActionMapping(action = Permission.VIEW)
@@ -114,6 +118,31 @@ public class AccountCustomerHistoryApi {
             RebuildAccountCustomerHistoryRequest req = request != null ? request : RebuildAccountCustomerHistoryRequest.builder().build();
             Boolean dryRun = req.getDryRun() == null || req.getDryRun();
             return ResponseUtils.handlerSuccess(service.rebuildAccountCustomerHistory(cid, uid, req.getAccountIds(), req.getCustomerIds(), dryRun));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/rebuild-currency-history")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Rebuild số dư công nợ phải thu theo loại tiền"
+            , description = "Tính lại account_partner_currency_history (khách hàng) cho các accountIds/customerIds (rỗng = tất cả) " +
+            "trong công ty cid từ ArTransHeader/ArTransDetails đã duyệt — nguồn số dư đầu kỳ của Sổ chi tiết công nợ phải thu theo ngoại tệ. " +
+            "Chạy 1 lần để khởi tạo dữ liệu; sau đó bảng tự cập nhật khi duyệt/hủy chứng từ. dryRun=true (mặc định) chỉ trả về số lượng, không ghi DB."
+            , tags = { "AccountCustomerHistory" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity rebuildCurrencyHistory(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @RequestBody(required = false) RebuildAccountCustomerHistoryRequest request
+    ) {
+        try {
+            RebuildAccountCustomerHistoryRequest req = request != null ? request : RebuildAccountCustomerHistoryRequest.builder().build();
+            Boolean dryRun = req.getDryRun() == null || req.getDryRun();
+            return ResponseUtils.handlerSuccess(partnerCurrencyHistoryService.rebuild(cid, uid,
+                    AccountPartnerCurrencyHistory.PARTNER_TYPE_CUSTOMER, req.getAccountIds(), req.getCustomerIds(), dryRun));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

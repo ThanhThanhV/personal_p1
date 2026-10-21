@@ -128,6 +128,8 @@ public class ArTransHeaderService {
 
     private final AccountVendorHistoryService accountVendorHistoryService;
 
+    private final PartnerCurrencyHistoryService partnerCurrencyHistoryService;
+
     private final AccountCustomerHistoryRepo accountCustomerHistoryRepo;
 
     private final GlTransHeaderRepo glTransHeaderRepo;
@@ -4262,8 +4264,8 @@ public class ArTransHeaderService {
      * khoản, xác định vế Nợ/Có, hạch toán âm, lọc tài khoản đối ứng, search), bổ sung lọc loại tiền và cột số
      * tiền nguyên tệ. Mỗi khách hàng tách thành từng nhóm theo loại tiền (đầu kỳ / chứng từ / phát sinh / cuối kỳ).
      * <p>
-     * Số dư đầu kỳ tính từ các chứng từ trước fromDate (không lấy từ account_customer_history vì bảng này chỉ
-     * lưu tiền quy đổi, không có loại tiền/nguyên tệ).
+     * Số dư đầu kỳ lấy từ account_partner_currency_history (cùng nguồn với account_customer_history nhưng tách
+     * theo loại tiền, có nguyên tệ) — xem PartnerCurrencyHistoryService.
      */
     public List<ArTrialBalanceDetailCurrencyReportDTO> trialBalanceDetailCurrencyReport(Long cid, String uid, String customerIds, Long customerIdSlected, String accountIds, String offsetAccountIds, Long currencyId, String search, Instant fromDate, Instant toDate) {
 
@@ -4366,10 +4368,22 @@ public class ArTransHeaderService {
             listAccountIdsTemp.addAll(listAccountIds);
         }
 
-        // Chứng từ trong kỳ + chứng từ trước kỳ (để tính số dư đầu kỳ theo từng loại tiền)
+        // Chứng từ trong kỳ
         var listReport = offsettingItemRepo.getListReportArByCurrency(cid, listAccountIdsTemp, listBetweenFiscalYearIds, currencyId, fromDate, toDateFilter)
                 .stream().filter(i -> listCustomerIdsTemp.contains(i.getCustomerId()) && listAccountIdsTemp.contains(i.getAccountId())).toList();
-        var listOpenReport = offsettingItemRepo.getListReportArByCurrency(cid, listAccountIdsTemp, List.of(0L), currencyId, null, fromDate)
+
+        // Số dư đầu kỳ theo loại tiền = account_partner_currency_history tới đầu kỳ chứa fromDate
+        // + chứng từ từ đầu kỳ đó tới trước fromDate (khi fromDate không phải ngày đầu kỳ).
+        // Danh sách đối tượng lớn -> truyền 0 (tất cả) rồi lọc trong Java, tránh vượt giới hạn tham số IN.
+        Collection<Long> openingCustomerIds = listCustomerIdsTemp.size() > 1000 ? List.of(0L) : listCustomerIdsTemp;
+        Map<Long, List<Map.Entry<PartnerCurrencyHistoryService.BalanceKey, BigDecimal[]>>> openingHistoryByCustomer =
+                partnerCurrencyHistoryService.getOpeningBalances(cid, uid, AccountPartnerCurrencyHistory.PARTNER_TYPE_CUSTOMER,
+                                listAccountIdsTemp, openingCustomerIds, currencyId, fromDate)
+                        .entrySet().stream()
+                        .collect(Collectors.groupingBy(e -> e.getKey().partnerId()));
+        Instant openingPeriodStart = partnerCurrencyHistoryService.getOpeningPeriodStart(cid, uid, fromDate);
+        List<OffSettingItemReportAr> listOpenReport = openingPeriodStart == null ? List.of()
+                : offsettingItemRepo.getListReportArByCurrency(cid, listAccountIdsTemp, List.of(0L), currencyId, openingPeriodStart, fromDate)
                 .stream().filter(i -> listCustomerIdsTemp.contains(i.getCustomerId()) && listAccountIdsTemp.contains(i.getAccountId())).toList();
 
         var allItems = new ArrayList<OffSettingItemReportAr>(listReport);
@@ -4398,14 +4412,19 @@ public class ArTransHeaderService {
 
         for (var customerLine : listCustomerIdsTemp) {
 
-            // Số dư đầu kỳ NET (Nợ - Có) theo loại tiền: [quy đổi, nguyên tệ]
-            Map<Long, BigDecimal[]> openByCurrency = new LinkedHashMap<>();
+            // Số dư đầu kỳ NET (Nợ - Có) theo loại tiền -> tài khoản: [quy đổi, nguyên tệ]
+            Map<Long, Map<Long, BigDecimal[]>> openByCurrency = new LinkedHashMap<>();
+            for (var opening : openingHistoryByCustomer.getOrDefault(customerLine, List.of())) {
+                if (!listAccountIdsTemp.contains(opening.getKey().accountId())) continue;
+                addCurrencyOpening(openByCurrency, opening.getKey().currencyId(), opening.getKey().accountId(),
+                        opening.getValue()[0], opening.getValue()[1]);
+            }
             for (OffSettingItemReportAr ar : openByCustomer.getOrDefault(customerLine, List.of())) {
                 var side = resolveArCurrencyLineSide(ar, ar.getAccountId(), arTransDetailsMap, glTransDetailsMap, arSignedAmountMap, mapRefItemIdAndRecordType);
                 if (side == null) continue;
-                var open = openByCurrency.computeIfAbsent(ar.getCurrencyId(), k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
-                open[0] = side.debit() ? open[0].add(side.localAmount()) : open[0].subtract(side.localAmount());
-                open[1] = side.debit() ? open[1].add(side.transactionAmount()) : open[1].subtract(side.transactionAmount());
+                addCurrencyOpening(openByCurrency, ar.getCurrencyId(), ar.getAccountId(),
+                        side.debit() ? side.localAmount() : side.localAmount().negate(),
+                        side.debit() ? side.transactionAmount() : side.transactionAmount().negate());
             }
 
             // Dòng chứng từ trong kỳ theo loại tiền — thứ tự theo tài khoản rồi ngày hạch toán như V2
@@ -4456,15 +4475,26 @@ public class ArTransHeaderService {
             currencies.addAll(linesByCurrency.keySet());
 
             for (Long currencyLine : currencies) {
-                var open = openByCurrency.getOrDefault(currencyLine, new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+                var openByAccount = openByCurrency.getOrDefault(currencyLine, Map.of());
                 var lines = linesByCurrency.getOrDefault(currencyLine, List.of());
-                if (lines.isEmpty() && open[0].signum() == 0 && open[1].signum() == 0) continue;
 
+                // Giống trialBalanceDetailReportV2: số dư NET của TỪNG tài khoản dương -> cột Nợ, âm -> cột Có
+                // (không bù trừ giữa các tài khoản). open = NET tổng, dùng tính số dư cuối kỳ.
                 ArTrialBalanceDetailCurrencyReportDTO openLine = new ArTrialBalanceDetailCurrencyReportDTO();
                 openLine.setCustomerId(customerLine);
                 openLine.setCurrencyId(currencyLine);
                 openLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v());
-                setCurrencyBalance(openLine, open[0], open[1]);
+                BigDecimal[] open = {BigDecimal.ZERO, BigDecimal.ZERO};
+                for (BigDecimal[] accountOpen : openByAccount.values()) {
+                    open[0] = open[0].add(accountOpen[0]);
+                    open[1] = open[1].add(accountOpen[1]);
+                    if (accountOpen[0].signum() > 0) openLine.setDebitAmount(openLine.getDebitAmount().add(accountOpen[0]));
+                    if (accountOpen[0].signum() < 0) openLine.setCreditAmount(openLine.getCreditAmount().add(accountOpen[0].abs()));
+                    if (accountOpen[1].signum() > 0) openLine.setTransactionDebitAmount(openLine.getTransactionDebitAmount().add(accountOpen[1]));
+                    if (accountOpen[1].signum() < 0) openLine.setTransactionCreditAmount(openLine.getTransactionCreditAmount().add(accountOpen[1].abs()));
+                }
+                if (lines.isEmpty() && openLine.getDebitAmount().signum() == 0 && openLine.getCreditAmount().signum() == 0
+                        && openLine.getTransactionDebitAmount().signum() == 0 && openLine.getTransactionCreditAmount().signum() == 0) continue;
 
                 BigDecimal sumDebit = BigDecimal.ZERO, sumCredit = BigDecimal.ZERO;
                 BigDecimal sumTransDebit = BigDecimal.ZERO, sumTransCredit = BigDecimal.ZERO;
@@ -4506,6 +4536,14 @@ public class ArTransHeaderService {
         }
 
         return response;
+    }
+
+    private static void addCurrencyOpening(Map<Long, Map<Long, BigDecimal[]>> openByCurrency, Long currencyId, Long accountId,
+                                           BigDecimal localNet, BigDecimal transactionNet) {
+        var open = openByCurrency.computeIfAbsent(currencyId, k -> new LinkedHashMap<>())
+                .computeIfAbsent(accountId, k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+        open[0] = open[0].add(localNet);
+        open[1] = open[1].add(transactionNet);
     }
 
     // Số dư NET >= 0 -> bên Nợ, < 0 -> bên Có (quy đổi và nguyên tệ xét dấu riêng)
