@@ -26,4 +26,7 @@ public class ARReportRequest extends ReportRequest {
     // Loại tiền — dùng cho Sổ chi tiết công nợ phải thu theo ngoại tệ (null = tất cả)
     Long currencyId;
 
+    // Trạng thái thanh toán — dùng cho báo cáo tuổi nợ phải thu: UNPAID / PAID_LATE (trống = tất cả)
+    String paymentStatus;
+
 }

@@ -248,6 +248,29 @@ public class DateTimeUtils {
         return LocalDateTime.now().format(formatter);
     }
 
+    /** Múi giờ từ header tz của FE (vd Asia/Bangkok); trống hoặc sai định dạng thì dùng múi giờ server. */
+    public static ZoneId resolveZone(String tz) {
+        if (tz == null || tz.isBlank()) {
+            return DEFAULT_ZONE;
+        }
+        try {
+            return ZoneId.of(tz.trim());
+        } catch (DateTimeException e) {
+            return DEFAULT_ZONE;
+        }
+    }
+
+    /** Ngày dạng yyyy/MM/dd -> đầu ngày theo múi giờ zone. */
+    public static Instant convertStringToInstant(String date, ZoneId zone) {
+        if (date != null && !date.isBlank()) {
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern(FORMAT_3);
+            return LocalDate.parse(date, formatter)
+                    .atStartOfDay(zone == null ? DEFAULT_ZONE : zone)
+                    .toInstant();
+        }
+        return null;
+    }
+
     public static Instant convertStringToInstant(String date) {
         if (date != null && !date.isBlank()) {
             DateTimeFormatter formatter = DateTimeFormatter.ofPattern(FORMAT_3);

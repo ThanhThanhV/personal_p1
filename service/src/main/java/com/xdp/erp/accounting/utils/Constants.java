@@ -378,6 +378,29 @@ public class Constants extends com.xdp.lib.utils.Constants {
     public static final Integer CONTRA_STATUS_CLOSE = 0; // trạng thái cấn trừ đóng
     public static final Integer CONTRA_STATUS_OPEN = 1; // trạng thái cấn trừ mở
 
+    // Trạng thái thanh toán của dòng trong báo cáo tuổi nợ phải thu
+    public static final String AGED_PAYMENT_STATUS_UNPAID = "UNPAID"; // còn mở, chưa thanh toán / cấn trừ
+    public static final String AGED_PAYMENT_STATUS_PAID_LATE = "PAID_LATE"; // đã thanh toán sau ngày đến hạn
+
+    /** Giá trị lọc trạng thái thanh toán: trống / ALL = tất cả (null); không phân biệt hoa thường. */
+    public static String normalizeAgedPaymentStatus(String paymentStatus) {
+        if (paymentStatus == null || paymentStatus.isBlank() || "ALL".equalsIgnoreCase(paymentStatus.trim())) {
+            return null;
+        }
+        return paymentStatus.trim().toUpperCase();
+    }
+
+    /** Nhãn trạng thái thanh toán dùng khi xuất file. */
+    public static String agedPaymentStatusLabel(String paymentStatus) {
+        if (AGED_PAYMENT_STATUS_UNPAID.equals(paymentStatus)) {
+            return "Chưa thanh toán";
+        }
+        if (AGED_PAYMENT_STATUS_PAID_LATE.equals(paymentStatus)) {
+            return "Đã thanh toán quá hạn";
+        }
+        return paymentStatus;
+    }
+
     public static final Integer BLOCK_STATUS_CLOSE = 0; // trạng thái block item đóng
     public static final Integer BLOCK_STATUS_OPEN = 1; // trạng thái block item mở
 

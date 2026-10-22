@@ -1,5 +1,7 @@
 package com.xdp.erp.accounting.repo;
 
+import com.xdp.erp.accounting.dto.ClearingPaymentRefDTO;
+
 import com.xdp.erp.accounting.dto.audit.GlSignFixCandidateDTO;
 import com.xdp.erp.accounting.dto.trialBalance.ApSignedAmountDTO;
 import com.xdp.erp.accounting.model.ApTransDetails;
@@ -235,4 +237,14 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
     );
 
     List<ArTransDetails> findByCompanyIdAndArTransHeaderIdInAndStatus(Long companyId, Collection<Long> arTransHeaderIds, Integer status);
+
+    // Chứng từ AR đã cấn trừ (thanh toán) các dòng công nợ ids - cùng điều kiện findActiveClearingReferenceIds.
+    // Dùng cho báo cáo tuổi nợ: lấy ngày thanh toán để xác định dòng đã thanh toán trễ hạn.
+    @Query("select d.referenceItemId as referenceItemId, h.docDate as docDate, h.postingDate as postingDate, " +
+            " h.documentNumber as documentNumber " +
+            " from ArTransDetails d inner join ArTransHeader h on h.id = d.arTransHeaderId " +
+            " where d.companyId = :cid and d.status = 1 and d.referenceItemId in :ids " +
+            " and d.referenceItemId <> d.id " +
+            " and h.companyId = :cid and h.status = 1 and h.transStage = 3 and h.cancelStatus <> 2")
+    List<ClearingPaymentRefDTO> findClearingPaymentRefs(@Param("cid") Long cid, @Param("ids") Collection<Long> ids);
 }

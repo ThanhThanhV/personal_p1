@@ -1022,7 +1022,7 @@ public class ARTransHeaderService {
      * TYPE_REPORT_4
      * Sổ chi tiết công nợ phải thu theo tuổi nợ
      */
-    public ResponseEntity<?> exportDataAgedTrialBalance(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+    public ResponseEntity<?> exportDataAgedTrialBalance(Long cid, String uid, MultipartFile file, String jsonData, ZoneId zone) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
             throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
@@ -1044,7 +1044,9 @@ public class ARTransHeaderService {
                 cid, uid,
                 customerIds,
                 accountIds,
-                reportRequest.getToDate()
+                reportRequest.getToDate(),
+                zone,
+                reportRequest.getPaymentStatus()
         );
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
@@ -1128,6 +1130,7 @@ public class ARTransHeaderService {
                     rowData.put("inDueDate", ExcelUtils.getDateString(dto.getInDueDate()));
                     BigDecimal currentDueAmount = dto.getDueAmount();
                     rowData.put( "dueAmount", currentDueAmount);
+                    putAgedPaymentInfo(rowData, dto);
                 }
                 rowData.put("dueDay", dto.getDueDay());
                 rowData.put( "dueDay", dto.getDueDay());
@@ -1181,7 +1184,14 @@ public class ARTransHeaderService {
         return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_4);
     }
 
-    public ResponseEntity<?> exportDataAgedTrialBalanceDetail(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+    // Cột trạng thái thanh toán / ngày thanh toán / số chứng từ thanh toán của báo cáo tuổi nợ
+    private static void putAgedPaymentInfo(Map<String, Object> rowData, ArAgedTrialBalanceReportDTO dto) {
+        rowData.put("paymentStatus", com.xdp.erp.accounting.utils.Constants.agedPaymentStatusLabel(dto.getPaymentStatus()));
+        rowData.put("paymentDate", ExcelUtils.getDateString(dto.getPaymentDate()));
+        rowData.put("paymentDocumentNumber", dto.getPaymentDocumentNumber());
+    }
+
+    public ResponseEntity<?> exportDataAgedTrialBalanceDetail(Long cid, String uid, MultipartFile file, String jsonData, ZoneId zone) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
             throw new BusinessException(com.xdp.erp.accounting.utils.Constants.ValidationCode.not_input);
         }
@@ -1203,7 +1213,9 @@ public class ARTransHeaderService {
                 cid, uid,
                 customerIds,
                 accountIds,
-                reportRequest.getToDate()
+                reportRequest.getToDate(),
+                zone,
+                reportRequest.getPaymentStatus()
         );
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
@@ -1272,6 +1284,7 @@ public class ARTransHeaderService {
             rowData.put("overDueOver60Amount", currentOverDueOver60Amount);
             rowData.put("dueDay", dto.getDueDay());
             rowData.put("totalDebitDueAmount", currentTotalDebitDueAmount);
+            putAgedPaymentInfo(rowData, dto);
 
             listResult.add(rowData);
         }
@@ -2603,6 +2616,15 @@ public class ARTransHeaderService {
                 styleAlignLeft
         ));
 
+        renderHeaderExcel.put("paymentStatus",
+                new ExcelHeaderDTO("Trạng thái thanh toán", styleAlignLeft));
+
+        renderHeaderExcel.put("paymentDate",
+                new ExcelHeaderDTO("Ngày thanh toán", styleAlignLeft));
+
+        renderHeaderExcel.put("paymentDocumentNumber",
+                new ExcelHeaderDTO("Số CT thanh toán", styleAlignLeft));
+
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
@@ -2928,6 +2950,9 @@ public class ARTransHeaderService {
                         styleAlignRightNumber
                 )
         );
+        renderHeaderExcel.put("paymentStatus", new ExcelHeaderDTO("Trạng thái thanh toán", styleAlignLeft));
+        renderHeaderExcel.put("paymentDate", new ExcelHeaderDTO("Ngày thanh toán", styleAlignLeft));
+        renderHeaderExcel.put("paymentDocumentNumber", new ExcelHeaderDTO("Số CT thanh toán", styleAlignLeft));
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 

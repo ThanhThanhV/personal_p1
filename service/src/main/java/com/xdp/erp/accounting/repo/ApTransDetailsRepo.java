@@ -1,5 +1,7 @@
 package com.xdp.erp.accounting.repo;
 
+import com.xdp.erp.accounting.dto.ClearingPaymentRefDTO;
+
 import com.xdp.erp.accounting.dto.audit.ApOutgoingPaymentSignFixCandidateDTO;
 import com.xdp.erp.accounting.dto.audit.GlSignFixCandidateDTO;
 import com.xdp.erp.accounting.dto.trialBalance.ApSignedAmountDTO;
@@ -243,4 +245,14 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
     );
 
     List<ApTransDetails> findByCompanyIdAndApTransHeaderIdInAndStatus(Long companyId, Collection<Long> apTransHeaderIds, Integer status);
+
+    // Chứng từ AP đã cấn trừ các dòng công nợ ids (bù trừ công nợ AR - AP) - cùng điều kiện
+    // findActiveClearingReferenceIds. Dùng cho báo cáo tuổi nợ phải thu: ngày thanh toán của dòng đã đóng.
+    @Query("select d.referenceItemId as referenceItemId, h.docDate as docDate, h.postingDate as postingDate, " +
+            " h.documentNumber as documentNumber " +
+            " from ApTransDetails d inner join ApTransHeader h on h.id = d.apTransHeaderId " +
+            " where d.companyId = :cid and d.status = 1 and d.referenceItemId in :ids " +
+            " and d.referenceItemId <> d.id " +
+            " and h.companyId = :cid and h.status = 1 and h.transStage = 3 and h.cancelStatus <> 2")
+    List<ClearingPaymentRefDTO> findClearingPaymentRefs(@Param("cid") Long cid, @Param("ids") Collection<Long> ids);
 }
