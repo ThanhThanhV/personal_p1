@@ -4108,16 +4108,54 @@ public class ArTransHeaderService {
                     Long debitAcct = ar.getDebitAcct();
                     Long offsetDetailId = debitAcct.equals(accountLine) ? idTransArCredit : idTransArDebit;
                     Long primaryDetailId = debitAcct.equals(accountLine) ? idTransArDebit : idTransArCredit;
-                    ArTransDetails offsetDet = offsetDetailId != null ?
-                            allDetailsById.getOrDefault(offsetDetailId, arTransDetailsMap.get(offsetDetailId)) : null;
-                    if (offsetDet != null && offsetDet.getReferenceItemId() != null) {
-                        line.setReferenceItemId(offsetDet.getReferenceItemId());
-                    } else {
-                        ArTransDetails primDet = primaryDetailId != null ?
-                                allDetailsById.getOrDefault(primaryDetailId, arTransDetailsMap.get(primaryDetailId)) : null;
-                        if (primDet != null && primDet.getReferenceItemId() != null) {
-                            line.setReferenceItemId(primDet.getReferenceItemId());
+                    Long resolvedRefId = null;
+
+                    if (offsetDetailId != null) {
+                        if (allDetailsById.containsKey(offsetDetailId)) {
+                            ArTransDetails arDet = allDetailsById.get(offsetDetailId);
+                            if (arDet != null && arDet.getReferenceItemId() != null) {
+                                resolvedRefId = arDet.getReferenceItemId();
+                            }
+                        } else if (arTransDetailsMap.containsKey(offsetDetailId)) {
+                            ArTransDetails arDet = arTransDetailsMap.get(offsetDetailId);
+                            if (arDet != null && arDet.getReferenceItemId() != null) {
+                                resolvedRefId = arDet.getReferenceItemId();
+                            }
+                        } else {
+                            // offsetDetailId vốn đã là SCM transaction ID (referenceItemId) lưu trực tiếp từ GL
+                            resolvedRefId = offsetDetailId;
                         }
+                    }
+                    if (resolvedRefId == null && primaryDetailId != null) {
+                        if (allDetailsById.containsKey(primaryDetailId)) {
+                            ArTransDetails arDet = allDetailsById.get(primaryDetailId);
+                            if (arDet != null && arDet.getReferenceItemId() != null) {
+                                resolvedRefId = arDet.getReferenceItemId();
+                            }
+                        } else if (arTransDetailsMap.containsKey(primaryDetailId)) {
+                            ArTransDetails arDet = arTransDetailsMap.get(primaryDetailId);
+                            if (arDet != null && arDet.getReferenceItemId() != null) {
+                                resolvedRefId = arDet.getReferenceItemId();
+                            }
+                        } else {
+                            resolvedRefId = primaryDetailId;
+                        }
+                    }
+                    // Fallback: nếu vẫn chưa tìm thấy, tìm trong allDetailsForHeaders dòng ArTransDetails có accountId tương ứng
+                    if (resolvedRefId == null && ar.getTransHeaderId() != null) {
+                        Long targetAcct = debitAcct.equals(accountLine) ? ar.getCreditAcct() : ar.getDebitAcct();
+                        for (ArTransDetails arDet : allDetailsForHeaders) {
+                            if (Objects.equals(arDet.getArTransHeaderId(), ar.getTransHeaderId())
+                                    && Objects.equals(arDet.getAccountId(), targetAcct)
+                                    && arDet.getReferenceItemId() != null) {
+                                resolvedRefId = arDet.getReferenceItemId();
+                                break;
+                            }
+                        }
+                    }
+
+                    if (resolvedRefId != null) {
+                        line.setReferenceItemId(resolvedRefId);
                     }
                     Long creditAcct = ar.getCreditAcct();
                     BigDecimal localAmount = ar.getLocalAmount();
@@ -8035,6 +8073,18 @@ public class ArTransHeaderService {
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
+        Set<Long> rawTransHeaderIds = rawList.stream()
+                .map(ArTrialBalanceDetailReportDTO::getTransHeaderId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        List<ArTransDetails> allDetailsForHeaders = rawTransHeaderIds.isEmpty() ? Collections.emptyList() :
+                arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdInAndStatus(cid, new ArrayList<>(rawTransHeaderIds), Constants.ENTITY_ACTIVE);
+        for (ArTransDetails det : allDetailsForHeaders) {
+            if (det.getReferenceItemId() != null) {
+                allRefTransactionIds.add(det.getReferenceItemId());
+            }
+        }
+
         Map<Long, ArTrialBalanceItemDTO> itemMap = Collections.emptyMap();
         if (!allRefTransactionIds.isEmpty() && scmInvoiceShareService != null) {
             try {
@@ -8169,6 +8219,16 @@ public class ArTransHeaderService {
 
                     for (ArTrialBalanceDetailReportDTO l : itemLines) {
                         Long refItemId = l.getReferenceItemId();
+                        if (refItemId == null && l.getTransHeaderId() != null) {
+                            for (ArTransDetails det : allDetailsForHeaders) {
+                                if (Objects.equals(det.getArTransHeaderId(), l.getTransHeaderId())
+                                        && Objects.equals(det.getAccountId(), l.getOffsetAccountId())
+                                        && det.getReferenceItemId() != null) {
+                                    refItemId = det.getReferenceItemId();
+                                    break;
+                                }
+                            }
+                        }
                         ArTrialBalanceItemDTO it = (refItemId != null) ? itemMap.get(refItemId) : null;
 
                         com.xdp.md.sdk.dto.erp.ErpAccountDTO acc = accountMap.get(l.getAccountId());
@@ -8182,10 +8242,15 @@ public class ArTransHeaderService {
                             if (itemAmt != null) itemsBeforeTaxSum = itemsBeforeTaxSum.add(itemAmt);
 
                             String itemDesc = (StringUtils.isNotEmpty(it.getItemCode()) ? it.getItemCode() + " - " : "") + (it.getItemName() != null ? it.getItemName() : "");
+                            if (StringUtils.isBlank(itemDesc)) {
+                                itemDesc = StringUtils.isNotEmpty(l.getDescription()) ? l.getDescription() : docDesc;
+                            }
                             ArSalesReceivableItemDetailReportDTO itemRow = ArSalesReceivableItemDetailReportDTO.builder()
                                     .rowType("ITEM_LINE")
                                     .customerId(customerLine)
                                     .documentNumber(docNo)
+                                    .postingDate(postingDate)
+                                    .docDate(docDate)
                                     .description(itemDesc)
                                     .accountCode(acc != null ? acc.getAccountCode() : firstAccountCode)
                                     .offsetAccountId(l.getOffsetAccountId())
@@ -8194,6 +8259,7 @@ public class ArTransHeaderService {
                                     .quantity(it.getQuantity())
                                     .unitPrice(it.getUnitPrice())
                                     .receivableAmount(itemAmt)
+                                    .payableAmount(itemAmt)
                                     .debitAmount(itemAmt)
                                     .discountAmount(it.getDiscountAmount())
                                     .referenceItemId(refItemId)
@@ -8205,11 +8271,14 @@ public class ArTransHeaderService {
                                     .rowType("ITEM_LINE")
                                     .customerId(customerLine)
                                     .documentNumber(docNo)
+                                    .postingDate(postingDate)
+                                    .docDate(docDate)
                                     .description(itemDesc)
                                     .accountCode(acc != null ? acc.getAccountCode() : firstAccountCode)
                                     .offsetAccountId(l.getOffsetAccountId())
                                     .offsetAccountCode(offAcc != null ? offAcc.getAccountCode() : firstOffsetAccountCode)
                                     .receivableAmount(l.getDebitAmount())
+                                    .payableAmount(l.getDebitAmount())
                                     .debitAmount(l.getDebitAmount())
                                     .referenceItemId(refItemId)
                                     .build();
@@ -8226,6 +8295,8 @@ public class ArTransHeaderService {
                                     .rowType("TAX_LINE")
                                     .customerId(customerLine)
                                     .documentNumber(docNo)
+                                    .postingDate(postingDate)
+                                    .docDate(docDate)
                                     .description(StringUtils.isNotEmpty(tLine.getDescription()) ? tLine.getDescription() : "Thuế GTGT")
                                     .accountCode(acc != null ? acc.getAccountCode() : firstAccountCode)
                                     .offsetAccountId(tLine.getOffsetAccountId())
@@ -8233,6 +8304,7 @@ public class ArTransHeaderService {
                                     .quantity(0.0)
                                     .unitPrice(BigDecimal.ZERO)
                                     .receivableAmount(tLine.getDebitAmount())
+                                    .payableAmount(tLine.getDebitAmount())
                                     .debitAmount(tLine.getDebitAmount())
                                     .build();
                             customerResult.add(taxRow);
@@ -8243,12 +8315,15 @@ public class ArTransHeaderService {
                                 .rowType("TAX_LINE")
                                 .customerId(customerLine)
                                 .documentNumber(docNo)
+                                .postingDate(postingDate)
+                                .docDate(docDate)
                                 .description("Thuế GTGT")
                                 .accountCode(firstAccountCode)
                                 .offsetAccountCode("33311")
                                 .quantity(0.0)
                                 .unitPrice(BigDecimal.ZERO)
                                 .receivableAmount(taxAmt)
+                                .payableAmount(taxAmt)
                                 .debitAmount(taxAmt)
                                 .build();
                         customerResult.add(taxRow);
@@ -8268,6 +8343,7 @@ public class ArTransHeaderService {
                             .description("Cộng theo chứng từ")
                             .quantity(docQuantity > 0 ? docQuantity : null)
                             .receivableAmount(docReceivable)
+                            .payableAmount(docReceivable)
                             .debitAmount(docReceivable)
                             .discountAmount(docDiscount.compareTo(BigDecimal.ZERO) > 0 ? docDiscount : null)
                             .paidAmount(docPaid.compareTo(BigDecimal.ZERO) > 0 ? docPaid : null)
@@ -8333,6 +8409,7 @@ public class ArTransHeaderService {
                     .description("Tổng cộng")
                     .quantity(totalGrandQuantity > 0 ? totalGrandQuantity : null)
                     .receivableAmount(totalGrandReceivable)
+                    .payableAmount(totalGrandReceivable)
                     .debitAmount(totalGrandReceivable)
                     .discountAmount(totalGrandDiscount.compareTo(BigDecimal.ZERO) > 0 ? totalGrandDiscount : null)
                     .paidAmount(totalGrandPaid)
