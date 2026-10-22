@@ -26,12 +26,12 @@ public class ScmInvoiceShareService {
     @Value("${nspace.service.scm-invoice.key")
     private String scmInvoiceKey;
 
-    public Map<String, List<ApTrialBalanceItemDTO>> fetchItemsByDocNumbers(Long companyId, String uid, Collection<String> docNumbers) {
-        if (docNumbers == null || docNumbers.isEmpty()) {
+    public Map<Long, ApTrialBalanceItemDTO> fetchItemsByTransactionIds(Long companyId, String uid, Collection<Long> transactionIds) {
+        if (transactionIds == null || transactionIds.isEmpty()) {
             return Collections.emptyMap();
         }
         try {
-            String url = scmInvoiceUrl + "/ap-invoice-header/items-by-docs";
+            String url = scmInvoiceUrl + "/ap-invoice-header/items-by-transaction-ids";
 
             HttpHeaders headers = new HttpHeaders();
             headers.set("cid", String.valueOf(companyId));
@@ -39,29 +39,38 @@ public class ScmInvoiceShareService {
             headers.set("key", scmInvoiceKey);
             headers.setContentType(MediaType.APPLICATION_JSON);
 
-            HttpEntity<Collection<String>> request = new HttpEntity<>(docNumbers, headers);
-            ResponseEntity<BaseResponse<Map<String, List<ApTrialBalanceItemDTO>>>> response = restTemplate.exchange(
+            HttpEntity<Collection<Long>> request = new HttpEntity<>(transactionIds, headers);
+            ResponseEntity<BaseResponse<Map<String, ApTrialBalanceItemDTO>>> response = restTemplate.exchange(
                     url,
                     HttpMethod.POST,
                     request,
-                    new ParameterizedTypeReference<BaseResponse<Map<String, List<ApTrialBalanceItemDTO>>>>() {}
+                    new ParameterizedTypeReference<BaseResponse<Map<String, ApTrialBalanceItemDTO>>>() {}
             );
 
             if (response.getBody() != null && response.getBody().getData() != null) {
-                return response.getBody().getData();
+                Map<String, ApTrialBalanceItemDTO> rawMap = response.getBody().getData();
+                Map<Long, ApTrialBalanceItemDTO> res = new HashMap<>();
+                rawMap.forEach((k, v) -> {
+                    if (k != null) {
+                        try {
+                            res.put(Long.parseLong(k), v);
+                        } catch (Exception ignored) {}
+                    }
+                });
+                return res;
             }
         } catch (Exception e) {
-            log.warn("[ScmInvoiceShareService] Could not fetch items by doc numbers from {}: {}", scmInvoiceUrl, e.getMessage());
+            log.warn("[ScmInvoiceShareService] Could not fetch items by transaction IDs from {}: {}", scmInvoiceUrl, e.getMessage());
         }
         return Collections.emptyMap();
     }
 
-    public Map<String, List<com.xdp.erp.accounting.dto.ArTrialBalanceItemDTO>> fetchArItemsByDocNumbers(Long companyId, String uid, Collection<String> docNumbers) {
-        if (docNumbers == null || docNumbers.isEmpty()) {
+    public Map<Long, com.xdp.erp.accounting.dto.ArTrialBalanceItemDTO> fetchArItemsByTransactionIds(Long companyId, String uid, Collection<Long> transactionIds) {
+        if (transactionIds == null || transactionIds.isEmpty()) {
             return Collections.emptyMap();
         }
         try {
-            String url = scmInvoiceUrl + "/ar-invoice-header/items-by-docs";
+            String url = scmInvoiceUrl + "/ar-invoice-header/items-by-transaction-ids";
 
             HttpHeaders headers = new HttpHeaders();
             headers.set("cid", String.valueOf(companyId));
@@ -69,19 +78,28 @@ public class ScmInvoiceShareService {
             headers.set("key", scmInvoiceKey);
             headers.setContentType(MediaType.APPLICATION_JSON);
 
-            HttpEntity<Collection<String>> request = new HttpEntity<>(docNumbers, headers);
-            ResponseEntity<BaseResponse<Map<String, List<com.xdp.erp.accounting.dto.ArTrialBalanceItemDTO>>>> response = restTemplate.exchange(
+            HttpEntity<Collection<Long>> request = new HttpEntity<>(transactionIds, headers);
+            ResponseEntity<BaseResponse<Map<String, com.xdp.erp.accounting.dto.ArTrialBalanceItemDTO>>> response = restTemplate.exchange(
                     url,
                     HttpMethod.POST,
                     request,
-                    new ParameterizedTypeReference<BaseResponse<Map<String, List<com.xdp.erp.accounting.dto.ArTrialBalanceItemDTO>>>>() {}
+                    new ParameterizedTypeReference<BaseResponse<Map<String, com.xdp.erp.accounting.dto.ArTrialBalanceItemDTO>>>() {}
             );
 
             if (response.getBody() != null && response.getBody().getData() != null) {
-                return response.getBody().getData();
+                Map<String, com.xdp.erp.accounting.dto.ArTrialBalanceItemDTO> rawMap = response.getBody().getData();
+                Map<Long, com.xdp.erp.accounting.dto.ArTrialBalanceItemDTO> res = new HashMap<>();
+                rawMap.forEach((k, v) -> {
+                    if (k != null) {
+                        try {
+                            res.put(Long.parseLong(k), v);
+                        } catch (Exception ignored) {}
+                    }
+                });
+                return res;
             }
         } catch (Exception e) {
-            log.warn("[ScmInvoiceShareService] Could not fetch AR items by doc numbers from {}: {}", scmInvoiceUrl, e.getMessage());
+            log.warn("[ScmInvoiceShareService] Could not fetch AR items by transaction IDs from {}: {}", scmInvoiceUrl, e.getMessage());
         }
         return Collections.emptyMap();
     }

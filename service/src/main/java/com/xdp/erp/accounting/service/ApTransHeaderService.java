@@ -4590,23 +4590,11 @@ public class ApTransHeaderService {
         Map<Long, ApTransDetails> allDetailsById = allDetailsForHeaders.stream()
                 .collect(Collectors.toMap(ApTransDetails::getId, Function.identity(), (a, b) -> a));
 
-        // Pre-fetch invoice items from scm-invoice-service for AP invoice documents
-        Set<String> allInvoiceDocNumbers = listReport.stream()
-                .map(OffSettingItemReportAp::getDocumentNumber)
+        // Collect all referenceItemId (ApInvoiceTransaction IDs) to query from scm-invoice-service
+        Set<Long> allRefTransactionIds = allDetailsForHeaders.stream()
+                .map(ApTransDetails::getReferenceItemId)
                 .filter(Objects::nonNull)
-                .filter(doc -> !doc.isBlank())
                 .collect(Collectors.toSet());
-        Map<String, List<ApTrialBalanceItemDTO>> itemMap = Collections.emptyMap();
-        if (!allInvoiceDocNumbers.isEmpty() && scmInvoiceShareService != null) {
-            try {
-                itemMap = scmInvoiceShareService.fetchItemsByDocNumbers(cid, uid, allInvoiceDocNumbers);
-            } catch (Exception e) {
-                log.warn("Error enriching items from scm-invoice: {}", e.getMessage());
-            }
-        }
-        if (itemMap == null) {
-            itemMap = Collections.emptyMap();
-        }
 
         Double totalGrandQuantity = 0.0;
         BigDecimal totalGrandPayable = BigDecimal.ZERO;
@@ -4750,14 +4738,34 @@ public class ApTransHeaderService {
                     }
 
                     Long debitDetailId = idTransApDebit;
+                    Long creditDetailId = idTransApCredit;
                     if (debitDetailId != null && allDetailsById.containsKey(debitDetailId)) {
                         ApTransDetails apDet = allDetailsById.get(debitDetailId);
                         if (apDet != null && apDet.getReferenceItemId() != null) {
                             line.setReferenceItemId(apDet.getReferenceItemId());
+                            allRefTransactionIds.add(apDet.getReferenceItemId());
+                        }
+                    } else if (creditDetailId != null && allDetailsById.containsKey(creditDetailId)) {
+                        ApTransDetails apDet = allDetailsById.get(creditDetailId);
+                        if (apDet != null && apDet.getReferenceItemId() != null) {
+                            line.setReferenceItemId(apDet.getReferenceItemId());
+                            allRefTransactionIds.add(apDet.getReferenceItemId());
                         }
                     }
                     vendorLines.add(line);
                 }
+            }
+
+            Map<Long, ApTrialBalanceItemDTO> itemMap = Collections.emptyMap();
+            if (!allRefTransactionIds.isEmpty() && scmInvoiceShareService != null) {
+                try {
+                    itemMap = scmInvoiceShareService.fetchItemsByTransactionIds(cid, uid, allRefTransactionIds);
+                } catch (Exception e) {
+                    log.warn("Error enriching items from scm-invoice: {}", e.getMessage());
+                }
+            }
+            if (itemMap == null) {
+                itemMap = Collections.emptyMap();
             }
 
             Map<String, List<ApPurchasePayableItemDetailReportDTO>> docGroupMap = new LinkedHashMap<>();
@@ -4793,12 +4801,6 @@ public class ApTransHeaderService {
                     if (l.getDebitAmount() != null) docPaid = docPaid.add(l.getDebitAmount());
                 }
 
-                List<ApTrialBalanceItemDTO> itemsWithDetails = itemMap.getOrDefault(docNo, Collections.emptyList());
-                Map<Long, ApTrialBalanceItemDTO> itemsByItemId = itemsWithDetails.stream()
-                        .filter(it -> it.getItemId() != null)
-                        .collect(Collectors.toMap(ApTrialBalanceItemDTO::getItemId, Function.identity(), (a, b) -> a));
-                Set<Long> matchedItemIds = new HashSet<>();
-
                 if (docPayable.compareTo(BigDecimal.ZERO) > 0) {
                     // --- 1. CHỨNG TỪ MUA HÀNG: INVOICE_HEADER ---
                     ApPurchasePayableItemDetailReportDTO headerRow = ApPurchasePayableItemDetailReportDTO.builder()
@@ -4833,86 +4835,34 @@ public class ApTransHeaderService {
                         }
                     }
 
-                    if (!itemsWithDetails.isEmpty()) {
-                        for (ApPurchasePayableItemDetailReportDTO l : itemLines) {
-                            Long refItemId = l.getReferenceItemId();
-                            ApTrialBalanceItemDTO it = (refItemId != null) ? itemsByItemId.get(refItemId) : null;
-                            if (it == null) {
-                                for (ApTrialBalanceItemDTO cand : itemsWithDetails) {
-                                    if (!matchedItemIds.contains(cand.getItemId())) {
-                                        it = cand;
-                                        break;
-                                    }
-                                }
-                            }
+                    for (ApPurchasePayableItemDetailReportDTO l : itemLines) {
+                        Long refItemId = l.getReferenceItemId();
+                        ApTrialBalanceItemDTO it = (refItemId != null) ? itemMap.get(refItemId) : null;
 
-                            if (it != null) {
-                                matchedItemIds.add(it.getItemId());
-                                Double itQty = it.getQuantity() != null ? it.getQuantity() : 0.0;
-                                docQuantity += itQty;
-                                if (it.getDiscountAmount() != null) docDiscount = docDiscount.add(it.getDiscountAmount());
-                                if (it.getAmountBeforeTax() != null) itemsBeforeTaxSum = itemsBeforeTaxSum.add(it.getAmountBeforeTax());
+                        if (it != null) {
+                            Double itQty = it.getQuantity() != null ? it.getQuantity() : 0.0;
+                            docQuantity += itQty;
+                            if (it.getDiscountAmount() != null) docDiscount = docDiscount.add(it.getDiscountAmount());
+                            BigDecimal itemAmt = it.getAmountBeforeTax() != null ? it.getAmountBeforeTax() : l.getCreditAmount();
+                            if (itemAmt != null) itemsBeforeTaxSum = itemsBeforeTaxSum.add(itemAmt);
 
-                                String itemDesc = (StringUtils.isNotEmpty(it.getItemCode()) ? it.getItemCode() + " - " : "") + (it.getItemName() != null ? it.getItemName() : "");
-                                ApPurchasePayableItemDetailReportDTO itemRow = ApPurchasePayableItemDetailReportDTO.builder()
-                                        .rowType("ITEM_LINE")
-                                        .vendorId(vendorLine)
-                                        .documentNumber(docNo)
-                                        .description(itemDesc)
-                                        .accountCode(l.getAccountCode() != null ? l.getAccountCode() : firstLine.getAccountCode())
-                                        .offsetAccountId(l.getOffsetAccountId())
-                                        .offsetAccountCode(l.getOffsetAccountCode())
-                                        .unit(it.getUnit())
-                                        .quantity(it.getQuantity())
-                                        .unitPrice(it.getUnitPrice())
-                                        .payableAmount(it.getAmountBeforeTax() != null ? it.getAmountBeforeTax() : l.getCreditAmount())
-                                        .discountAmount(it.getDiscountAmount())
-                                        .build();
-                                vendorResult.add(itemRow);
-                            } else {
-                                String itemDesc = StringUtils.isNotEmpty(l.getDescription()) ? l.getDescription() : docDesc;
-                                ApPurchasePayableItemDetailReportDTO itemRow = ApPurchasePayableItemDetailReportDTO.builder()
-                                        .rowType("ITEM_LINE")
-                                        .vendorId(vendorLine)
-                                        .documentNumber(docNo)
-                                        .description(itemDesc)
-                                        .accountCode(l.getAccountCode() != null ? l.getAccountCode() : firstLine.getAccountCode())
-                                        .offsetAccountId(l.getOffsetAccountId())
-                                        .offsetAccountCode(l.getOffsetAccountCode())
-                                        .payableAmount(l.getCreditAmount())
-                                        .build();
-                                vendorResult.add(itemRow);
-                            }
-                        }
-
-                        // Nếu còn item trong invoice chưa được xuất
-                        for (ApTrialBalanceItemDTO it : itemsWithDetails) {
-                            if (!matchedItemIds.contains(it.getItemId())) {
-                                Double itQty = it.getQuantity() != null ? it.getQuantity() : 0.0;
-                                docQuantity += itQty;
-                                if (it.getDiscountAmount() != null) docDiscount = docDiscount.add(it.getDiscountAmount());
-                                if (it.getAmountBeforeTax() != null) itemsBeforeTaxSum = itemsBeforeTaxSum.add(it.getAmountBeforeTax());
-
-                                String itemDesc = (StringUtils.isNotEmpty(it.getItemCode()) ? it.getItemCode() + " - " : "") + (it.getItemName() != null ? it.getItemName() : "");
-                                ApPurchasePayableItemDetailReportDTO itemRow = ApPurchasePayableItemDetailReportDTO.builder()
-                                        .rowType("ITEM_LINE")
-                                        .vendorId(vendorLine)
-                                        .documentNumber(docNo)
-                                        .description(itemDesc)
-                                        .accountCode(firstLine.getAccountCode())
-                                        .offsetAccountId(firstLine.getOffsetAccountId())
-                                        .offsetAccountCode(firstLine.getOffsetAccountCode())
-                                        .unit(it.getUnit())
-                                        .quantity(it.getQuantity())
-                                        .unitPrice(it.getUnitPrice())
-                                        .payableAmount(it.getAmountBeforeTax())
-                                        .discountAmount(it.getDiscountAmount())
-                                        .build();
-                                vendorResult.add(itemRow);
-                            }
-                        }
-                    } else {
-                        for (ApPurchasePayableItemDetailReportDTO l : itemLines) {
+                            String itemDesc = (StringUtils.isNotEmpty(it.getItemCode()) ? it.getItemCode() + " - " : "") + (it.getItemName() != null ? it.getItemName() : "");
+                            ApPurchasePayableItemDetailReportDTO itemRow = ApPurchasePayableItemDetailReportDTO.builder()
+                                    .rowType("ITEM_LINE")
+                                    .vendorId(vendorLine)
+                                    .documentNumber(docNo)
+                                    .description(itemDesc)
+                                    .accountCode(l.getAccountCode() != null ? l.getAccountCode() : firstLine.getAccountCode())
+                                    .offsetAccountId(l.getOffsetAccountId())
+                                    .offsetAccountCode(l.getOffsetAccountCode())
+                                    .unit(it.getUnit())
+                                    .quantity(it.getQuantity())
+                                    .unitPrice(it.getUnitPrice())
+                                    .payableAmount(itemAmt)
+                                    .discountAmount(it.getDiscountAmount())
+                                    .build();
+                            vendorResult.add(itemRow);
+                        } else {
                             String itemDesc = StringUtils.isNotEmpty(l.getDescription()) ? l.getDescription() : docDesc;
                             ApPurchasePayableItemDetailReportDTO itemRow = ApPurchasePayableItemDetailReportDTO.builder()
                                     .rowType("ITEM_LINE")
@@ -4975,6 +4925,7 @@ public class ApTransHeaderService {
                             .description("Cộng theo chứng từ")
                             .quantity(docQuantity > 0 ? docQuantity : null)
                             .payableAmount(docPayable)
+                            .discountAmount(docDiscount.compareTo(BigDecimal.ZERO) > 0 ? docDiscount : null)
                             .paidAmount(docPaid.compareTo(BigDecimal.ZERO) > 0 ? docPaid : null)
                             .balance(runningBalance)
                             .fontStyle("B")
