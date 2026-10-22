@@ -887,31 +887,36 @@ public class TreasuryProfileService {
         );
 
         addHeader(renderHeaderExcel, "stt", "index", styleAlignLeft, styleWidthRow);
-        addHeader(renderHeaderExcel, "profileName", "Tên hồ sơ vay/tiền gửi", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "lender", "Ngân hàng", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "contractCode", "Mã hợp đồng tín dụng", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "profileCode", "Mã hồ sơ vay/tiền gửi", styleAlignLeft, styleWidthRow);
-        addHeader(renderHeaderExcel, "contractCode", "Mã hợp đồng vayy/tiền gửi", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "profileName", "Tên hồ sơ vay/tiền gửi", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "limitAmount", "Hạn mức hợp đồng", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "balance", "Hạn mức khả dụng", styleWidthAlignRight, styleWidthRow);
-        addHeader(renderHeaderExcel, "productType", "Loại sản phẩm", styleAlignLeft, styleWidthRow);
-        addHeader(renderHeaderExcel, "disbursementDate", "Ngày giải ngân", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "productType", "Loại sản phẩm tài chính", styleAlignLeft, styleWidthRow);
+
+        addHeader(renderHeaderExcel, "term", "Thời hạn", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "effectiveDate", "Thời gian gửi", styleAlignLeft, styleWidthRow);
+
         addHeader(renderHeaderExcel, "maturityDate", "Ngày đáo hạn", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "disbursementDate", "Ngày giải ngân", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "currency", "Loại tiền", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "exchangeRate", "Tỷ giá", styleWidthAlignRight, styleWidthRow);
-        addHeader(renderHeaderExcel, "loanAmountLcy", "Giá trị khoản vay (bản tệ)", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "loanAmountFcy", "Giá trị khoản vay (nguyên tệ)", styleWidthAlignRight, styleWidthRow);
-        addHeader(renderHeaderExcel, "totalPrincipalPaidLcy", "Tổng tiền gốc đã trả (bản tệ)", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "loanAmountLcy", "Giá trị khoản vay (quy đổi)", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "totalPrincipalPaidFcy", "Tổng tiền gốc đã trả (nguyên tệ)", styleWidthAlignRight, styleWidthRow);
-        addHeader(renderHeaderExcel, "totalInterestLcy", "Tổng tiền lãi (bản tệ)", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "totalPrincipalPaidLcy", "Tổng tiền gốc đã trả (quy đổi)", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "totalInterestFcy", "Tổng tiền lãi (nguyên tệ)", styleWidthAlignRight, styleWidthRow);
-        addHeader(renderHeaderExcel, "totalInterestPaidLcy", "Tổng tiền lãi đã trả (bản tệ)", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "totalInterestLcy", "Tổng tiền lãi (quy đổi)", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "totalInterestPaidFcy", "Tổng tiền lãi đã trả (nguyên tệ)", styleWidthAlignRight, styleWidthRow);
-        addHeader(renderHeaderExcel, "remainingPrincipalLcy", "Số dư nợ gốc còn lại (bản tệ)", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "totalInterestPaidLcy", "Tổng tiền lãi đã trả (quy đổi)", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "remainingPrincipalFcy", "Số dư nợ gốc còn lại (nguyên tệ)", styleWidthAlignRight, styleWidthRow);
-        addHeader(renderHeaderExcel, "totalDisbursedAmountLcy", "Tổng tiền đã giải ngân (bản tệ)", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "remainingPrincipalLcy", "Số dư nợ gốc còn lại (quy đổi)", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "totalDisbursedAmountFcy", "Tổng tiền đã giải ngân (nguyên tệ)", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "totalDisbursedAmountLcy", "Tổng tiền đã giải ngân (quy đổi)", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "interestRate", "Lãi suất (%)", styleWidthAlignRight, styleWidthRow);
-        addHeader(renderHeaderExcel, "borrower", "Bên đi vay", styleAlignLeft, styleWidthRow);
-        addHeader(renderHeaderExcel, "lender", "Bên cho vay", styleAlignLeft, styleWidthRow);
+        //addHeader(renderHeaderExcel, "borrower", "Bên đi vay", styleAlignLeft, styleWidthRow);
+        //addHeader(renderHeaderExcel, "lender", "Bên cho vay", styleAlignLeft, styleWidthRow);
 
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
@@ -983,6 +988,9 @@ public class TreasuryProfileService {
             rowData.put("interestRate", treasuryProfile.getInterestRate());
             rowData.put("lender", treasuryProfile.getLender());
             rowData.put("borrower", treasuryProfile.getBorrower());
+
+            rowData.put("term", getTerm(treasuryProfile.getTerm(), treasuryProfile.getTermUnit()));
+            rowData.put("effectiveDate", treasuryProfile.getEffectiveDate());
 
             ExcelRow excelRow = new ExcelRow();
             excelRow.setStyle(styleAlignLeft);
@@ -1084,10 +1092,26 @@ public class TreasuryProfileService {
         styleWidthRow.put("stt", 5D);
         styleWidthRow.put("profileName", 40D);
         styleWidthRow.put("profileCode", 20D);
+        styleWidthRow.put("contractCode", 20D);
         styleWidthRow.put("productType", 40D);
         styleWidthRow.put("lender", 40D);
         styleWidthRow.put("borrower", 40D);
 
         return styleWidthRow;
+    }
+
+    private String getTerm(Integer term, String termUnit) {
+        if (term == null || termUnit == null) {
+            return "";
+        }
+
+        String unit = switch (termUnit.toLowerCase()) {
+            case "day" -> "ngày";
+            case "month" -> "tháng";
+            case "year" -> "năm";
+            default -> "";
+        };
+
+        return unit.isEmpty() ? "" : term + " " + unit;
     }
 }

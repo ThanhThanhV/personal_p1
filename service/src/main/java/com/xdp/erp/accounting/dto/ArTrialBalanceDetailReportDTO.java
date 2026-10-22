@@ -39,4 +39,6 @@ public class ArTrialBalanceDetailReportDTO {
 
     private Integer arDocType;
 
+    private Long referenceItemId;
+
 }

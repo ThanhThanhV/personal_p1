@@ -54,4 +54,9 @@ public class ArAgedTrialBalanceReportDTO {
     private Long invoiceId;
 
     private Long transHeaderId;
+    // Trạng thái thanh toán: UNPAID = còn mở (chưa thanh toán / cấn trừ), PAID_LATE = đã thanh toán sau ngày đến hạn
+    private String paymentStatus;
+    // Ngày / số chứng từ thanh toán (chỉ có với PAID_LATE; nhiều chứng từ thì lấy ngày muộn nhất)
+    private Instant paymentDate;
+    private String paymentDocumentNumber;
 }

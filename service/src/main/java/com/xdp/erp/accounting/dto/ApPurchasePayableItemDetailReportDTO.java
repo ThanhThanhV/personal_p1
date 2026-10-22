@@ -52,8 +52,6 @@ public class ApPurchasePayableItemDetailReportDTO {
 
     private Integer apDocType;
 
-    private List<ApTrialBalanceItemDTO> items;
-
     private String rowType;
 
     private String unit;

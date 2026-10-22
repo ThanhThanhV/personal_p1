@@ -32,6 +32,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -512,10 +513,14 @@ public class ArTransHeaderApi {
             , @Parameter(description = "accountIds") @RequestParam String accountIds
             , @RequestParam(value = "customerIds", required = false, defaultValue = "0") String customerIds
             , @RequestParam(value = "toDate", required = false) String toDate
+            , @Parameter(description = "Trạng thái thanh toán: UNPAID / PAID_LATE, trống = tất cả")
+              @RequestParam(value = "paymentStatus", required = false) String paymentStatus
+            , @Parameter(description = "Múi giờ của người dùng, vd Asia/Bangkok") @RequestHeader(value = "tz", required = false) String tz
     ) {
         try {
-            Instant toDateInstant = DateTimeUtils.convertStringToInstant(toDate);
-            return ResponseUtils.handlerSuccess(service.listAgedTrialBalance(cid, uid, customerIds, accountIds, toDateInstant));
+            ZoneId zone = DateTimeUtils.resolveZone(tz);
+            Instant toDateInstant = DateTimeUtils.convertStringToInstant(toDate, zone);
+            return ResponseUtils.handlerSuccess(service.listAgedTrialBalance(cid, uid, customerIds, accountIds, toDateInstant, zone, paymentStatus));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -814,9 +819,13 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "toDate", required = false) Instant toDate
             , @RequestParam(value = "file", required = false) MultipartFile file
             , @RequestParam(value = "type") String type
+            , @Parameter(description = "Trạng thái thanh toán: UNPAID / PAID_LATE, trống = tất cả")
+              @RequestParam(value = "paymentStatus", required = false) String paymentStatus
+            , @Parameter(description = "Múi giờ của người dùng, vd Asia/Bangkok") @RequestHeader(value = "tz", required = false) String tz
     ) {
         try {
-            return (ResponseEntity) service.exportListAgedTrialBalance(cid, uid, customerIds, accountIds, toDate, file, type);
+            return (ResponseEntity) service.exportListAgedTrialBalance(cid, uid, customerIds, accountIds, toDate, file, type,
+                    DateTimeUtils.resolveZone(tz), paymentStatus);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -1101,10 +1110,11 @@ public class ArTransHeaderApi {
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
-            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData,
+            @Parameter(description = "Múi giờ của người dùng, vd Asia/Bangkok") @RequestHeader(value = "tz", required = false) String tz
     ) {
         try {
-            return arService.exportDataAgedTrialBalance(cid, uid, file, jsonData);
+            return arService.exportDataAgedTrialBalance(cid, uid, file, jsonData, DateTimeUtils.resolveZone(tz));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -1127,10 +1137,11 @@ public class ArTransHeaderApi {
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
-            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData,
+            @Parameter(description = "Múi giờ của người dùng, vd Asia/Bangkok") @RequestHeader(value = "tz", required = false) String tz
     ) {
         try {
-            return arService.exportDataAgedTrialBalanceDetail(cid, uid, file, jsonData);
+            return arService.exportDataAgedTrialBalanceDetail(cid, uid, file, jsonData, DateTimeUtils.resolveZone(tz));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

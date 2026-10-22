@@ -1,5 +1,7 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.dto.ClearingPaymentRefDTO;
+
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.config.FmServiceProperties;
@@ -2794,203 +2796,130 @@ public class ArTransHeaderService {
     }
 
     public List<ArAgedTrialBalanceReportDTO> listAgedTrialBalance(Long cid, String uid, String customerIds, String accountIds, Instant toDate) throws ParseException {
+        return listAgedTrialBalance(cid, uid, customerIds, accountIds, toDate, DateTimeUtils.DEFAULT_ZONE);
+    }
 
-        List<ArAgedTrialBalanceReportDTO> result = new ArrayList<ArAgedTrialBalanceReportDTO>();
+    /**
+     * Báo cáo tuổi nợ phải thu tại ngày toDate. Gồm:
+     * <ul>
+     *   <li>dòng công nợ còn mở cấn trừ (paymentStatus = UNPAID);</li>
+     *   <li>dòng công nợ đã đóng cấn trừ nhưng ngày thanh toán (ngày chứng từ thanh toán, trống thì ngày ghi
+     *   sổ; nhiều chứng từ thì lấy ngày muộn nhất) sau ngày đến hạn (paymentStatus = PAID_LATE).</li>
+     * </ul>
+     * Tuổi nợ của mọi dòng vẫn tính như cũ: số ngày = toDate - ngày đến hạn, xếp vào trong hạn / đến hạn /
+     * quá hạn 1-30, 31-60, trên 60 ngày. Ngày được quy đổi theo múi giờ zone (header tz của FE).
+     * Dòng có hóa đơn gộp thành 1 dòng theo (hóa đơn, tài khoản, trạng thái thanh toán), mỗi dòng chi tiết
+     * xếp vào cột theo ngày đến hạn của chính nó - không phụ thuộc thứ tự dòng.
+     */
+    public List<ArAgedTrialBalanceReportDTO> listAgedTrialBalance(Long cid, String uid, String customerIds, String accountIds,
+                                                                  Instant toDate, ZoneId zone) throws ParseException {
+        return listAgedTrialBalance(cid, uid, customerIds, accountIds, toDate, zone, null);
+    }
 
-        Instant toDateFilter = toDate;
+    /**
+     * Như trên, lọc theo trạng thái thanh toán: UNPAID / PAID_LATE; trống hoặc ALL = tất cả.
+     * Dòng tổng theo khách hàng chỉ cộng các dòng thỏa bộ lọc.
+     */
+    public List<ArAgedTrialBalanceReportDTO> listAgedTrialBalance(Long cid, String uid, String customerIds, String accountIds,
+                                                                  Instant toDate, ZoneId zone, String paymentStatus) throws ParseException {
+        ZoneId reportZone = zone != null ? zone : DateTimeUtils.DEFAULT_ZONE;
+        String statusFilter = Constants.normalizeAgedPaymentStatus(paymentStatus);
+        boolean includeUnpaid = statusFilter == null || Constants.AGED_PAYMENT_STATUS_UNPAID.equals(statusFilter);
+        boolean includePaidLate = statusFilter == null || Constants.AGED_PAYMENT_STATUS_PAID_LATE.equals(statusFilter);
+        List<ArAgedTrialBalanceReportDTO> result = new ArrayList<>();
 
-        if (toDateFilter != null) {
-            toDateFilter = toDateFilter.plus(1, ChronoUnit.DAYS);
-        }
+        // Lấy chứng từ ghi sổ trước hết ngày toDate (theo múi giờ báo cáo)
+        Instant toDateFilter = toDate == null ? null
+                : toDate.atZone(reportZone).toLocalDate().plusDays(1).atStartOfDay(reportZone).toInstant();
 
         var listCustomerIds = new ArrayList<Long>();
         var listAccountIds = new ArrayList<Long>();
 
         for (String customer : customerIds.split(",")) {
-            listCustomerIds.add(Long.parseLong(customer));
+            listCustomerIds.add(Long.parseLong(customer.trim()));
         }
 
         for (String account : accountIds.split(",")) {
-            listAccountIds.add(Long.parseLong(account));
+            listAccountIds.add(Long.parseLong(account.trim()));
         }
 
         var listDocument = repo.listByArReport(cid, listCustomerIds, toDateFilter);
-
+        if (listDocument.isEmpty()) {
+            return result;
+        }
         List<Long> transHeaderIds = listDocument.stream().map(ArTransHeader::getId).collect(Collectors.toList());
-
-        var listAccountDetails = arTransDetailsRepo.getDetailArAgedTrial(cid, listAccountIds, Constants.CONTRA_STATUS_OPEN, transHeaderIds);
-
         Map<Long, ArTransHeader> listDocumentMap = listDocument.stream().collect(Collectors.toMap(ArTransHeader::getId, Function.identity()));
 
-        List<Long> invoiceIds = listAccountDetails.stream().map(ArTransDetails::getInvoiceId).filter(Objects::nonNull).collect(Collectors.toList());
+        // 1. Dòng còn mở cấn trừ
+        List<ArTransDetails> openDetails = !includeUnpaid ? List.of()
+                : arTransDetailsRepo.getDetailArAgedTrial(cid, listAccountIds, Constants.CONTRA_STATUS_OPEN, transHeaderIds);
 
-        List<Invoice> invoices = invoiceRepo.findByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, invoiceIds);
+        // 2. Dòng đã đóng cấn trừ nhưng thanh toán sau ngày đến hạn
+        List<ArTransDetails> closedDetails = !includePaidLate ? List.of()
+                : arTransDetailsRepo.getDetailArAgedTrial(cid, listAccountIds, Constants.CONTRA_STATUS_CLOSE, transHeaderIds)
+                .stream().filter(d -> d.getDueDate() != null).toList();
+        Map<Long, PaymentInfo> paymentByDetailId = loadPaymentInfo(cid, closedDetails.stream().map(ArTransDetails::getId).toList());
+        List<ArTransDetails> latePaidDetails = closedDetails.stream()
+                .filter(d -> {
+                    PaymentInfo payment = paymentByDetailId.get(d.getId());
+                    return payment != null && payment.paymentDate() != null
+                            && toLocalDate(payment.paymentDate(), reportZone).isAfter(toLocalDate(d.getDueDate(), reportZone));
+                })
+                .toList();
 
+        List<ArTransDetails> listAccountDetails = new ArrayList<>(openDetails);
+        listAccountDetails.addAll(latePaidDetails);
+        Set<Long> latePaidIds = latePaidDetails.stream().map(ArTransDetails::getId).collect(Collectors.toSet());
+
+        // Hóa đơn và chứng từ của hóa đơn (ngày lập, diễn giải)
+        List<Long> invoiceIds = listAccountDetails.stream().map(ArTransDetails::getInvoiceId).filter(Objects::nonNull).distinct().collect(Collectors.toList());
+        List<Invoice> invoices = invoiceIds.isEmpty() ? List.of() : invoiceRepo.findByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, invoiceIds);
         List<Long> arTransHeaderIds = invoices.stream().map(Invoice::getTransHeaderId).filter(Objects::nonNull).collect(Collectors.toList());
-
-        var arTransHeader = repo.findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, arTransHeaderIds);
-
-        Map<Long, ArTransHeader> apTransHeaderMap = arTransHeader.stream().collect(Collectors.toMap(ArTransHeader::getId, Function.identity()));
-
+        var arTransHeader = arTransHeaderIds.isEmpty() ? List.<ArTransHeader>of()
+                : repo.findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, arTransHeaderIds);
+        Map<Long, ArTransHeader> invoiceHeaderMap = arTransHeader.stream().collect(Collectors.toMap(ArTransHeader::getId, Function.identity()));
         Map<Long, Invoice> invoiceMap = invoices.stream().collect(Collectors.toMap(Invoice::getId, Function.identity()));
 
-        Map<Long, List<ArTransDetails>> detailNonDebitMapInvoice = listAccountDetails.stream().filter(arTransDetails -> arTransDetails.getInvoiceId() != null && arTransDetails.getDueDate() == null).collect(Collectors.groupingBy(ArTransDetails::getInvoiceId));
-
-        Map<Long, List<ArTransDetails>> detailInDueDebitMapInvoice = listAccountDetails.stream().filter(arTransDetails -> arTransDetails.getInvoiceId() != null && arTransDetails.getDueDate() != null && diffDay(arTransDetails.getDueDate(), toDate) < 0).collect(Collectors.groupingBy(ArTransDetails::getInvoiceId));
-
-        Map<Long, List<ArTransDetails>> detailDueDebitMapInvoice = listAccountDetails.stream().filter(arTransDetails -> arTransDetails.getInvoiceId() != null && arTransDetails.getDueDate() != null && diffDay(arTransDetails.getDueDate(), toDate) == 0).collect(Collectors.groupingBy(ArTransDetails::getInvoiceId));
-
-        Map<Long, List<ArTransDetails>> detailInDue1_30DebitMapInvoice = listAccountDetails.stream().filter(arTransDetails -> {
-            int diffDay = diffDay(arTransDetails.getDueDate(), toDate);
-            return arTransDetails.getInvoiceId() != null && arTransDetails.getDueDate() != null && diffDay > 0 && diffDay <= 30;
-        }).collect(Collectors.groupingBy(ArTransDetails::getInvoiceId));
-
-        Map<Long, List<ArTransDetails>> detailInDue31_60DebitMapInvoice = listAccountDetails.stream().filter(arTransDetails -> {
-            int diffDay = diffDay(arTransDetails.getDueDate(), toDate);
-            return arTransDetails.getInvoiceId() != null && arTransDetails.getDueDate() != null && diffDay > 30 && diffDay <= 60;
-        }).collect(Collectors.groupingBy(ArTransDetails::getInvoiceId));
-
-        Map<Long, List<ArTransDetails>> detailOver60DebitMapInvoice = listAccountDetails.stream().filter(arTransDetails -> {
-            int diffDay = diffDay(arTransDetails.getDueDate(), toDate);
-            return arTransDetails.getInvoiceId() != null && arTransDetails.getDueDate() != null && diffDay >= 61;
-        }).collect(Collectors.groupingBy(ArTransDetails::getInvoiceId));
-
-
+        // Gộp dòng: có hóa đơn -> 1 dòng / (hóa đơn, tài khoản, trạng thái thanh toán); không có hóa đơn -> giữ từng dòng
+        Map<String, ArAgedTrialBalanceReportDTO> rowByKey = new LinkedHashMap<>();
         for (var accountDetails : listAccountDetails) {
             var document = listDocumentMap.get(accountDetails.getArTransHeaderId());
-            if (document != null) {
-                var resultLine = new ArAgedTrialBalanceReportDTO();
-                resultLine.setInDueDate(accountDetails.getDueDate());
-                resultLine.setDocumentNumber(document.getDocumentNumber());
-                if (accountDetails.getInvoiceId() == null) {
-                    resultLine.setBillingDate(document.getDocDate());
-                    resultLine.setDescription(document.getDescription());
-                } else {
-                    Invoice invoice = invoiceMap.get(accountDetails.getInvoiceId());
-                    if (invoice != null) {
-                        resultLine.setInvoiceNumber(invoice.getInvoiceNumber());
-                        ArTransHeader arTransHeaderInvoice = apTransHeaderMap.get(invoice.getTransHeaderId());
-                        if (arTransHeaderInvoice != null) {
-                            resultLine.setBillingDate(arTransHeaderInvoice.getDocDate());
-                            resultLine.setDescription(arTransHeaderInvoice.getDescription());
-                        }
-                    }
-                }
-                BigDecimal nonDueAmount = BigDecimal.ZERO;
-
-                int diffDay = diffDay(accountDetails.getDueDate(), toDate);
-
-                if (accountDetails.getDueDate() == null) {
-                    // không có hạn nợ
-                    resultLine.setNonDueAmount(accountDetails.getLocalAmount());
-                    if (diffDay < 0) {
-                        resultLine.setInDueAmount(accountDetails.getLocalAmount());
-                    }
-
-                    // tổng nợ
-                    BigDecimal totalDebit = resultLine.getNonDueAmount().add(resultLine.getInDueAmount());
-
-                    resultLine.setTotalDebitAmount(totalDebit);
-
-                } else {
-                    if (accountDetails.getInvoiceId() != null) {
-
-                        nonDueAmount = dueAmount(detailNonDebitMapInvoice, accountDetails.getInvoiceId());
-
-                        // nợ trong hạn
-                        BigDecimal inDueDebit = dueAmount(detailInDueDebitMapInvoice, accountDetails.getInvoiceId());
-
-                        resultLine.setInDueAmount(inDueDebit);
-
-                        // nợ đến hạn
-                        BigDecimal dueDebit = dueAmount(detailDueDebitMapInvoice, accountDetails.getInvoiceId());
-
-                        resultLine.setDueAmount(dueDebit);
-
-                        // nợ quá 1-30 ngày
-                        BigDecimal in1_30Debit = dueAmount(detailInDue1_30DebitMapInvoice, accountDetails.getInvoiceId());
-
-                        resultLine.setOverDue1_30Amount(in1_30Debit);
-
-                        // nợ quá 31-60 ngày
-
-                        BigDecimal in31_60Debit = dueAmount(detailInDue31_60DebitMapInvoice, accountDetails.getInvoiceId());
-
-                        resultLine.setOverDue31_60Amount(in31_60Debit);
-
-                        // nợ quá 61 ngày
-
-                        BigDecimal over60Debit = dueAmount(detailOver60DebitMapInvoice, accountDetails.getInvoiceId());
-
-                        resultLine.setOverDueOver60Amount(over60Debit);
-
-                        // tổng nợ quá hạn
-
-                        BigDecimal totalDebitDue = in1_30Debit.add(in31_60Debit).add(over60Debit);
-
-                        resultLine.setTotalDebitDueAmount(totalDebitDue);
-
-                        // tổng nợ
-                        BigDecimal totalDebit = resultLine.getNonDueAmount().add(resultLine.getInDueAmount()).add(resultLine.getDueAmount()).add(totalDebitDue);
-
-                        resultLine.setTotalDebitAmount(totalDebit);
-
-                    } else {
-                        resultLine.setNonDueAmount(BigDecimal.ZERO);
-
-                        if (diffDay < 0) {
-                            resultLine.setInDueAmount(accountDetails.getLocalAmount());
-                        } else if (diffDay == 0) {
-                            resultLine.setDueAmount(accountDetails.getLocalAmount());
-                        } else if (diffDay > 0 && diffDay <= 30) {
-                            resultLine.setOverDue1_30Amount(accountDetails.getLocalAmount());
-                        } else if (diffDay > 30 && diffDay <= 60) {
-                            resultLine.setOverDue31_60Amount(accountDetails.getLocalAmount());
-                        } else if (diffDay > 60) {
-                            resultLine.setOverDueOver60Amount(accountDetails.getLocalAmount());
-                        }
-
-                        BigDecimal totalDebitDue = resultLine.getOverDue1_30Amount().add(resultLine.getOverDue31_60Amount()).add(resultLine.getOverDueOver60Amount());
-
-                        resultLine.setTotalDebitDueAmount(totalDebitDue);
-
-                        // tổng nợ
-                        BigDecimal totalDebit = resultLine.getNonDueAmount().add(resultLine.getInDueAmount()).add(resultLine.getDueAmount()).add(totalDebitDue);
-
-                        resultLine.setTotalDebitAmount(totalDebit);
-                    }
-                }
-
-                resultLine.setDueDay(diffDay);
-
-                resultLine.setCustomerId(document.getCustomerId());
-                resultLine.setAccountId(accountDetails.getAccountId());
-                resultLine.setPostingDate(document.getPostingDate());
-                resultLine.setInvoiceId(accountDetails.getInvoiceId());
-
-                if (resultLine.getInvoiceId() != null) {
-                    AtomicReference<Boolean> duplicate = new AtomicReference<>(false);
-                    result.stream().forEach(r -> {
-                        if (r.getInvoiceId() != null && r.getInvoiceId().equals(resultLine.getInvoiceId())) {
-                            duplicate.set(true);
-
-                            if (accountDetails.getDueDate() == null) {
-                                r.setTotalDebitAmount(resultLine.getTotalDebitAmount().add(r.getTotalDebitAmount()));
-                                r.setTotalDebitDueAmount(resultLine.getTotalDebitDueAmount().add(r.getTotalDebitDueAmount()));
-                                r.setOverDue1_30Amount(resultLine.getOverDue1_30Amount().add(r.getOverDue1_30Amount()));
-                                r.setOverDue31_60Amount(resultLine.getOverDue31_60Amount().add(r.getOverDue31_60Amount()));
-                                r.setOverDueOver60Amount(resultLine.getOverDueOver60Amount().add(r.getOverDueOver60Amount()));
-                                r.setDueAmount(resultLine.getDueAmount().add(r.getDueAmount()));
-                                r.setInDueAmount(resultLine.getInDueAmount().add(r.getInDueAmount()));
-                                r.setNonDueAmount(resultLine.getNonDueAmount().add(r.getNonDueAmount()));
-                            }
-                        }
-                    });
-
-                    if (!duplicate.get()) result.add(resultLine);
-                } else result.add(resultLine);
-
+            if (document == null) {
+                continue;
             }
+            boolean latePaid = latePaidIds.contains(accountDetails.getId());
+            String lineStatus = latePaid ? Constants.AGED_PAYMENT_STATUS_PAID_LATE : Constants.AGED_PAYMENT_STATUS_UNPAID;
+            String key = accountDetails.getInvoiceId() == null
+                    ? "D:" + accountDetails.getId()
+                    : "I:" + accountDetails.getInvoiceId() + ":" + accountDetails.getAccountId() + ":" + lineStatus;
+
+            ArAgedTrialBalanceReportDTO resultLine = rowByKey.computeIfAbsent(key, k ->
+                    newAgedRow(document, accountDetails, lineStatus, invoiceMap, invoiceHeaderMap));
+
+            addToAgingBucket(resultLine, accountDetails, toDate, reportZone);
+
+            if (latePaid) {
+                PaymentInfo payment = paymentByDetailId.get(accountDetails.getId());
+                if (resultLine.getPaymentDate() == null || payment.paymentDate().isAfter(resultLine.getPaymentDate())) {
+                    resultLine.setPaymentDate(payment.paymentDate());
+                }
+                resultLine.setPaymentDocumentNumber(joinDistinct(resultLine.getPaymentDocumentNumber(), payment.documentNumbers()));
+            }
+        }
+
+        for (ArAgedTrialBalanceReportDTO resultLine : rowByKey.values()) {
+            // tổng nợ quá hạn / tổng nợ
+            BigDecimal totalDebitDue = resultLine.getOverDue1_30Amount()
+                    .add(resultLine.getOverDue31_60Amount())
+                    .add(resultLine.getOverDueOver60Amount());
+            resultLine.setTotalDebitDueAmount(totalDebitDue);
+            resultLine.setTotalDebitAmount(resultLine.getNonDueAmount()
+                    .add(resultLine.getInDueAmount())
+                    .add(resultLine.getDueAmount())
+                    .add(totalDebitDue));
+            // số ngày quá hạn theo ngày đến hạn sớm nhất của dòng (0 nếu không có hạn)
+            resultLine.setDueDay(diffDay(resultLine.getInDueDate(), toDate, reportZone));
+            result.add(resultLine);
         }
 
         result.sort(
@@ -3011,15 +2940,15 @@ public class ArTransHeaderService {
                                 Comparator.nullsLast(Comparator.naturalOrder())
                         )
         );        //sum total by CompanyId
-        var _atNewCompanyId = 0L;
+        Long _atNewCompanyId = 0L;
         var resultLineTotal = new ArAgedTrialBalanceReportDTO();
         //clone arraylist
         var resultTotal = new ArrayList<ArAgedTrialBalanceReportDTO>();
         resultTotal.addAll(result);
 
         for (var item : resultTotal) {
-            if (item.getCustomerId().compareTo(_atNewCompanyId) != 0 && item.getCustomerId().compareTo(_atNewCompanyId) != 0) {
-                if (_atNewCompanyId != 0L) {
+            if (!Objects.equals(item.getCustomerId(), _atNewCompanyId)) {
+                if (!Objects.equals(_atNewCompanyId, 0L)) {
                     result.add(resultLineTotal);
                     resultLineTotal = new ArAgedTrialBalanceReportDTO();
                 }
@@ -3044,32 +2973,115 @@ public class ArTransHeaderService {
         return result;
     }
 
-    private BigDecimal dueAmount(Map<Long, List<ArTransDetails>> debitAmount, Long invoiceId) {
-        List<ArTransDetails> arTransDetailDebit = debitAmount.get(invoiceId);
-        BigDecimal nonDueAmount = BigDecimal.ZERO;
-        if (arTransDetailDebit != null && !arTransDetailDebit.isEmpty()) {
-            nonDueAmount = arTransDetailDebit.stream().map(ArTransDetails::getLocalAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        }
-        return nonDueAmount;
+    // Ngày thanh toán (muộn nhất) và số chứng từ thanh toán của 1 dòng công nợ đã đóng cấn trừ
+    private record PaymentInfo(Instant paymentDate, Set<String> documentNumbers) {
     }
 
-    private int diffDay(Instant dueDate, Instant toDate) {
+    // Số id mỗi lần truy vấn IN - tránh vượt giới hạn tham số của PostgreSQL
+    private static final int AGED_QUERY_BATCH = 1000;
+
+    /**
+     * Chứng từ AR / AP đã cấn trừ các dòng công nợ detailIds. Ngày thanh toán = ngày chứng từ, trống thì
+     * ngày ghi sổ; dòng được nhiều chứng từ cấn trừ thì lấy ngày muộn nhất (ngày tất toán).
+     */
+    private Map<Long, PaymentInfo> loadPaymentInfo(Long cid, List<Long> detailIds) {
+        Map<Long, PaymentInfo> result = new HashMap<>();
+        for (int from = 0; from < detailIds.size(); from += AGED_QUERY_BATCH) {
+            List<Long> batch = detailIds.subList(from, Math.min(from + AGED_QUERY_BATCH, detailIds.size()));
+            List<ClearingPaymentRefDTO> refs = new ArrayList<>(arTransDetailsRepo.findClearingPaymentRefs(cid, batch));
+            refs.addAll(apTransDetailsRepo.findClearingPaymentRefs(cid, batch));
+            for (ClearingPaymentRefDTO ref : refs) {
+                Instant paymentDate = ref.getDocDate() != null ? ref.getDocDate() : ref.getPostingDate();
+                result.merge(ref.getReferenceItemId(),
+                        new PaymentInfo(paymentDate, ref.getDocumentNumber() == null ? Set.of() : Set.of(ref.getDocumentNumber())),
+                        (a, b) -> {
+                            Set<String> numbers = new LinkedHashSet<>(a.documentNumbers());
+                            numbers.addAll(b.documentNumbers());
+                            Instant latest = a.paymentDate() == null ? b.paymentDate()
+                                    : b.paymentDate() == null ? a.paymentDate()
+                                    : (b.paymentDate().isAfter(a.paymentDate()) ? b.paymentDate() : a.paymentDate());
+                            return new PaymentInfo(latest, numbers);
+                        });
+            }
+        }
+        return result;
+    }
+
+    private ArAgedTrialBalanceReportDTO newAgedRow(ArTransHeader document, ArTransDetails accountDetails, String paymentStatus,
+                                                   Map<Long, Invoice> invoiceMap, Map<Long, ArTransHeader> invoiceHeaderMap) {
+        var resultLine = new ArAgedTrialBalanceReportDTO();
+        resultLine.setDocumentNumber(document.getDocumentNumber());
+        if (accountDetails.getInvoiceId() == null) {
+            resultLine.setBillingDate(document.getDocDate());
+            resultLine.setDescription(document.getDescription());
+        } else {
+            Invoice invoice = invoiceMap.get(accountDetails.getInvoiceId());
+            if (invoice != null) {
+                resultLine.setInvoiceNumber(invoice.getInvoiceNumber());
+                ArTransHeader invoiceHeader = invoiceHeaderMap.get(invoice.getTransHeaderId());
+                if (invoiceHeader != null) {
+                    resultLine.setBillingDate(invoiceHeader.getDocDate());
+                    resultLine.setDescription(invoiceHeader.getDescription());
+                }
+            }
+        }
+        resultLine.setCustomerId(document.getCustomerId());
+        resultLine.setAccountId(accountDetails.getAccountId());
+        resultLine.setPostingDate(document.getPostingDate());
+        resultLine.setInvoiceId(accountDetails.getInvoiceId());
+        resultLine.setPaymentStatus(paymentStatus);
+        return resultLine;
+    }
+
+    // Xếp số tiền của 1 dòng chi tiết vào cột tuổi nợ theo ngày đến hạn của chính dòng đó
+    private void addToAgingBucket(ArAgedTrialBalanceReportDTO row, ArTransDetails detail, Instant toDate, ZoneId zone) {
+        BigDecimal amount = detail.getLocalAmount() == null ? BigDecimal.ZERO : detail.getLocalAmount();
+        if (detail.getDueDate() == null) {
+            // không có hạn nợ
+            row.setNonDueAmount(row.getNonDueAmount().add(amount));
+            return;
+        }
+        // ngày đến hạn hiển thị = ngày đến hạn sớm nhất trong các dòng gộp
+        if (row.getInDueDate() == null || detail.getDueDate().isBefore(row.getInDueDate())) {
+            row.setInDueDate(detail.getDueDate());
+        }
+        int diffDay = diffDay(detail.getDueDate(), toDate, zone);
+        if (diffDay < 0) {
+            row.setInDueAmount(row.getInDueAmount().add(amount));            // nợ trong hạn
+        } else if (diffDay == 0) {
+            row.setDueAmount(row.getDueAmount().add(amount));                // nợ đến hạn
+        } else if (diffDay <= 30) {
+            row.setOverDue1_30Amount(row.getOverDue1_30Amount().add(amount)); // quá hạn 1-30 ngày
+        } else if (diffDay <= 60) {
+            row.setOverDue31_60Amount(row.getOverDue31_60Amount().add(amount)); // quá hạn 31-60 ngày
+        } else {
+            row.setOverDueOver60Amount(row.getOverDueOver60Amount().add(amount)); // quá hạn trên 60 ngày
+        }
+    }
+
+    private String joinDistinct(String current, Set<String> numbers) {
+        Set<String> all = new LinkedHashSet<>();
+        if (current != null && !current.isBlank()) {
+            all.addAll(Arrays.asList(current.split(", ")));
+        }
+        all.addAll(numbers);
+        return all.isEmpty() ? null : String.join(", ", all);
+    }
+
+    private LocalDate toLocalDate(Instant instant, ZoneId zone) {
+        return instant.atZone(zone).toLocalDate();
+    }
+
+    // Số ngày = toDate - ngày đến hạn (theo ngày lịch ở múi giờ báo cáo); 0 nếu thiếu 1 trong 2 ngày
+    private int diffDay(Instant dueDate, Instant toDate, ZoneId zone) {
 
         if (dueDate == null || toDate == null) {
             return 0;
         }
 
-        LocalDate dueLocalDate = dueDate
-                .atZone(ZoneId.systemDefault())
-                .toLocalDate();
-
-        LocalDate toLocalDate = toDate
-                .atZone(ZoneId.systemDefault())
-                .toLocalDate();
-
         return (int) ChronoUnit.DAYS.between(
-                dueLocalDate,
-                toLocalDate
+                toLocalDate(dueDate, zone),
+                toLocalDate(toDate, zone)
         );
     }
 
@@ -3853,6 +3865,12 @@ public class ArTransHeaderService {
 
         Map<Long, GlTransDetails> glTransDetailsMap = glTransDetailsList.stream().collect(Collectors.toMap(GlTransDetails::getId, Function.identity()));
 
+        Set<Long> transHeaderIds = listReport.stream().map(OffSettingItemReportAr::getTransHeaderId).filter(Objects::nonNull).collect(Collectors.toSet());
+        List<ArTransDetails> allDetailsForHeaders = transHeaderIds.isEmpty() ? Collections.emptyList() :
+                arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdInAndStatus(cid, new ArrayList<>(transHeaderIds), Constants.ENTITY_ACTIVE);
+        Map<Long, ArTransDetails> allDetailsById = allDetailsForHeaders.stream()
+                .collect(Collectors.toMap(ArTransDetails::getId, Function.identity(), (a, b) -> a));
+
         // Map số tiền CÓ DẤU của dòng AR nguồn (documentNumber|accountId|recordType -> localAmount),
         // dùng để biết chứng từ có bị "hạch toán âm" hay không — mirror
         // accountsReceivablePaymentsReportVer3, xem resolveArOrGlSignedAmount()/signedArAmount().
@@ -4088,6 +4106,19 @@ public class ArTransHeaderService {
                     line.setTransHeaderId(ar.getTransHeaderId());
                     line.setArDocType(ar.getArDocType());
                     Long debitAcct = ar.getDebitAcct();
+                    Long offsetDetailId = debitAcct.equals(accountLine) ? idTransArCredit : idTransArDebit;
+                    Long primaryDetailId = debitAcct.equals(accountLine) ? idTransArDebit : idTransArCredit;
+                    ArTransDetails offsetDet = offsetDetailId != null ?
+                            allDetailsById.getOrDefault(offsetDetailId, arTransDetailsMap.get(offsetDetailId)) : null;
+                    if (offsetDet != null && offsetDet.getReferenceItemId() != null) {
+                        line.setReferenceItemId(offsetDet.getReferenceItemId());
+                    } else {
+                        ArTransDetails primDet = primaryDetailId != null ?
+                                allDetailsById.getOrDefault(primaryDetailId, arTransDetailsMap.get(primaryDetailId)) : null;
+                        if (primDet != null && primDet.getReferenceItemId() != null) {
+                            line.setReferenceItemId(primDet.getReferenceItemId());
+                        }
+                    }
                     Long creditAcct = ar.getCreditAcct();
                     BigDecimal localAmount = ar.getLocalAmount();
                     GlTransDetails glDesc = glTransDetailsMap.getOrDefault(
@@ -6213,8 +6244,9 @@ public class ArTransHeaderService {
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
 
-    public Object exportListAgedTrialBalance(Long cid, String uid, String customerIds, String accountIds, Instant toDate, MultipartFile file, String type) throws Exception {
-        var result = listAgedTrialBalance(cid, uid, customerIds, accountIds, toDate);
+    public Object exportListAgedTrialBalance(Long cid, String uid, String customerIds, String accountIds, Instant toDate, MultipartFile file, String type,
+                                             ZoneId zone, String paymentStatus) throws Exception {
+        var result = listAgedTrialBalance(cid, uid, customerIds, accountIds, toDate, zone, paymentStatus);
         var listCustomerId = repo.findAllCustomerByCompanyId(cid);
 
         BigDecimal sumTotalDebitAmount = BigDecimal.ZERO;
@@ -6249,6 +6281,9 @@ public class ArTransHeaderService {
             map.put("invoiceNumber", dto.getInvoiceNumber());
             map.put("description", dto.getDescription());
             map.put("totalDebitAmount", formatAmount(dto.getTotalDebitAmount()));
+            map.put("paymentStatus", Constants.agedPaymentStatusLabel(dto.getPaymentStatus()));
+            map.put("paymentDate", dto.getPaymentDate());
+            map.put("paymentDocumentNumber", dto.getPaymentDocumentNumber());
             map.put("inDueDate", dto.getInDueDate());
             if (dto.getDueAmount().compareTo(BigDecimal.ZERO) != 0) {
                 map.put("dueAmount", formatAmount(dto.getDueAmount()));
@@ -7971,61 +8006,344 @@ public class ArTransHeaderService {
             return Collections.emptyList();
         }
 
-        Map<Long, com.xdp.md.sdk.dto.erp.ErpAccountDTO> accountMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
-        Map<Long, com.xdp.erp.accounting.dto.CustomerDTO> customerMap = erpMdModuleService.getAllCustomerByCid(cid, uid)
-                .stream()
-                .collect(Collectors.toMap(com.xdp.erp.accounting.dto.CustomerDTO::getId, Function.identity(), (a, b) -> a));
-
-        Set<String> docNumbers = rawList.stream()
-                .map(ArTrialBalanceDetailReportDTO::getDocumentNumber)
-                .filter(StringUtils::isNotEmpty)
-                .collect(Collectors.toSet());
-
-        rawList.stream()
-                .map(ArTrialBalanceDetailReportDTO::getInvoiceNumber)
-                .filter(StringUtils::isNotEmpty)
-                .forEach(docNumbers::add);
-
-        Map<String, List<ArTrialBalanceItemDTO>> itemsByDoc = scmInvoiceShareService.fetchArItemsByDocNumbers(cid, uid, docNumbers);
-
-        List<ArSalesReceivableItemDetailReportDTO> result = new ArrayList<>();
-        for (ArTrialBalanceDetailReportDTO dto : rawList) {
-            com.xdp.erp.accounting.dto.CustomerDTO customer = customerMap.get(dto.getCustomerId());
-            com.xdp.md.sdk.dto.erp.ErpAccountDTO account = accountMap.get(dto.getAccountId());
-            com.xdp.md.sdk.dto.erp.ErpAccountDTO offsetAccount = accountMap.get(dto.getOffsetAccountId());
-
-            List<ArTrialBalanceItemDTO> items = null;
-            if (StringUtils.isNotEmpty(dto.getDocumentNumber()) && itemsByDoc.containsKey(dto.getDocumentNumber())) {
-                items = itemsByDoc.get(dto.getDocumentNumber());
-            } else if (StringUtils.isNotEmpty(dto.getInvoiceNumber()) && itemsByDoc.containsKey(dto.getInvoiceNumber())) {
-                items = itemsByDoc.get(dto.getInvoiceNumber());
-            }
-
-            ArSalesReceivableItemDetailReportDTO itemReportDTO = ArSalesReceivableItemDetailReportDTO.builder()
-                    .documentNumber(dto.getDocumentNumber())
-                    .postingDate(dto.getPostingDate())
-                    .docDate(dto.getPostingDate())
-                    .description(dto.getDescription())
-                    .offsetAccountId(dto.getOffsetAccountId())
-                    .offsetAccountCode(offsetAccount != null ? offsetAccount.getAccountCode() : null)
-                    .debitAmount(dto.getDebitAmount() != null ? dto.getDebitAmount() : BigDecimal.ZERO)
-                    .creditAmount(dto.getCreditAmount() != null ? dto.getCreditAmount() : BigDecimal.ZERO)
-                    .noted(dto.getNoted())
-                    .accountId(dto.getAccountId())
-                    .accountCode(account != null ? account.getAccountCode() : null)
-                    .customerId(dto.getCustomerId())
-                    .customerCode(customer != null ? customer.getAccountCode() : null)
-                    .customerName(customer != null ? customer.getAccountName() : null)
-                    .invoiceNumber(dto.getInvoiceNumber())
-                    .transHeaderId(dto.getTransHeaderId())
-                    .arDocType(dto.getArDocType())
-                    .items(items)
-                    .build();
-
-            result.add(itemReportDTO);
+        Map<Long, com.xdp.md.sdk.dto.erp.ErpAccountDTO> accountMap = Collections.emptyMap();
+        try {
+            accountMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
+        } catch (Exception ignored) {}
+        if (accountMap == null || accountMap.isEmpty()) {
+            try {
+                List<com.xdp.md.sdk.dto.erp.ErpAccountDTO> allAccounts = erpMdModuleService.getAllAccountByCid(cid, uid);
+                if (allAccounts != null) {
+                    accountMap = allAccounts.stream().filter(a -> a.getId() != null).collect(Collectors.toMap(com.xdp.md.sdk.dto.erp.ErpAccountDTO::getId, Function.identity(), (a, b) -> a));
+                }
+            } catch (Exception ignored) {}
         }
 
-        return result;
+        Map<Long, com.xdp.erp.accounting.dto.CustomerDTO> customerMap = Collections.emptyMap();
+        try {
+            List<com.xdp.erp.accounting.dto.CustomerDTO> allCustomers = erpMdModuleService.getAllCustomerByCid(cid, uid);
+            if (allCustomers != null) {
+                customerMap = allCustomers.stream()
+                        .filter(c -> c.getId() != null)
+                        .collect(Collectors.toMap(com.xdp.erp.accounting.dto.CustomerDTO::getId, Function.identity(), (a, b) -> a));
+            }
+        } catch (Exception ignored) {}
+
+        // Collect all referenceItemId (ArInvoiceTransaction IDs) to query from scm-invoice-service
+        Set<Long> allRefTransactionIds = rawList.stream()
+                .map(ArTrialBalanceDetailReportDTO::getReferenceItemId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Map<Long, ArTrialBalanceItemDTO> itemMap = Collections.emptyMap();
+        if (!allRefTransactionIds.isEmpty() && scmInvoiceShareService != null) {
+            try {
+                itemMap = scmInvoiceShareService.fetchArItemsByTransactionIds(cid, uid, allRefTransactionIds);
+            } catch (Exception e) {
+                log.warn("Error enriching items from scm-invoice for AR: {}", e.getMessage());
+            }
+        }
+        if (itemMap == null) {
+            itemMap = Collections.emptyMap();
+        }
+
+        Double totalGrandQuantity = 0.0;
+        BigDecimal totalGrandReceivable = BigDecimal.ZERO;
+        BigDecimal totalGrandDiscount = BigDecimal.ZERO;
+        BigDecimal totalGrandPaid = BigDecimal.ZERO;
+        BigDecimal finalGrandBalance = BigDecimal.ZERO;
+
+        Map<Long, List<ArTrialBalanceDetailReportDTO>> groupedByCustomer = rawList.stream()
+                .collect(Collectors.groupingBy(
+                        dto -> dto.getCustomerId() != null ? dto.getCustomerId() : 0L,
+                        LinkedHashMap::new,
+                        Collectors.toList()
+                ));
+
+        List<ArSalesReceivableItemDetailReportDTO> response = new ArrayList<>();
+
+        for (Map.Entry<Long, List<ArTrialBalanceDetailReportDTO>> entry : groupedByCustomer.entrySet()) {
+            Long customerLine = entry.getKey();
+            List<ArTrialBalanceDetailReportDTO> customerRows = entry.getValue();
+
+            com.xdp.erp.accounting.dto.CustomerDTO customer = customerMap.get(customerLine);
+            String customerCode = customer != null ? customer.getAccountCode() : "";
+            String customerName = customer != null ? customer.getAccountName() : "";
+
+            // 1. Số dư đầu kỳ (TK 131: Dư Nợ đầu kỳ = Nợ đầu kỳ - Có đầu kỳ)
+            ArTrialBalanceDetailReportDTO openLine = customerRows.stream()
+                    .filter(x -> ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v().equals(x.getDescription()))
+                    .findFirst()
+                    .orElse(null);
+
+            BigDecimal openDebit = openLine != null && openLine.getDebitAmount() != null ? openLine.getDebitAmount() : BigDecimal.ZERO;
+            BigDecimal openCredit = openLine != null && openLine.getCreditAmount() != null ? openLine.getCreditAmount() : BigDecimal.ZERO;
+            BigDecimal runningBalance = openDebit.subtract(openCredit);
+
+            ArSalesReceivableItemDetailReportDTO openRow = ArSalesReceivableItemDetailReportDTO.builder()
+                    .rowType("OPEN_BALANCE")
+                    .customerId(customerLine)
+                    .customerCode(customerCode)
+                    .customerName(customerName)
+                    .description("Số dư đầu kỳ")
+                    .debitAmount(openDebit)
+                    .creditAmount(openCredit)
+                    .balance(runningBalance)
+                    .fontStyle("B")
+                    .build();
+
+            // 2. Gom nhóm các chứng từ phát sinh trong kỳ theo documentNumber
+            Map<String, List<ArTrialBalanceDetailReportDTO>> docGroupMap = new LinkedHashMap<>();
+            for (ArTrialBalanceDetailReportDTO l : customerRows) {
+                if (StringUtils.isNotEmpty(l.getDocumentNumber()) && !ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v().equals(l.getDescription())) {
+                    docGroupMap.computeIfAbsent(l.getDocumentNumber(), k -> new ArrayList<>()).add(l);
+                }
+            }
+
+            Double customerTotalQuantity = 0.0;
+            BigDecimal customerTotalReceivable = BigDecimal.ZERO;
+            BigDecimal customerTotalDiscount = BigDecimal.ZERO;
+            BigDecimal customerTotalPaid = BigDecimal.ZERO;
+
+            List<ArSalesReceivableItemDetailReportDTO> customerResult = new ArrayList<>();
+
+            for (Map.Entry<String, List<ArTrialBalanceDetailReportDTO>> docEntry : docGroupMap.entrySet()) {
+                String docNo = docEntry.getKey();
+                List<ArTrialBalanceDetailReportDTO> docGroup = docEntry.getValue();
+                ArTrialBalanceDetailReportDTO firstLine = docGroup.get(0);
+
+                Instant postingDate = firstLine.getPostingDate();
+                Instant docDate = postingDate;
+                String invoiceNo = StringUtils.isNotEmpty(firstLine.getInvoiceNumber()) ? firstLine.getInvoiceNumber() : "";
+                String docDesc = StringUtils.isNotEmpty(firstLine.getDescription()) ? firstLine.getDescription() : "";
+                String lineCustomerCode = customerCode;
+                String lineCustomerName = customerName;
+
+                com.xdp.md.sdk.dto.erp.ErpAccountDTO firstAccount = accountMap.get(firstLine.getAccountId());
+                com.xdp.md.sdk.dto.erp.ErpAccountDTO firstOffsetAccount = accountMap.get(firstLine.getOffsetAccountId());
+                String firstAccountCode = firstAccount != null ? firstAccount.getAccountCode() : "131";
+                String firstOffsetAccountCode = firstOffsetAccount != null ? firstOffsetAccount.getAccountCode() : null;
+
+                BigDecimal docReceivable = BigDecimal.ZERO;
+                BigDecimal docPaid = BigDecimal.ZERO;
+                for (ArTrialBalanceDetailReportDTO l : docGroup) {
+                    if (l.getDebitAmount() != null) docReceivable = docReceivable.add(l.getDebitAmount());
+                    if (l.getCreditAmount() != null) docPaid = docPaid.add(l.getCreditAmount());
+                }
+
+                if (docReceivable.compareTo(BigDecimal.ZERO) > 0) {
+                    // --- 1. CHỨNG TỪ BÁN HÀNG: INVOICE_HEADER ---
+                    ArSalesReceivableItemDetailReportDTO headerRow = ArSalesReceivableItemDetailReportDTO.builder()
+                            .rowType("INVOICE_HEADER")
+                            .customerId(customerLine)
+                            .customerCode(lineCustomerCode)
+                            .customerName(lineCustomerName)
+                            .postingDate(postingDate)
+                            .docDate(docDate)
+                            .documentNumber(docNo)
+                            .invoiceNumber(invoiceNo)
+                            .description(StringUtils.isNotEmpty(docDesc) ? docDesc :
+                                    ("Bán hàng theo hóa đơn số " + (StringUtils.isNotEmpty(invoiceNo) ? invoiceNo : docNo)))
+                            .fontStyle("B")
+                            .build();
+                    customerResult.add(headerRow);
+
+                    // --- 2. CÁC DÒNG MẶT HÀNG: ITEM_LINE ---
+                    Double docQuantity = 0.0;
+                    BigDecimal docDiscount = BigDecimal.ZERO;
+                    BigDecimal itemsBeforeTaxSum = BigDecimal.ZERO;
+
+                    List<ArTrialBalanceDetailReportDTO> itemLines = new ArrayList<>();
+                    List<ArTrialBalanceDetailReportDTO> taxLines = new ArrayList<>();
+
+                    for (ArTrialBalanceDetailReportDTO l : docGroup) {
+                        com.xdp.md.sdk.dto.erp.ErpAccountDTO offAcc = accountMap.get(l.getOffsetAccountId());
+                        String offAccCode = offAcc != null ? offAcc.getAccountCode() : null;
+                        if ((offAccCode != null && offAccCode.startsWith("333")) ||
+                            (l.getDescription() != null && l.getDescription().toLowerCase().contains("thuế"))) {
+                            taxLines.add(l);
+                        } else {
+                            itemLines.add(l);
+                        }
+                    }
+
+                    for (ArTrialBalanceDetailReportDTO l : itemLines) {
+                        Long refItemId = l.getReferenceItemId();
+                        ArTrialBalanceItemDTO it = (refItemId != null) ? itemMap.get(refItemId) : null;
+
+                        com.xdp.md.sdk.dto.erp.ErpAccountDTO acc = accountMap.get(l.getAccountId());
+                        com.xdp.md.sdk.dto.erp.ErpAccountDTO offAcc = accountMap.get(l.getOffsetAccountId());
+
+                        if (it != null) {
+                            Double itQty = it.getQuantity() != null ? it.getQuantity() : 0.0;
+                            docQuantity += itQty;
+                            if (it.getDiscountAmount() != null) docDiscount = docDiscount.add(it.getDiscountAmount());
+                            BigDecimal itemAmt = it.getAmountBeforeTax() != null ? it.getAmountBeforeTax() : l.getDebitAmount();
+                            if (itemAmt != null) itemsBeforeTaxSum = itemsBeforeTaxSum.add(itemAmt);
+
+                            String itemDesc = (StringUtils.isNotEmpty(it.getItemCode()) ? it.getItemCode() + " - " : "") + (it.getItemName() != null ? it.getItemName() : "");
+                            ArSalesReceivableItemDetailReportDTO itemRow = ArSalesReceivableItemDetailReportDTO.builder()
+                                    .rowType("ITEM_LINE")
+                                    .customerId(customerLine)
+                                    .documentNumber(docNo)
+                                    .description(itemDesc)
+                                    .accountCode(acc != null ? acc.getAccountCode() : firstAccountCode)
+                                    .offsetAccountId(l.getOffsetAccountId())
+                                    .offsetAccountCode(offAcc != null ? offAcc.getAccountCode() : firstOffsetAccountCode)
+                                    .unit(it.getUnit())
+                                    .quantity(it.getQuantity())
+                                    .unitPrice(it.getUnitPrice())
+                                    .receivableAmount(itemAmt)
+                                    .debitAmount(itemAmt)
+                                    .discountAmount(it.getDiscountAmount())
+                                    .referenceItemId(refItemId)
+                                    .build();
+                            customerResult.add(itemRow);
+                        } else {
+                            String itemDesc = StringUtils.isNotEmpty(l.getDescription()) ? l.getDescription() : docDesc;
+                            ArSalesReceivableItemDetailReportDTO itemRow = ArSalesReceivableItemDetailReportDTO.builder()
+                                    .rowType("ITEM_LINE")
+                                    .customerId(customerLine)
+                                    .documentNumber(docNo)
+                                    .description(itemDesc)
+                                    .accountCode(acc != null ? acc.getAccountCode() : firstAccountCode)
+                                    .offsetAccountId(l.getOffsetAccountId())
+                                    .offsetAccountCode(offAcc != null ? offAcc.getAccountCode() : firstOffsetAccountCode)
+                                    .receivableAmount(l.getDebitAmount())
+                                    .debitAmount(l.getDebitAmount())
+                                    .referenceItemId(refItemId)
+                                    .build();
+                            customerResult.add(itemRow);
+                        }
+                    }
+
+                    // --- 3. DÒNG THUẾ GTGT: TAX_LINE ---
+                    if (!taxLines.isEmpty()) {
+                        for (ArTrialBalanceDetailReportDTO tLine : taxLines) {
+                            com.xdp.md.sdk.dto.erp.ErpAccountDTO acc = accountMap.get(tLine.getAccountId());
+                            com.xdp.md.sdk.dto.erp.ErpAccountDTO offAcc = accountMap.get(tLine.getOffsetAccountId());
+                            ArSalesReceivableItemDetailReportDTO taxRow = ArSalesReceivableItemDetailReportDTO.builder()
+                                    .rowType("TAX_LINE")
+                                    .customerId(customerLine)
+                                    .documentNumber(docNo)
+                                    .description(StringUtils.isNotEmpty(tLine.getDescription()) ? tLine.getDescription() : "Thuế GTGT")
+                                    .accountCode(acc != null ? acc.getAccountCode() : firstAccountCode)
+                                    .offsetAccountId(tLine.getOffsetAccountId())
+                                    .offsetAccountCode(offAcc != null ? offAcc.getAccountCode() : "33311")
+                                    .quantity(0.0)
+                                    .unitPrice(BigDecimal.ZERO)
+                                    .receivableAmount(tLine.getDebitAmount())
+                                    .debitAmount(tLine.getDebitAmount())
+                                    .build();
+                            customerResult.add(taxRow);
+                        }
+                    } else if (itemsBeforeTaxSum.compareTo(BigDecimal.ZERO) > 0 && docReceivable.compareTo(itemsBeforeTaxSum) > 0) {
+                        BigDecimal taxAmt = docReceivable.subtract(itemsBeforeTaxSum);
+                        ArSalesReceivableItemDetailReportDTO taxRow = ArSalesReceivableItemDetailReportDTO.builder()
+                                .rowType("TAX_LINE")
+                                .customerId(customerLine)
+                                .documentNumber(docNo)
+                                .description("Thuế GTGT")
+                                .accountCode(firstAccountCode)
+                                .offsetAccountCode("33311")
+                                .quantity(0.0)
+                                .unitPrice(BigDecimal.ZERO)
+                                .receivableAmount(taxAmt)
+                                .debitAmount(taxAmt)
+                                .build();
+                        customerResult.add(taxRow);
+                    }
+
+                    // --- 4. CỘNG THEO CHỨNG TỪ: DOC_SUBTOTAL ---
+                    runningBalance = runningBalance.add(docReceivable).subtract(docPaid);
+                    customerTotalQuantity += docQuantity;
+                    customerTotalReceivable = customerTotalReceivable.add(docReceivable);
+                    customerTotalDiscount = customerTotalDiscount.add(docDiscount);
+                    customerTotalPaid = customerTotalPaid.add(docPaid);
+
+                    ArSalesReceivableItemDetailReportDTO subtotalRow = ArSalesReceivableItemDetailReportDTO.builder()
+                            .rowType("DOC_SUBTOTAL")
+                            .customerId(customerLine)
+                            .documentNumber(docNo)
+                            .description("Cộng theo chứng từ")
+                            .quantity(docQuantity > 0 ? docQuantity : null)
+                            .receivableAmount(docReceivable)
+                            .debitAmount(docReceivable)
+                            .discountAmount(docDiscount.compareTo(BigDecimal.ZERO) > 0 ? docDiscount : null)
+                            .paidAmount(docPaid.compareTo(BigDecimal.ZERO) > 0 ? docPaid : null)
+                            .creditAmount(docPaid.compareTo(BigDecimal.ZERO) > 0 ? docPaid : null)
+                            .balance(runningBalance)
+                            .fontStyle("B")
+                            .build();
+                    customerResult.add(subtotalRow);
+
+                } else if (docPaid.compareTo(BigDecimal.ZERO) > 0) {
+                    // --- CHỨNG TỪ THU TIỀN: PAYMENT_LINE ---
+                    ArSalesReceivableItemDetailReportDTO payRow = ArSalesReceivableItemDetailReportDTO.builder()
+                            .rowType("PAYMENT_LINE")
+                            .customerId(customerLine)
+                            .customerCode(lineCustomerCode)
+                            .customerName(lineCustomerName)
+                            .postingDate(postingDate)
+                            .docDate(docDate)
+                            .documentNumber(docNo)
+                            .invoiceNumber(invoiceNo)
+                            .description(StringUtils.isNotEmpty(docDesc) ? docDesc : "Thu tiền khách hàng")
+                            .accountCode(firstAccountCode)
+                            .offsetAccountId(firstLine.getOffsetAccountId())
+                            .offsetAccountCode(firstOffsetAccountCode)
+                            .paidAmount(docPaid)
+                            .creditAmount(docPaid)
+                            .fontStyle("B")
+                            .build();
+                    customerResult.add(payRow);
+
+                    runningBalance = runningBalance.subtract(docPaid);
+                    customerTotalPaid = customerTotalPaid.add(docPaid);
+
+                    ArSalesReceivableItemDetailReportDTO subtotalRow = ArSalesReceivableItemDetailReportDTO.builder()
+                            .rowType("DOC_SUBTOTAL")
+                            .customerId(customerLine)
+                            .documentNumber(docNo)
+                            .description("Cộng theo chứng từ")
+                            .paidAmount(docPaid)
+                            .creditAmount(docPaid)
+                            .balance(runningBalance)
+                            .fontStyle("B")
+                            .build();
+                    customerResult.add(subtotalRow);
+                }
+            }
+
+            if (!customerResult.isEmpty() || (openRow.getBalance() != null && openRow.getBalance().compareTo(BigDecimal.ZERO) != 0) || (customerIdSelected != null && customerIdSelected.compareTo(0L) != 0)) {
+                response.add(openRow);
+                response.addAll(customerResult);
+                totalGrandQuantity += customerTotalQuantity;
+                totalGrandReceivable = totalGrandReceivable.add(customerTotalReceivable);
+                totalGrandDiscount = totalGrandDiscount.add(customerTotalDiscount);
+                totalGrandPaid = totalGrandPaid.add(customerTotalPaid);
+                finalGrandBalance = runningBalance;
+            }
+        }
+
+        // --- DÒNG TỔNG CỘNG: GRAND_TOTAL ---
+        if (!response.isEmpty()) {
+            ArSalesReceivableItemDetailReportDTO grandTotalRow = ArSalesReceivableItemDetailReportDTO.builder()
+                    .rowType("GRAND_TOTAL")
+                    .description("Tổng cộng")
+                    .quantity(totalGrandQuantity > 0 ? totalGrandQuantity : null)
+                    .receivableAmount(totalGrandReceivable)
+                    .debitAmount(totalGrandReceivable)
+                    .discountAmount(totalGrandDiscount.compareTo(BigDecimal.ZERO) > 0 ? totalGrandDiscount : null)
+                    .paidAmount(totalGrandPaid)
+                    .creditAmount(totalGrandPaid)
+                    .balance(finalGrandBalance)
+                    .fontStyle("B")
+                    .build();
+            response.add(grandTotalRow);
+        }
+
+        return response;
     }
 
 }

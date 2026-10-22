@@ -12,6 +12,7 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @NoArgsConstructor
 public class ArTrialBalanceItemDTO {
+    private Long transactionId;
     private Long itemId;
     private String itemCode;
     private String itemName;
