@@ -108,6 +108,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             " and (th.transactionStage in (:transactionStagesToQuery) or 0 in (:transactionStagesToQuery)) " +
 //            " and (th.cancelStatus in (:cancelStatus) or 4 in (:cancelStatus)) " +
             " and (th.cancelStatus in (:cancelStatus)) " +
+            " and (:moduleId is null or th.moduleId = :moduleId) " +
             " and (cast(:fromDate as timestamp) is null or th.postingDate >= :fromDate)" +
             " and (cast(:toDate as timestamp) is null or th.postingDate < :toDate)" +
             " and (lower(concat(coalesce(th.documentNumber, ''), coalesce(th.printFormatNumber,''), coalesce(th.description, ''), coalesce(th.referenceDocument, '')))" +
@@ -152,6 +153,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             , @Param("uid") String uid
             , @Param("fromAmount") BigDecimal fromAmount
             , @Param("toAmount") BigDecimal toAmount
+            , @Param("moduleId") Long moduleId
             , Pageable pageable
     );
 
@@ -160,7 +162,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
     @Query(value = " select th from GlTransHeader th " +
             " where th.status = 1 " +
             " and th.companyId = :companyId " +
-            " and th.moduleId = :moduleId " +
+            " and th.moduleId in (:moduleIds) " +
             " and th.transactionStage = :approvedStage " +
             " and (th.cancelStatus is null or th.cancelStatus = :cancelStatusNormal) " +
             " and th.funcType in (:funcTypes) " +
@@ -178,7 +180,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             " order by th.postingDate desc, th.id desc ")
     Page<GlTransHeader> listCancelableDocuments(
             @Param("companyId") Long cid
-            , @Param("moduleId") Long moduleId
+            , @Param("moduleIds") List<Long> moduleIds
             , @Param("approvedStage") Integer approvedStage
             , @Param("rejectStage") Integer rejectStage
             , @Param("cancelStatusNormal") Integer cancelStatusNormal
@@ -411,7 +413,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             "         FROM md_service.vendor v " +
             "         LEFT JOIN {h-schema}ap_trans_header ap ON v.id = ap.vendor_id " +
             "         WHERE gth.func_id = ap.id) " +
-            "    WHEN gth.module_id = 1 THEN " +
+            "    WHEN gth.module_id IN (1, 3) THEN " +
             "         (SELECT gth2.name_partner " +
             "         FROM {h-schema}gl_trans_header gth2   " +
             "         WHERE gth2.id = :id) " +
@@ -428,7 +430,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             "         FROM md_service.vendor v " +
             "         LEFT JOIN {h-schema}ap_trans_header ap ON v.id = ap.vendor_id " +
             "         WHERE gth.func_id = ap.id) " +
-            "    WHEN gth.module_id = 1 THEN " +
+            "    WHEN gth.module_id IN (1, 3) THEN " +
             "         (SELECT gth2.address " +
             "         FROM {h-schema}gl_trans_header gth2   " +
             "         WHERE gth2.id = :id) " +

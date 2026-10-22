@@ -70,6 +70,8 @@ public class GlTransHeaderApi {
             , @RequestParam(value = "statusWork", defaultValue = "-1") Integer statusWork
             , @RequestParam(value = "fromAmount", required = false) BigDecimal fromAmount
             , @RequestParam(value = "toAmount", required = false) BigDecimal toAmount
+            , @Parameter(description = "Phân hệ: không truyền = chỉ GL (1), 6 = tất cả phân hệ, giá trị khác = phân hệ đó")
+              @RequestParam(value = "moduleId", required = false) Long moduleId
             , Pageable pageable) {
         try {
             Instant fromDateInstant = DateTimeUtils.convertStringToInstant(fromDate);
@@ -77,7 +79,7 @@ public class GlTransHeaderApi {
             Page<Map<String, Object>> results = service.search(
                     cid, uid, search, transactionTypeIds, currencyIds, transactionStages, cancelStatuses,
                     normalizeFromDate(fromDateInstant), normalizeToDateExclusive(toDateInstant), statusWork,
-                    fromAmount, toAmount, pageable);
+                    fromAmount, toAmount, moduleId, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
