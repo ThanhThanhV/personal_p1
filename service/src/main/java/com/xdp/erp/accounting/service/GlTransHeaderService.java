@@ -255,7 +255,13 @@ public class GlTransHeaderService {
         return obj.toDTO();
     }
 
-    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String currencyIds, String transactionStages, String cancelStatuses, Instant fromDate, Instant toDate, Integer statusWork, BigDecimal fromAmount, BigDecimal toAmount, Pageable pageable) {
+    /**
+     * moduleId: null = chỉ chứng từ phân hệ GL; MODULE_ID.ALL (6) = tất cả phân hệ; giá trị khác = đúng phân hệ đó.
+     */
+    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String currencyIds, String transactionStages, String cancelStatuses, Instant fromDate, Instant toDate, Integer statusWork, BigDecimal fromAmount, BigDecimal toAmount, Long moduleId, Pageable pageable) {
+        Long moduleIdToQuery = moduleId == null ? Constants.MODULE_ID.GL.v()
+                : Constants.MODULE_ID.ALL.v().equals(moduleId) ? null
+                : moduleId;
 
         var transactionTypeIdsToQuery = new ArrayList<Long>();
         var currencyIdsToQuery = new ArrayList<Long>();
@@ -278,7 +284,7 @@ public class GlTransHeaderService {
             cancelStatusToQuery.add(Integer.parseInt(x));
         }
 
-        var result = repo.search(cid, search, transactionTypeIdsToQuery, currencyIdsToQuery, transactionStagesToQuery, cancelStatusToQuery, fromDate, toDate, statusWork, uid, fromAmount, toAmount, pageable);
+        var result = repo.search(cid, search, transactionTypeIdsToQuery, currencyIdsToQuery, transactionStagesToQuery, cancelStatusToQuery, fromDate, toDate, statusWork, uid, fromAmount, toAmount, moduleIdToQuery, pageable);
 
         return result;
     }
@@ -294,7 +300,7 @@ public class GlTransHeaderService {
                 Constants.FUNC_TYPE.carry_forward.v(),
                 Constants.FUNC_TYPE.allocation_of_prepayment.v());
         return repo.listCancelableDocuments(cid,
-                        Constants.MODULE_ID.GL.v(),
+                        GL_ORIGIN_MODULE_IDS,
                         Constants.TRANSACTION_HEADER_STATUS.approved.v(),
                         Constants.TRANSACTION_HEADER_STATUS.reject.v(),
                         Constants.CANCEL_STATUS_NORMAL,
@@ -336,6 +342,14 @@ public class GlTransHeaderService {
             throw new BusinessException(reason);
         }
         return "success";
+    }
+
+    // Phân hệ mà bút toán GL được hạch toán như GL gốc: GL nhập tay và GL sinh từ kho (createGlTransSCM).
+    // Chuẩn hóa dấu Nợ/Có, tự gán referenceItemId, cho huỷ hàng loạt.
+    private static final List<Long> GL_ORIGIN_MODULE_IDS = List.of(Constants.MODULE_ID.GL.v(), Constants.MODULE_ID.INV.v());
+
+    private static boolean isGlOrigin(Long moduleId) {
+        return moduleId != null && GL_ORIGIN_MODULE_IDS.contains(moduleId);
     }
 
     // null = được phép huỷ, ngược lại là lý do không huỷ được (dùng chung cho checkCancel và cancelMulti)
@@ -418,7 +432,7 @@ public class GlTransHeaderService {
         if (root == null || !Objects.equals(root.getStatus(), Constants.ENTITY_ACTIVE)) {
             return Constants.ValidationCode.transaction_header_not_found;
         }
-        if (!Objects.equals(root.getModuleId(), Constants.MODULE_ID.GL.v())) {
+        if (!isGlOrigin(root.getModuleId())) {
             return Constants.ValidationCode.cancel_document_from_other_module;
         }
         if (!Objects.equals(root.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
@@ -1464,7 +1478,7 @@ public class GlTransHeaderService {
         if (request.getPostingType() == null) {
             request.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
         }
-        request.setModuleId(Constants.MODULE_ID.GL.v());
+        request.setModuleId(Constants.MODULE_ID.INV.v());
         request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
         request.setDescription("Create GL from SCM");
         if (request.getExchangeRate() == null) {
@@ -1931,7 +1945,7 @@ public class GlTransHeaderService {
                                              GlTransDetailsDTO item, GlTransHeader glTransHeader) {
         GlTransDetails glTransDetails = GlTransDetails.of(cid, uid, item);
 
-        if ((postingType == null || postingType.equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) && glTransHeader.getModuleId().equals(Constants.MODULE_ID.GL.v())) {
+        if ((postingType == null || postingType.equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) && isGlOrigin(glTransHeader.getModuleId())) {
             if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
                 if (glTransDetails.getLocalAmount() != null && glTransDetails.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) {
                     glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
@@ -1947,7 +1961,7 @@ public class GlTransHeaderService {
                     glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
                 }
             }
-        } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.invert.v()) && glTransHeader.getModuleId().equals(Constants.MODULE_ID.GL.v())) { //ghi dao
+        } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.invert.v()) && isGlOrigin(glTransHeader.getModuleId())) { //ghi dao
             //RecordType 1 -> 2 || RecordType 2 -> 1
             if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                 glTransDetails.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
@@ -1991,7 +2005,7 @@ public class GlTransHeaderService {
             accountHistoryService.create(cid, uid, accHistoryDTO);
         }
 
-        if (glTransHeader.getModuleId().equals(Constants.MODULE_ID.GL.v()) && glTransDetails.getReferenceItemId() == null) {
+        if (isGlOrigin(glTransHeader.getModuleId()) && glTransDetails.getReferenceItemId() == null) {
             glTransDetails.setReferenceItemId(glTransDetails.getId());
         } else {
             if (item.getReferenceItemId() == null) {
@@ -2007,7 +2021,7 @@ public class GlTransHeaderService {
                                                    GlTransDetailsDTO item, GlTransHeader glTransHeader) {
         GlTransDetails glTransDetails = GlTransDetails.of(cid, uid, item);
 
-        if ((postingType == null || postingType.equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) && glTransHeader.getModuleId().equals(Constants.MODULE_ID.GL.v())) {
+        if ((postingType == null || postingType.equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) && isGlOrigin(glTransHeader.getModuleId())) {
             if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
                 if (glTransDetails.getLocalAmount() != null && glTransDetails.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) {
                     glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
@@ -2023,7 +2037,7 @@ public class GlTransHeaderService {
                     glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
                 }
             }
-        } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.invert.v()) && glTransHeader.getModuleId().equals(Constants.MODULE_ID.GL.v())) { //ghi dao
+        } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.invert.v()) && isGlOrigin(glTransHeader.getModuleId())) { //ghi dao
             //RecordType 1 -> 2 || RecordType 2 -> 1
             if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                 glTransDetails.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
@@ -2049,7 +2063,7 @@ public class GlTransHeaderService {
         glTransDetails.setCreateBy(uid);
         glTransDetails.setUpdateBy(uid);
         glTransDetails.setStatus(Constants.ENTITY_ACTIVE);
-        if (glTransHeader.getModuleId().equals(Constants.MODULE_ID.GL.v())) {
+        if (isGlOrigin(glTransHeader.getModuleId())) {
             glTransDetails.setReferenceItemId(glTransDetails.getId());
         } else {
             if (item.getReferenceItemId() == null) {
