@@ -52,5 +52,27 @@ public class ArSalesReceivableItemDetailReportDTO {
 
     private Integer arDocType;
 
-    private List<ArTrialBalanceItemDTO> items;
+    private String rowType;
+
+    private String unit;
+
+    private Double quantity;
+
+    private BigDecimal unitPrice;
+
+    private BigDecimal receivableAmount;
+
+    private BigDecimal payableAmount;
+
+    private BigDecimal discountAmount;
+
+    private BigDecimal settlementDiscount;
+
+    private BigDecimal paidAmount;
+
+    private BigDecimal balance;
+
+    private String fontStyle;
+
+    private Long referenceItemId;
 }
