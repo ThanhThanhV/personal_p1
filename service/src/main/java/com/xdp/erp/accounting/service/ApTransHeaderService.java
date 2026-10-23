@@ -4739,18 +4739,44 @@ public class ApTransHeaderService {
 
                     Long debitDetailId = idTransApDebit;
                     Long creditDetailId = idTransApCredit;
-                    if (debitDetailId != null && allDetailsById.containsKey(debitDetailId)) {
-                        ApTransDetails apDet = allDetailsById.get(debitDetailId);
-                        if (apDet != null && apDet.getReferenceItemId() != null) {
-                            line.setReferenceItemId(apDet.getReferenceItemId());
-                            allRefTransactionIds.add(apDet.getReferenceItemId());
+                    Long resolvedRefId = null;
+
+                    if (debitDetailId != null) {
+                        if (allDetailsById.containsKey(debitDetailId)) {
+                            ApTransDetails apDet = allDetailsById.get(debitDetailId);
+                            if (apDet != null && apDet.getReferenceItemId() != null) {
+                                resolvedRefId = apDet.getReferenceItemId();
+                            }
+                        } else {
+                            // debitDetailId vốn đã là SCM transaction ID (referenceItemId) lưu trực tiếp từ GL
+                            resolvedRefId = debitDetailId;
                         }
-                    } else if (creditDetailId != null && allDetailsById.containsKey(creditDetailId)) {
-                        ApTransDetails apDet = allDetailsById.get(creditDetailId);
-                        if (apDet != null && apDet.getReferenceItemId() != null) {
-                            line.setReferenceItemId(apDet.getReferenceItemId());
-                            allRefTransactionIds.add(apDet.getReferenceItemId());
+                    }
+                    if (resolvedRefId == null && creditDetailId != null) {
+                        if (allDetailsById.containsKey(creditDetailId)) {
+                            ApTransDetails apDet = allDetailsById.get(creditDetailId);
+                            if (apDet != null && apDet.getReferenceItemId() != null) {
+                                resolvedRefId = apDet.getReferenceItemId();
+                            }
+                        } else {
+                            resolvedRefId = creditDetailId;
                         }
+                    }
+                    // Fallback: nếu vẫn chưa tìm thấy, tìm trong allDetailsForHeaders dòng ApTransDetails có accountId tương ứng
+                    if (resolvedRefId == null && ap.getTransHeaderId() != null) {
+                        for (ApTransDetails apDet : allDetailsForHeaders) {
+                            if (Objects.equals(apDet.getApTransHeaderId(), ap.getTransHeaderId())
+                                    && Objects.equals(apDet.getAccountId(), ap.getDebitAcct())
+                                    && apDet.getReferenceItemId() != null) {
+                                resolvedRefId = apDet.getReferenceItemId();
+                                break;
+                            }
+                        }
+                    }
+
+                    if (resolvedRefId != null) {
+                        line.setReferenceItemId(resolvedRefId);
+                        allRefTransactionIds.add(resolvedRefId);
                     }
                     vendorLines.add(line);
                 }
@@ -4847,10 +4873,15 @@ public class ApTransHeaderService {
                             if (itemAmt != null) itemsBeforeTaxSum = itemsBeforeTaxSum.add(itemAmt);
 
                             String itemDesc = (StringUtils.isNotEmpty(it.getItemCode()) ? it.getItemCode() + " - " : "") + (it.getItemName() != null ? it.getItemName() : "");
+                            if (StringUtils.isBlank(itemDesc)) {
+                                itemDesc = StringUtils.isNotEmpty(l.getDescription()) ? l.getDescription() : docDesc;
+                            }
                             ApPurchasePayableItemDetailReportDTO itemRow = ApPurchasePayableItemDetailReportDTO.builder()
                                     .rowType("ITEM_LINE")
                                     .vendorId(vendorLine)
                                     .documentNumber(docNo)
+                                    .postingDate(postingDate)
+                                    .docDate(docDate)
                                     .description(itemDesc)
                                     .accountCode(l.getAccountCode() != null ? l.getAccountCode() : firstLine.getAccountCode())
                                     .offsetAccountId(l.getOffsetAccountId())
@@ -4860,6 +4891,7 @@ public class ApTransHeaderService {
                                     .unitPrice(it.getUnitPrice())
                                     .payableAmount(itemAmt)
                                     .discountAmount(it.getDiscountAmount())
+                                    .referenceItemId(refItemId)
                                     .build();
                             vendorResult.add(itemRow);
                         } else {
@@ -4868,11 +4900,14 @@ public class ApTransHeaderService {
                                     .rowType("ITEM_LINE")
                                     .vendorId(vendorLine)
                                     .documentNumber(docNo)
+                                    .postingDate(postingDate)
+                                    .docDate(docDate)
                                     .description(itemDesc)
                                     .accountCode(l.getAccountCode() != null ? l.getAccountCode() : firstLine.getAccountCode())
                                     .offsetAccountId(l.getOffsetAccountId())
                                     .offsetAccountCode(l.getOffsetAccountCode())
                                     .payableAmount(l.getCreditAmount())
+                                    .referenceItemId(l.getReferenceItemId())
                                     .build();
                             vendorResult.add(itemRow);
                         }
