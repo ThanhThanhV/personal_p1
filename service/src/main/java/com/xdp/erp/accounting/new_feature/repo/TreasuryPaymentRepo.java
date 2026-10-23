@@ -45,7 +45,8 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
             "AND (CAST(:search AS string) IS NULL OR :search = '' OR :search = '#' OR " +
             "LOWER(th.documentNumber) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
             "LOWER(th.description) LIKE LOWER(CONCAT('%', :search, '%')))" +
-            "AND (:typeCreate = -1 OR th.typeCreate = :typeCreate)" +
+            "AND (-1 in :typeCreates OR th.typeCreate IN :typeCreates) " +
+            "AND (:treasuryType = -1 OR th.treasuryType = :treasuryType) " +
             "AND (0L in :currencyIds OR th.currencyId IN :currencyIds) " +
             "              AND (:statusWork = -1" +
             "                    OR (:statusWork = 0 AND th.createBy = :uid)" +
@@ -68,7 +69,7 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
             "                                         and ((:statusWork = 1 AND wt.status = 0) " +
             "                                             OR (:statusWork = 2 AND wt.status IN (1, 3))))   )) " +
             "ORDER BY th.docDate DESC")
-    Page<Map<String, Object>> search(@Param("companyId") Long companyId, @Param("uid") String uid, @Param("search") String search, @Param("transactionTypeIds") List<Long> transactionTypeIds, @Param("currencyIds") List<Long> currencyIds, @Param("statusWork") Integer statusWork, @Param("typeCreate") Integer typeCreate, Pageable pageable);
+    Page<Map<String, Object>> search(@Param("companyId") Long companyId, @Param("uid") String uid, @Param("search") String search, @Param("transactionTypeIds") List<Long> transactionTypeIds, @Param("currencyIds") List<Long> currencyIds, @Param("statusWork") Integer statusWork, @Param("typeCreates") List<Integer> typeCreates, @Param("treasuryType") Integer treasuryType, Pageable pageable);
 
     @Query("SELECT th.id as id, " +
             "th.documentNumber as documentNumber, " +

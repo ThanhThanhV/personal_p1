@@ -70,18 +70,23 @@ public class TreasuryPaymentService {
     }
 
     public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds,
-                                            String currencyIds, Integer statusWork, Integer typeCreate, Pageable pageable) {
+                                            String currencyIds, Integer statusWork, String typeCreate, Integer treasuryType, Pageable pageable) {
         var transactionTypeIdsToQuery = new ArrayList<Long>();
         var fromCurrencyIdsToQuery = new ArrayList<Long>();
+        var typeCreatesToQuery = new ArrayList<Integer>();
         for (String x : transactionTypeIds.split(",")) {
             transactionTypeIdsToQuery.add(Long.parseLong(x));
         }
         for (String x : currencyIds.split(",")) {
             fromCurrencyIdsToQuery.add(Long.parseLong(x));
         }
+        for (String x : typeCreate.split(",")) {
+            if (!x.isBlank()) typeCreatesToQuery.add(Integer.parseInt(x.trim()));
+        }
+        if (typeCreatesToQuery.isEmpty()) typeCreatesToQuery.add(-1);
 
         return treasuryPaymentRepo.search(cid, uid, search, transactionTypeIdsToQuery,
-                fromCurrencyIdsToQuery, statusWork, typeCreate, pageable);
+                fromCurrencyIdsToQuery, statusWork, typeCreatesToQuery, treasuryType, pageable);
     }
 
     public Page<Map<String, Object>> searchPage(Long cid, String uid, String search, String transactionTypeIds,
