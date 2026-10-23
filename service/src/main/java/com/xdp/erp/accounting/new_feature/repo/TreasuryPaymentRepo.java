@@ -39,7 +39,8 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
             "th.modifiedDate as modifiedDate, " +
             "th.transactionStage as transactionStage, " +
             "th.referenceTransactionId as referenceTransactionId, " +
-            "th.referenceTransaction as referenceTransaction " +
+            "th.referenceTransaction as referenceTransaction, " +
+            "th.typeCreate as typeCreate " +
             "FROM TreasuryPayment th " +
             "WHERE th.companyId = :companyId " +
             "AND (CAST(:search AS string) IS NULL OR :search = '' OR :search = '#' OR " +
