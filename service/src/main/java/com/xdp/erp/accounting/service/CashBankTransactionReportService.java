@@ -1279,13 +1279,20 @@ public class CashBankTransactionReportService {
             title = "SỔ TIỀN GỬI NGÂN HÀNG";
         }
 
+        // Kỳ báo cáo hiển thị dd/MM/yyyy — lấy ngày theo đúng cách generateReport đọc filter
+        // (ưu tiên fromDateInstant/toDateInstant, không có thì parse chuỗi fromDate/toDate)
+        String fromDateText = formatDate(req.getFromDateInstant() != null ? req.getFromDateInstant() : parseDateTime(req.getFromDate(), true));
+        String toDateText = formatDate(req.getToDateInstant() != null ? req.getToDateInstant() : parseDateTime(req.getToDate(), false));
+        // Chuỗi ngày không parse được -> giữ nguyên chuỗi gốc như trước, không làm mất kỳ báo cáo
+        if (!StringUtils.hasText(fromDateText) && StringUtils.hasText(req.getFromDate())) fromDateText = req.getFromDate();
+        if (!StringUtils.hasText(toDateText) && StringUtils.hasText(req.getToDate())) toDateText = req.getToDate();
         StringBuilder dateRange = new StringBuilder();
-        if (StringUtils.hasText(req.getFromDate()) && StringUtils.hasText(req.getToDate())) {
-            dateRange.append("Từ ngày ").append(req.getFromDate()).append(" đến ngày ").append(req.getToDate());
-        } else if (StringUtils.hasText(req.getFromDate())) {
-            dateRange.append("Từ ngày ").append(req.getFromDate());
-        } else if (StringUtils.hasText(req.getToDate())) {
-            dateRange.append("Đến ngày ").append(req.getToDate());
+        if (StringUtils.hasText(fromDateText) && StringUtils.hasText(toDateText)) {
+            dateRange.append("Từ ngày ").append(fromDateText).append(" đến ngày ").append(toDateText);
+        } else if (StringUtils.hasText(fromDateText)) {
+            dateRange.append("Từ ngày ").append(fromDateText);
+        } else if (StringUtils.hasText(toDateText)) {
+            dateRange.append("Đến ngày ").append(toDateText);
         }
 
         Workbook workbook = null;
@@ -1315,7 +1322,7 @@ public class CashBankTransactionReportService {
             } else {
                 sheet = wb.createSheet("Bao_cao");
             }
-            sheet.setDisplayGridlines(true);
+            sheet.setDisplayGridlines(false);
 
             // Font & Styles
             DataFormat dataFormat = wb.createDataFormat();
@@ -1330,10 +1337,21 @@ public class CashBankTransactionReportService {
             fontBold.setFontHeightInPoints((short) 11);
             fontBold.setBold(true);
 
+            // ===== Style header báo cáo — giống ExcelUtils.createReportHeaderAspose (form chung các báo cáo) =====
+            Font fontHeaderBold = wb.createFont();
+            fontHeaderBold.setFontName("Times New Roman");
+            fontHeaderBold.setFontHeightInPoints((short) 12);
+            fontHeaderBold.setBold(true);
+
             Font fontHeaderTitle = wb.createFont();
             fontHeaderTitle.setFontName("Times New Roman");
-            fontHeaderTitle.setFontHeightInPoints((short) 16);
+            fontHeaderTitle.setFontHeightInPoints((short) 14);
             fontHeaderTitle.setBold(true);
+
+            Font fontHeaderItalic = wb.createFont();
+            fontHeaderItalic.setFontName("Times New Roman");
+            fontHeaderItalic.setFontHeightInPoints((short) 12);
+            fontHeaderItalic.setItalic(true);
 
             CellStyle titleStyle = wb.createCellStyle();
             titleStyle.setFont(fontHeaderTitle);
@@ -1341,11 +1359,34 @@ public class CashBankTransactionReportService {
             titleStyle.setVerticalAlignment(VerticalAlignment.CENTER);
 
             CellStyle subTitleStyle = wb.createCellStyle();
-            subTitleStyle.setFont(fontNormal);
+            subTitleStyle.setFont(fontHeaderItalic);
             subTitleStyle.setAlignment(HorizontalAlignment.CENTER);
+            subTitleStyle.setVerticalAlignment(VerticalAlignment.CENTER);
 
             CellStyle companyStyle = wb.createCellStyle();
-            companyStyle.setFont(fontBold);
+            companyStyle.setFont(fontHeaderBold);
+            companyStyle.setAlignment(HorizontalAlignment.LEFT);
+
+            // ===== Style chân ký — giống ExcelUtils.createReportFooter =====
+            Font fontFooterItalic = wb.createFont();
+            fontFooterItalic.setFontName("Times New Roman");
+            fontFooterItalic.setFontHeightInPoints((short) 11);
+            fontFooterItalic.setItalic(true);
+
+            CellStyle footerNormal = wb.createCellStyle();
+            footerNormal.setFont(fontNormal);
+            footerNormal.setAlignment(HorizontalAlignment.CENTER);
+            footerNormal.setVerticalAlignment(VerticalAlignment.CENTER);
+
+            CellStyle footerBold = wb.createCellStyle();
+            footerBold.setFont(fontBold);
+            footerBold.setAlignment(HorizontalAlignment.CENTER);
+            footerBold.setVerticalAlignment(VerticalAlignment.CENTER);
+
+            CellStyle footerItalicRight = wb.createCellStyle();
+            footerItalicRight.setFont(fontFooterItalic);
+            footerItalicRight.setAlignment(HorizontalAlignment.RIGHT);
+            footerItalicRight.setVerticalAlignment(VerticalAlignment.CENTER);
 
             CellStyle tableHeader = wb.createCellStyle();
             tableHeader.setFont(fontBold);
@@ -1394,31 +1435,27 @@ public class CashBankTransactionReportService {
             summaryCenterStyle.setVerticalAlignment(VerticalAlignment.CENTER);
             setBorder(summaryCenterStyle);
 
-            // Write Company Info
+            // ===== HEADER BÁO CÁO (form chung: Đơn vị báo cáo / Địa chỉ / Tiêu đề / Kỳ báo cáo) =====
             int rowIdx = 0;
-            // Row 0: Company Name
             Row rComp = sheet.createRow(rowIdx++);
-            createCell(rComp, 0, companyName, companyStyle);
+            createCell(rComp, 0, "Đơn vị báo cáo: " + companyName.toUpperCase(), companyStyle);
 
-            // Row 1: Company Address
             Row rAddr = sheet.createRow(rowIdx++);
-            createCell(rAddr, 0, companyAddress, dataLeft);
+            createCell(rAddr, 0, "Địa chỉ: " + companyAddress, companyStyle);
 
             rowIdx++; // blank
 
-            // Row 3: Title
             Row rTitle = sheet.createRow(rowIdx++);
+            rTitle.setHeightInPoints(25);
             createCell(rTitle, 0, title, titleStyle);
             sheet.addMergedRegion(new CellRangeAddress(rowIdx - 1, rowIdx - 1, 0, 16));
 
-            // Row 4: Date Range
-            if (dateRange.length() > 0) {
-                Row rDate = sheet.createRow(rowIdx++);
-                createCell(rDate, 0, dateRange.toString(), subTitleStyle);
-                sheet.addMergedRegion(new CellRangeAddress(rowIdx - 1, rowIdx - 1, 0, 16));
-            }
+            Row rDate = sheet.createRow(rowIdx++);
+            rDate.setHeightInPoints(18);
+            createCell(rDate, 0, dateRange.length() > 0 ? dateRange.toString() : "", subTitleStyle);
+            sheet.addMergedRegion(new CellRangeAddress(rowIdx - 1, rowIdx - 1, 0, 16));
 
-            rowIdx++; // blank
+            rowIdx++; // blank trước bảng
 
             // Headers (Row 6, 7)
             int headerStartRow = rowIdx;
@@ -1544,6 +1581,28 @@ public class CashBankTransactionReportService {
                 }
             }
 
+            // ===== CHÂN KÝ (form chung — giống ExcelUtils.createReportFooter): chia 3 khối theo bề rộng bảng =====
+            int lastCol = 16;
+            int sectionWidth = (lastCol + 1) / 3;
+            int colStartMiddle = sectionWidth;
+            int colStartRight = sectionWidth * 2;
+
+            int signDateRowIdx = rowIdx + 2;
+            Row rSignDate = sheet.createRow(signDateRowIdx);
+            createMergedFooterCell(sheet, rSignDate, colStartRight, lastCol, "Ngày lập báo cáo: Ngày ... tháng ... năm ...", footerItalicRight);
+
+            Row rSign = sheet.createRow(signDateRowIdx + 1);
+            createMergedFooterCell(sheet, rSign, 0, colStartMiddle - 1, "Người lập biểu", footerBold);
+            createMergedFooterCell(sheet, rSign, colStartMiddle, colStartRight - 1, "Kế toán trưởng", footerBold);
+            createMergedFooterCell(sheet, rSign, colStartRight, lastCol, "Tổng giám đốc", footerBold);
+
+            Row rNote = sheet.createRow(signDateRowIdx + 2);
+            createMergedFooterCell(sheet, rNote, 0, colStartMiddle - 1, "(Ký, họ tên)", footerNormal);
+            createMergedFooterCell(sheet, rNote, colStartMiddle, colStartRight - 1, "(Ký, họ tên)", footerNormal);
+            createMergedFooterCell(sheet, rNote, colStartRight, lastCol, "(Ký, họ tên, đóng dấu)", footerNormal);
+
+            sheet.createRow(signDateRowIdx + 3).setHeightInPoints(35);
+
             // Set column widths
             int[] colWidths = {
                     1800, 3200, 3200, 3800, 3800,
@@ -1593,6 +1652,14 @@ public class CashBankTransactionReportService {
             c.setCellValue("");
         }
         c.setCellStyle(style);
+    }
+
+    // Ghi giá trị vào ô đầu khối rồi merge [fromCol, toCol] để chữ căn giữa/phải đúng khối của nó
+    private static void createMergedFooterCell(Sheet sheet, Row row, int fromCol, int toCol, String val, CellStyle style) {
+        createCell(row, fromCol, val, style);
+        if (toCol > fromCol) {
+            sheet.addMergedRegion(new CellRangeAddress(row.getRowNum(), row.getRowNum(), fromCol, toCol));
+        }
     }
 
     private static String sanitizeFormula(String val) {

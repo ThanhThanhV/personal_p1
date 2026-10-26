@@ -258,6 +258,10 @@ nspace:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       url: ${ROUTE_CONTEXT}/scm-po
+    scm-invoice:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      url: ${ROUTE_CONTEXT}/scm-invoice
     e-contract:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       KEY: ${API_KEY}
