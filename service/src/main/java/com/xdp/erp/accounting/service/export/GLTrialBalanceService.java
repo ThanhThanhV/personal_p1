@@ -140,11 +140,22 @@ public class GLTrialBalanceService {
 
                     ExcelRow excelRow = new ExcelRow();
 
+                    boolean isParent = (dto.getLevel() != null && dto.getLevel() == 1)
+                            || (dto.getAccountCode() != null && dto.getAccountCode().trim().length() <= 3);
+
                     List<String> fontStyles = new ArrayList<>();
-                    if (dto.getLevel() != null && dto.getLevel() == 1) {
+                    if (isParent) {
                         fontStyles.add(Constants.BOLD_STYLE_KEY);
                     }
                     Map<String, Object> styleCustomMap = ExcelUtils.customFontStyles(fontStyles, excelRowDTOs);
+                    if (isParent) {
+                        for (ExcelRowDTO colDto : excelRowDTOs) {
+                            Map<String, Object> colStyle = (Map<String, Object>) styleCustomMap.get(colDto.getCode());
+                            if (colStyle != null) {
+                                colStyle.put(Constants.BACKGROUND_COLOR_KEY, "#F2F4F7");
+                            }
+                        }
+                    }
                     excelRow.setStyle(styleCustomMap);
 
                     excelRow.setData(rowData);
@@ -184,13 +195,24 @@ public class GLTrialBalanceService {
                 totalEndCreditAmount.abs() : null);
 
         // Style Column Row Sum
-        Map<String, Object> style = Map.of(
-                "mergeColumn", 3,
-                Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY,
-                Constants.FONT_STYLE_KEY, List.of("B") // B, U, I
-        );
+        Map<String, Object> sumStyle = new HashMap<>();
+        sumStyle.put("mergeColumn", 3);
+        sumStyle.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+        sumStyle.put(Constants.FONT_STYLE_KEY, List.of("B"));
+        sumStyle.put(Constants.BACKGROUND_COLOR_KEY, "#EAECF0");
 
-        excelRow.setStyle(Map.of("accountCode", style));
+        Map<String, Object> sumRowStyles = new HashMap<>();
+        sumRowStyles.put("accountCode", sumStyle);
+        for (ExcelRowDTO colDto : excelRowDTOs) {
+            if (!"accountCode".equals(colDto.getCode()) && !"stt".equals(colDto.getCode()) && !"level".equals(colDto.getCode())) {
+                Map<String, Object> colStyle = new HashMap<>();
+                colStyle.put(Constants.ALIGN_KEY, colDto.getExcelStyleDTO().getAlign());
+                colStyle.put(Constants.FONT_STYLE_KEY, List.of("B"));
+                colStyle.put(Constants.BACKGROUND_COLOR_KEY, "#EAECF0");
+                sumRowStyles.put(colDto.getCode(), colStyle);
+            }
+        }
+        excelRow.setStyle(sumRowStyles);
         excelRow.setData(sumRow);
         excelRows.add(excelRow);
 
@@ -246,6 +268,8 @@ public class GLTrialBalanceService {
         listDataFieldsTemplate.put("fromDate", strPeriod1);
         listDataFieldsTemplate.put("toDate", strPeriod2);
         listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
+        listDataFieldsTemplate.put("formNo", "Mẫu số S06-DN");
+        listDataFieldsTemplate.put("circularInfo", "(Kèm theo Thông tư số 99/2025/TT-BTC ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính)");
 
         return ExcelUtils.processExportDataV2(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
@@ -256,16 +280,19 @@ public class GLTrialBalanceService {
         Map<String, Object> styleAlignCenter = new HashMap<>();
         styleAlignCenter.put(Constants.ALIGN_KEY, Constants.ALIGN_CENTER_KEY);
         styleAlignCenter.put("widthRow", styleWidthRow);
+        styleAlignCenter.put(Constants.BACKGROUND_COLOR_KEY, "#EAECF0");
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
         styleAlignLeft.put("widthRow", styleWidthRow);
+        styleAlignLeft.put(Constants.BACKGROUND_COLOR_KEY, "#EAECF0");
 
         // Custom style align phai
         Map<String, Object> styleWidthAlignRight = new HashMap<>();
         styleWidthAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
         styleWidthAlignRight.put("widthRow", styleWidthRow);
+        styleWidthAlignRight.put(Constants.BACKGROUND_COLOR_KEY, "#EAECF0");
 
         renderHeaderExcel.put("stt", new ExcelHeaderDTO("STT", styleAlignCenter));
         renderHeaderExcel.put("level", new ExcelHeaderDTO("Cấp độ tài khoản", styleAlignCenter));
