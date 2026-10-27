@@ -275,6 +275,44 @@ public class ExcelUtils {
         cells.get(row, 0).setValue("Địa chỉ: " + headerData.getOrDefault("address", ""));
         cells.get(row, 0).setStyle(boldLeftStyle);
 
+        // ======= MẪU SỐ (GÓC PHẢI TRÊN) =======
+        String formNo = (String) headerData.get("formNo");
+        String circularInfo = (String) headerData.get("circularInfo");
+        if (StringUtils.isNotBlank(formNo) || StringUtils.isNotBlank(circularInfo)) {
+            com.aspose.cells.Style formNoStyle = workbook.createStyle();
+            formNoStyle.getFont().setName("Times New Roman");
+            formNoStyle.getFont().setSize(11);
+            formNoStyle.getFont().setBold(true);
+            formNoStyle.setHorizontalAlignment(TextAlignmentType.CENTER);
+            formNoStyle.setVerticalAlignment(TextAlignmentType.CENTER);
+
+            com.aspose.cells.Style circularStyle = workbook.createStyle();
+            circularStyle.getFont().setName("Times New Roman");
+            circularStyle.getFont().setSize(10);
+            circularStyle.getFont().setItalic(true);
+            circularStyle.setTextWrapped(true);
+            circularStyle.setHorizontalAlignment(TextAlignmentType.CENTER);
+            circularStyle.setVerticalAlignment(TextAlignmentType.CENTER);
+
+            int startCol = 6;
+            int totalCols = 4;
+
+            if (StringUtils.isNotBlank(formNo)) {
+                cells.merge(0, startCol, 1, totalCols);
+                cells.get(0, startCol).setValue(formNo);
+                cells.get(0, startCol).setStyle(formNoStyle);
+                sheet.getCells().setRowHeight(0, 20);
+            }
+
+            if (StringUtils.isNotBlank(circularInfo)) {
+                cells.merge(1, startCol, 2, totalCols);
+                cells.get(1, startCol).setValue(circularInfo);
+                cells.get(1, startCol).setStyle(circularStyle);
+                sheet.getCells().setRowHeight(1, 18);
+                sheet.getCells().setRowHeight(2, 18);
+            }
+        }
+
         row += 2;
 
         // ======= TIÊU ĐỀ CHÍNH =======
