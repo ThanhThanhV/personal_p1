@@ -130,10 +130,12 @@ public class FinancialStatementReportService {
         ExcelTableDTO table = buildExcelTable(visibleRows);
 
         List<ExcelHeader> excelHeaders = renderExcelHeaderFinancialStatement(
-                table.styleWidthRow, "Số cuối năm", "Số đầu năm");
+                table.styleWidthRow, "TÀI SẢN", "Số cuối năm (3)", "Số đầu năm (3)");
 
         Map<String, Object> listDataFieldsTemplate = buildReportHeaderInfo(
                 cid, uid, reportCode, reportRequest.getFromPeriodId(), reportRequest.getToPeriodId());
+        listDataFieldsTemplate.put("isBalanceSheet", true);
+        listDataFieldsTemplate.put("reportCode", reportCode);
 
         return ExcelUtils.processExportDataV2(file, listDataFieldsTemplate, excelHeaders, table.excelRows, reportRequest.getExportType());
     }
@@ -157,10 +159,12 @@ public class FinancialStatementReportService {
         ExcelTableDTO table = buildExcelTable(visibleRows);
 
         List<ExcelHeader> excelHeaders = renderExcelHeaderFinancialStatement(
-                table.styleWidthRow, "Kỳ này", "Kỳ trước");
+                table.styleWidthRow, "Chỉ tiêu", "Năm nay", "Năm trước");
 
         Map<String, Object> listDataFieldsTemplate = buildReportHeaderInfo(
                 cid, uid, reportCode, reportRequest.getFromPeriodId(), reportRequest.getToPeriodId());
+        listDataFieldsTemplate.put("isIncomeStatement", true);
+        listDataFieldsTemplate.put("reportCode", reportCode);
 
         return ExcelUtils.processExportDataV2(file, listDataFieldsTemplate, excelHeaders, table.excelRows, reportRequest.getExportType());
     }
@@ -281,6 +285,7 @@ public class FinancialStatementReportService {
     }
 
     private List<ExcelHeader> renderExcelHeaderFinancialStatement(Map<String, Object> styleWidthRow,
+                                                                   String itemColumnLabel,
                                                                    String currentColumnLabel,
                                                                    String previousColumnLabel) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
@@ -291,7 +296,7 @@ public class FinancialStatementReportService {
         Map<String, Object> styleWithAlign = new HashMap<>();
         styleWithAlign.put("widthRow", styleWidthRow);
 
-        renderHeaderExcel.put("itemName", new ExcelHeaderDTO("Chỉ tiêu",
+        renderHeaderExcel.put("itemName", new ExcelHeaderDTO(itemColumnLabel,
                 List.of(new ExcelHeaderChildDTO("itemName", "1", styleWithAlign)),
                 styleAlignLeft
         ));
