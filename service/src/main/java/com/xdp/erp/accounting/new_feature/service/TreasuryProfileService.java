@@ -51,6 +51,7 @@ public class TreasuryProfileService {
     private final SequenceService sequenceService;
     private final WorkflowService workflowService;
     private final TreasuryTransactionService treasuryTransactionService;
+    private final TreasuryForecastService treasuryForecastService;
 
     private final TreasuryInterestRepo treasuryInterestRepo;
     private final TreasuryProfileHistoryRepo treasuryProfileHistoryRepo;
@@ -151,6 +152,12 @@ public class TreasuryProfileService {
         // build response
         TreasuryProfileDTO result = TreasuryProfile.toDTO(header);
         result.setTreasuryInterests(TreasuryInterest.toDTOList(interestResult.getInterests()));
+        // Chạy lại dự phóng nếu có thay đổi lãi suất
+        if (!changes.isEmpty()
+                && changes.stream().anyMatch(change -> "INTEREST".equals(change.getEntity()))
+                && header.getTotalDisbursedAmountFcy().compareTo(BigDecimal.ZERO) > 0) {
+            treasuryForecastService.reGenerate(cid, uid, header.getId());
+        }
         return result;
     }
 
