@@ -165,7 +165,9 @@ WHERE h.companyId = :cid
 
     /**
      * B3.2 (mrp-service, gia thanh SX) - danh sach chung tu/but toan GL cac TK 621/622/627 DA DUYET
-     * (transactionStage=3, xem Constants.STATE.approve) trong khoang [fromDate,toDate), accountCode
+     * (transactionStage=3, xem Constants.STATE.approve) trong khoang [fromDate,toDate] - toDate tinh
+     * CA bien vi mrp-service gui toDate = 23:59:59 ngay cuoi ky (CostingPeriodUtils.endOf), but toan
+     * hach toan dung 23:59:59 cuoi thang (vd khau hao) khong duoc bi loai. accountCode
      * da resolve qua md_service.erp_account. recordType = Constants.TRANSACTION_RECORD_TYPE_DEBIT (1,
      * No) / TRANSACTION_RECORD_TYPE_CREDIT (2, Co). documentTypeId chua resolve ten o day (goi
      * ErpMdModuleService o tang Service, xem GlTransHeaderService#searchCostEntries) vi day la HTTP
@@ -192,7 +194,7 @@ WHERE h.companyId = :cid
           AND gth.transaction_stage = 3
           AND (gth.cancel_status IS NULL OR gth.cancel_status = 0)
           AND gth.posting_date >= :fromDate
-          AND gth.posting_date < :toDate
+          AND gth.posting_date <= :toDate
           AND (a.account_code LIKE '621%' OR a.account_code LIKE '622%' OR a.account_code LIKE '627%')
         ORDER BY gth.posting_date, gtd.id
         """, nativeQuery = true)
