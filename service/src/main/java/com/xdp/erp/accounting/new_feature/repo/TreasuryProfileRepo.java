@@ -318,6 +318,10 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
                       OR tp.borrower_id IN (:#{#request.borrowerIds})
                   )
                   AND (
+                      :#{#request.lenderIds == null} = true
+                      OR tp.lender_id IN (:#{#request.lenderIds})
+                  )
+                  AND (
                       :#{#request.currencyIds == null} = true
                       OR tp.currency_id IN (:#{#request.currencyIds})
                   )
@@ -357,6 +361,10 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
                   AND (
                       :#{#request.borrowerIds == null} = true
                       OR tp.borrower_id IN (:#{#request.borrowerIds})
+                  )
+                  AND (
+                      :#{#request.lenderIds == null} = true
+                      OR tp.lender_id IN (:#{#request.lenderIds})
                   )
                   AND (
                       :#{#request.currencyIds == null} = true
