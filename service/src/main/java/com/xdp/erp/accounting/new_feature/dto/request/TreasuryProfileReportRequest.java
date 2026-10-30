@@ -25,6 +25,8 @@ public class TreasuryProfileReportRequest extends ReportRequest {
     Set<Long> productTypeIds;
     //Bên đi vay
     Set<Long> borrowerIds;
+    // Bên cho vay / Ngân hàng
+    Set<Long> lenderIds;
     // Ngày giải ngân
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
