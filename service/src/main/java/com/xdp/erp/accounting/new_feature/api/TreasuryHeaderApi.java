@@ -5,6 +5,7 @@ import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryHeaderFilter;
 import com.xdp.erp.accounting.new_feature.dto.request.TreasuryPaymentDetailReportRequest;
 import com.xdp.erp.accounting.new_feature.dto.response.TreasuryPaymentDetailLineDTO;
 import com.xdp.erp.accounting.new_feature.service.TreasuryHeaderService;
+import com.xdp.erp.accounting.new_feature.service.TreasuryPrintService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
@@ -33,6 +34,7 @@ import java.util.Set;
 public class TreasuryHeaderApi {
 
     private final TreasuryHeaderService treasuryHeaderService;
+    private final TreasuryPrintService printService;
 
     @PostMapping("/create")
     public ResponseEntity<?> create(
@@ -228,6 +230,31 @@ public class TreasuryHeaderApi {
             return treasuryHeaderService.exportPaymentDetailReport(cid, uid, file, jsonData);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("print-trans/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP - Print Trans",
+            description = "ERP - Print Trans",
+            tags = {"TreasuryHeaderAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> printTrans(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(printService.print(cid, uid, id, "AP"));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 }

@@ -11,4 +11,5 @@ import java.util.List;
 public interface TreasuryDetailsRepo extends BaseRepo<TreasuryDetails, Long> {
     List<TreasuryDetails> findAllByTreasuryHeaderId(Long treasuryHeaderId);
     List<TreasuryDetails> findByTreasuryHeaderIdInAndStatus(Collection<Long> treasuryHeaderIds, Integer status);
+    List<TreasuryDetails> findAllByCompanyIdAndTreasuryHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(Long cid, Long arTransHeaderId, Integer status);
 }

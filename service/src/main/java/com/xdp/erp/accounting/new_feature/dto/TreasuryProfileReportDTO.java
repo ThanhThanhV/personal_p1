@@ -20,6 +20,8 @@ public class TreasuryProfileReportDTO {
     private String name;
     // Loại dòng tiền
     private Long cashFlowTypeId;
+    // ID hợp đồng vay/tiền gửi
+    private Long contractId;
     // Mã hợp đồng vay/tiền gửi
     private String contractCode;
     // Mã loại sản phẩm tài chính

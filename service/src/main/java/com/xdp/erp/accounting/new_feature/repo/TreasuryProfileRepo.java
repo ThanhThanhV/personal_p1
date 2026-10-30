@@ -213,6 +213,7 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
                     tp.code,
                     tp.name,
                     tp.cash_flow_type_id,
+                    tp.contract_id,
                     tp.contract_code,
                     tp.product_type_id,
                     pt.product_type_name AS product_type,

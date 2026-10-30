@@ -20,10 +20,10 @@ public class ScmInvoiceShareService {
 
     private final RestTemplate restTemplate;
 
-    @Value("${nspace.service.scm-invoice.url")
+    @Value("${nspace.service.scm-invoice.url}")
     private String scmInvoiceUrl;
 
-    @Value("${nspace.service.scm-invoice.key")
+    @Value("${nspace.service.scm-invoice.key}")
     private String scmInvoiceKey;
 
     public Map<Long, ApTrialBalanceItemDTO> fetchItemsByTransactionIds(Long companyId, String uid, Collection<Long> transactionIds) {

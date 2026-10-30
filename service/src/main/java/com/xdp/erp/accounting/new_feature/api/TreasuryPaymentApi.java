@@ -95,11 +95,12 @@ public class TreasuryPaymentApi {
             , @RequestParam(value = "transactionTypeIds", defaultValue = "0") String transactionTypeIds
             , @RequestParam(value = "currencyIds", defaultValue = "0") String currencyIds
             , @RequestParam(value = "statusWork", defaultValue = "-1") Integer statusWork
-            ,@RequestParam(value = "typeCreate", defaultValue = "-1") Integer typeCreate
+            , @Parameter(description = "Danh sách typeCreate, cách nhau dấu phẩy (-1 = tất cả)") @RequestParam(value = "typeCreate", defaultValue = "-1") String typeCreate
+            , @Parameter(description = "treasuryType (-1 = tất cả)") @RequestParam(value = "treasuryType", defaultValue = "-1") Integer treasuryType
             , Pageable pageable) {
         try {
             Page<Map<String, Object>> results = treasuryPaymentService.search(
-                    cid, uid, processSearchString(search.trim()), transactionTypeIds, currencyIds, statusWork, typeCreate, pageable);
+                    cid, uid, processSearchString(search.trim()), transactionTypeIds, currencyIds, statusWork, typeCreate, treasuryType, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);

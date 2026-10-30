@@ -10,7 +10,7 @@ import java.time.Instant;
 
 /**
  * Tham so tim but toan GL cac TK 621/622/627 theo khoang ngay (khong dung periodId - erp-accounting
- * loc theo postingDate, giong quy uoc [fromDate,toDate) da dung o cac query khac cua GlTransDetailsRepo).
+ * loc theo postingDate trong khoang [fromDate,toDate] - toDate tinh ca bien, la 23:59:59 ngay cuoi ky).
  * Dung boi {@link com.xdp.erp.accounting.share.api.SharedGlCostEntryApi}.
  */
 @Data
