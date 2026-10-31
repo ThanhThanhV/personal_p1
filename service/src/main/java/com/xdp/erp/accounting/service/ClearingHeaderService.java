@@ -22,6 +22,7 @@ import com.xdp.erp.accounting.utils.ConstantsAccounting;
 
 
 import com.xdp.erp.accounting.share.dto.DeleteDTO;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.md.sdk.dto.erp.*;
 
 import com.xdp.md.sdk.dto.UnitDTO;import com.xdp.lib.exceptions.BusinessException;
@@ -708,7 +709,8 @@ public class ClearingHeaderService {
         Integer debitStatus = request.getDebitStatus();
 
         Instant fromDate = request.getFromDate();
-        Instant toDate = request.getToDate();
+        Instant toDate = DateTimeUtils.normalizeToDateExclusive(request.getToDate());
+
 
         /*String search = MapUtils.getString(payload,"search","#");
         List<Long> vendorIds = (List<Long>)payload.get("vendorIds");
