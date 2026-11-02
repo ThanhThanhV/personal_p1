@@ -754,6 +754,9 @@ public class ApTransHeaderService {
             glTransHeaderRepo.save(glTransHeader);
         }
 
+        // Chứng từ đã gửi duyệt/đã duyệt không cho sửa số tiền (xem nhánh waiting/approved bên dưới) -> bỏ qua kiểm tra Nợ = Có
+        boolean isPostedDoc = obj.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())
+                || obj.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v());
         BigDecimal debit = BigDecimal.ZERO;
         BigDecimal credit = BigDecimal.ZERO;
         if (!request.getItems().isEmpty()) {
@@ -777,7 +780,7 @@ public class ApTransHeaderService {
         }
         debit = debit.setScale(0, RoundingMode.HALF_UP);
         credit = credit.setScale(0, RoundingMode.HALF_UP);
-        if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
+        if (!isPostedDoc && debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(Constants.ValidationCode.debit_and_credit_not_equal);
         }
 
@@ -927,39 +930,34 @@ public class ApTransHeaderService {
             obj.setIsPaymentBlock(request.getIsPaymentBlock());
             obj.setDescription(request.getDescription());
 
+            List<GlTransDetails> glDetailsOfDoc = glTransHeader.isNew()
+                    ? List.of()
+                    : glTransDetailsRepo.findByCompanyIdAndGlTransHeaderIdAndStatus(cid, glTransHeader.getId(), Constants.ENTITY_ACTIVE);
+            Set<Long> usedGlDetailIds = new HashSet<>();
+
             for (var itemDTO : request.getItems()) {
                 for (var item : listItem) {
                     if (Objects.equals(item.getId(), itemDTO.getId())) {
 
+                        // Chứng từ đã gửi duyệt/đã duyệt đã sinh GL + công nợ: chỉ cho sửa diễn giải, hạn thanh toán
+                        // và segment; các trường hạch toán giữ nguyên theo DB để AP không lệch với GL.
+                        lockPostingFields(itemDTO, item);
                         if (Objects.isNull(itemDTO.getVendorId())) {
-                            itemDTO.setVendorId(item.getVendorId() != null
-                                    ? item.getVendorId()
-                                    : resolveDetailVendorId(cid, item.getReferenceItemId(), item.getId(), obj.getVendorId()));
+                            itemDTO.setVendorId(resolveDetailVendorId(cid, item.getReferenceItemId(), item.getId(), obj.getVendorId()));
                         }
-                        MapperUtils.copyWithoutAudit(itemDTO, item);
-
-                        if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                            if (item.getLocalAmount() != null) {
-                                item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                            }
-                            if (item.getBaseAmount() != null) {
-                                item.setBaseAmount(item.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
-                            }
+                        item.setDescription(itemDTO.getDescription());
+                        if (itemDTO.getDueDate() != null) {
+                            item.setDueDate(itemDTO.getDueDate());
                         }
-                        item.setCompanyId(cid);
                         item.setUpdateBy(uid);
-                        if (item.getLocalAmount() != null) {
-                            item.setLocalAmount(item.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
-                        }
                         item = apTransDetailsRepo.save(item);
                         currentItems.add(itemDTO);
 
                         CoElementDTO glCoElementDTO = CoElement.toDTOFromApDetailsDTO(cid, uid, itemDTO);
                         List<GlTransDetailsSegmentDTO> glSegments = itemDTO.getSegments();
 
-                        GlTransDetails glTransDetails = glTransDetailsRepo.findByCompanyIdAndReferenceItemIdAndStatus(
-                                cid, item.getId(), Constants.ENTITY_ACTIVE
-                        ).orElse(null);
+                        GlTransDetails glTransDetails = glTransHeaderService.findGlDetailBySourceItem(cid, glDetailsOfDoc, usedGlDetailIds,
+                                item.getId(), item.getReferenceItemId(), item.getAccountId(), item.getRecordType());
                         if (glTransDetails != null) {
                             glTransDetails.setDescription(item.getDescription());
                             glTransDetails.setUpdateBy(uid);
@@ -975,9 +973,8 @@ public class ApTransHeaderService {
                             arTransDetails.setUpdateBy(uid);
                             arTransDetailsRepo.save(arTransDetails);
 
-                            glTransDetails = glTransDetailsRepo.findByCompanyIdAndReferenceItemIdAndStatus(
-                                    cid, arTransDetails.getId(), Constants.ENTITY_ACTIVE
-                            ).orElse(null);
+                            glTransDetails = glTransHeaderService.findGlDetailBySourceItem(cid, glDetailsOfDoc, usedGlDetailIds,
+                                    arTransDetails.getId(), arTransDetails.getReferenceItemId(), arTransDetails.getAccountId(), arTransDetails.getRecordType());
                             if (glTransDetails != null) {
                                 glTransDetails.setDescription(item.getDescription());
                                 glTransDetails.setUpdateBy(uid);
@@ -994,9 +991,8 @@ public class ApTransHeaderService {
                             apTransDetailsOther.setUpdateBy(uid);
                             apTransDetailsRepo.save(apTransDetailsOther);
 
-                            glTransDetails = glTransDetailsRepo.findByCompanyIdAndReferenceItemIdAndStatus(
-                                    cid, apTransDetailsOther.getId(), Constants.ENTITY_ACTIVE
-                            ).orElse(null);
+                            glTransDetails = glTransHeaderService.findGlDetailBySourceItem(cid, glDetailsOfDoc, usedGlDetailIds,
+                                    apTransDetailsOther.getId(), apTransDetailsOther.getReferenceItemId(), apTransDetailsOther.getAccountId(), apTransDetailsOther.getRecordType());
                             if (glTransDetails != null) {
                                 glTransDetails.setDescription(item.getDescription());
                                 glTransDetails.setUpdateBy(uid);
@@ -7800,6 +7796,38 @@ public class ApTransHeaderService {
         });
 
         return createApTransHeaderDTO;
+    }
+
+    /**
+     * Ghi đè các trường hạch toán của request bằng giá trị đang lưu, để CoElement và các bước sau dùng đúng dữ liệu
+     * đã sinh GL. Số tiền trong DTO là trị tuyệt đối (giống lúc tạo), dấu Nợ/Có nằm ở entity.
+     */
+    private void lockPostingFields(ApTransDetailDTO dto, ApTransDetails item) {
+        dto.setAccountId(item.getAccountId());
+        dto.setRecordType(item.getRecordType());
+        dto.setLocalAmount(item.getLocalAmount() == null ? null : item.getLocalAmount().abs());
+        dto.setBaseAmount(item.getBaseAmount() == null ? null : item.getBaseAmount().abs());
+        dto.setTransferAmount(item.getTransferAmount());
+        dto.setVendorId(item.getVendorId());
+        dto.setCustomerId(item.getCustomerId());
+        dto.setCashflowTypeId(item.getCashflowTypeId());
+        dto.setTaxId(item.getTaxId());
+        dto.setIsTax(item.getIsTax());
+        dto.setTaxAmount(item.getTaxAmount());
+        dto.setAssetId(item.getAssetId());
+        dto.setPurchaseOrderId(item.getPurchaseOrderId());
+        dto.setPurchaseOrderItemId(item.getPurchaseOrderItemId());
+        dto.setQuantity(item.getQuantity());
+        dto.setClearingStatus(item.getClearingStatus());
+        dto.setBlockStatus(item.getBlockStatus());
+        dto.setReferenceItemId(item.getReferenceItemId());
+        dto.setDocumentNumberHeader(item.getDocumentNumberHeader());
+        dto.setIsMoney(item.getIsMoney());
+        dto.setIsExchangeRateDiff(item.getIsExchangeRateDiff());
+        dto.setIndexItem(item.getIndexItem());
+        dto.setInvoiceId(item.getInvoiceId());
+        dto.setOrgCode(item.getOrgCode());
+        dto.setPrintFormatNumberHeader(item.getPrintFormatNumberHeader());
     }
 
     public void updateCoElement(

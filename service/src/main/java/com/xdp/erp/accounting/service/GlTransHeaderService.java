@@ -2153,6 +2153,56 @@ public class GlTransHeaderService {
     }
 
     /**
+     * Tìm dòng GL được sinh ra từ 1 dòng AP/AR lúc duyệt. Khi sinh GL, referenceItemId của dòng GL = referenceItemId
+     * của dòng nguồn (nếu có, VD dòng sinh từ PO/SO/hoá đơn/treasury) hoặc id dòng nguồn, nên phải tìm theo đúng khoá đó.
+     * glDetails: các dòng GL của chứng từ GL cùng số chứng từ + kỳ; nhiều dòng trùng khoá thì khớp thêm tài khoản + Nợ/Có,
+     * usedGlDetailIds để 2 dòng nguồn trùng khoá không cùng trỏ vào 1 dòng GL.
+     */
+    public GlTransDetails findGlDetailBySourceItem(Long cid, List<GlTransDetails> glDetails, Set<Long> usedGlDetailIds,
+                                                   Long sourceItemId, Long sourceReferenceItemId,
+                                                   Long accountId, Integer recordType) {
+        if (sourceItemId == null) {
+            return null;
+        }
+        List<GlTransDetails> candidates = glDetails == null ? List.of() : glDetails.stream()
+                .filter(d -> !usedGlDetailIds.contains(d.getId()))
+                .toList();
+
+        Long key = sourceReferenceItemId != null ? sourceReferenceItemId : sourceItemId;
+        List<GlTransDetails> matches = candidates.stream()
+                .filter(d -> Objects.equals(d.getReferenceItemId(), key))
+                .toList();
+        if (matches.isEmpty() && sourceReferenceItemId != null) {
+            // dữ liệu cũ: GL lưu referenceItemId = id dòng nguồn
+            matches = candidates.stream()
+                    .filter(d -> Objects.equals(d.getReferenceItemId(), sourceItemId))
+                    .toList();
+        }
+        if (matches.size() > 1) {
+            List<GlTransDetails> narrowed = matches.stream()
+                    .filter(d -> Objects.equals(d.getAccountId(), accountId) && Objects.equals(d.getRecordType(), recordType))
+                    .toList();
+            if (!narrowed.isEmpty()) {
+                matches = narrowed;
+            }
+        }
+
+        GlTransDetails result = matches.isEmpty() ? null : matches.getFirst();
+        if (result == null) {
+            // GL nằm ở chứng từ khác (không cùng số chứng từ + kỳ): chỉ nhận khi tra theo id dòng nguồn ra đúng 1 dòng
+            List<GlTransDetails> byItemId = glTransDetailsRepo.findAllByCompanyIdAndReferenceItemIdAndStatus(
+                    cid, sourceItemId, Constants.ENTITY_ACTIVE);
+            if (byItemId.size() == 1 && !usedGlDetailIds.contains(byItemId.getFirst().getId())) {
+                result = byItemId.getFirst();
+            }
+        }
+        if (result != null) {
+            usedGlDetailIds.add(result.getId());
+        }
+        return result;
+    }
+
+    /**
      * Sync segment (CoElement/CoElementDetail) từ 1 item nguồn (AR/AP) sang bản ghi GL đã được sinh ra
      * (transactionItemId = glTransDetailsId). Dùng khi update chứng từ AR/AP đang ở trạng thái waiting/approved,
      * nên GL đã tồn tại và có 1 CoElement riêng gắn với glTransDetailsId (không dùng chung với CoElement của item nguồn).
