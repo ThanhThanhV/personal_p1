@@ -131,12 +131,6 @@ public class ReportDetailAccountService {
             referenceIds.add(detailAccountDTO.getReferenceDebitId());
         }
 
-        List<ArTransDetails> arTransDetails = arTransDetailsRepo.findAllByCompanyIdAndIdInAndStatus(cid, referenceIds, Constants.STATUS_ACTIVE);
-        Map<Long, ArTransDetails> arTransDetailsMap = arTransDetails.stream().collect(Collectors.toMap(ArTransDetails::getId, Function.identity()));
-
-        List<ApTransDetails> apTransDetails = apTransDetailsRepo.findAllByCompanyIdAndIdInAndStatus(cid, referenceIds, Constants.STATUS_ACTIVE);
-        Map<Long, ApTransDetails> apTransDetailsMap = apTransDetails.stream().collect(Collectors.toMap(ApTransDetails::getId, Function.identity()));
-
         List<GlTransDetails> glTransDetails = glTransDetailsRepo.getByAccountIdByAccountIdAndReferenceItemIds(cid, Constants.STATUS_ACTIVE, new ArrayList<>(referenceIds), new ArrayList<>(referenceIds));
         var glTransHeaderIds = glTransDetails.stream().map(o -> o.getGlTransHeaderId()).collect(Collectors.toList());
         List<GlTransHeader> glTransHeaders = glTransHeaderRepo.findByIdInAndCancelStatusInAndStatus(glTransHeaderIds, new ArrayList<Integer>(Arrays.asList(Constants.CANCEL_STATUS_NORMAL, Constants.CANCEL_STATUS_ADJUSTED)), Constants.STATUS_ACTIVE);
@@ -183,39 +177,8 @@ public class ReportDetailAccountService {
                 }
             }
 
-            if (accountDTO.getReconAccountType() != null && accountDTO.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.customer.v())) {
-                if (!detailAccountDTO.getCreditAccountId().equals(detailAccountDTO.getDebitAccountId())) {
-                } else {
-                    if (arTransDetailsMap.containsKey(detailAccountDTO.getReferenceCreditId()) && arTransDetailsMap.containsKey(detailAccountDTO.getReferenceDebitId())) {
-                        ArTransDetails arTransDetailCredit = arTransDetailsMap.get(detailAccountDTO.getReferenceCreditId());
-
-                        ArTransDetails arTransDetailDebit = arTransDetailsMap.get(detailAccountDTO.getReferenceDebitId());
-
-                        if (arTransDetailCredit.getCustomerId() != null &&
-                                arTransDetailDebit.getCustomerId() != null &&
-                                arTransDetailCredit.getCustomerId().equals(arTransDetailDebit.getCustomerId())) continue;
-                    } else {
-                        continue;
-                    }
-                }
-
-            } else if (accountDTO.getReconAccountType() != null && accountDTO.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.vendor.v())) {
-                if (!detailAccountDTO.getCreditAccountId().equals(detailAccountDTO.getDebitAccountId())) {
-                } else {
-                    if (apTransDetailsMap.containsKey(detailAccountDTO.getReferenceCreditId()) && apTransDetailsMap.containsKey(detailAccountDTO.getReferenceDebitId())) {
-                        ApTransDetails apTransDetailCredit = apTransDetailsMap.get(detailAccountDTO.getReferenceCreditId());
-                        ApTransDetails apTransDetailDebit = apTransDetailsMap.get(detailAccountDTO.getReferenceDebitId());
-
-                        if (apTransDetailCredit.getVendorId() != null &&
-                                apTransDetailDebit.getVendorId() != null &&
-                                apTransDetailCredit.getVendorId().equals(apTransDetailDebit.getVendorId())
-                        ) continue;
-                    } else {
-                        continue;
-                    }
-                }
-            }
-
+            // Dòng Nợ X / Có X (kể cả TK công nợ, cùng hay khác đối tượng, có hay không tra được
+            // AP/AR details) vẫn hiện đủ 2 vế bên dưới — báo cáo cấp tài khoản phải khớp sổ cái.
             BigDecimal localAmount = detailAccountDTO.getLocalAmount();
 
             if (detailAccountDTO.getCreditAccountId().equals(accountId)) {

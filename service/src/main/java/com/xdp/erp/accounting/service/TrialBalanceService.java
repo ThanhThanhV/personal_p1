@@ -528,18 +528,6 @@ public class TrialBalanceService {
         List<ApTransHeader> apTransHeaders = apTransHeaderRepo.findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, funcIds);
         Map<Long, ApTransHeader> apTransHeaderMap = apTransHeaders.stream().collect(Collectors.toMap(ApTransHeader::getId, Function.identity()));
 
-        List<Long> referenceIds = new ArrayList<>();
-
-        for (DetailAccountDTO detailAccountDTO : detailAccountDTOS) {
-            referenceIds.add(detailAccountDTO.getReferenceCreditId());
-            referenceIds.add(detailAccountDTO.getReferenceDebitId());
-        }
-
-        List<ArTransDetails> arTransDetails = arTransDetailsRepo.findAllByCompanyIdAndIdInAndStatus(cid, referenceIds, Constants.STATUS_ACTIVE);
-        Map<Long, ArTransDetails> arTransDetailsMap = arTransDetails.stream().collect(Collectors.toMap(ArTransDetails::getId, Function.identity()));
-
-        List<ApTransDetails> apTransDetails = apTransDetailsRepo.findAllByCompanyIdAndIdInAndStatus(cid, referenceIds, Constants.STATUS_ACTIVE);
-        Map<Long, ApTransDetails> apTransDetailsMap = apTransDetails.stream().collect(Collectors.toMap(ApTransDetails::getId, Function.identity()));
         var glTransHeaderIds = detailAccountDTOS.stream().map(o -> o.getTransHeaderId()).collect(Collectors.toList());
         List<GlTransHeader> glTransHeaders = glTransHeaderRepo.findByIdInAndCancelStatusInAndStatus(glTransHeaderIds, new ArrayList<Integer>(Arrays.asList(Constants.CANCEL_STATUS_NORMAL, Constants.CANCEL_STATUS_ADJUSTED)), Constants.STATUS_ACTIVE);
         detailAccountDTOS = detailAccountDTOS.stream().filter(o -> glTransHeaders.stream().filter(x -> x.getId().equals(o.getTransHeaderId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
@@ -632,64 +620,13 @@ public class TrialBalanceService {
                     }
                 }
 
-                if (accountDTO.getReconAccountType() == null || (accountDTO.getReconAccountType() != null && accountDTO.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.asset.v()))) {
-                    if (detailAccountDTO.getDebitAccountId().equals(accountDTO.getId())) {
-                        debitAmount = getAmount(debitAmount, detailAccountDTO, mapRefItemIdAndRecordType, mapGlDetailsById);
-                    }
-                    if (detailAccountDTO.getCreditAccountId().equals(accountDTO.getId())) {
-                        creditAmount = getAmount(creditAmount, detailAccountDTO, mapRefItemIdAndRecordType, mapGlDetailsById);
-                    }
-                } else if (accountDTO.getReconAccountType() != null && accountDTO.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.customer.v())) {
-                    if (detailAccountDTO.getDebitAccountId().equals(accountDTO.getId()) && !detailAccountDTO.getCreditAccountId().equals(accountDTO.getId())) {
-                        debitAmount = getAmount(debitAmount, detailAccountDTO, mapRefItemIdAndRecordType, mapGlDetailsById);
-                    } else if (detailAccountDTO.getCreditAccountId().equals(accountDTO.getId()) && !detailAccountDTO.getDebitAccountId().equals(accountDTO.getId())) {
-                        creditAmount = getAmount(creditAmount, detailAccountDTO, mapRefItemIdAndRecordType, mapGlDetailsById);
-                    } else {
-                        if (arTransDetailsMap.containsKey(detailAccountDTO.getReferenceCreditId()) && arTransDetailsMap.containsKey(detailAccountDTO.getReferenceDebitId())) {
-                            ArTransDetails arTransDetailCredit = arTransDetailsMap.get(detailAccountDTO.getReferenceCreditId());
-
-                            ArTransDetails arTransDetailDebit = arTransDetailsMap.get(detailAccountDTO.getReferenceDebitId());
-
-                            if (arTransDetailCredit.getCustomerId() != null &&
-                                    arTransDetailDebit.getCustomerId() != null &&
-                                    !arTransDetailCredit.getCustomerId().equals(arTransDetailDebit.getCustomerId())) {
-                                boolean isNegative = detailAccountDTO.getPostingType() != null
-                                        && detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v());
-                                if (isReversedPosting(mapRefItemIdAndRecordType, mapGlDetailsById, detailAccountDTO, isNegative)) {
-                                    creditAmount = creditAmount.subtract(detailAccountDTO.getLocalAmount().abs());
-                                    debitAmount = debitAmount.subtract(detailAccountDTO.getLocalAmount().abs());
-                                } else {
-                                    creditAmount = creditAmount.add(detailAccountDTO.getLocalAmount().abs());
-                                    debitAmount = debitAmount.add(detailAccountDTO.getLocalAmount().abs());
-                                }
-                            }
-                        }
-                    }
-                } else if (accountDTO.getReconAccountType() != null && accountDTO.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.vendor.v())) {
-                    if (detailAccountDTO.getDebitAccountId().equals(accountDTO.getId()) && !detailAccountDTO.getCreditAccountId().equals(accountDTO.getId())) {
-                        debitAmount = getAmount(debitAmount, detailAccountDTO, mapRefItemIdAndRecordType, mapGlDetailsById);
-                    } else if (detailAccountDTO.getCreditAccountId().equals(accountDTO.getId()) && !detailAccountDTO.getDebitAccountId().equals(accountDTO.getId())) {
-                        creditAmount = getAmount(creditAmount, detailAccountDTO, mapRefItemIdAndRecordType, mapGlDetailsById);
-                    } else {
-                        if (apTransDetailsMap.containsKey(detailAccountDTO.getReferenceCreditId()) && apTransDetailsMap.containsKey(detailAccountDTO.getReferenceDebitId())) {
-                            ApTransDetails apTransDetailCredit = apTransDetailsMap.get(detailAccountDTO.getReferenceCreditId());
-                            ApTransDetails apTransDetailDebit = apTransDetailsMap.get(detailAccountDTO.getReferenceDebitId());
-
-                            if (apTransDetailCredit.getVendorId() != null &&
-                                    apTransDetailDebit.getVendorId() != null &&
-                                    !apTransDetailCredit.getVendorId().equals(apTransDetailDebit.getVendorId())) {
-                                boolean isNegative = detailAccountDTO.getPostingType() != null
-                                        && detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v());
-                                if (isReversedPosting(mapRefItemIdAndRecordType, mapGlDetailsById, detailAccountDTO, isNegative)) {
-                                    creditAmount = creditAmount.subtract(detailAccountDTO.getLocalAmount().abs());
-                                    debitAmount = debitAmount.subtract(detailAccountDTO.getLocalAmount().abs());
-                                } else {
-                                    creditAmount = creditAmount.add(detailAccountDTO.getLocalAmount().abs());
-                                    debitAmount = debitAmount.add(detailAccountDTO.getLocalAmount().abs());
-                                }
-                            }
-                        }
-                    }
+                // Đếm đủ cả 2 vế cho mọi loại tài khoản, kể cả dòng Nợ X / Có X của TK công nợ
+                // (cùng hay khác đối tượng, có hay không tra được AP/AR details) — khớp sổ cái.
+                if (detailAccountDTO.getDebitAccountId().equals(accountDTO.getId())) {
+                    debitAmount = getAmount(debitAmount, detailAccountDTO, mapRefItemIdAndRecordType, mapGlDetailsById);
+                }
+                if (detailAccountDTO.getCreditAccountId().equals(accountDTO.getId())) {
+                    creditAmount = getAmount(creditAmount, detailAccountDTO, mapRefItemIdAndRecordType, mapGlDetailsById);
                 }
             }
             BigDecimal endBalance = BigDecimal.ZERO;

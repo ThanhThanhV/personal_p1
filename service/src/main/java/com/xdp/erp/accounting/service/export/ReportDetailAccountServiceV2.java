@@ -208,24 +208,6 @@ public class ReportDetailAccountServiceV2 {
                 Comparator.comparing(ApTransHeader::getCreateDate).reversed()
         );
 
-        // Lay thong tin Danh sach AR boi referenceIds
-        List<ArTransDetails> arTransDetails = getARTransDetailsByCache(cid, sumReferenceIds, referenceIds, request);
-        Map<Long, ArTransDetails> arTransDetailByMap = CommonUtils.collectToMap(
-                arTransDetails,
-                ArTransDetails::getId,
-                Function.identity(),
-                Comparator.comparing(ArTransDetails::getCreateDate).reversed()
-        );
-
-        // Lay thong tin Danh sach AP boi referenceIds
-        List<ApTransDetails> apTransDetails = getAPTransDetailsByCache(cid, sumReferenceIds, referenceIds, request);
-        Map<Long, ApTransDetails> apTransDetailByMap = CommonUtils.collectToMap(
-                apTransDetails,
-                ApTransDetails::getId,
-                Function.identity(),
-                Comparator.comparing(ApTransDetails::getCreateDate).reversed()
-        );
-
         // Lay thong tin Danh sach GL boi referenceIds
         List<GlTransDetails> glTransDetails = getGLTransDetailsByCache(cid, sumReferenceIds, referenceIds, request);
         Map<Long, GlTransDetails> glTransDetailsMap = CommonUtils.collectToMap(
@@ -325,56 +307,8 @@ public class ReportDetailAccountServiceV2 {
                 dto.setDocTypeCode(documentTypeDTO.getTypeCode());
                 dto.setDocTypeName(documentTypeDTO.getTypeName());
 
-                if (ObjectUtils.isNotEmpty(accountDTO)
-                        && ObjectUtils.isNotEmpty(accountDTO.getReconAccountType())
-                        && Objects.equals(accountDTO.getReconAccountType(), Constants.RECON_ACCOUNT_TYPE.customer.v())) {
-                    if (!Objects.equals(dto.getCreditAccountId(), dto.getDebitAccountId())) {
-                        LOGGER.info("---> reportDetailAccounts() ---> CreditAccountId: {}, DebitAccountId: {}",
-                                dto.getCreditAccountId(), dto.getDebitAccountId());
-                    } else {
-                        if (arTransDetailByMap.containsKey(dto.getReferenceCreditId())
-                                && arTransDetailByMap.containsKey(dto.getReferenceDebitId())) {
-                            ArTransDetails arTransDetailCredit = arTransDetailByMap
-                                    .getOrDefault(dto.getReferenceCreditId(), new ArTransDetails());
-
-                            ArTransDetails arTransDetailDebit = arTransDetailByMap
-                                    .getOrDefault(dto.getReferenceDebitId(), new ArTransDetails());
-
-                            if (ObjectUtils.isNotEmpty(arTransDetailCredit.getCustomerId())
-                                    && ObjectUtils.isNotEmpty(arTransDetailDebit.getCustomerId())
-                                    && Objects.equals(arTransDetailCredit.getCustomerId(), arTransDetailDebit.getCustomerId())) {
-                                continue;
-                            }
-                        } else {
-                            continue;
-                        }
-                    }
-
-                } else if (ObjectUtils.isNotEmpty(accountDTO)
-                        && ObjectUtils.isNotEmpty(accountDTO.getReconAccountType())
-                        && Objects.equals(accountDTO.getReconAccountType(), Constants.RECON_ACCOUNT_TYPE.vendor.v())) {
-                    if (!Objects.equals(dto.getCreditAccountId(), dto.getDebitAccountId())) {
-                        LOGGER.info("---> reportDetailAccounts() ---> CreditAccountId: {}, DebitAccountId: {}",
-                                dto.getCreditAccountId(), dto.getDebitAccountId());
-                    } else {
-                        if (apTransDetailByMap.containsKey(dto.getReferenceCreditId())
-                                && apTransDetailByMap.containsKey(dto.getReferenceDebitId())) {
-                            ApTransDetails apTransDetailCredit = apTransDetailByMap
-                                    .getOrDefault(dto.getReferenceCreditId(), new ApTransDetails());
-
-                            ApTransDetails apTransDetailDebit = apTransDetailByMap
-                                    .getOrDefault(dto.getReferenceDebitId(), new ApTransDetails());
-
-                            if (ObjectUtils.isNotEmpty(apTransDetailCredit.getVendorId())
-                                    && ObjectUtils.isNotEmpty(apTransDetailDebit.getVendorId())
-                                    && Objects.equals(apTransDetailCredit.getVendorId(), apTransDetailDebit.getVendorId())) {
-                                continue;
-                            }
-                        } else {
-                            continue;
-                        }
-                    }
-                }
+                // Dòng Nợ X / Có X (kể cả TK công nợ, cùng hay khác đối tượng, có hay không tra được
+                // AP/AR details) vẫn hiện đủ 2 vế bên dưới — báo cáo cấp tài khoản phải khớp sổ cái.
 
                 BigDecimal localAmount = dto.getLocalAmount();
 
