@@ -2634,26 +2634,34 @@ public class ArTransHeaderService {
 
                 if (mapDetails.containsKey(arTransHeader.getId())) {
                     List<ArTransDetails> details = mapDetails.get(arTransHeader.getId());
+                    // Cộng cả dòng Nợ và Có trên TK công nợ theo số tiền có dấu (giống AP), để chứng từ chỉ có
+                    // TK công nợ bên Có (thu tiền, giảm công nợ) vẫn có số tiền thay vì bị bỏ qua và ra 0.
                     for (var paymentDetails : details) {
-                        if (paymentDetails.getRecordType() != null && paymentDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                            continue;
-                        }
-
-                        if (arTransHeader.getArDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v()) || (arTransHeader.getArDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v()) && arTransHeader.getIsClearing() != null && arTransHeader.getIsClearing() == true)) {
+                        if (Objects.equals(arTransHeader.getArDocType(), Constants.AP_DOC_TYPE.postWithClearing.v()) || (Objects.equals(arTransHeader.getArDocType(), Constants.AP_DOC_TYPE.outGoingPayment.v()) && Boolean.TRUE.equals(arTransHeader.getIsClearing()))) {
                             var arTransHeaderRef = arTransHeaderRefsByDocNumber
                                     .getOrDefault(paymentDetails.getDocumentNumberHeader(), Collections.emptyList())
-                                    .stream().filter(x -> x.get("periodId").equals(arTransHeader.getPeriodId()) && x.get("customerId").equals(arTransHeader.getCustomerId())).findFirst().orElse(null);
-                            if (arTransHeaderRef != null && arTransHeaderRef.get("apDocType") == Constants.AP_DOC_TYPE.downPayment.v()) {
+                                    .stream().filter(x -> Objects.equals(x.get("periodId"), arTransHeader.getPeriodId()) && Objects.equals(x.get("customerId"), arTransHeader.getCustomerId())).findFirst().orElse(null);
+                            if (arTransHeaderRef != null && Objects.equals(arTransHeaderRef.get("apDocType"), Constants.AP_DOC_TYPE.downPayment.v())) {
                                 amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
-                            } else if (arTransHeaderRef != null && arTransHeaderRef.get("apDocType") != Constants.AP_DOC_TYPE.downPayment.v()) {
+                            } else if (arTransHeaderRef != null) {
                                 amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                             }
                         } else {
-                            if (arTransHeader.getArDocType().equals(Constants.AP_DOC_TYPE.downPayment.v()))
+                            if (Objects.equals(arTransHeader.getArDocType(), Constants.AP_DOC_TYPE.downPayment.v()))
                                 amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
                             else amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                         }
                     }
+                }
+
+                // Trả trước (2) / thu tiền khách hàng (3, không cấn trừ) ghi Có TK công nợ nên tổng mang dấu âm;
+                // hiển thị số dương = số tiền đã thu. Đảo dấu trước khi lọc fromAmount/toAmount để lọc đúng số hiển thị.
+                boolean isReceiptDoc = Objects.equals(arTransHeader.getArDocType(), Constants.AR_DOC_TYPE.downPayment.v())
+                        || (Objects.equals(arTransHeader.getArDocType(), Constants.AR_DOC_TYPE.incomingPayment.v())
+                        && !Boolean.TRUE.equals(arTransHeader.getIsClearing()));
+                if (isReceiptDoc) {
+                    amountPrepaid = amountPrepaid.negate();
+                    amountTotalPayment = amountTotalPayment.negate();
                 }
 
                 // loc theo totalPaymentAmount (fromAmount/toAmount)
@@ -2665,7 +2673,7 @@ public class ArTransHeaderService {
                 }
 
                 arDocument = ArDocumentDTO.toDTOFromArTrans(arTransHeader.toDTO());
-                if (!amountPrepaid.equals(BigDecimal.ZERO) || !amountTotalPayment.equals(BigDecimal.ZERO)) {
+                if (amountPrepaid.compareTo(BigDecimal.ZERO) != 0 || amountTotalPayment.compareTo(BigDecimal.ZERO) != 0) {
                     arDocument.setPrepaidAmount(amountPrepaid);
                     arDocument.setTotalPaymentAmount(amountTotalPayment);
                 }
