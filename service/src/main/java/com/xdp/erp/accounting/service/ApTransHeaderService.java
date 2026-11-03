@@ -651,17 +651,17 @@ public class ApTransHeaderService {
                     List<ApTransDetails> details = mapDetails.get(apTransHeader.getId());
                     for (var paymentDetails : details) {
 
-                        if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v()) ||
-                                (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())
-                                        && apTransHeader.getIsClearing() != null && apTransHeader.getIsClearing())) {
+                        if (Objects.equals(apTransHeader.getApDocType(), Constants.AP_DOC_TYPE.postWithClearing.v()) ||
+                                (Objects.equals(apTransHeader.getApDocType(), Constants.AP_DOC_TYPE.outGoingPayment.v())
+                                        && Boolean.TRUE.equals(apTransHeader.getIsClearing()))) {
                             var arTransHeaderRef = arTransHeaderRefsByDocNumber
                                     .getOrDefault(paymentDetails.getDocumentNumberHeader(), Collections.emptyList())
                                     .stream().filter(x ->
-                                    x.get("vendorId").equals(apTransHeader.getVendorId())
+                                    Objects.equals(x.get("vendorId"), apTransHeader.getVendorId())
                             ).findFirst().orElse(null);
-                            if (arTransHeaderRef != null && arTransHeaderRef.get("apDocType") == Constants.AP_DOC_TYPE.downPayment.v()) {
+                            if (arTransHeaderRef != null && Objects.equals(arTransHeaderRef.get("apDocType"), Constants.AP_DOC_TYPE.downPayment.v())) {
                                 amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
-                            } else if (arTransHeaderRef != null && arTransHeaderRef.get("apDocType") != Constants.AP_DOC_TYPE.downPayment.v()) {
+                            } else if (arTransHeaderRef != null) {
                                 amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                             }
                         } else {
