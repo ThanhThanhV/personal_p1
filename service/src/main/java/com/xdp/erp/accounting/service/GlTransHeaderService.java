@@ -256,12 +256,10 @@ public class GlTransHeaderService {
     }
 
     /**
-     * moduleId: null = chỉ chứng từ phân hệ GL; MODULE_ID.ALL (6) = tất cả phân hệ; giá trị khác = đúng phân hệ đó.
+     * moduleId: null hoặc MODULE_ID.ALL (6) = tất cả phân hệ; giá trị khác = đúng phân hệ đó.
      */
     public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String currencyIds, String transactionStages, String cancelStatuses, Instant fromDate, Instant toDate, Integer statusWork, BigDecimal fromAmount, BigDecimal toAmount, Long moduleId, Pageable pageable) {
-        Long moduleIdToQuery = moduleId == null ? Constants.MODULE_ID.GL.v()
-                : Constants.MODULE_ID.ALL.v().equals(moduleId) ? null
-                : moduleId;
+        Long moduleIdToQuery = moduleId == null || Constants.MODULE_ID.ALL.v().equals(moduleId) ? null : moduleId;
 
         var transactionTypeIdsToQuery = new ArrayList<Long>();
         var currencyIdsToQuery = new ArrayList<Long>();
