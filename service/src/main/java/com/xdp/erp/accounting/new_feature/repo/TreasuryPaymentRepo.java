@@ -40,6 +40,8 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
             "th.transactionStage as transactionStage, " +
             "th.referenceTransactionId as referenceTransactionId, " +
             "th.referenceTransaction as referenceTransaction, " +
+            "th.customerId as customerId, " +
+            "th.vendorId as vendorId, " +
             "th.typeCreate as typeCreate " +
             "FROM TreasuryPayment th " +
             "WHERE th.companyId = :companyId " +
