@@ -28,6 +28,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -62,6 +63,30 @@ public class TreasuryPaymentService {
         return TreasuryPayment.toDTO(newHeader);
     }
 
+    @Transactional
+    public TreasuryPaymentDTO delete(Long cid, String uid, Long id) {
+        if (cid == null || uid == null || id == null) {
+            throw new BusinessException(Constants.ValidationCode.data_not_found);
+        }
+
+        log.info("delete treasury payment cid={}, uid={}, id={}", cid, uid, id);
+        TreasuryPayment header = treasuryPaymentRepo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_payment_not_found));
+
+        if (Objects.equals(header.getStatus(), Constants.ENTITY_INACTIVE)) {
+            throw new BusinessException(Constants.ValidationCode.treasury_payment_not_found);
+        }
+
+        if (header.getTransactionStage() != null && !Objects.equals(header.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
+            throw new BusinessException("Chỉ được xóa chứng từ ở trạng thái nháp");
+        }
+
+        header.setStatus(Constants.ENTITY_INACTIVE);
+        header.setUpdateBy(uid);
+        header.setModifiedDate(Instant.now());
+        TreasuryPayment saved = treasuryPaymentRepo.save(header);
+        return TreasuryPayment.toDTO(saved);
+    }
+
     public TreasuryPaymentDTO getDetail(Long id) {
         TreasuryPayment header = getHeader(id);
         TreasuryPaymentDTO result = TreasuryPayment.toDTO(header);
@@ -70,7 +95,7 @@ public class TreasuryPaymentService {
     }
 
     public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds,
-                                            String currencyIds, Integer statusWork, String typeCreate, Integer treasuryType, Pageable pageable) {
+                                            String currencyIds, Integer statusWork, String typeCreate, Integer treasuryType, Integer status, Pageable pageable) {
         var transactionTypeIdsToQuery = new ArrayList<Long>();
         var fromCurrencyIdsToQuery = new ArrayList<Long>();
         var typeCreatesToQuery = new ArrayList<Integer>();
@@ -85,12 +110,13 @@ public class TreasuryPaymentService {
         }
         if (typeCreatesToQuery.isEmpty()) typeCreatesToQuery.add(-1);
 
+        Integer statusToQuery = (status != null) ? status : 1;
         return treasuryPaymentRepo.search(cid, uid, search, transactionTypeIdsToQuery,
-                fromCurrencyIdsToQuery, statusWork, typeCreatesToQuery, treasuryType, pageable);
+                fromCurrencyIdsToQuery, statusWork, typeCreatesToQuery, treasuryType, statusToQuery, pageable);
     }
 
     public Page<Map<String, Object>> searchPage(Long cid, String uid, String search, String transactionTypeIds,
-                                            String currencyIds, Pageable pageable) {
+                                            String currencyIds, Integer status, Pageable pageable) {
         var transactionTypeIdsToQuery = new ArrayList<Long>();
         var fromCurrencyIdsToQuery = new ArrayList<Long>();
         for (String x : transactionTypeIds.split(",")) {
@@ -100,8 +126,9 @@ public class TreasuryPaymentService {
             fromCurrencyIdsToQuery.add(Long.parseLong(x));
         }
 
+        Integer statusToQuery = (status != null) ? status : 1;
         return treasuryPaymentRepo.searchAll(cid, uid, search, transactionTypeIdsToQuery,
-                fromCurrencyIdsToQuery, pageable);
+                fromCurrencyIdsToQuery, statusToQuery, pageable);
     }
 
     @Transactional
@@ -237,6 +264,7 @@ public class TreasuryPaymentService {
         TreasuryPayment header = TreasuryPayment.of(cid, uid, headerDTO);
         header.setType("TREASURY_HEADER");
         header.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+        header.setStatus(Constants.ENTITY_ACTIVE);
         return treasuryPaymentRepo.save(header);
     }
     private TreasuryPayment getHeader(Long id) {
