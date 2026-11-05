@@ -65,6 +65,21 @@ public class TreasuryPaymentApi {
         }
     }
 
+    @DeleteMapping("/{id}")
+    @ActionMapping(action = Permission.DELETE)
+    @Operation(summary = "Soft delete Treasury Payment by Id", description = "Soft delete Treasury Payment, path param is id")
+    public ResponseEntity<?> delete(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid,
+            @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(treasuryPaymentService.delete(cid, uid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @GetMapping("/detail/{id}")
     public ResponseEntity<?> getDetail(
             @RequestHeader(name = "cid") Long cid,
@@ -97,10 +112,11 @@ public class TreasuryPaymentApi {
             , @RequestParam(value = "statusWork", defaultValue = "-1") Integer statusWork
             , @Parameter(description = "Danh sách typeCreate, cách nhau dấu phẩy (-1 = tất cả)") @RequestParam(value = "typeCreate", defaultValue = "-1") String typeCreate
             , @Parameter(description = "treasuryType (-1 = tất cả)") @RequestParam(value = "treasuryType", defaultValue = "-1") Integer treasuryType
+            , @Parameter(description = "Trạng thái bản ghi (1 = hoạt động, 0 = đã xóa, -1 = tất cả)") @RequestParam(value = "status", defaultValue = "1") Integer status
             , Pageable pageable) {
         try {
             Page<Map<String, Object>> results = treasuryPaymentService.search(
-                    cid, uid, processSearchString(search.trim()), transactionTypeIds, currencyIds, statusWork, typeCreate, treasuryType, pageable);
+                    cid, uid, processSearchString(search.trim()), transactionTypeIds, currencyIds, statusWork, typeCreate, treasuryType, status, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -122,10 +138,11 @@ public class TreasuryPaymentApi {
             , @RequestParam(value = "search", defaultValue = "#") String search
             , @RequestParam(value = "transactionTypeIds", defaultValue = "0") String transactionTypeIds
             , @RequestParam(value = "currencyIds", defaultValue = "0") String currencyIds
+            , @Parameter(description = "Trạng thái bản ghi (1 = hoạt động, 0 = đã xóa, -1 = tất cả)") @RequestParam(value = "status", defaultValue = "1") Integer status
             , Pageable pageable) {
         try {
             Page<Map<String, Object>> results = treasuryPaymentService.searchPage(
-                    cid, uid, processSearchString(search.trim()), transactionTypeIds, currencyIds, pageable);
+                    cid, uid, processSearchString(search.trim()), transactionTypeIds, currencyIds, status, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
