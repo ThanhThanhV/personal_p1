@@ -74,6 +74,9 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
 
     private Long taxId;
 
+    // Co dung du bao hay khong
+    private Boolean useForecast;
+
     // Loai giao dich
     private Long transactionTypeId;
 
@@ -234,6 +237,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
 
                 .limitAmount(dto.getLimitAmount())
                 .balance(dto.getBalance())
+                .useForecast(dto.getUseForecast())
 
                 .companyId(cid)
                 .createBy(uid)
@@ -303,6 +307,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .limitAmount(dto.getLimitAmount())
                 .balance(dto.getBalance())
                 .contractId(dto.getContractId())
+                .useForecast(dto.getUseForecast())
 
                 .companyId(cid)
                 .createBy(uid)
@@ -380,6 +385,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
 
                 .limitAmount(entity.getLimitAmount())
                 .balance(entity.getBalance())
+                .useForecast(entity.getUseForecast())
 
                 .status(entity.getStatus())
                 .createBy(entity.getCreateBy())
@@ -457,6 +463,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
 
         this.setLimitAmount(dto.getLimitAmount());
         this.setBalance(dto.getBalance());
+        this.setUseForecast(dto.getUseForecast());
 
         this.setCompanyId(cid);
         this.setUpdateBy(uid);
