@@ -1519,7 +1519,7 @@ public class ApTransHeaderService {
         return "Thành công";
     }
 
-    private void validateTransactionRequest(Long cid, String uid, CreateApTransHeaderDTO request) {
+    public void validateTransactionRequest(Long cid, String uid, CreateApTransHeaderDTO request) {
         if (Objects.isNull(request.getTransactionTypeId())) {
             throw new BusinessException(Constants.ValidationCode.transaction_type_id_is_null);
         }
