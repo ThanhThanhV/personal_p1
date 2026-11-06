@@ -43,6 +43,7 @@ public class TreasuryPaymentService {
     private final TreasuryImportService treasuryImportService;
 
     private final TreasuryPaymentRepo treasuryPaymentRepo;
+    private final BankTransactionLinker bankTransactionLinker;
 
 
     @Autowired
@@ -52,7 +53,12 @@ public class TreasuryPaymentService {
     public TreasuryPaymentDTO create(Long cid, String uid, TreasuryPaymentDTO request) {
         validateCreateRequest(request);
         TreasuryPayment header = createHeader(cid, uid, request);
-        return TreasuryPayment.toDTO(header);
+        TreasuryPaymentDTO result = TreasuryPayment.toDTO(header);
+        if (request.getBankTransactionId() != null) {
+            bankTransactionLinker.link(cid, request.getBankTransactionId(), header.getId(), header.getTreasuryType());
+            result.setBankTransactionId(request.getBankTransactionId());
+        }
+        return result;
     }
 
     @Transactional
@@ -84,12 +90,14 @@ public class TreasuryPaymentService {
         header.setUpdateBy(uid);
         header.setModifiedDate(Instant.now());
         TreasuryPayment saved = treasuryPaymentRepo.save(header);
+        bankTransactionLinker.unlink(cid, id);
         return TreasuryPayment.toDTO(saved);
     }
 
     public TreasuryPaymentDTO getDetail(Long id) {
         TreasuryPayment header = getHeader(id);
         TreasuryPaymentDTO result = TreasuryPayment.toDTO(header);
+        result.setBankTransactionId(bankTransactionLinker.findLinkedTransactionId(header.getCompanyId(), header.getId()));
         result.buildConfigWorkflow();
         return result;
     }

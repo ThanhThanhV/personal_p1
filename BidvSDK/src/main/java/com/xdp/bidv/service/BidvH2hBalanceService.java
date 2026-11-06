@@ -9,19 +9,14 @@ import com.xdp.bidv.repo.BidvH2hInboundLogRepo;
 import com.xdp.bidv.request.BidvBalanceRequest;
 import com.xdp.bidv.response.BidvBalanceResponse;
 import com.xdp.erp.accounting.share.dto.bank.BidvTransactionDTO;
-import com.xdp.kafka.dto.EventRequest;
-import com.xdp.kafka.service.EventPublish;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import static org.apache.commons.lang3.StringUtils.trim;
 
@@ -36,8 +31,6 @@ public class BidvH2hBalanceService {
     private final BidvAuthService authService;
     private final BidvPgpDecryptService decryptService;
     private final ObjectMapper objectMapper;
-    @Autowired
-    EventPublish eventPublish;
 
     @Transactional
     public BidvBalanceResponse receive(
@@ -76,17 +69,6 @@ public class BidvH2hBalanceService {
 
             h2hInboundLog.setStatusLog("SUCCESS");
             logRepo.save(h2hInboundLog);
-            Map<String, Object> dataSync = new HashMap<>();
-            dataSync.put("transactions", transactions); // Ma Kho
-            dataSync.put("event", "BIDV");
-            eventPublish.publish(
-                    "erp-accounting-service-v2", // scm-inv-service-sync-gl
-                    companyId,
-                    EventRequest.builder()
-                            .companyId(companyId)
-                            .event("BANK-SYNC")
-                            .payload(dataSync)
-                            .build());
             return BidvBalanceResponse.success();
 
         } catch (Exception e) {
