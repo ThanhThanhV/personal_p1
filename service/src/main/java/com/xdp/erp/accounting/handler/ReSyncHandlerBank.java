@@ -81,7 +81,7 @@ public class ReSyncHandlerBank extends AbstractHandler<Map<String, Object>> {
             dto.setPostingDate(transactionTime);
             return dto;
         }).collect(Collectors.toList());
-//        treasuryPaymentService.syncCreate(companyId, uid, createTreasuryPayment);
+        treasuryPaymentService.syncCreate(companyId, uid, createTreasuryPayment);
     }
 
     public static Instant parseBidvTransactionTime(String transDate, String transTime) {

@@ -80,7 +80,7 @@ public class BidvH2hBalanceService {
             dataSync.put("transactions", transactions); // Ma Kho
             dataSync.put("event", "BIDV");
             eventPublish.publish(
-                    "erp-accounting-service-v2-ttt", // scm-inv-service-sync-gl
+                    "erp-accounting-service-v2", // scm-inv-service-sync-gl
                     companyId,
                     EventRequest.builder()
                             .companyId(companyId)
