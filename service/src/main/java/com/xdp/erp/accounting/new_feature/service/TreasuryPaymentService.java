@@ -8,7 +8,10 @@ import com.xdp.erp.accounting.new_feature.dto.request.CreateArTransHeaderPayment
 import com.xdp.erp.accounting.new_feature.dto.request.CreateGlTransHeaderPayment;
 import com.xdp.erp.accounting.new_feature.dto.request.CreateTreasuryHeaderPayment;
 import com.xdp.erp.accounting.new_feature.model.TreasuryPayment;
+import com.xdp.erp.accounting.new_feature.repo.TreasuryDetailsRepo;
+import com.xdp.erp.accounting.new_feature.repo.TreasuryHeaderRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryPaymentRepo;
+import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.kafka.dto.EventRequest;
@@ -28,7 +31,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
 import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -43,6 +45,14 @@ public class TreasuryPaymentService {
     private final TreasuryImportService treasuryImportService;
 
     private final TreasuryPaymentRepo treasuryPaymentRepo;
+    private final ApTransHeaderRepo apTransHeaderRepo;
+    private final ApTransDetailsRepo apTransDetailsRepo;
+    private final ArTransHeaderRepo arTransHeaderRepo;
+    private final ArTransDetailsRepo arTransDetailsRepo;
+    private final GlTransHeaderRepo glTransHeaderRepo;
+    private final GlTransDetailsRepo glTransDetailsRepo;
+    private final TreasuryHeaderRepo treasuryHeaderRepo;
+    private final TreasuryDetailsRepo treasuryDetailsRepo;
 
 
     @Autowired
@@ -72,19 +82,36 @@ public class TreasuryPaymentService {
         log.info("delete treasury payment cid={}, uid={}, id={}", cid, uid, id);
         TreasuryPayment header = treasuryPaymentRepo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_payment_not_found));
 
-        if (Objects.equals(header.getStatus(), Constants.ENTITY_INACTIVE)) {
-            throw new BusinessException(Constants.ValidationCode.treasury_payment_not_found);
-        }
-
         if (header.getTransactionStage() != null && !Objects.equals(header.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
             throw new BusinessException("Chỉ được xóa chứng từ ở trạng thái nháp");
         }
 
-        header.setStatus(Constants.ENTITY_INACTIVE);
-        header.setUpdateBy(uid);
-        header.setModifiedDate(Instant.now());
-        TreasuryPayment saved = treasuryPaymentRepo.save(header);
-        return TreasuryPayment.toDTO(saved);
+        if(header.getReferenceTransaction() != null && header.getReferenceTransactionId() != null) {
+            Constants.CLASS_NAME refType = Constants.CLASS_NAME.valueOf(header.getReferenceTransaction());
+            switch (refType) {
+                case Constants.CLASS_NAME.AP:
+                    apTransHeaderRepo.deleteById((header.getReferenceTransactionId()));
+                    apTransDetailsRepo.deleteByApTransHeaderId(header.getReferenceTransactionId());
+                    break;
+                case Constants.CLASS_NAME.AR:
+                    arTransHeaderRepo.deleteById((header.getReferenceTransactionId()));
+                    arTransDetailsRepo.deleteByArTransHeaderId(header.getReferenceTransactionId());
+                    break;
+                case Constants.CLASS_NAME.GL:
+                    glTransHeaderRepo.deleteById((header.getReferenceTransactionId()));
+                    glTransDetailsRepo.deleteByGlTransHeaderId(header.getReferenceTransactionId());
+                    break;
+                case Constants.CLASS_NAME.TREASURY_HEADER:
+                    treasuryHeaderRepo.deleteById((header.getReferenceTransactionId()));
+                    treasuryDetailsRepo.deleteByTreasuryHeaderId(header.getReferenceTransactionId());
+                    break;
+                default:
+                    throw new BusinessException("Loại giao dịch tham chiếu không hợp lệ");
+            }
+        }
+
+        treasuryPaymentRepo.deleteById((header.getId()));
+        return TreasuryPayment.toDTO(header);
     }
 
     public TreasuryPaymentDTO getDetail(Long id) {

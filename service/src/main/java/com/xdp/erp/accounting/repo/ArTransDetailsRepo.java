@@ -247,4 +247,6 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
             " and d.referenceItemId <> d.id " +
             " and h.companyId = :cid and h.status = 1 and h.transStage = 3 and h.cancelStatus <> 2")
     List<ClearingPaymentRefDTO> findClearingPaymentRefs(@Param("cid") Long cid, @Param("ids") Collection<Long> ids);
+
+    void deleteByArTransHeaderId(Long arTransHeaderId);
 }
