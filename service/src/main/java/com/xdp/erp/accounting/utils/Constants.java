@@ -347,7 +347,10 @@ public class Constants extends com.xdp.lib.utils.Constants {
         // ContractCreditGuard — giải ngân vượt hạn mức tín dụng của hợp đồng
         contract_credit_disbursement_exceeded("2235", "contract_credit_disbursement_exceeded", "contract-credit-disbursement-exceeded"),
         // ContractCreditGuard — hợp đồng không ở trạng thái Phê duyệt / Hoàn thành ký
-        contract_credit_contract_not_selectable("2236", "contract_credit_contract_not_selectable", "contract-credit-contract-not-selectable");
+        contract_credit_contract_not_selectable("2236", "contract_credit_contract_not_selectable", "contract-credit-contract-not-selectable"),
+        treasury_interest_active_is_required("2237", "treasury_interest_active_is_required", "treasury-interest-active-is-required"),
+        profile_amount_invalid("2238", "profile_amount_invalid", "profile-amount-invalid"),
+        total_disbursement_amount_invalid("2239", "total_disbursement_amount_invalid", "total-disbursement-amount-invalid");
 
         final String code;
         final String title;

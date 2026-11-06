@@ -31,8 +31,10 @@ public class TreasuryTransactionDTO extends BaseDTO {
     // Mã loại sản phẩm tài chính
     private Long productTypeId;
     // Loại dòng tiền
+    @NotNull
     private Long cashFlowTypeId;
     // Loại tiền
+    @NotNull
     private Long currencyId;
     // Tỷ giá
     @NotNull
@@ -83,18 +85,22 @@ public class TreasuryTransactionDTO extends BaseDTO {
     // Loai giao dich
     private Long transactionTypeId;
     // Ngay chứng tu
+    @NotNull
     private Instant docDate;
     // Ngày hạch toán
+    @NotNull
     private Instant postingDate;
     // So tien da thanh toan
     private BigDecimal paidAmount;
     // So tien thanh toan
+    @NotNull
     private BigDecimal payAmount;
     // Tong so tien phai tra
     private BigDecimal totalAmount;
     // Trạng thái
     private String state;
     // Loai giao dich: PRINCIPAL/INTEREST/FEE
+    @NotNull
     private String type;
     // Trang thai phe duyet
     private Integer treasuryTransactionState;

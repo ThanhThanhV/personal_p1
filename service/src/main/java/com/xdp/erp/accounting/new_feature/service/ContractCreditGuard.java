@@ -59,6 +59,10 @@ public class ContractCreditGuard {
      * @return ảnh chụp đã dùng để kiểm tra (lưu lại limitAmount/balance tham khảo trên HSV).
      */
     public Snapshot assertCanCreateProfile(Long cid, String uid, Long contractId, BigDecimal requestedLcy) {
+        // Hạn mức hợp đồng kiểm bằng ContractCreditGuard (số máy chủ tính) trong create()/update(),
+        // không so với limitAmount do client gửi lên.
+        // Hạn mức: số tiền đề nghị (bản tệ) ≤ khả dụng = tổng hạn mức − Σ đã giải ngân thực tế.
+        // limitAmount/balance trên HSV ghi lại số máy chủ tính lúc tạo (chỉ để tham khảo), không tin số client gửi.
         if (contractId == null) return null;
         Snapshot s = snapshot(cid, uid, contractId);
         if (!s.selectableForLoan()) {

@@ -9,7 +9,8 @@ import java.math.BigDecimal;
 
 @Entity
 @Table(
-        name = "bidv_balance_transaction"
+        name = "bidv_balance_transaction",
+        indexes = @Index(name = "idx_bidv_balance_trans_treasury_payment", columnList = "treasury_payment_id")
 )
 @Getter
 @Setter
@@ -30,7 +31,7 @@ public class BidvBalanceTransaction extends XDPBasePersistModel<Long> {
     private Long logId;
 
     /**
-     * 1. Ngày hạch toán giao dịch - dmmyy.
+     * 1. Ngày hạch toán giao dịch - ddMMyy.
      */
     @Column(name = "trans_date", length = 20)
     private String transDate;
@@ -215,4 +216,10 @@ public class BidvBalanceTransaction extends XDPBasePersistModel<Long> {
      */
     @Column(name = "duplicated")
     private Boolean duplicated = false;
+
+    /**
+     * Chứng từ treasury_payment đã liên kết. NULL = chưa liên kết (còn trong pool).
+     */
+    @Column(name = "treasury_payment_id")
+    private Long treasuryPaymentId;
 }

@@ -2265,7 +2265,7 @@ public class GlTransHeaderService {
         return glTransHeader != null && Constants.FUNC_TYPE.off_balance.v().equals(glTransHeader.getFuncType());
     }
 
-    private void validateCreateGlTransRequest(Long cid, String uid, CreateGlTransHeader request) {
+    public void validateCreateGlTransRequest(Long cid, String uid, CreateGlTransHeader request) {
         if (Objects.isNull(request.getTransactionTypeId())) {
             throw new BusinessException(Constants.ValidationCode.transaction_type_id_is_null);
         }
