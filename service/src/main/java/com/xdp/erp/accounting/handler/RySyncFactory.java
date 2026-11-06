@@ -31,8 +31,8 @@ public class RySyncFactory {
     @Autowired
     private ReSyncHandlerAr reSyncHandlerAr;
 
-    @Autowired
-    private ReSyncHandlerBank reSyncHandlerBank;
+//    @Autowired
+//    private ReSyncHandlerBank reSyncHandlerBank;
 
     @PostConstruct
     public void load() {
@@ -41,7 +41,7 @@ public class RySyncFactory {
         factory.addHandlers(reSyncHandlerAp);
         factory.addHandlers(reSyncHandlerFA);
         factory.addHandlers(reSyncHandlerAr);
-        factory.addHandlers(reSyncHandlerBank);
+//        factory.addHandlers(reSyncHandlerBank);
         KafkaDisruptor.build(topic, bootstrapServers, group, factory);
     }
 }
