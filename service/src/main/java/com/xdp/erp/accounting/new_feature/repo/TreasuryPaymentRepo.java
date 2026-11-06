@@ -40,9 +40,12 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
             "th.transactionStage as transactionStage, " +
             "th.referenceTransactionId as referenceTransactionId, " +
             "th.referenceTransaction as referenceTransaction, " +
+            "th.customerId as customerId, " +
+            "th.vendorId as vendorId, " +
             "th.typeCreate as typeCreate " +
             "FROM TreasuryPayment th " +
             "WHERE th.companyId = :companyId " +
+            "AND (:status = -1 OR th.status = :status) " +
             "AND (CAST(:search AS string) IS NULL OR :search = '' OR :search = '#' OR " +
             "LOWER(th.documentNumber) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
             "LOWER(th.description) LIKE LOWER(CONCAT('%', :search, '%')))" +
@@ -70,7 +73,7 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
             "                                         and ((:statusWork = 1 AND wt.status = 0) " +
             "                                             OR (:statusWork = 2 AND wt.status IN (1, 3))))   )) " +
             "ORDER BY th.docDate DESC")
-    Page<Map<String, Object>> search(@Param("companyId") Long companyId, @Param("uid") String uid, @Param("search") String search, @Param("transactionTypeIds") List<Long> transactionTypeIds, @Param("currencyIds") List<Long> currencyIds, @Param("statusWork") Integer statusWork, @Param("typeCreates") List<Integer> typeCreates, @Param("treasuryType") Integer treasuryType, Pageable pageable);
+    Page<Map<String, Object>> search(@Param("companyId") Long companyId, @Param("uid") String uid, @Param("search") String search, @Param("transactionTypeIds") List<Long> transactionTypeIds, @Param("currencyIds") List<Long> currencyIds, @Param("statusWork") Integer statusWork, @Param("typeCreates") List<Integer> typeCreates, @Param("treasuryType") Integer treasuryType, @Param("status") Integer status, Pageable pageable);
 
     @Query("SELECT th.id as id, " +
             "th.documentNumber as documentNumber, " +
@@ -94,11 +97,12 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
             "th.modifiedDate as modifiedDate " +
             "FROM TreasuryPayment th " +
             "WHERE th.companyId = :companyId " +
+            "AND (:status = -1 OR th.status = :status) " +
             "AND (CAST(:search AS string) IS NULL OR :search = '' OR :search = '#' OR " +
             "LOWER(th.documentNumber) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
             "LOWER(th.description) LIKE LOWER(CONCAT('%', :search, '%')))" +
             "AND (0L in :currencyIds OR th.currencyId IN :currencyIds) ")
-    Page<Map<String, Object>> searchAll(@Param("companyId") Long companyId, @Param("uid") String uid, @Param("search") String search, @Param("transactionTypeIds") List<Long> transactionTypeIds, @Param("currencyIds") List<Long> currencyIds, Pageable pageable);
+    Page<Map<String, Object>> searchAll(@Param("companyId") Long companyId, @Param("uid") String uid, @Param("search") String search, @Param("transactionTypeIds") List<Long> transactionTypeIds, @Param("currencyIds") List<Long> currencyIds, @Param("status") Integer status, Pageable pageable);
 
 
     Optional<TreasuryPayment> findByCompanyIdAndId(Long cid, Long id);
