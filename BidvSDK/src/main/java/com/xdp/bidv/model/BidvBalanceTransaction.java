@@ -222,4 +222,10 @@ public class BidvBalanceTransaction extends XDPBasePersistModel<Long> {
      */
     @Column(name = "treasury_payment_id")
     private Long treasuryPaymentId;
+
+    /**
+     * Nguồn dữ liệu: API = BIDV đẩy về, IMPORT = người dùng import Excel. NULL (bản ghi cũ) coi như API.
+     */
+    @Column(name = "source", length = 20)
+    private String source;
 }
