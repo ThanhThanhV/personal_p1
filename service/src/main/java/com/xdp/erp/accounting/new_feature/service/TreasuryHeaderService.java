@@ -274,6 +274,7 @@ public class TreasuryHeaderService {
         }
         // build AP request
         CreateApTransHeaderDTO createApTransHeaderDTO = buildCreateApTransHeaderRequest(cid, uid, treasuryHeader, 3);
+        // document number cho rieng AP
         String documentNumber = generateCode(cid, uid, treasuryHeader.getPostingDate());
         createApTransHeaderDTO.setDocumentNumber(documentNumber);
         List<ApTransDetailDTO> items = buildCreateApTransDetailsRequest(cid, treasuryDetails);
@@ -282,7 +283,7 @@ public class TreasuryHeaderService {
         createApTransHeaderDTO.setItems(items);
         // create AP
         ApTransHeaderDTO res = apTransHeaderService.create(cid, uid, createApTransHeaderDTO);
-        createTreasuryPayment(cid, uid, res, treasuryHeader.getTreasuryType(), Constants.TRANSACTION_HEADER_STATUS.draft.v());
+        createTreasuryPayment(cid, uid, res, treasuryHeader.getTotalAmount(), Constants.TRANSACTION_HEADER_STATUS.draft.v());
     }
 
     private void normalizedPaymentInfo(Long cid, String uid, CreateApTransHeaderDTO headerDTO, List<ApTransDetailDTO> details){
@@ -402,13 +403,13 @@ public class TreasuryHeaderService {
         Map<String, Object> payload = new HashMap<>();
         payload.put("rootId", res.getId());
         apTransHeaderService.finishRequest(cid, "system", payload, Constants.WORKFLOW_STATUS.approved.v());
-        createTreasuryPayment(cid, uid, res, treasuryHeader.getTreasuryType(), Constants.TRANSACTION_HEADER_STATUS.approved.v());
+        //createTreasuryPayment(cid, uid, res, treasuryHeader.getTreasuryType(), Constants.TRANSACTION_HEADER_STATUS.approved.v());
     }
 
     private void createTreasuryPayment(Long cid,
                                        String uid,
                                        ApTransHeaderDTO header,
-                                       Integer treasuryType,
+                                       BigDecimal amount,
                                        Integer state){
         TreasuryPaymentDTO request = TreasuryPaymentDTO.builder()
                 .apDocType(header.getApDocType())
@@ -419,12 +420,13 @@ public class TreasuryHeaderService {
                 .postingDate(header.getPostingDate())
                 .transactionStage(state)
                 .referenceTransactionId(header.getId())
-                .treasuryType(treasuryType)
+                .treasuryType(3)
                 .typeCreate(3)
                 .currencyId(header.getFromCurrencyId())
                 .vendorId(header.getVendorId())
                 .description(header.getDescription())
                 .referenceTransaction("AP")
+                .localAmount(amount)
                 .companyId(cid)
                 .createBy(uid)
                 .build();
