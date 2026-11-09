@@ -28,6 +28,8 @@ public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
 
     List<GlTransDetails> findAllByCompanyIdAndGlTransHeaderId(Long cid, Long transactionHeaderId);
 
+    void deleteByGlTransHeaderId(Long glTransHeaderId);
+
     @Query(value = "select ti " +
             " from GlTransDetails ti " +
             " where (ti.companyId = :companyId) " +

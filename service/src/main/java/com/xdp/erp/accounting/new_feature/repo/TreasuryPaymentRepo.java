@@ -214,4 +214,6 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
             @Param("fromDate") Instant fromDate,
             @Param("toDate") Instant toDate
     );
+
+    void deleteById(Long id);
 }
