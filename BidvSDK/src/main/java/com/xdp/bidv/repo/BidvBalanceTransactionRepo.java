@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.util.Map;
 import java.util.Optional;
 
@@ -33,10 +34,37 @@ public interface BidvBalanceTransactionRepo
             "b.toAccNo as toAccNo, " +
             "b.toBankName as toBankName, " +
             "b.treasuryPaymentId as treasuryPaymentId, " +
+            "b.source as source, " +
             "tp.documentNumber as treasuryDocumentNumber, " +
             "tp.treasuryType as treasuryType ";
 
-    String POOL_FROM = "FROM BidvBalanceTransaction b " +
+    // Chi tiết: thêm các cột còn lại của bảng, danh sách pool không cần nên không lấy cho nhẹ
+    String DETAIL_EXTRA_COLUMNS = ", b.logId as logId, " +
+            "b.businessDate as businessDate, " +
+            "b.endBal as endBal, " +
+            "b.channelRef as channelRef, " +
+            "b.channelId as channelId, " +
+            "b.transCode as transCode, " +
+            "b.va as va, " +
+            "b.frBankCode as frBankCode, " +
+            "b.toBankCode as toBankCode, " +
+            "b.ext1 as ext1, " +
+            "b.ext2 as ext2, " +
+            "b.ext3 as ext3, " +
+            "b.ext4 as ext4, " +
+            "b.ext5 as ext5, " +
+            "b.statusTrans as statusTrans, " +
+            "b.duplicated as duplicated, " +
+            "b.rawData as rawData, " +
+            "b.createDate as createDate, " +
+            "b.modifiedDate as modifiedDate, " +
+            "b.companyId as companyId, " +
+            "b.createBy as createBy, " +
+            "b.updateBy as updateBy, " +
+            "b.status as status, " +
+            "b.version as version ";
+
+    String POOL_FROM ="FROM BidvBalanceTransaction b " +
             "LEFT JOIN TreasuryPayment tp ON tp.id = b.treasuryPaymentId ";
 
     String POOL_FILTER = "WHERE b.companyId = :companyId " +
@@ -61,6 +89,19 @@ public interface BidvBalanceTransactionRepo
     Optional<BidvBalanceTransaction> findByIdAndCompanyId(Long id, Long companyId);
 
     /**
+     * Dùng khi dòng import không có seq. Không so riêng số tham chiếu vì BIDV dùng chung một refNo
+     * cho nhiều giao dịch (VD: tiền chuyển và phí chuyển khác seq), nên so thêm loại, số tiền và ngày.
+     */
+    boolean existsByCompanyIdAndAccountNoAndRefNoAndDorcAndAmountAndTransDate(
+            Long companyId, String accountNo, String refNo, String dorc, BigDecimal amount, String transDate);
+
+    /**
+     * Dòng đã import (chưa có seq) khớp với giao dịch BIDV vừa đẩy về, để cập nhật thay vì tạo dòng trùng.
+     */
+    Optional<BidvBalanceTransaction> findFirstByCompanyIdAndAccountNoAndRefNoAndDorcAndAmountAndTransDateAndSeqIsNullAndSourceOrderByIdAsc(
+            Long companyId, String accountNo, String refNo, String dorc, BigDecimal amount, String transDate, String source);
+
+    /**
      * Danh sách pool, mới nhất trước (id là snowflake nên tăng theo thời gian).
      *
      * @param mapped -1 = tất cả, 0 = chưa liên kết, 1 = đã liên kết
@@ -73,7 +114,7 @@ public interface BidvBalanceTransactionRepo
                                          @Param("mapped") Integer mapped,
                                          Pageable pageable);
 
-    @Query("SELECT " + POOL_COLUMNS + POOL_FROM + "WHERE b.companyId = :companyId AND b.id = :id")
+    @Query("SELECT " + POOL_COLUMNS + DETAIL_EXTRA_COLUMNS + POOL_FROM + "WHERE b.companyId = :companyId AND b.id = :id")
     Optional<Map<String, Object>> findPoolDetail(@Param("companyId") Long companyId, @Param("id") Long id);
 
     @Query("SELECT b.id FROM BidvBalanceTransaction b " +

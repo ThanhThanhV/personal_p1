@@ -106,6 +106,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             " and (th.transactionTypeId in (:transactionTypeIdsToQuery) or 0 in (:transactionTypeIdsToQuery)) " +
             " and (th.currencyId in (:currencyIdsToQuery) or 0 in (:currencyIdsToQuery)) " +
             " and (th.transactionStage in (:transactionStagesToQuery) or 0 in (:transactionStagesToQuery)) " +
+            " and (th.postingType in (:postingTypesToQuery) or 0 in (:postingTypesToQuery)) " +
 //            " and (th.cancelStatus in (:cancelStatus) or 4 in (:cancelStatus)) " +
             " and (th.cancelStatus in (:cancelStatus)) " +
             " and (:moduleId is null or th.moduleId = :moduleId) " +
@@ -154,6 +155,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             , @Param("fromAmount") BigDecimal fromAmount
             , @Param("toAmount") BigDecimal toAmount
             , @Param("moduleId") Long moduleId
+            , @Param("postingTypesToQuery") List<Integer> postingTypesToQuery
             , Pageable pageable
     );
 
