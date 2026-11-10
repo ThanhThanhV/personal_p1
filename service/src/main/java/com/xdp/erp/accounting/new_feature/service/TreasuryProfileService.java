@@ -332,8 +332,11 @@ public class TreasuryProfileService {
             throw new BusinessException(Constants.ValidationCode.treasury_profile_header_id_is_required);
         }
 
-        // Validate lãi suất
-        validateTreasuryInterests(headerDTO);
+        // Validate neu dung du bao
+        if (headerDTO.getUseForecast()){
+            // Validate lãi suất
+            validateTreasuryInterests(headerDTO);
+        }
 
         if (headerDTO.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
             throw new BusinessException(Constants.ValidationCode.profile_amount_invalid);
@@ -348,8 +351,13 @@ public class TreasuryProfileService {
         if (headerDTO == null) {
             throw new BusinessException(Constants.ValidationCode.treasury_profile_header_is_required);
         }
-        // Validate lãi suất
-        validateTreasuryInterests(headerDTO);
+
+        // Validate neu dung du bao
+        if (headerDTO.getUseForecast()){
+            // Validate lãi suất
+            validateTreasuryInterests(headerDTO);
+        }
+
         // Validate hạn mưc hợp đồng
         applyCreditSnapshot(headerDTO, contractCreditGuard.assertCanCreateProfile(
                 cid, uid, headerDTO.getContractId(), lcyOf(headerDTO.getAmount(), headerDTO.getExchangeRate())));
@@ -379,15 +387,70 @@ public class TreasuryProfileService {
         boolean hasActiveInterestAtStart = false;
 
         for (TreasuryInterestDTO interest : interests) {
+            validateRequiredInterest(interest);
             Instant effectiveDate = interest.getEffectiveDate();
             if ("ACTIVE".equals(interest.getState()) && !effectiveDate.isAfter(profileEffectiveDate)) {
                 hasActiveInterestAtStart = true;
-                break;
             }
         }
 
         if (!hasActiveInterestAtStart) {
             throw new BusinessException(Constants.ValidationCode.treasury_interest_active_is_required);
+        }
+    }
+
+    private void validateRequiredInterest(TreasuryInterestDTO interest) {
+        if (interest == null || interest.getState() == null) {
+            throw new BusinessException(Constants.ValidationCode.treasury_interest_state_invalid);
+        }
+
+        String state = interest.getState();
+
+        if (!"ACTIVE".equals(state) && !"INACTIVE".equals(state)) {
+            throw new BusinessException(Constants.ValidationCode.treasury_interest_state_invalid);
+        }
+
+        if ("INACTIVE".equals(state)) {
+            return;
+        }
+
+        // Ngày hiệu lực
+        if (interest.getEffectiveDate() == null) {
+            throw new BusinessException(Constants.ValidationCode.treasury_interest_state_invalid);
+        }
+
+        // Loại lãi suất
+        if (interest.getInterestType() == null
+                || interest.getInterestTypeCode() == null
+                || interest.getInterestTypeCode().isBlank()) {
+            throw new BusinessException(Constants.ValidationCode.treasury_interest_type_invalid);
+        }
+
+        // Lãi suất
+        if (interest.getInterestRate() == null
+                || interest.getInterestRate().compareTo(BigDecimal.ZERO) < 0) {
+            throw new BusinessException(Constants.ValidationCode.treasury_interest_rate_invalid);
+        }
+
+        // Phương pháp tính lãi
+        if (interest.getInterestCalculationMethod() == null
+                || interest.getCalcMethodCode() == null
+                || interest.getCalcMethodCode().isBlank()) {
+            throw new BusinessException(Constants.ValidationCode.treasury_interest_calc_method_invalid);
+        }
+
+        if ("FLOATING".equals(interest.getInterestTypeCode())){
+            // Lãi suất tham chiếu
+            if (interest.getReferenceRate() != null
+                    && interest.getReferenceRate().compareTo(BigDecimal.ZERO) < 0) {
+                throw new BusinessException(Constants.ValidationCode.treasury_interest_state_invalid);
+            }
+
+            // Biên độ lãi suất
+            if (interest.getMarginRate() != null
+                    && interest.getMarginRate().compareTo(BigDecimal.ZERO) < 0) {
+                throw new BusinessException(Constants.ValidationCode.treasury_interest_state_invalid);
+            }
         }
     }
 
