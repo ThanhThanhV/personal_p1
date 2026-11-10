@@ -24,32 +24,27 @@ public class TreasuryInterestDTO extends XDPBaseDTO {
     private Long treasuryProfileId;
 
     // Ngày hiệu lực
-    @NotNull
     private Instant effectiveDate;
 
-    @NotNull
+    // FIXED / FLOATING / PENALTY
     private Long interestType;
-    @NotNull
+
     private String interestTypeCode;
 
     // Lãi suất
-    @NotNull
     private BigDecimal interestRate;
 
     private BigDecimal overdueInterestRate;
 
     // Phương pháp tính lãi
     // SIMPLE / REDUCING / COMPOUND
-    @NotNull
     private Long interestCalculationMethod;
-    @NotNull
-    private String calcMethodCode;
 
+    private String calcMethodCode;
 
     private String description;
 
     // ACTIVE / INACTIVE
-    @NotNull
     private String state;
 
     // Lãi suất tham chiếu (benchmark rate như SOFR, policy rate...)
