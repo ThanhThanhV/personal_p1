@@ -91,6 +91,7 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     @NotNull
     private String principalRepaymentUnit;
     // Ngay thanh toan goc dau tien
+    @NotNull
     private Instant firstPrincipalPaymentDate;
     // Chu ky tra lai
     @NotNull
