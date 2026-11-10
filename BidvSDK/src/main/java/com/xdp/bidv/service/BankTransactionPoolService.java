@@ -27,6 +27,7 @@ public class BankTransactionPoolService implements BankTransactionLinker {
     private static final int TREASURY_TYPE_CREDIT_NOTE = 4;
     private static final String DORC_DEBIT = "D";
     private static final String DORC_CREDIT = "C";
+    private static final String ALREADY_LINKED = "Giao dịch ngân hàng đã được liên kết với chứng từ khác";
     private static final DateTimeFormatter BIDV_DATE_TIME = DateTimeFormatter.ofPattern("ddMMyyHHmmss");
     private static final ZoneId BIDV_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
@@ -45,15 +46,33 @@ public class BankTransactionPoolService implements BankTransactionLinker {
     @Override
     @Transactional
     public void link(Long companyId, Long bankTransactionId, Long treasuryPaymentId, Integer treasuryType) {
-        BidvBalanceTransaction transaction = transactionRepo.findByIdAndCompanyId(bankTransactionId, companyId)
-                .orElseThrow(() -> new BusinessException("Không tìm thấy giao dịch ngân hàng"));
-
-        if (!expectedDorc(treasuryType).equals(transaction.getDorc())) {
-            throw new BusinessException("Giao dịch ngân hàng không đúng loại nợ/có của chứng từ");
+        String error = checkLinkable(companyId, bankTransactionId, treasuryType);
+        if (error != null) {
+            throw new BusinessException(error);
         }
+        // Kiểm tra lại trong câu UPDATE để hai người cùng liên kết thì chỉ một người thành công
         if (transactionRepo.linkIfAvailable(companyId, bankTransactionId, treasuryPaymentId) == 0) {
-            throw new BusinessException("Giao dịch ngân hàng đã được liên kết với chứng từ khác");
+            throw new BusinessException(ALREADY_LINKED);
         }
+    }
+
+    @Override
+    public String checkLinkable(Long companyId, Long bankTransactionId, Integer treasuryType) {
+        BidvBalanceTransaction transaction = transactionRepo.findByIdAndCompanyId(bankTransactionId, companyId).orElse(null);
+        if (transaction == null) {
+            return "Không tìm thấy giao dịch ngân hàng " + bankTransactionId;
+        }
+        String dorc = expectedDorc(treasuryType);
+        if (dorc == null) {
+            return "Chỉ giấy báo nợ và giấy báo có mới được liên kết giao dịch ngân hàng";
+        }
+        if (!dorc.equals(transaction.getDorc())) {
+            return "Giao dịch ngân hàng không đúng loại nợ/có của chứng từ";
+        }
+        if (transaction.getTreasuryPaymentId() != null) {
+            return ALREADY_LINKED;
+        }
+        return null;
     }
 
     @Override
@@ -74,7 +93,7 @@ public class BankTransactionPoolService implements BankTransactionLinker {
         if (treasuryType != null && treasuryType == TREASURY_TYPE_CREDIT_NOTE) {
             return DORC_CREDIT;
         }
-        throw new BusinessException("Chỉ giấy báo nợ và giấy báo có mới được liên kết giao dịch ngân hàng");
+        return null;
     }
 
     private Map<String, Object> withTransactionTime(Map<String, Object> row) {
