@@ -226,7 +226,7 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
     public void updateFromDTO (Long cid, String uid, TreasuryPaymentDTO dto) {
         this.setUpdateBy(uid);
         this.setModifiedDate(Instant.now());
-        this.setStatus(dto.getStatus());
+        this.setStatus(dto.getStatus() != null ? dto.getStatus() : 1);
 
         this.setDocumentNumber(dto.getDocumentNumber());
         this.setCurrencyId(dto.getCurrencyId());
