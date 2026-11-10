@@ -332,8 +332,11 @@ public class TreasuryProfileService {
             throw new BusinessException(Constants.ValidationCode.treasury_profile_header_id_is_required);
         }
 
-        // Validate lãi suất
-        validateTreasuryInterests(headerDTO);
+        // Validate neu dung du bao
+        if (headerDTO.getUseForecast()){
+            // Validate lãi suất
+            validateTreasuryInterests(headerDTO);
+        }
 
         if (headerDTO.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
             throw new BusinessException(Constants.ValidationCode.profile_amount_invalid);
@@ -348,8 +351,13 @@ public class TreasuryProfileService {
         if (headerDTO == null) {
             throw new BusinessException(Constants.ValidationCode.treasury_profile_header_is_required);
         }
-        // Validate lãi suất
-        validateTreasuryInterests(headerDTO);
+
+        // Validate neu dung du bao
+        if (headerDTO.getUseForecast()){
+            // Validate lãi suất
+            validateTreasuryInterests(headerDTO);
+        }
+
         // Validate hạn mưc hợp đồng
         applyCreditSnapshot(headerDTO, contractCreditGuard.assertCanCreateProfile(
                 cid, uid, headerDTO.getContractId(), lcyOf(headerDTO.getAmount(), headerDTO.getExchangeRate())));
@@ -379,15 +387,70 @@ public class TreasuryProfileService {
         boolean hasActiveInterestAtStart = false;
 
         for (TreasuryInterestDTO interest : interests) {
+            validateRequiredInterest(interest);
             Instant effectiveDate = interest.getEffectiveDate();
             if ("ACTIVE".equals(interest.getState()) && !effectiveDate.isAfter(profileEffectiveDate)) {
                 hasActiveInterestAtStart = true;
-                break;
             }
         }
 
         if (!hasActiveInterestAtStart) {
             throw new BusinessException(Constants.ValidationCode.treasury_interest_active_is_required);
+        }
+    }
+
+    private void validateRequiredInterest(TreasuryInterestDTO interest) {
+        if (interest == null || interest.getState() == null) {
+            throw new BusinessException(Constants.ValidationCode.treasury_interest_state_invalid);
+        }
+
+        String state = interest.getState();
+
+        if (!"ACTIVE".equals(state) && !"INACTIVE".equals(state)) {
+            throw new BusinessException(Constants.ValidationCode.treasury_interest_state_invalid);
+        }
+
+        if ("INACTIVE".equals(state)) {
+            return;
+        }
+
+        // Ngày hiệu lực
+        if (interest.getEffectiveDate() == null) {
+            throw new BusinessException(Constants.ValidationCode.treasury_interest_state_invalid);
+        }
+
+        // Loại lãi suất
+        if (interest.getInterestType() == null
+                || interest.getInterestTypeCode() == null
+                || interest.getInterestTypeCode().isBlank()) {
+            throw new BusinessException(Constants.ValidationCode.treasury_interest_type_invalid);
+        }
+
+        // Lãi suất
+        if (interest.getInterestRate() == null
+                || interest.getInterestRate().compareTo(BigDecimal.ZERO) < 0) {
+            throw new BusinessException(Constants.ValidationCode.treasury_interest_rate_invalid);
+        }
+
+        // Phương pháp tính lãi
+        if (interest.getInterestCalculationMethod() == null
+                || interest.getCalcMethodCode() == null
+                || interest.getCalcMethodCode().isBlank()) {
+            throw new BusinessException(Constants.ValidationCode.treasury_interest_calc_method_invalid);
+        }
+
+        if ("FLOATING".equals(interest.getInterestTypeCode())){
+            // Lãi suất tham chiếu
+            if (interest.getReferenceRate() != null
+                    && interest.getReferenceRate().compareTo(BigDecimal.ZERO) < 0) {
+                throw new BusinessException(Constants.ValidationCode.treasury_interest_state_invalid);
+            }
+
+            // Biên độ lãi suất
+            if (interest.getMarginRate() != null
+                    && interest.getMarginRate().compareTo(BigDecimal.ZERO) < 0) {
+                throw new BusinessException(Constants.ValidationCode.treasury_interest_state_invalid);
+            }
         }
     }
 
@@ -930,19 +993,20 @@ public class TreasuryProfileService {
         addHeader(renderHeaderExcel, "contractCode", "Mã hợp đồng tín dụng", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "profileCode", "Mã hồ sơ vay/tiền gửi", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "profileName", "Tên hồ sơ vay/tiền gửi", styleAlignLeft, styleWidthRow);
-        addHeader(renderHeaderExcel, "limitAmount", "Hạn mức hợp đồng", styleWidthAlignRight, styleWidthRow);
-        addHeader(renderHeaderExcel, "balance", "Hạn mức khả dụng", styleWidthAlignRight, styleWidthRow);
-        addHeader(renderHeaderExcel, "productType", "Loại sản phẩm tài chính", styleAlignLeft, styleWidthRow);
-
-        addHeader(renderHeaderExcel, "term", "Thời hạn", styleAlignLeft, styleWidthRow);
-        addHeader(renderHeaderExcel, "effectiveDate", "Thời gian gửi", styleAlignLeft, styleWidthRow);
-
-        addHeader(renderHeaderExcel, "maturityDate", "Ngày đáo hạn", styleAlignLeft, styleWidthRow);
-        addHeader(renderHeaderExcel, "disbursementDate", "Ngày giải ngân", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "currency", "Loại tiền", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "exchangeRate", "Tỷ giá", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "loanAmountFcy", "Giá trị khoản vay (nguyên tệ)", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "loanAmountLcy", "Giá trị khoản vay (quy đổi)", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "limitAmount", "Hạn mức hợp đồng", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "totalDisbursedAmountFcy", "Tổng tiền đã giải ngân (nguyên tệ)", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "totalDisbursedAmountLcy", "Tổng tiền đã giải ngân (quy đổi)", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "balance", "Hạn mức khả dụng", styleWidthAlignRight, styleWidthRow);
+
+        /*addHeader(renderHeaderExcel, "productType", "Loại sản phẩm tài chính", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "term", "Thời hạn", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "effectiveDate", "Thời gian gửi", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "maturityDate", "Ngày đáo hạn", styleAlignLeft, styleWidthRow);
+        addHeader(renderHeaderExcel, "disbursementDate", "Ngày giải ngân", styleAlignLeft, styleWidthRow);
         addHeader(renderHeaderExcel, "totalPrincipalPaidFcy", "Tổng tiền gốc đã trả (nguyên tệ)", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "totalPrincipalPaidLcy", "Tổng tiền gốc đã trả (quy đổi)", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "totalInterestFcy", "Tổng tiền lãi (nguyên tệ)", styleWidthAlignRight, styleWidthRow);
@@ -951,9 +1015,7 @@ public class TreasuryProfileService {
         addHeader(renderHeaderExcel, "totalInterestPaidLcy", "Tổng tiền lãi đã trả (quy đổi)", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "remainingPrincipalFcy", "Số dư nợ gốc còn lại (nguyên tệ)", styleWidthAlignRight, styleWidthRow);
         addHeader(renderHeaderExcel, "remainingPrincipalLcy", "Số dư nợ gốc còn lại (quy đổi)", styleWidthAlignRight, styleWidthRow);
-        addHeader(renderHeaderExcel, "totalDisbursedAmountFcy", "Tổng tiền đã giải ngân (nguyên tệ)", styleWidthAlignRight, styleWidthRow);
-        addHeader(renderHeaderExcel, "totalDisbursedAmountLcy", "Tổng tiền đã giải ngân (quy đổi)", styleWidthAlignRight, styleWidthRow);
-        addHeader(renderHeaderExcel, "interestRate", "Lãi suất (%)", styleWidthAlignRight, styleWidthRow);
+        addHeader(renderHeaderExcel, "interestRate", "Lãi suất (%)", styleWidthAlignRight, styleWidthRow);*/
 
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
@@ -1000,18 +1062,22 @@ public class TreasuryProfileService {
             Map<String, Object> rowData = new LinkedHashMap<>();
 
             rowData.put("stt", rowIndex++);
-            rowData.put("profileName", treasuryProfile.getName());
-            rowData.put("profileCode", treasuryProfile.getCode());
+            rowData.put("lender", treasuryProfile.getLender());
             rowData.put("contractCode", treasuryProfile.getContractCode());
-            rowData.put("limitAmount", treasuryProfile.getLimitAmount());
-            rowData.put("balance", treasuryProfile.getBalance());
-            rowData.put("productType", treasuryProfile.getProductType());
-            rowData.put("disbursementDate", treasuryProfile.getDisbursementDate());
-            rowData.put("maturityDate", treasuryProfile.getMaturityDate());
+            rowData.put("profileCode", treasuryProfile.getCode());
+            rowData.put("profileName", treasuryProfile.getName());
             rowData.put("currency", treasuryProfile.getCurrency());
             rowData.put("exchangeRate", treasuryProfile.getExchangeRate());
             rowData.put("loanAmountLcy", treasuryProfile.getLoanAmountLcy());
             rowData.put("loanAmountFcy", treasuryProfile.getLoanAmountFcy());
+            rowData.put("limitAmount", treasuryProfile.getLimitAmount());
+            rowData.put("totalDisbursedAmountLcy", treasuryProfile.getTotalDisbursedAmountLcy());
+            rowData.put("totalDisbursedAmountFcy", treasuryProfile.getTotalDisbursedAmountFcy());
+            rowData.put("balance", treasuryProfile.getBalance());
+
+            /*rowData.put("productType", treasuryProfile.getProductType());
+            rowData.put("disbursementDate", treasuryProfile.getDisbursementDate());
+            rowData.put("maturityDate", treasuryProfile.getMaturityDate());
             rowData.put("totalPrincipalPaidLcy", treasuryProfile.getTotalPrincipalPaidLcy());
             rowData.put("totalPrincipalPaidFcy", treasuryProfile.getTotalPrincipalPaidFcy());
             rowData.put("totalInterestLcy", treasuryProfile.getTotalInterestLcy());
@@ -1020,14 +1086,10 @@ public class TreasuryProfileService {
             rowData.put("totalInterestPaidFcy", treasuryProfile.getTotalInterestPaidFcy());
             rowData.put("remainingPrincipalLcy", treasuryProfile.getRemainingPrincipalLcy());
             rowData.put("remainingPrincipalFcy", treasuryProfile.getRemainingPrincipalFcy());
-            rowData.put("totalDisbursedAmountLcy", treasuryProfile.getTotalDisbursedAmountLcy());
-            rowData.put("totalDisbursedAmountFcy", treasuryProfile.getTotalDisbursedAmountFcy());
             rowData.put("interestRate", treasuryProfile.getInterestRate());
-            rowData.put("lender", treasuryProfile.getLender());
             rowData.put("borrower", treasuryProfile.getBorrower());
-
             rowData.put("term", getTerm(treasuryProfile.getTerm(), treasuryProfile.getTermUnit()));
-            rowData.put("effectiveDate", treasuryProfile.getEffectiveDate());
+            rowData.put("effectiveDate", treasuryProfile.getEffectiveDate());*/
 
             ExcelRow excelRow = new ExcelRow();
             excelRow.setStyle(styleAlignLeft);
@@ -1040,6 +1102,12 @@ public class TreasuryProfileService {
     private void appendSumRow(List<TreasuryProfileReportDTO> data, List<ExcelRow> excelRows) {
 
         BigDecimal totalLoanAmountFcy = sum(data, TreasuryProfileReportDTO::getLoanAmountFcy);
+        BigDecimal totalLoanAmountLcy = sum(data, TreasuryProfileReportDTO::getLoanAmountLcy);
+        BigDecimal totalLimitAmount = sum(data, TreasuryProfileReportDTO::getLimitAmount);
+        BigDecimal totalDisbursedAmountLcy = sum(data, TreasuryProfileReportDTO::getTotalDisbursedAmountLcy);
+        BigDecimal totalDisbursedAmountFcy = sum(data, TreasuryProfileReportDTO::getTotalDisbursedAmountFcy);
+        BigDecimal totalBalance = sum(data, TreasuryProfileReportDTO::getBalance);
+
         BigDecimal totalPrincipalPaidFcy = sum(data, TreasuryProfileReportDTO::getTotalPrincipalPaidFcy);
         BigDecimal totalInterestFcy = sum(data, TreasuryProfileReportDTO::getTotalInterestFcy);
         BigDecimal totalInterestPaidFcy = sum(data, TreasuryProfileReportDTO::getTotalInterestPaidFcy);
@@ -1049,10 +1117,16 @@ public class TreasuryProfileService {
 
         sumRow.put("stt", "Tổng cộng");
         sumRow.put("loanAmountFcy", totalLoanAmountFcy);
-        sumRow.put("totalPrincipalPaidFcy", totalPrincipalPaidFcy);
+        sumRow.put("loanAmountLcy", totalLoanAmountLcy);
+        sumRow.put("limitAmount", totalLimitAmount);
+        sumRow.put("totalDisbursedAmountLcy", totalDisbursedAmountLcy);
+        sumRow.put("totalDisbursedAmountFcy", totalDisbursedAmountFcy);
+        sumRow.put("balance", totalBalance);
+
+        /*sumRow.put("totalPrincipalPaidFcy", totalPrincipalPaidFcy);
         sumRow.put("totalInterestFcy", totalInterestFcy);
         sumRow.put("totalInterestPaidFcy", totalInterestPaidFcy);
-        sumRow.put("remainingPrincipalFcy", remainingPrincipalFcy);
+        sumRow.put("remainingPrincipalFcy", totalBalance);*/
 
         // Style Column Row Sum
         Map<String, Object> style = Map.of(
