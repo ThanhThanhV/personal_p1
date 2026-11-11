@@ -167,7 +167,7 @@ public class CashBankTransactionReportService {
         private Long customerId;
         private Long vendorId;
         private Long houseBankId;
-        private Long cashFlowTypeId;
+        private Long cashflowTypeId;
         private Long transactionTypeId;
         private Long sobId;
         private Integer transactionStage;
@@ -324,13 +324,13 @@ public class CashBankTransactionReportService {
 
             Long customerId = p.getCustomerId();
             Long vendorId = p.getVendorId();
-            Long cashFlowTypeId = p.getCashFlowTypeId();
+            Long cashflowTypeId = p.getCashflowTypeId();
 
-            if (customerId == null || vendorId == null || cashFlowTypeId == null) {
+            if (customerId == null || vendorId == null || cashflowTypeId == null) {
                 for (ReportDetailWrapper d : details) {
                     if (customerId == null && d.getCustomerId() != null) customerId = d.getCustomerId();
                     if (vendorId == null && d.getVendorId() != null) vendorId = d.getVendorId();
-                    if (cashFlowTypeId == null && d.getCashflowTypeId() != null) cashFlowTypeId = d.getCashflowTypeId();
+                    if (cashflowTypeId == null && d.getCashflowTypeId() != null) cashflowTypeId = d.getCashflowTypeId();
                 }
             }
 
@@ -348,7 +348,7 @@ public class CashBankTransactionReportService {
                     .customerId(customerId)
                     .vendorId(vendorId)
                     .houseBankId(null)
-                    .cashFlowTypeId(cashFlowTypeId)
+                    .cashflowTypeId(cashflowTypeId)
                     .transactionTypeId(p.getTransactionTypeId())
                     .sobId(effectiveSobId)
                     .transactionStage(p.getTransactionStage())
@@ -381,7 +381,7 @@ public class CashBankTransactionReportService {
             }
 
             // Lọc theo Loại dòng tiền (cashflowTypeId)
-            if (!matchesId(header.getCashFlowTypeId(), filterReq.getCashflowTypeIds())) {
+            if (!matchesId(header.getCashflowTypeId(), filterReq.getCashflowTypeIds())) {
                 continue;
             }
 
@@ -770,7 +770,7 @@ public class CashBankTransactionReportService {
         row.setHouseBankId(hbId);
         row.setHouseBankName(hbId != null ? houseBankMap.getOrDefault(hbId, null) : null);
 
-        Long cfId = cashLine.getCashflowTypeId() != null ? cashLine.getCashflowTypeId() : header.getCashFlowTypeId();
+        Long cfId = cashLine.getCashflowTypeId() != null ? cashLine.getCashflowTypeId() : header.getCashflowTypeId();
         row.setCashflowTypeId(cfId);
         if (cfId != null && cashflowTypeMap.containsKey(cfId)) {
             CashflowTypeDTO cf = cashflowTypeMap.get(cfId);
@@ -1071,7 +1071,7 @@ public class CashBankTransactionReportService {
         Set<Long> allowedByCashflow = null;
         if (cashflowTypeId != null) {
             try {
-                List<TreasuryHeader> headers = treasuryHeaderRepo.findByCompanyIdAndCashFlowTypeIdAndStatus(cid, cashflowTypeId, 1);
+                List<TreasuryHeader> headers = treasuryHeaderRepo.findByCompanyIdAndCashflowTypeIdAndStatus(cid, cashflowTypeId, 1);
                 if (!CollectionUtils.isEmpty(headers)) {
                     List<Long> headerIds = headers.stream().map(TreasuryHeader::getId).filter(Objects::nonNull).toList();
                     List<TreasuryDetails> details = treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(headerIds, 1);

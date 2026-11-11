@@ -372,7 +372,7 @@ public class TreasuryTransactionService {
                     .sobId(profile.getSobId())
                     .treasuryProfileId(profile.getId())
                     .code(profile.getCode())
-                    .cashFlowTypeId(profile.getCashFlowTypeId())
+                    .cashflowTypeId(profile.getCashflowTypeId())
                     .description(profile.getDescription())
                     .currencyId(profile.getCurrencyId())
                     .exchangeRateTypeId(profile.getExchangeRateTypeId())
@@ -1045,7 +1045,7 @@ public class TreasuryTransactionService {
 
         request.setCurrencyId(header.getCurrencyId());
         request.setPaymentMethod(header.getPaymentMethod());
-        request.setCashflowTypeId(header.getCashFlowTypeId());
+        request.setCashflowTypeId(header.getCashflowTypeId());
 
         request.setFiscalYearId(header.getFiscalYearId());
 

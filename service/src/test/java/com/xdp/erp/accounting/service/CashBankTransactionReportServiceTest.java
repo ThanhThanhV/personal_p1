@@ -190,7 +190,7 @@ class CashBankTransactionReportServiceTest {
                 .localAmount(th.getTransactionAmount())
                 .customerId(th.getCustomerId())
                 .vendorId(th.getVendorId())
-                .cashFlowTypeId(th.getCashFlowTypeId())
+                .cashflowTypeId(th.getCashflowTypeId())
                 .transactionTypeId(th.getTransactionTypeId())
                 .paymentMethod(th.getTransDocType() != null ? th.getTransDocType().longValue() : null)
                 .description(th.getDescription())
@@ -625,9 +625,9 @@ class CashBankTransactionReportServiceTest {
         assertTrue(bankAccounts.stream().allMatch(a -> a.getAccountCode().startsWith("112") || a.getHouseBankId() != null));
 
         // Lọc theo cashflowTypeId
-        TreasuryHeader h = TreasuryHeader.builder().id(901L).cashFlowTypeId(201L).build();
+        TreasuryHeader h = TreasuryHeader.builder().id(901L).cashflowTypeId(201L).build();
         TreasuryDetails d = TreasuryDetails.builder().id(911L).treasuryHeaderId(901L).accountId(111L).build();
-        when(treasuryHeaderRepo.findByCompanyIdAndCashFlowTypeIdAndStatus(CID, 201L, 1)).thenReturn(List.of(h));
+        when(treasuryHeaderRepo.findByCompanyIdAndCashflowTypeIdAndStatus(CID, 201L, 1)).thenReturn(List.of(h));
         when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(List.of(901L), 1)).thenReturn(List.of(d));
 
         List<ErpAccountDTO> cfAccounts = reportService.getAccountsFilter(CID, UID, SOB_ID, "ALL", 201L);

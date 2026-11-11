@@ -31,7 +31,7 @@ public class TreasuryTransactionDTO extends BaseDTO {
     // Mã loại sản phẩm tài chính
     private Long productTypeId;
     // Loại dòng tiền
-    private Long cashFlowTypeId;
+    private Long cashflowTypeId;
     // Loại tiền
     private Long currencyId;
     // Tỷ giá

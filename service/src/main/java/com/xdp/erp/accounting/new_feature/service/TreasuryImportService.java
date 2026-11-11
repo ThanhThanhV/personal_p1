@@ -1631,7 +1631,7 @@ public class TreasuryImportService {
                     throw new BusinessException(Constants.ValidationCode.treasury_profile_not_found);
                 }
 
-                request.setCashFlowTypeId(profile.getCashFlowTypeId());
+                request.setCashflowTypeId(profile.getCashflowTypeId());
                 request.setExchangeRate(profile.getExchangeRate());
                 request.setExchangeRateTypeId(profile.getExchangeRateTypeId());
                 request.setExchangeRateType(profile.getExchangeRateType());

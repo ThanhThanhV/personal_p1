@@ -27,7 +27,7 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     // Tên hồ sơ vay/tiền gửi
     private String name;
     // Loại dòng tiền
-    private Long cashFlowTypeId;
+    private Long cashflowTypeId;
     // Mã hợp đồng vay/tiền gửi
     private String contractCode;
     // id hop dong vay
