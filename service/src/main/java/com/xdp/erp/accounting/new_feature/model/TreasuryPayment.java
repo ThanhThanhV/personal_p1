@@ -33,7 +33,7 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
     // Loại sản phẩm tài chính
     private Long productTypeId;
     // Loại dòng tiền
-    private Long cashFlowTypeId;
+    private Long cashflowTypeId;
     // Loại giao dịch
     private Long transactionTypeId;
 
@@ -143,7 +143,7 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
                 .treasuryProfileId(request.getTreasuryProfileId())
                 .referenceNumber(request.getReferenceNumber())
                 .productTypeId(request.getProductTypeId())
-                .cashFlowTypeId(request.getCashFlowTypeId())
+                .cashflowTypeId(request.getCashflowTypeId())
                 .paymentMethod(request.getPaymentMethod())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
@@ -179,7 +179,7 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
                 .treasuryProfileId(dto.getTreasuryProfileId())
                 .referenceNumber(dto.getReferenceNumber())
                 .productTypeId(dto.getProductTypeId())
-                .cashFlowTypeId(dto.getCashFlowTypeId())
+                .cashflowTypeId(dto.getCashflowTypeId())
                 .paymentMethod(dto.getPaymentMethod())
                 .docDate(dto.getDocDate())
                 .postingDate(dto.getPostingDate())
@@ -209,7 +209,7 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
                 .receiverName(entity.getReceiverName())
                 .treasuryProfileId(entity.getTreasuryProfileId())
                 .productTypeId(entity.getProductTypeId())
-                .cashFlowTypeId(entity.getCashFlowTypeId())
+                .cashflowTypeId(entity.getCashflowTypeId())
                 .paymentMethod(entity.getPaymentMethod())
                 .docDate(entity.getDocDate())
                 .postingDate(entity.getPostingDate())
@@ -245,7 +245,7 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
         this.setTreasuryProfileId(dto.getTreasuryProfileId());
         this.setReferenceNumber(dto.getReferenceNumber());
         this.setProductTypeId(dto.getProductTypeId());
-        this.setCashFlowTypeId(dto.getCashFlowTypeId());
+        this.setCashflowTypeId(dto.getCashflowTypeId());
         this.setPaymentMethod(dto.getPaymentMethod());
         this.setDocDate(dto.getDocDate());
         this.setPostingDate(dto.getPostingDate());

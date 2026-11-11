@@ -354,7 +354,7 @@ public class TreasuryHeaderService {
                 .periodId(treasuryHeader.getPeriodId())
                 .description(treasuryHeader.getDescription())
                 .transStage(Constants.TRANSACTION_HEADER_STATUS.draft.v())
-                .cashflowTypeId(treasuryHeader.getCashFlowTypeId())
+                .cashflowTypeId(treasuryHeader.getCashflowTypeId())
                 .paymentMethod(treasuryHeader.getPaymentMethod())
                 .cancelStatus(treasuryHeader.getCancelStatus())
                 .moduleId(5L)// module AP
@@ -413,7 +413,7 @@ public class TreasuryHeaderService {
                                        Integer state){
         TreasuryPaymentDTO request = TreasuryPaymentDTO.builder()
                 .apDocType(header.getApDocType())
-                .cashFlowTypeId(header.getCashflowTypeId())
+                .cashflowTypeId(header.getCashflowTypeId())
                 .docDate(header.getDocDate())
                 .documentNumber(header.getDocumentNumber())
                 .paymentMethod(header.getPaymentMethod())
@@ -975,7 +975,7 @@ public class TreasuryHeaderService {
         TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(createRequest.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
                 .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_not_found));
 
-        createRequest.setCashFlowTypeId(profile.getCashFlowTypeId());
+        createRequest.setCashflowTypeId(profile.getCashflowTypeId());
         createRequest.setExchangeRate(profile.getExchangeRate());
         createRequest.setExchangeRateTypeId(profile.getExchangeRateTypeId());
         createRequest.setExchangeRateType(profile.getExchangeRateType());
@@ -997,7 +997,7 @@ public class TreasuryHeaderService {
         TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(updateRequest.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
                 .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_not_found));
 
-        updateRequest.setCashFlowTypeId(profile.getCashFlowTypeId());
+        updateRequest.setCashflowTypeId(profile.getCashflowTypeId());
     }
 
     private TreasuryHeader createHeader(Long cid, String uid, TreasuryHeaderDTO headerDTO) {
@@ -1209,7 +1209,7 @@ public class TreasuryHeaderService {
 
         request.setExchangeRate(header.getExchangeRate());
         request.setExchangeRateType(header.getExchangeRateType());
-        request.setCashflowTypeId(header.getCashFlowTypeId());
+        request.setCashflowTypeId(header.getCashflowTypeId());
 
         request.setFuncId(header.getId());
 

@@ -295,5 +295,5 @@ public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
             @Param("cashAccountIds") List<Long> cashAccountIds
     );
 
-    List<TreasuryHeader> findByCompanyIdAndCashFlowTypeIdAndStatus(Long companyId, Long cashFlowTypeId, Integer status);
+    List<TreasuryHeader> findByCompanyIdAndCashflowTypeIdAndStatus(Long companyId, Long cashflowTypeId, Integer status);
 }

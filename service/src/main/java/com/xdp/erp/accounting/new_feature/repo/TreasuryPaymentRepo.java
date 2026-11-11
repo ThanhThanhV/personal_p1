@@ -206,7 +206,7 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
     List<TreasuryPayment> findByCompanyIdAndDocumentNumberInAndStatus(Long companyId, java.util.Collection<String> documentNumbers, Integer status);
 
     @Query("SELECT p FROM TreasuryPayment p WHERE p.companyId = :companyId AND p.status = 1 " +
-           "AND p.transactionStage = 3 AND p.cashFlowTypeId IS NOT NULL " +
+           "AND p.transactionStage = 3 AND p.cashflowTypeId IS NOT NULL " +
            "AND (cast(:fromDate as timestamp) IS NULL OR COALESCE(p.postingDate, p.docDate, p.createDate) >= :fromDate) " +
            "AND (cast(:toDate as timestamp) IS NULL OR COALESCE(p.postingDate, p.docDate, p.createDate) <= :toDate)")
     List<TreasuryPayment> findApprovedPaymentsInDateRange(

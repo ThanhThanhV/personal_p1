@@ -728,7 +728,7 @@ public class TreasuryProfileService {
                 // -------------- Thông tin chung --------------
                 .code(profile.getCode())
                 .name(profile.getName())
-                .cashFlowTypeId(profile.getCashFlowTypeId())
+                .cashflowTypeId(profile.getCashflowTypeId())
                 .contractCode(profile.getContractCode())
                 .productTypeId(profile.getProductTypeId())
                 .effectiveDate(profile.getEffectiveDate())
@@ -878,7 +878,7 @@ public class TreasuryProfileService {
             List<TreasuryHistoryChangeDTO> changes
     ) {
         addChange(changes, "PROFILE", header.getId(), "name", header.getName(), dto.getName());
-        addChange(changes, "PROFILE", header.getId(), "cashFlowTypeId", header.getCashFlowTypeId(), dto.getCashFlowTypeId());
+        addChange(changes, "PROFILE", header.getId(), "cashflowTypeId", header.getCashflowTypeId(), dto.getCashflowTypeId());
         addChange(changes, "PROFILE", header.getId(), "contractCode", header.getContractCode(), dto.getContractCode());
         addChange(changes, "PROFILE", header.getId(), "productTypeId", header.getProductTypeId(), dto.getProductTypeId());
         addChange(changes, "PROFILE", header.getId(), "effectiveDate", header.getEffectiveDate(), dto.getEffectiveDate());

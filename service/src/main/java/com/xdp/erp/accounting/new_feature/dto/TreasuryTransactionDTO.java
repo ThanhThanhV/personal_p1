@@ -32,7 +32,7 @@ public class TreasuryTransactionDTO extends BaseDTO {
     private Long productTypeId;
     // Loại dòng tiền
     @NotNull
-    private Long cashFlowTypeId;
+    private Long cashflowTypeId;
     // Loại tiền
     @NotNull
     private Long currencyId;
