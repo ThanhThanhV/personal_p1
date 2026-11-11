@@ -278,40 +278,102 @@ public class TreasuryHeaderService {
         String documentNumber = generateCode(cid, uid, treasuryHeader.getPostingDate());
         createApTransHeaderDTO.setDocumentNumber(documentNumber);
         List<ApTransDetailDTO> items = buildCreateApTransDetailsRequest(cid, treasuryDetails);
-        // Set payment accountId AP 09
-        normalizedPaymentInfo(cid, uid, createApTransHeaderDTO, items);
+        // Set payment accountId and return type payment
+        Integer treasuryType = normalizedPaymentInfo(cid, uid, createApTransHeaderDTO, items);
         createApTransHeaderDTO.setItems(items);
         // create AP
         ApTransHeaderDTO res = apTransHeaderService.create(cid, uid, createApTransHeaderDTO);
-        createTreasuryPayment(cid, uid, res, treasuryHeader.getTotalAmount(), Constants.TRANSACTION_HEADER_STATUS.draft.v());
+        createTreasuryPayment(cid, uid, res, treasuryHeader.getTotalAmount(), Constants.TRANSACTION_HEADER_STATUS.draft.v(), treasuryType);
     }
 
-    private void normalizedPaymentInfo(Long cid, String uid, CreateApTransHeaderDTO headerDTO, List<ApTransDetailDTO> details){
-        List<TransCoaDTO> transCoaDTOS = erpMdModuleService.getTransCoaByCode(cid, uid, vendorPaymentType);
 
-        headerDTO.setTransactionTypeId(transCoaDTOS.getFirst().getTransactionTypeId());
-
-        if (CollectionUtils.isEmpty(transCoaDTOS)) {
-            throw new BusinessException(Constants.ValidationCode.transaction_coa_not_found);
+    private Integer normalizedPaymentInfo(
+            Long cid,
+            String uid,
+            CreateApTransHeaderDTO headerDTO,
+            List<ApTransDetailDTO> details
+    ) {
+        if (CollectionUtils.isEmpty(details) || details.size() != 2) {
+            throw new BusinessException(Constants.ValidationCode.finish_request_failed);
         }
 
-        List<AccountRefDTO> itemList = transCoaDTOS.getFirst().getItems();
-        if (CollectionUtils.isEmpty(itemList)) {
-            throw new BusinessException(Constants.ValidationCode.account_references_not_found);
-        }
+        List<ErpAccountDTO> accounts = erpMdModuleService.getAllByCid(cid, uid);
 
-        Long debitAccountId = getAccountId(itemList, 2);
-        Long creditAccountId = getAccountId(itemList, 1);
+        // Account 331
+        ErpAccountDTO parentAccount = accounts.stream()
+                .filter(a -> "331".equals(a.getAccountCode()))
+                .findFirst()
+                .orElseThrow(() -> new BusinessException(
+                        Constants.ValidationCode.finish_request_failed
+                ));
 
-        for (ApTransDetailDTO detail : details){
-            detail.setDocumentNumberHeader(headerDTO.getDocumentNumber());
-            if (detail.getRecordType() == 1){
-                detail.setAccountId(creditAccountId);
-            }else {
-                detail.setAccountId(debitAccountId);
+        // Default debit account: child of 331
+        ErpAccountDTO debitAccount = accounts.stream()
+                .filter(a -> Objects.equals(
+                        a.getParentId(), parentAccount.getId()
+                ))
+                .findFirst()
+                .orElseThrow(() -> new BusinessException(
+                        Constants.ValidationCode.finish_request_failed
+                ));
+
+        Long creditAccountId = null;
+
+        // Capture original debit account before normalization
+        for (ApTransDetailDTO detail : details) {
+            if (Objects.equals(detail.getRecordType(), 1)) {
+                creditAccountId = detail.getAccountId();
+                break;
             }
         }
+
+        if (creditAccountId == null) {
+            throw new BusinessException(Constants.ValidationCode.finish_request_failed);
+        }
+
+        // Normalize debit / credit accounts
+        for (ApTransDetailDTO detail : details) {
+            detail.setDocumentNumberHeader(headerDTO.getDocumentNumber());
+
+            if (Objects.equals(detail.getRecordType(), 1)) {
+                // Original debit -> New credit
+                detail.setRecordType(2);
+                detail.setAccountId(creditAccountId);
+            } else if (Objects.equals(detail.getRecordType(), 2)) {
+                // Original credit -> New debit (331)
+                detail.setRecordType(1);
+                detail.setAccountId(debitAccount.getId());
+            } else {
+                throw new BusinessException(
+                        Constants.ValidationCode.finish_request_failed
+                );
+            }
+        }
+
+        // Identify new credit account code
+        String creditAccountCode = null;
+
+        for (ErpAccountDTO account : accounts) {
+            if (Objects.equals(account.getId(), creditAccountId)) {
+                creditAccountCode = account.getAccountCode();
+                break;
+            }
+        }
+        /*
+         * 111 -> Phiếu chi
+         * 112 -> Giấy báo nợ
+         */
+        if (creditAccountCode != null && creditAccountCode.startsWith("111")) {
+            return 1;
+        }
+
+        if (creditAccountCode != null && creditAccountCode.startsWith("112")) {
+            return 3;
+        }
+
+        throw new BusinessException(Constants.ValidationCode.finish_request_failed);
     }
+
 
     private Long getAccountId(
             List<AccountRefDTO> items,
@@ -410,7 +472,8 @@ public class TreasuryHeaderService {
                                        String uid,
                                        ApTransHeaderDTO header,
                                        BigDecimal amount,
-                                       Integer state){
+                                       Integer state,
+                                       Integer treasuryType){
         TreasuryPaymentDTO request = TreasuryPaymentDTO.builder()
                 .apDocType(header.getApDocType())
                 .cashFlowTypeId(header.getCashflowTypeId())
@@ -420,7 +483,7 @@ public class TreasuryHeaderService {
                 .postingDate(header.getPostingDate())
                 .transactionStage(state)
                 .referenceTransactionId(header.getId())
-                .treasuryType(3)
+                .treasuryType(treasuryType)
                 .typeCreate(3)
                 .currencyId(header.getFromCurrencyId())
                 .vendorId(header.getVendorId())
