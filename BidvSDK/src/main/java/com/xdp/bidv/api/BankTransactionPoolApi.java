@@ -1,5 +1,7 @@
 package com.xdp.bidv.api;
 
+import com.xdp.bidv.request.BankTransactionImportRow;
+import com.xdp.bidv.service.BankTransactionImportService;
 import com.xdp.bidv.service.BankTransactionPoolService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -12,10 +14,14 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 import static com.xdp.erp.accounting.utils.SqlUtil.processSearchString;
 
@@ -26,6 +32,7 @@ import static com.xdp.erp.accounting.utils.SqlUtil.processSearchString;
 public class BankTransactionPoolApi {
 
     private final BankTransactionPoolService poolService;
+    private final BankTransactionImportService importService;
 
     @GetMapping("/search")
     @ActionMapping(action = Permission.VIEW)
@@ -41,6 +48,33 @@ public class BankTransactionPoolApi {
         try {
             return ResponseUtils.handlerSuccess(
                     poolService.search(cid, processSearchString(search.trim()), dorc, mapped, pageable));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/validate-import")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Kiểm tra file import, trả lại từng dòng kèm lỗi và cờ trùng, không lưu")
+    public ResponseEntity<?> validateImport(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestBody List<BankTransactionImportRow> rows) {
+        try {
+            return ResponseUtils.handlerSuccess(importService.validate(cid, rows));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/import")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Lưu các dòng hợp lệ, bỏ qua dòng trùng; còn dòng lỗi thì không lưu dòng nào")
+    public ResponseEntity<?> importRows(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @RequestBody List<BankTransactionImportRow> rows) {
+        try {
+            return ResponseUtils.handlerSuccess(importService.importRows(cid, uid, rows));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

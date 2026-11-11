@@ -1091,7 +1091,9 @@ public class PrePaymentService {
         PrePayment prePayment = prePaymentRepo.findByIdAndStatus(cid, request.getId())
                 .orElseThrow(() -> new BusinessException(Constants.ValidationCode.prepayment_not_found));
         if (prePaymentHisRepo.existByPrepaymentId(request.getId())) {
+            // Đã phân bổ: chỉ cho sửa các trường mô tả, không ảnh hưởng số liệu
             prePayment.setPrepaymentName(request.getPrepaymentName());
+            prePayment.setDescription(request.getDescription());
         } else {
             validatePrepayment(cid, request);
             if (!request.getPrepaymentCode().equals(prePayment.getPrepaymentCode())) {
@@ -1101,6 +1103,7 @@ public class PrePaymentService {
             }
             MapperUtils.copyWithoutAudit(request.getPrepaymentObject(), prePayment);
             prePayment.setPrepaymentName(request.getPrepaymentName());
+            prePayment.setDescription(request.getDescription());
             prePayment.setPrepaymentCode(request.getPrepaymentCode());
             prePayment.setPrepaymentType(request.getPrepaymentType());
             prePayment.setDocumentTypeId(request.getDocumentTypeId());
