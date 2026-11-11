@@ -527,8 +527,30 @@ public class TreasuryTransactionService {
             throw new BusinessException(Constants.ValidationCode.treasury_transaction_is_required);
         }
 
-        profileRepo.findByIdAndStatus(dto.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
+        TreasuryProfile profile = profileRepo.findByIdAndStatus(dto.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
                 .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_obj_not_found));
+
+        if (profile.getUseForecast()){
+            if (dto.getPeriodFrom() == null
+                    && dto.getPeriodTo() == null
+                    && dto.getRefForecastId() == null) {
+                throw new BusinessException(Constants.ValidationCode.period_id_is_null);
+            }
+
+            if (Objects.requireNonNull(dto.getPeriodFrom()).isAfter(dto.getPeriodTo())) {
+                throw new BusinessException(Constants.ValidationCode.period_from_must_be_before_period_to);
+            }
+        }
+
+        if (dto.getType() == null){
+            throw new BusinessException(Constants.ValidationCode.invalid_treasury_transaction_type);
+        }
+
+        // Validate giai ngan xong moi duoc thanh toan
+        if (profile.getTotalDisbursedAmountFcy().compareTo(BigDecimal.ZERO) <= 0
+                || profile.getTotalDisbursedAmountLcy().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BusinessException(Constants.ValidationCode.total_disbursement_amount_invalid);
+        }
     }
 
     private void validateCreateRequest(TreasuryTransactionDTO dto, TreasuryProfile profile) {
@@ -537,14 +559,16 @@ public class TreasuryTransactionService {
             throw new BusinessException(Constants.ValidationCode.treasury_transaction_is_required);
         }
 
-        if (dto.getPeriodFrom() == null
-                && dto.getPeriodTo() == null
-                && dto.getRefForecastId() == null && profile.getUseForecast()) {
-            throw new BusinessException(Constants.ValidationCode.period_id_is_null);
-        }
+        if (profile.getUseForecast()){
+            if (dto.getPeriodFrom() == null
+                    && dto.getPeriodTo() == null
+                    && dto.getRefForecastId() == null) {
+                throw new BusinessException(Constants.ValidationCode.period_id_is_null);
+            }
 
-        if (Objects.requireNonNull(dto.getPeriodFrom()).isAfter(dto.getPeriodTo())) {
-            throw new BusinessException(Constants.ValidationCode.period_from_must_be_before_period_to);
+            if (Objects.requireNonNull(dto.getPeriodFrom()).isAfter(dto.getPeriodTo())) {
+                throw new BusinessException(Constants.ValidationCode.period_from_must_be_before_period_to);
+            }
         }
 
         if (dto.getType() == null){

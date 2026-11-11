@@ -314,14 +314,7 @@ public class TreasuryProfileService {
         // Validate hạn mưc hợp đồng
         applyCreditSnapshot(headerDTO, contractCreditGuard.assertCanCreateProfile(
                 cid, uid, headerDTO.getContractId(), lcyOf(headerDTO.getAmount(), headerDTO.getExchangeRate())));
-        // Validate kỳ thanh toán
-        switch (headerDTO.getTermUnit()) {
-            case "DAY":
-            case "MONTH":
-            case "YEAR":
-                break;
-            default: throw new BusinessException(Constants.ValidationCode.unsupported_term_unit);
-        }
+
         if (headerDTO.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
             throw new BusinessException(Constants.ValidationCode.profile_amount_invalid);
         }
@@ -385,7 +378,14 @@ public class TreasuryProfileService {
         if (headerDTO.getDisbursementDate() == null){
             throw new BusinessException(Constants.ValidationCode.disbursement_date_cannot_be_null);
         }
-
+        // Validate kỳ thanh toán
+        switch (headerDTO.getTermUnit()) {
+            case "DAY":
+            case "MONTH":
+            case "YEAR":
+                break;
+            default: throw new BusinessException(Constants.ValidationCode.unsupported_term_unit);
+        }
     }
 
     private void validateRequiredInterest(TreasuryInterestDTO interest) {
