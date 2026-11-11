@@ -69,7 +69,44 @@ public class TreasuryImportService {
     private final ErpMdModuleService erpMdModuleService;
     private final InvoiceService invoiceService;
     private final SupportService supportService;
+    private final BankTransactionLinker bankTransactionLinker;
 
+
+    /**
+     * Lưu các phiếu rồi đánh dấu giao dịch ngân hàng đã liên kết (bidv_balance_transaction.treasury_payment_id).
+     * Chạy trong transaction của lần import: một giao dịch liên kết lỗi thì cả lần import rollback.
+     */
+    private void saveAndLinkBankTransactions(Long cid, List<TreasuryPayment> payments, List<Long> bankTransactionIds) {
+        treasuryPaymentRepo.saveAll(payments);
+        for (int i = 0; i < payments.size(); i++) {
+            Long bankTransactionId = bankTransactionIds.get(i);
+            if (bankTransactionId != null) {
+                TreasuryPayment payment = payments.get(i);
+                bankTransactionLinker.link(cid, bankTransactionId, payment.getId(), payment.getTreasuryType());
+            }
+        }
+    }
+
+    /**
+     * Kiểm tra giao dịch ngân hàng của một dòng import (nếu có) và không cho hai dòng dùng chung một giao dịch.
+     */
+    private void validateBankTransaction(Long cid, TreasuryPaymentDTO payment, Set<Long> bankTransactionIdsInFile,
+                                         List<String> fieldErrors, List<String> errorMessages) {
+        Long bankTransactionId = payment.getBankTransactionId();
+        if (bankTransactionId == null) {
+            return;
+        }
+        if (!bankTransactionIdsInFile.add(bankTransactionId)) {
+            fieldErrors.add("bankTransactionId");
+            errorMessages.add("Giao dịch ngân hàng " + bankTransactionId + " bị dùng cho nhiều dòng trong file");
+            return;
+        }
+        String error = bankTransactionLinker.checkLinkable(cid, bankTransactionId, payment.getTreasuryType());
+        if (error != null) {
+            fieldErrors.add("bankTransactionId");
+            errorMessages.add(error);
+        }
+    }
 
     public List<CreateApTransHeaderPayment> importPaymentAp(
             Long cid,
@@ -97,6 +134,8 @@ public class TreasuryImportService {
 
         // Ghép AP với Payment theo no
         List<TreasuryPayment> savedPayments = new ArrayList<>();
+        // Cùng thứ tự với savedPayments; null = dòng không liên kết giao dịch ngân hàng
+        List<Long> bankTransactionIds = new ArrayList<>();
         for (CreateApTransHeader ap : apResults) {
             CreateApTransHeaderPayment request = requestMap.get(ap.getNo());
 
@@ -111,10 +150,11 @@ public class TreasuryImportService {
             paymentDTO.setDocDate(ap.getDocDate());
 
             savedPayments.add(TreasuryPayment.of(cid, uid, paymentDTO));
+            bankTransactionIds.add(paymentDTO.getBankTransactionId());
 
         }
 
-        treasuryPaymentRepo.saveAll(savedPayments);
+        saveAndLinkBankTransactions(cid, savedPayments, bankTransactionIds);
 
         return requests;
     }
@@ -145,6 +185,8 @@ public class TreasuryImportService {
 
         // Ghép AR với Payment theo no
         List<TreasuryPayment> savedPayments = new ArrayList<>();
+        // Cùng thứ tự với savedPayments; null = dòng không liên kết giao dịch ngân hàng
+        List<Long> bankTransactionIds = new ArrayList<>();
         for (CreateArTransHeader ar : arResults) {
             CreateArTransHeaderPayment request = requestMap.get(ar.getNo());
 
@@ -159,10 +201,11 @@ public class TreasuryImportService {
             paymentDTO.setDocDate(ar.getDocDate());
 
             savedPayments.add(TreasuryPayment.of(cid, uid, paymentDTO));
+            bankTransactionIds.add(paymentDTO.getBankTransactionId());
 
         }
 
-        treasuryPaymentRepo.saveAll(savedPayments);
+        saveAndLinkBankTransactions(cid, savedPayments, bankTransactionIds);
 
         return requests;
     }
@@ -193,6 +236,8 @@ public class TreasuryImportService {
 
         // Ghép GL với Payment theo no
         List<TreasuryPayment> savedPayments = new ArrayList<>();
+        // Cùng thứ tự với savedPayments; null = dòng không liên kết giao dịch ngân hàng
+        List<Long> bankTransactionIds = new ArrayList<>();
         for (CreateGlTransHeader gl : glResults) {
             CreateGlTransHeaderPayment request = requestMap.get(gl.getNo());
 
@@ -207,10 +252,11 @@ public class TreasuryImportService {
             paymentDTO.setDocDate(gl.getDocDate());
 
             savedPayments.add(TreasuryPayment.of(cid, uid, paymentDTO));
+            bankTransactionIds.add(paymentDTO.getBankTransactionId());
 
         }
 
-        treasuryPaymentRepo.saveAll(savedPayments);
+        saveAndLinkBankTransactions(cid, savedPayments, bankTransactionIds);
 
         return requests;
     }
@@ -241,6 +287,8 @@ public class TreasuryImportService {
 
         // Ghép treasury header với Payment theo no
         List<TreasuryPayment> savedPayments = new ArrayList<>();
+        // Cùng thứ tự với savedPayments; null = dòng không liên kết giao dịch ngân hàng
+        List<Long> bankTransactionIds = new ArrayList<>();
         for (TreasuryHeaderDTO th : treasuryHeaderResults) {
             CreateTreasuryHeaderPayment request = requestMap.get(th.getNo());
 
@@ -255,10 +303,11 @@ public class TreasuryImportService {
             paymentDTO.setDocDate(th.getDocDate());
 
             savedPayments.add(TreasuryPayment.of(cid, uid, paymentDTO));
+            bankTransactionIds.add(paymentDTO.getBankTransactionId());
 
         }
 
-        treasuryPaymentRepo.saveAll(savedPayments);
+        saveAndLinkBankTransactions(cid, savedPayments, bankTransactionIds);
 
         return requests;
     }
@@ -297,6 +346,7 @@ public class TreasuryImportService {
         // 4. Tổng hợp kết quả validation cho request Payment + AP
         List<CreateApTransHeaderPayment> listValid = new ArrayList<>();
         List<CreateApTransHeaderPayment> listInvalid = new ArrayList<>();
+        Set<Long> bankTransactionIdsInFile = new HashSet<>();
 
         for (CreateApTransHeaderPayment request : requests) {
             CreateApTransHeader ap = request.getCreateApTransHeader();
@@ -320,7 +370,7 @@ public class TreasuryImportService {
                 fieldErrors.add("treasuryPayment");
                 errorMessages.add("Thông tin Payment không được để trống");
             } else {
-                // TODO? validate payment
+                validateBankTransaction(cid, payment, bankTransactionIdsInFile, fieldErrors, errorMessages);
             }
 
             request.setFieldErrors(fieldErrors);
@@ -378,6 +428,7 @@ public class TreasuryImportService {
         // 4. Tổng hợp kết quả validation cho request Payment + AP
         List<CreateArTransHeaderPayment> listValid = new ArrayList<>();
         List<CreateArTransHeaderPayment> listInvalid = new ArrayList<>();
+        Set<Long> bankTransactionIdsInFile = new HashSet<>();
 
         for (CreateArTransHeaderPayment request : requests) {
             CreateArTransHeader ar = request.getCreateArTransHeader();
@@ -401,7 +452,7 @@ public class TreasuryImportService {
                 fieldErrors.add("treasuryPayment");
                 errorMessages.add("Thông tin Payment không được để trống");
             } else {
-                // TODO? validate payment
+                validateBankTransaction(cid, payment, bankTransactionIdsInFile, fieldErrors, errorMessages);
             }
 
             request.setFieldErrors(fieldErrors);
@@ -459,6 +510,7 @@ public class TreasuryImportService {
         // 4. Tổng hợp kết quả validation cho request Payment + AP
         List<CreateGlTransHeaderPayment> listValid = new ArrayList<>();
         List<CreateGlTransHeaderPayment> listInvalid = new ArrayList<>();
+        Set<Long> bankTransactionIdsInFile = new HashSet<>();
 
         for (CreateGlTransHeaderPayment request : requests) {
             CreateGlTransHeader gl = request.getCreateGlTransHeader();
@@ -482,7 +534,7 @@ public class TreasuryImportService {
                 fieldErrors.add("treasuryPayment");
                 errorMessages.add("Thông tin Payment không được để trống");
             } else {
-                // TODO? validate payment
+                validateBankTransaction(cid, payment, bankTransactionIdsInFile, fieldErrors, errorMessages);
             }
 
             request.setFieldErrors(fieldErrors);
@@ -540,6 +592,7 @@ public class TreasuryImportService {
         // 4. Tổng hợp kết quả validation cho request Payment + AP
         List<CreateTreasuryHeaderPayment> listValid = new ArrayList<>();
         List<CreateTreasuryHeaderPayment> listInvalid = new ArrayList<>();
+        Set<Long> bankTransactionIdsInFile = new HashSet<>();
 
         for (CreateTreasuryHeaderPayment request : requests) {
             TreasuryHeaderDTO treasury = request.getTreasuryHeader();
@@ -563,7 +616,7 @@ public class TreasuryImportService {
                 fieldErrors.add("treasuryPayment");
                 errorMessages.add("Thông tin Payment không được để trống");
             } else {
-                // TODO? validate payment
+                validateBankTransaction(cid, payment, bankTransactionIdsInFile, fieldErrors, errorMessages);
             }
 
             request.setFieldErrors(fieldErrors);
@@ -1631,7 +1684,7 @@ public class TreasuryImportService {
                     throw new BusinessException(Constants.ValidationCode.treasury_profile_not_found);
                 }
 
-                request.setCashFlowTypeId(profile.getCashFlowTypeId());
+                request.setCashflowTypeId(profile.getCashflowTypeId());
                 request.setExchangeRate(profile.getExchangeRate());
                 request.setExchangeRateTypeId(profile.getExchangeRateTypeId());
                 request.setExchangeRateType(profile.getExchangeRateType());

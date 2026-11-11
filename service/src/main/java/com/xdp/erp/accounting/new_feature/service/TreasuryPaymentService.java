@@ -76,7 +76,31 @@ public class TreasuryPaymentService {
         validateUpdateRequest(headerDTO);
         TreasuryPayment oldHeader = getHeader(headerDTO.getId());
         TreasuryPayment newHeader = updateHeader(cid, uid, oldHeader, headerDTO);
-        return TreasuryPayment.toDTO(newHeader);
+        TreasuryPaymentDTO result = TreasuryPayment.toDTO(newHeader);
+        result.setBankTransactionId(syncBankTransactionLink(cid, newHeader, headerDTO.getBankTransactionId()));
+        return result;
+    }
+
+    /**
+     * Cập nhật liên kết giao dịch ngân hàng khi sửa chứng từ.
+     * - Không truyền bankTransactionId: giữ nguyên liên kết hiện tại (các luồng sửa khác không gửi trường này).
+     * - Trùng giao dịch đang liên kết: không làm gì.
+     * - Khác: trả giao dịch cũ về pool rồi liên kết giao dịch mới; liên kết lỗi thì rollback cả việc trả về pool.
+     *
+     * @return id giao dịch ngân hàng đang liên kết sau khi cập nhật
+     */
+    private Long syncBankTransactionLink(Long cid, TreasuryPayment header, Long requestedBankTransactionId) {
+        Long currentBankTransactionId = bankTransactionLinker.findLinkedTransactionId(cid, header.getId());
+        if (requestedBankTransactionId == null || requestedBankTransactionId.equals(currentBankTransactionId)) {
+            return currentBankTransactionId;
+        }
+        if (currentBankTransactionId != null) {
+            bankTransactionLinker.unlink(cid, header.getId());
+        }
+        bankTransactionLinker.link(cid, requestedBankTransactionId, header.getId(), header.getTreasuryType());
+        log.info("update treasury payment bank link cid={}, treasuryPaymentId={}, bankTransactionId {} -> {}",
+                cid, header.getId(), currentBankTransactionId, requestedBankTransactionId);
+        return requestedBankTransactionId;
     }
 
     @Transactional

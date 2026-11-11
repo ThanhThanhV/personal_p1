@@ -154,12 +154,9 @@ public class ScmPoShareService {
                 String currencyCode = node.hasNonNull("currencyCode") ? node.get("currencyCode").asText() : null;
                 BigDecimal exchangeRate = CommonUtils.parseBigDecimal(node.get("exchangeRate"));
 
-                Long cashflowTypeId = node.hasNonNull("cashflowTypeId") ? node.get("cashflowTypeId").asLong()
-                        : (node.hasNonNull("cashFlowTypeId") ? node.get("cashFlowTypeId").asLong() : null);
+                Long cashflowTypeId = node.hasNonNull("cashflowTypeId") ? node.get("cashflowTypeId").asLong() : null;
                 String cashflowTypeCode = node.hasNonNull("cashflowTypeCode") && StringUtils.hasText(node.get("cashflowTypeCode").asText())
-                        ? node.get("cashflowTypeCode").asText().trim()
-                        : (node.hasNonNull("cashFlowTypeCode") && StringUtils.hasText(node.get("cashFlowTypeCode").asText())
-                                ? node.get("cashFlowTypeCode").asText().trim() : null);
+                        ? node.get("cashflowTypeCode").asText().trim() : null;
 
                 result.add(ExternalOrderForecastDto.builder()
                         .orderId(id)

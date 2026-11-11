@@ -409,7 +409,7 @@ class ForecastDocumentSourceProviderTest {
                 .code("HSV000011")
                 .name("Vay ngắn hạn tiêu dùng cá nhân")
                 .treasuryType(0) // 0: Đi vay -> kỳ trả nợ là outflow
-                .cashFlowTypeId(679981186081280L)
+                .cashflowTypeId(679981186081280L)
                 .build();
 
         TreasuryForecast tf = TreasuryForecast.builder()
@@ -459,7 +459,7 @@ class ForecastDocumentSourceProviderTest {
                 .amount(new BigDecimal("1300000000.00"))
                 .disbursementDate(now)
                 .treasuryType(0) // 0: Đi vay -> giải ngân là inflow
-                .cashFlowTypeId(679981186081280L)
+                .cashflowTypeId(679981186081280L)
                 .build();
 
         when(treasuryProfileRepo.findApprovedDisbursementsForForecast(eq(companyId), any(), eq(toDate)))
@@ -492,7 +492,7 @@ class ForecastDocumentSourceProviderTest {
                 .code("CV000001")
                 .name("Cho vay công ty con")
                 .treasuryType(1) // 1: Cho vay -> kỳ thu nợ là inflow
-                .cashFlowTypeId(679981186081280L)
+                .cashflowTypeId(679981186081280L)
                 .build();
 
         TreasuryForecast tf = TreasuryForecast.builder()
@@ -542,7 +542,7 @@ class ForecastDocumentSourceProviderTest {
                 .amount(new BigDecimal("500000000.00"))
                 .disbursementDate(now)
                 .treasuryType(1) // 1: Cho vay -> giải ngân là outflow
-                .cashFlowTypeId(679981186081280L)
+                .cashflowTypeId(679981186081280L)
                 .build();
 
         when(treasuryProfileRepo.findApprovedDisbursementsForForecast(eq(companyId), any(), eq(toDate)))

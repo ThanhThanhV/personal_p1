@@ -13,6 +13,13 @@ public interface BankTransactionLinker {
     void link(Long companyId, Long bankTransactionId, Long treasuryPaymentId, Integer treasuryType);
 
     /**
+     * Kiểm tra trước khi liên kết, không thay đổi dữ liệu (dùng cho bước validate import).
+     *
+     * @return thông báo lỗi, null nếu liên kết được
+     */
+    String checkLinkable(Long companyId, Long bankTransactionId, Integer treasuryType);
+
+    /**
      * Trả giao dịch về pool khi chứng từ bị xóa.
      */
     void unlink(Long companyId, Long treasuryPaymentId);

@@ -684,11 +684,11 @@ public class CashflowActualAmountService {
             List<TreasuryPayment> treasuryPayments = treasuryPaymentRepo.findApprovedPaymentsInDateRange(cid, fromDate, toDate);
             if (!CollectionUtils.isEmpty(treasuryPayments)) {
                 for (TreasuryPayment tp : treasuryPayments) {
-                    if (tp.getCashFlowTypeId() != null) {
+                    if (tp.getCashflowTypeId() != null) {
                         BigDecimal amt = tp.getLocalAmount() != null ? tp.getLocalAmount().abs()
                                 : (tp.getTransactionAmount() != null ? tp.getTransactionAmount().abs() : BigDecimal.ZERO);
                         if (amt.compareTo(BigDecimal.ZERO) > 0) {
-                            resultMap.merge(tp.getCashFlowTypeId(), amt, BigDecimal::add);
+                            resultMap.merge(tp.getCashflowTypeId(), amt, BigDecimal::add);
                         }
                     }
                 }

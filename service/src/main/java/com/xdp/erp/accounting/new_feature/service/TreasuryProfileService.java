@@ -75,55 +75,6 @@ public class TreasuryProfileService {
         return result;
     }
 
-    /**
-     * "Hạn mức hợp đồng" + "Hạn mức khả dụng" cho màn HSV khi chọn hợp đồng. Tính tại chỗ (tổng hạn mức
-     * từ contract-service, đã giải ngân từ DB kế toán) — không còn đọc/ghi bảng EContractBalance.
-     */
-    public EContractBalanceDTO getByContractId(Long cid, String uid, Long contractId) {
-        ContractCreditGuard.Snapshot s = contractCreditGuard.snapshot(cid, uid, contractId);
-        return EContractBalanceDTO.builder()
-                .contractId(contractId)
-                .contractCode(s.contractCode())
-                .limitAmount(s.totalLimit())
-                .balance(s.available())
-                .build();
-    }
-
-    /** HSV còn hiệu lực gắn hợp đồng, kèm số đã giải ngân thực tế — contract-service hiển thị ở tab Hợp đồng tín dụng. */
-    public List<ContractLoanProfileDTO> getLoanProfilesByContract(Long cid, Long contractId) {
-        return treasuryProfileRepo
-                .findByCompanyIdAndContractIdAndStatusOrderByEffectiveDateAscIdAsc(cid, contractId, Constants.ENTITY_ACTIVE)
-                .stream().map(ContractLoanProfileDTO::of).toList();
-    }
-
-    private static BigDecimal lcyOf(BigDecimal amount, BigDecimal exchangeRate) {
-        BigDecimal a = Optional.ofNullable(amount).orElse(BigDecimal.ZERO);
-        return a.multiply(Optional.ofNullable(exchangeRate).orElse(BigDecimal.ONE));
-    }
-
-    private static void applyCreditSnapshot(TreasuryProfileDTO dto, ContractCreditGuard.Snapshot s) {
-        if (s == null) return;
-        dto.setLimitAmount(s.totalLimit());
-        dto.setBalance(s.available());
-    }
-
-    /**
-     * Sửa HSV đổi số tiền / tỷ giá / hợp đồng ⇒ kiểm lại như lúc tạo, trên phần CHƯA giải ngân của
-     * chính HSV này (phần đã giải ngân đã nằm trong Σ đã giải ngân của hợp đồng).
-     */
-    private void checkCreditOnUpdate(Long cid, String uid, TreasuryProfile current, TreasuryProfileDTO dto) {
-        Long newContractId = dto.getContractId();
-        if (newContractId == null) return;
-        BigDecimal newLcy = lcyOf(dto.getAmount(), dto.getExchangeRate());
-        boolean sameContract = Objects.equals(newContractId, current.getContractId());
-        boolean amountChanged = newLcy.compareTo(lcyOf(current.getAmount(), current.getExchangeRate())) != 0;
-        if (sameContract && !amountChanged) return;
-        // Đổi sang hợp đồng khác thì phần đã giải ngân của HSV này cũng chuyển theo ⇒ tính cả số tiền.
-        BigDecimal ownDisbursed = Optional.ofNullable(current.getTotalDisbursedAmountLcy()).orElse(BigDecimal.ZERO);
-        BigDecimal requested = sameContract ? newLcy.subtract(ownDisbursed) : newLcy;
-        applyCreditSnapshot(dto, contractCreditGuard.assertCanCreateProfile(cid, uid, newContractId, requested));
-    }
-
     @Transactional
     public TreasuryProfileDTO update(Long cid, String uid, TreasuryProfileDTO headerDTO) {
         // validate
@@ -336,6 +287,8 @@ public class TreasuryProfileService {
         if (headerDTO.getUseForecast()){
             // Validate lãi suất
             validateTreasuryInterests(headerDTO);
+            // validate thong tin thanh toan
+            validatePaymentInfo(headerDTO);
         }
 
         if (headerDTO.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
@@ -351,13 +304,13 @@ public class TreasuryProfileService {
         if (headerDTO == null) {
             throw new BusinessException(Constants.ValidationCode.treasury_profile_header_is_required);
         }
-
         // Validate neu dung du bao
         if (headerDTO.getUseForecast()){
             // Validate lãi suất
             validateTreasuryInterests(headerDTO);
+            // valdate thong tin thanh toan
+            validatePaymentInfo(headerDTO);
         }
-
         // Validate hạn mưc hợp đồng
         applyCreditSnapshot(headerDTO, contractCreditGuard.assertCanCreateProfile(
                 cid, uid, headerDTO.getContractId(), lcyOf(headerDTO.getAmount(), headerDTO.getExchangeRate())));
@@ -397,6 +350,42 @@ public class TreasuryProfileService {
         if (!hasActiveInterestAtStart) {
             throw new BusinessException(Constants.ValidationCode.treasury_interest_active_is_required);
         }
+    }
+
+    private void validatePaymentInfo(TreasuryProfileDTO headerDTO){
+        // Thong tin thanh toan
+        if (headerDTO.getPrincipalRepaymentCycle() == null || headerDTO.getInterestRepaymentCycle() == null) {
+            throw new BusinessException(Constants.ValidationCode.repayment_cycle_cannot_be_null);
+        }
+        if (headerDTO.getFirstPrincipalPaymentDate() == null || headerDTO.getFirstInterestPaymentDate() == null) {
+            throw new BusinessException(Constants.ValidationCode.first_repayment_date_cannot_be_null);
+        }
+        if (headerDTO.getInterestRepaymentUnit() == null || headerDTO.getPrincipalRepaymentUnit() == null) {
+            throw new BusinessException(Constants.ValidationCode.repayment_unit_cannot_be_null);
+        }
+        // Loai giao dich
+        if (headerDTO.getTransactionTypeId() == null){
+            throw new BusinessException(Constants.ValidationCode.invalid_treasury_transaction_type);
+        }
+        if (headerDTO.getBaseDays() == null){
+            throw new BusinessException(Constants.ValidationCode.base_days_cannot_be_null);
+        }
+        if (headerDTO.getExchangeRate() == null){
+            throw new BusinessException(Constants.ValidationCode.exchange_rate_is_null);
+        }
+        if(headerDTO.getCurrencyId() == null){
+            throw new BusinessException(Constants.ValidationCode.currency_id_is_null);
+        }
+        if (headerDTO.getTermUnit() == null || headerDTO.getTerm() == null){
+            throw new BusinessException(Constants.ValidationCode.term_unit_cannot_be_null);
+        }
+        if(headerDTO.getMaturityDate() == null){
+            throw new BusinessException(Constants.ValidationCode.maturity_date_cannot_be_null);
+        }
+        if (headerDTO.getDisbursementDate() == null){
+            throw new BusinessException(Constants.ValidationCode.disbursement_date_cannot_be_null);
+        }
+
     }
 
     private void validateRequiredInterest(TreasuryInterestDTO interest) {
@@ -739,7 +728,7 @@ public class TreasuryProfileService {
                 // -------------- Thông tin chung --------------
                 .code(profile.getCode())
                 .name(profile.getName())
-                .cashFlowTypeId(profile.getCashFlowTypeId())
+                .cashflowTypeId(profile.getCashflowTypeId())
                 .contractCode(profile.getContractCode())
                 .productTypeId(profile.getProductTypeId())
                 .effectiveDate(profile.getEffectiveDate())
@@ -889,7 +878,7 @@ public class TreasuryProfileService {
             List<TreasuryHistoryChangeDTO> changes
     ) {
         addChange(changes, "PROFILE", header.getId(), "name", header.getName(), dto.getName());
-        addChange(changes, "PROFILE", header.getId(), "cashFlowTypeId", header.getCashFlowTypeId(), dto.getCashFlowTypeId());
+        addChange(changes, "PROFILE", header.getId(), "cashflowTypeId", header.getCashflowTypeId(), dto.getCashflowTypeId());
         addChange(changes, "PROFILE", header.getId(), "contractCode", header.getContractCode(), dto.getContractCode());
         addChange(changes, "PROFILE", header.getId(), "productTypeId", header.getProductTypeId(), dto.getProductTypeId());
         addChange(changes, "PROFILE", header.getId(), "effectiveDate", header.getEffectiveDate(), dto.getEffectiveDate());
@@ -1224,5 +1213,54 @@ public class TreasuryProfileService {
         };
 
         return unit.isEmpty() ? "" : term + " " + unit;
+    }
+
+    /**
+     * "Hạn mức hợp đồng" + "Hạn mức khả dụng" cho màn HSV khi chọn hợp đồng. Tính tại chỗ (tổng hạn mức
+     * từ contract-service, đã giải ngân từ DB kế toán) — không còn đọc/ghi bảng EContractBalance.
+     */
+    public EContractBalanceDTO getByContractId(Long cid, String uid, Long contractId) {
+        ContractCreditGuard.Snapshot s = contractCreditGuard.snapshot(cid, uid, contractId);
+        return EContractBalanceDTO.builder()
+                .contractId(contractId)
+                .contractCode(s.contractCode())
+                .limitAmount(s.totalLimit())
+                .balance(s.available())
+                .build();
+    }
+
+    /** HSV còn hiệu lực gắn hợp đồng, kèm số đã giải ngân thực tế — contract-service hiển thị ở tab Hợp đồng tín dụng. */
+    public List<ContractLoanProfileDTO> getLoanProfilesByContract(Long cid, Long contractId) {
+        return treasuryProfileRepo
+                .findByCompanyIdAndContractIdAndStatusOrderByEffectiveDateAscIdAsc(cid, contractId, Constants.ENTITY_ACTIVE)
+                .stream().map(ContractLoanProfileDTO::of).toList();
+    }
+
+    private static BigDecimal lcyOf(BigDecimal amount, BigDecimal exchangeRate) {
+        BigDecimal a = Optional.ofNullable(amount).orElse(BigDecimal.ZERO);
+        return a.multiply(Optional.ofNullable(exchangeRate).orElse(BigDecimal.ONE));
+    }
+
+    private static void applyCreditSnapshot(TreasuryProfileDTO dto, ContractCreditGuard.Snapshot s) {
+        if (s == null) return;
+        dto.setLimitAmount(s.totalLimit());
+        dto.setBalance(s.available());
+    }
+
+    /**
+     * Sửa HSV đổi số tiền / tỷ giá / hợp đồng ⇒ kiểm lại như lúc tạo, trên phần CHƯA giải ngân của
+     * chính HSV này (phần đã giải ngân đã nằm trong Σ đã giải ngân của hợp đồng).
+     */
+    private void checkCreditOnUpdate(Long cid, String uid, TreasuryProfile current, TreasuryProfileDTO dto) {
+        Long newContractId = dto.getContractId();
+        if (newContractId == null) return;
+        BigDecimal newLcy = lcyOf(dto.getAmount(), dto.getExchangeRate());
+        boolean sameContract = Objects.equals(newContractId, current.getContractId());
+        boolean amountChanged = newLcy.compareTo(lcyOf(current.getAmount(), current.getExchangeRate())) != 0;
+        if (sameContract && !amountChanged) return;
+        // Đổi sang hợp đồng khác thì phần đã giải ngân của HSV này cũng chuyển theo ⇒ tính cả số tiền.
+        BigDecimal ownDisbursed = Optional.ofNullable(current.getTotalDisbursedAmountLcy()).orElse(BigDecimal.ZERO);
+        BigDecimal requested = sameContract ? newLcy.subtract(ownDisbursed) : newLcy;
+        applyCreditSnapshot(dto, contractCreditGuard.assertCanCreateProfile(cid, uid, newContractId, requested));
     }
 }

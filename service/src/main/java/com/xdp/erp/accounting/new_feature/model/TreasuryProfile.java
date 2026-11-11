@@ -32,7 +32,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
     // Tên hồ sơ vay/tiền gửi
     private String name;
     // Loại dòng tiền
-    private Long cashFlowTypeId;
+    private Long cashflowTypeId;
     // Mã hợp đồng vay/tiền gửi
     private String contractCode;
     // id hop dong vay
@@ -172,7 +172,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .id(dto.getId())
                 .code(dto.getCode())
                 .name(dto.getName())
-                .cashFlowTypeId(dto.getCashFlowTypeId())
+                .cashflowTypeId(dto.getCashflowTypeId())
                 .contractCode(dto.getContractCode())
                 .contractId(dto.getContractId())
                 .productTypeId(dto.getProductTypeId())
@@ -249,7 +249,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
         return TreasuryProfile.builder()
                 .code(dto.getCode())
                 .name(dto.getName())
-                .cashFlowTypeId(dto.getCashFlowTypeId())
+                .cashflowTypeId(dto.getCashflowTypeId())
                 .contractCode(dto.getContractCode())
                 .productTypeId(dto.getProductTypeId())
                 .effectiveDate(dto.getEffectiveDate())
@@ -320,7 +320,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .id(entity.getId())
                 .code(entity.getCode())
                 .name(entity.getName())
-                .cashFlowTypeId(entity.getCashFlowTypeId())
+                .cashflowTypeId(entity.getCashflowTypeId())
                 .contractCode(entity.getContractCode())
                 .contractId(entity.getContractId())
                 .productTypeId(entity.getProductTypeId())
@@ -399,7 +399,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
     public void updateFromDTO(Long cid, String uid, TreasuryProfileDTO dto) {
 
         this.setName(dto.getName());
-        this.setCashFlowTypeId(dto.getCashFlowTypeId());
+        this.setCashflowTypeId(dto.getCashflowTypeId());
         this.setContractCode(dto.getContractCode());
         this.setContractId(dto.getContractId());
         this.setProductTypeId(dto.getProductTypeId());

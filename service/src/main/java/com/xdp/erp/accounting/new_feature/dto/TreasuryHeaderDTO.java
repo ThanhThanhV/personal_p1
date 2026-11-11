@@ -58,7 +58,7 @@ public class TreasuryHeaderDTO extends XDPBaseDTO {
     private BigDecimal totalAmount;
 
     // Loại dòng tiền
-    private Long cashFlowTypeId;
+    private Long cashflowTypeId;
 
     private Long fiscalYearId;  // nam tai chinh
     private BigDecimal exchangeRate;  // ty gia
