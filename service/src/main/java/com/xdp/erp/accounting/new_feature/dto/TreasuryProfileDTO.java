@@ -27,31 +27,28 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     // Tên hồ sơ vay/tiền gửi
     private String name;
     // Loại dòng tiền
+    @NotNull
     private Long cashflowTypeId;
     // Mã hợp đồng vay/tiền gửi
+    @NotNull
     private String contractCode;
     // id hop dong vay
+    @NotNull
     private Long contractId;
     // Mã loại sản phẩm tài chính
-    @NotNull
     private Long productTypeId;
     // Ngày hiệu lực
     @NotNull
     private Instant effectiveDate;
     // Phương thức giải ngân
-    @NotNull
     private Long disbursementMethod;
     // Thời hạn vay
-    @NotNull
     private Integer term;
     // Đơn vị thời gian
-    @NotNull
     private String termUnit;
     // Loại tiền
-    @NotNull
     private Long currencyId;
     // Ngày giải ngân
-    @NotNull
     private Instant disbursementDate;
     // Loại tỷ giá
     private Long exchangeRateTypeId;
@@ -60,7 +57,6 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     // Ngày đáo hạn
     private Instant maturityDate;
     // Tỷ giá
-    @NotNull
     private BigDecimal exchangeRate;
     // Mô tả
     private String description;
@@ -74,34 +70,31 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
 
     private Long taxId;
 
-    // Loai giao dich
     @NotNull
+    private Boolean useForecast;
+
+    // Loai giao dich
     private Long transactionTypeId;
 
     // --------------Thong tin thanh toan-----------
     // Chu ky tra goc
-    @NotNull
     private Integer principalRepaymentCycle;
     // Don vi thoi gian tra goc
-    @NotNull
     private String principalRepaymentUnit;
     // Ngay thanh toan goc dau tien
     private Instant firstPrincipalPaymentDate;
     // Chu ky tra lai
-    @NotNull
     private Integer interestRepaymentCycle;
     // Don vi thoi gian tra lai
-    @NotNull
     private String interestRepaymentUnit;
     // Ngay thanh toan lai dau tien
-    @NotNull
     private Instant firstInterestPaymentDate;
     // Phương thức thanh toán
     private Long paymentMethod;
 
     // 360/365
-    @NotNull
     private Integer baseDays;
+    @NotNull
     // Loại vay/cho vay (vay:0 / cho vay:1)
     private Integer treasuryType;
 
@@ -112,6 +105,11 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     private String documentNumber;
     
     private Integer treasuryProfileState;
+
+    // Han muc hop dong
+    private BigDecimal limitAmount;
+    // Han muc kha dung
+    private BigDecimal balance;
 
     // --------------Thong tin cac ben lien quan-----------
     // Bên cho vay
@@ -166,14 +164,9 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     private BigDecimal totalDisbursedAmountLcy;
     private BigDecimal totalDisbursedAmountFcy;
 
-    // Han muc hop dong
-    private BigDecimal limitAmount;
-    // Han muc kha dung
-    private BigDecimal balance;
+    // for approval
+    private String locale;
 
     private List<TreasuryInterestDTO> treasuryInterests;
     private Map<String, Object> workflowConfig;
-
-    // for approval
-    private String locale;
 }

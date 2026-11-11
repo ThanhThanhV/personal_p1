@@ -12,14 +12,8 @@ import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryHeaderFilter;
 import com.xdp.erp.accounting.new_feature.dto.request.TreasuryPaymentDetailReportRequest;
 import com.xdp.erp.accounting.new_feature.dto.response.TreasuryPaymentDetailLineDTO;
-import com.xdp.erp.accounting.new_feature.model.TreasuryDetails;
-import com.xdp.erp.accounting.new_feature.model.TreasuryForecast;
-import com.xdp.erp.accounting.new_feature.model.TreasuryHeader;
-import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
-import com.xdp.erp.accounting.new_feature.repo.TreasuryDetailsRepo;
-import com.xdp.erp.accounting.new_feature.repo.TreasuryForecastRepo;
-import com.xdp.erp.accounting.new_feature.repo.TreasuryHeaderRepo;
-import com.xdp.erp.accounting.new_feature.repo.TreasuryProfileRepo;
+import com.xdp.erp.accounting.new_feature.model.*;
+import com.xdp.erp.accounting.new_feature.repo.*;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.repo.CoElementDetailRepo;
@@ -91,7 +85,9 @@ public class TreasuryHeaderService {
     private final CoElementDetailRepo coElementDetailRepo;
     private final TreasuryProfileRepo treasuryProfileRepo;
     private final GlTransHeaderRepo glTransHeaderRepo;
+    private final TransactionPaymentHistoryRepo transactionPaymentHistoryRepo;
 
+    // Can check lai vè loai tai khoan voi BA
     private static final String vendorPaymentType = "AP09"; // Thanh toan NCC
 
     @Transactional
@@ -104,9 +100,14 @@ public class TreasuryHeaderService {
         List<TreasuryDetails> details = createDetails(cid, uid, header, request);
         // save segments
         processSegments(cid, uid, request.getTreasuryDetails(), details);
-        TreasuryHeaderDTO result = TreasuryHeader.toDTO(header);
-        result.setTreasuryDetails(TreasuryDetails.toDTOList(details));
-        // Create histories
+        // validate truoc khi sync GL cho GD thanh toan
+        if (request.getTransDocType() == 1){
+            validateDataSyncGL(cid, uid, header, details);
+        }else {
+            // validate truoc khi sync AP cho GD giai ngan
+            validateDataSyncAP(cid, uid, header, details);
+        }
+        // Create histories mapping payment - transaction
         treasuryTransactionService.createTreasuryHistories(
                 cid,
                 uid,
@@ -116,6 +117,9 @@ public class TreasuryHeaderService {
                 header.getCancelFromId(),
                 header.getTransDocType());
 
+        // build response
+        TreasuryHeaderDTO result = TreasuryHeader.toDTO(header);
+        result.setTreasuryDetails(TreasuryDetails.toDTOList(details));
         return result;
     }
 
@@ -135,7 +139,8 @@ public class TreasuryHeaderService {
         // Update details
         List<TreasuryDetails> newDetails = processDetails(cid, uid, newHeader, headerDTO);
         processSegments(cid, uid, headerDTO.getTreasuryDetails(), newDetails);
-        TreasuryHeaderDTO result = TreasuryHeader.toDTO(newHeader);
+        // validate before sync GL
+        validateDataSyncGL(cid, uid, newHeader, newDetails);
         // Update histories
         treasuryTransactionService.updateTreasuryHistories(cid,
                 uid,
@@ -144,14 +149,16 @@ public class TreasuryHeaderService {
                 headerDTO.getId(),
                 headerDTO.getCancelFromId(),
                 headerDTO.getTransDocType());
+        // build response
+        TreasuryHeaderDTO result = TreasuryHeader.toDTO(newHeader);
         result.setTreasuryDetails(TreasuryDetails.toDTOList(newDetails));
-
         return result;
     }
 
     @Transactional
     public void delete(Long cid, String uid, Long id) {
         log.info("delete treasury header cid={}, uid={}", cid, uid);
+        transactionPaymentHistoryRepo.deleteByTreasuryHeaderIdAndState(id, "DRAFT");
         TreasuryHeader header = getHeader(id);
         treasuryHeaderRepo.delete(header);
     }
@@ -202,9 +209,14 @@ public class TreasuryHeaderService {
             if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
                 throw new BusinessException(Constants.ValidationCode.invalid_workflow);
             }
+            // update trang thai phe duyet
             TreasuryHeader form = treasuryHeaderRepo.findByCompanyIdAndId(cid, rootId).orElseThrow(() -> new EntityNotFoundException(TreasuryHeader.class, rootId));
             form.setTransactionStage(state);
-            treasuryTransactionService.updatePaidAmountByHeaderId(cid, uid, form.getId(), form.getTreasuryProfileId(),
+            // Lay thong tin HSV
+            TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(form.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
+                    .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_not_found));
+            // Update HSV, du bao, transaction
+            treasuryTransactionService.updatePaidAmountByHeaderId(cid, uid, form.getId(), profile,
                     Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v()));
             List<TreasuryDetails> details = getDetails(form.getId());
             // sync GL, AP, AR
@@ -227,7 +239,11 @@ public class TreasuryHeaderService {
             }
 
             treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.TREASURY_HEADER.v(), form.getId(), form.getTransactionStage());
-            processForecast(cid, uid, form.getTreasuryProfileId());
+            // Neu HSV dung du bao thi gen lai du bao hoac tao moi du bao
+            if (profile.getUseForecast()){
+                processForecast(cid, uid, form.getTreasuryProfileId());
+            }
+            // Duyệt thành công thì xóa log gây lỗi trước đó
             commonErrorLogService.afterSuccess(cid, rootId, logType);
         } catch (Exception e){
             // Create err log
@@ -258,13 +274,16 @@ public class TreasuryHeaderService {
         }
         // build AP request
         CreateApTransHeaderDTO createApTransHeaderDTO = buildCreateApTransHeaderRequest(cid, uid, treasuryHeader, 3);
+        // document number cho rieng AP
+        String documentNumber = generateCode(cid, uid, treasuryHeader.getPostingDate());
+        createApTransHeaderDTO.setDocumentNumber(documentNumber);
         List<ApTransDetailDTO> items = buildCreateApTransDetailsRequest(cid, treasuryDetails);
-        // Set payment accountId
+        // Set payment accountId AP 09
         normalizedPaymentInfo(cid, uid, createApTransHeaderDTO, items);
         createApTransHeaderDTO.setItems(items);
         // create AP
         ApTransHeaderDTO res = apTransHeaderService.create(cid, uid, createApTransHeaderDTO);
-        createTreasuryPayment(cid, uid, res, treasuryHeader.getTreasuryType());
+        createTreasuryPayment(cid, uid, res, treasuryHeader.getTotalAmount(), Constants.TRANSACTION_HEADER_STATUS.draft.v());
     }
 
     private void normalizedPaymentInfo(Long cid, String uid, CreateApTransHeaderDTO headerDTO, List<ApTransDetailDTO> details){
@@ -285,6 +304,7 @@ public class TreasuryHeaderService {
         Long creditAccountId = getAccountId(itemList, 1);
 
         for (ApTransDetailDTO detail : details){
+            detail.setDocumentNumberHeader(headerDTO.getDocumentNumber());
             if (detail.getRecordType() == 1){
                 detail.setAccountId(creditAccountId);
             }else {
@@ -383,12 +403,14 @@ public class TreasuryHeaderService {
         Map<String, Object> payload = new HashMap<>();
         payload.put("rootId", res.getId());
         apTransHeaderService.finishRequest(cid, "system", payload, Constants.WORKFLOW_STATUS.approved.v());
+        //createTreasuryPayment(cid, uid, res, treasuryHeader.getTreasuryType(), Constants.TRANSACTION_HEADER_STATUS.approved.v());
     }
 
     private void createTreasuryPayment(Long cid,
                                        String uid,
                                        ApTransHeaderDTO header,
-                                       Integer treasuryType){
+                                       BigDecimal amount,
+                                       Integer state){
         TreasuryPaymentDTO request = TreasuryPaymentDTO.builder()
                 .apDocType(header.getApDocType())
                 .cashflowTypeId(header.getCashflowTypeId())
@@ -396,13 +418,15 @@ public class TreasuryHeaderService {
                 .documentNumber(header.getDocumentNumber())
                 .paymentMethod(header.getPaymentMethod())
                 .postingDate(header.getPostingDate())
-                .transactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v())
+                .transactionStage(state)
                 .referenceTransactionId(header.getId())
-                .treasuryType(treasuryType == 1 ? 2 : 1) // dao
+                .treasuryType(3)
                 .typeCreate(3)
                 .currencyId(header.getFromCurrencyId())
-                .transactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v())
+                .vendorId(header.getVendorId())
+                .description(header.getDescription())
                 .referenceTransaction("AP")
+                .localAmount(amount)
                 .companyId(cid)
                 .createBy(uid)
                 .build();
@@ -1443,13 +1467,39 @@ public class TreasuryHeaderService {
     }
 
     private void processForecast(Long cid, String uid, Long profileId){
-        // gen forecast
+        // gen du bao neu HSV dung du bao
         List<TreasuryForecast> existingForecasts = treasuryForecastRepo
-                .findByTreasuryProfileIdOrderByPaymentDateAsc(profileId);
+                    .findByTreasuryProfileIdOrderByPaymentDateAsc(profileId);
         if (existingForecasts.isEmpty()){
-            treasuryForecastService.generate(cid, uid, profileId);
+                treasuryForecastService.generate(cid, uid, profileId);
         }else {
-            treasuryForecastService.reGenerate(cid, uid, profileId);
+                treasuryForecastService.reGenerate(cid, uid, profileId);
+        }
+    }
+
+    private void validateDataSyncGL(Long cid, String uid,
+                                    TreasuryHeader header,
+                                    List<TreasuryDetails> details){
+        // build request before sync GL
+        CreateGlTransHeader request = buildCreateGlRequest(cid, header, details);
+        // validate
+        glTransHeaderService.validateCreateGlTransRequest(cid, uid, request);
+    }
+
+    private void validateDataSyncAP(Long cid, String uid, TreasuryHeader treasuryHeader, List<TreasuryDetails> treasuryDetails){
+        // build request AP to validate
+        CreateApTransHeaderDTO createApTransHeaderDTO = buildCreateApTransHeaderRequest(cid, uid, treasuryHeader, 1);
+        List<ApTransDetailDTO> items = buildCreateApTransDetailsRequest(cid, treasuryDetails);
+        createApTransHeaderDTO.setItems(items);
+        // validate
+        apTransHeaderService.validateTransactionRequest(cid, uid, createApTransHeaderDTO);
+
+        // validate rieng cho giai ngan gian tiep
+        if (treasuryHeader.getTransDocType() == 3){
+            // Set payment accountId AP 09
+            normalizedPaymentInfo(cid, uid, createApTransHeaderDTO, items);
+            // validate cho account AP 09
+            apTransHeaderService.validateTransactionRequest(cid, uid, createApTransHeaderDTO);
         }
     }
 

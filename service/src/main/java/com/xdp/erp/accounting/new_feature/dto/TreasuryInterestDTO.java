@@ -26,7 +26,9 @@ public class TreasuryInterestDTO extends XDPBaseDTO {
     // Ngày hiệu lực
     private Instant effectiveDate;
 
+    // FIXED / FLOATING / PENALTY
     private Long interestType;
+
     private String interestTypeCode;
 
     // Lãi suất
@@ -37,8 +39,8 @@ public class TreasuryInterestDTO extends XDPBaseDTO {
     // Phương pháp tính lãi
     // SIMPLE / REDUCING / COMPOUND
     private Long interestCalculationMethod;
-    private String calcMethodCode;
 
+    private String calcMethodCode;
 
     private String description;
 

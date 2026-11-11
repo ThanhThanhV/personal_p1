@@ -37,6 +37,7 @@ public class CommonErrorLogService {
         commonErrorLogRepo.save(log);
     }
 
+    // Duyệt thành công thì xóa log gây lỗi trước đó
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void afterSuccess(Long cid, Long referenceId, String type){
         deleteOldErrorLog(cid, referenceId, type);

@@ -347,7 +347,21 @@ public class Constants extends com.xdp.lib.utils.Constants {
         // ContractCreditGuard — giải ngân vượt hạn mức tín dụng của hợp đồng
         contract_credit_disbursement_exceeded("2235", "contract_credit_disbursement_exceeded", "contract-credit-disbursement-exceeded"),
         // ContractCreditGuard — hợp đồng không ở trạng thái Phê duyệt / Hoàn thành ký
-        contract_credit_contract_not_selectable("2236", "contract_credit_contract_not_selectable", "contract-credit-contract-not-selectable");
+        contract_credit_contract_not_selectable("2236", "contract_credit_contract_not_selectable", "contract-credit-contract-not-selectable"),
+        treasury_interest_active_is_required("2237", "treasury_interest_active_is_required", "treasury-interest-active-is-required"),
+        profile_amount_invalid("2238", "profile_amount_invalid", "profile-amount-invalid"),
+        total_disbursement_amount_invalid("2239", "total_disbursement_amount_invalid", "total-disbursement-amount-invalid"),
+        treasury_interest_state_invalid("2240", "treasury_interest_state_invalid", "treasury-interest-state-invalid"),
+        treasury_interest_type_invalid("2241", "treasury_interest_type_invalid", "treasury-interest-type-invalid"),
+        treasury_interest_rate_invalid("2242", "treasury_interest_rate_invalid", "treasury-interest-rate-invalid"),
+        treasury_interest_calc_method_invalid("2243", "treasury_interest_calc_method_invalid", "treasury-interest-calc_method-invalid"),
+        repayment_cycle_cannot_be_null("2244", "repayment_cycle_cannot_be_null", "repayment-cycle-cannot-be-null"),
+        first_repayment_date_cannot_be_null("2245", "first_repayment_date_cannot_be_null", "first-repayment-date-cannot-be-null"),
+        repayment_unit_cannot_be_null("2246", "repayment_unit_cannot_be_null", "repayment-unit-cannot-be-null"),
+        base_days_cannot_be_null("2247", "base_days_cannot_be_null", "base-days-cannot-be-null"),
+        term_unit_cannot_be_null("2248", "term_unit_cannot_be_null", "term-unit-cannot-be-null"),
+        maturity_date_cannot_be_null("2249", "maturity_date_cannot_be_null", "maturity-date-cannot-be-null"),
+        disbursement_date_cannot_be_null("2250", "maturity_date_cannot_be_null", "maturity-date-cannot-be-null");
 
         final String code;
         final String title;

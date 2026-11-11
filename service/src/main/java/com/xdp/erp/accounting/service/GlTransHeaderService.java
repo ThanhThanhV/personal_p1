@@ -258,7 +258,7 @@ public class GlTransHeaderService {
     /**
      * moduleId: null hoặc MODULE_ID.ALL (6) = tất cả phân hệ; giá trị khác = đúng phân hệ đó.
      */
-    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String currencyIds, String transactionStages, String cancelStatuses, Instant fromDate, Instant toDate, Integer statusWork, BigDecimal fromAmount, BigDecimal toAmount, Long moduleId, Pageable pageable) {
+    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String currencyIds, String transactionStages, String cancelStatuses, Instant fromDate, Instant toDate, Integer statusWork, BigDecimal fromAmount, BigDecimal toAmount, Long moduleId, String postingTypes, Pageable pageable) {
         Long moduleIdToQuery = moduleId == null || Constants.MODULE_ID.ALL.v().equals(moduleId) ? null : moduleId;
 
         var transactionTypeIdsToQuery = new ArrayList<Long>();
@@ -282,7 +282,14 @@ public class GlTransHeaderService {
             cancelStatusToQuery.add(Integer.parseInt(x));
         }
 
-        var result = repo.search(cid, search, transactionTypeIdsToQuery, currencyIdsToQuery, transactionStagesToQuery, cancelStatusToQuery, fromDate, toDate, statusWork, uid, fromAmount, toAmount, moduleIdToQuery, pageable);
+        // postingType (Constants.TRANSACTION_POSTING_TYPE): 0 = tất cả
+        var postingTypesToQuery = new ArrayList<Integer>();
+        for (String x : postingTypes.split(",")) {
+            if (!x.isBlank()) postingTypesToQuery.add(Integer.parseInt(x.trim()));
+        }
+        if (postingTypesToQuery.isEmpty()) postingTypesToQuery.add(0);
+
+        var result = repo.search(cid, search, transactionTypeIdsToQuery, currencyIdsToQuery, transactionStagesToQuery, cancelStatusToQuery, fromDate, toDate, statusWork, uid, fromAmount, toAmount, moduleIdToQuery, postingTypesToQuery, pageable);
 
         return result;
     }
@@ -2265,7 +2272,7 @@ public class GlTransHeaderService {
         return glTransHeader != null && Constants.FUNC_TYPE.off_balance.v().equals(glTransHeader.getFuncType());
     }
 
-    private void validateCreateGlTransRequest(Long cid, String uid, CreateGlTransHeader request) {
+    public void validateCreateGlTransRequest(Long cid, String uid, CreateGlTransHeader request) {
         if (Objects.isNull(request.getTransactionTypeId())) {
             throw new BusinessException(Constants.ValidationCode.transaction_type_id_is_null);
         }
