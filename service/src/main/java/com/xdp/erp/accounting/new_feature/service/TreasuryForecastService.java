@@ -989,7 +989,7 @@ public class TreasuryForecastService {
                 .treasuryProfileId(profile.getId())
                 .description(profile.getCode())
                 .productTypeId(profile.getProductTypeId())
-                .cashFlowTypeId(profile.getCashFlowTypeId())
+                .cashflowTypeId(profile.getCashflowTypeId())
                 .currencyId(profile.getCurrencyId())
                 //.transactionTypeId(profile.getTransactionTypeId())
                 .cancelStatus(Constants.CANCEL_STATUS_NORMAL)

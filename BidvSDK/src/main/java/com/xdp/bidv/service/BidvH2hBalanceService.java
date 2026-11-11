@@ -142,6 +142,33 @@ public class BidvH2hBalanceService {
             return;
         }
 
+        /**
+         * Giao dịch đã được người dùng import trước (chưa có seq): cập nhật dòng đó thay vì tạo dòng trùng,
+         * giữ nguyên chứng từ đã liên kết.
+         */
+        BidvBalanceTransaction imported = transactionRepo
+                .findFirstByCompanyIdAndAccountNoAndRefNoAndDorcAndAmountAndTransDateAndSeqIsNullAndSourceOrderByIdAsc(
+                        companyId,
+                        accountNo,
+                        refNo,
+                        trim(dto.getDorc()),
+                        toBigDecimal(dto.getAmount()),
+                        trim(dto.getTransDate()),
+                        BankTransactionImportService.SOURCE_IMPORT
+                )
+                .orElse(null);
+        if (imported != null) {
+            confirmImported(imported, logId, dto);
+            log.info(
+                    "BIDV transaction matched imported row id={}. accountNo={}, refNo={}, seq={}",
+                    imported.getId(),
+                    accountNo,
+                    refNo,
+                    seq
+            );
+            return;
+        }
+
         try {
 
             BidvBalanceTransaction entity = new BidvBalanceTransaction();
@@ -209,6 +236,8 @@ public class BidvH2hBalanceService {
 
             entity.setStatusTrans("NEW");
 
+            entity.setSource(BankTransactionImportService.SOURCE_API);
+
             entity.setDuplicated(false);
 
             transactionRepo.save(entity);
@@ -240,6 +269,39 @@ public class BidvH2hBalanceService {
 
             throw ex;
         }
+    }
+
+    /**
+     * Bổ sung dữ liệu BIDV vào dòng đã import. Không đổi số tiền, loại, ngày (đã khớp) và treasury_payment_id.
+     * Thông tin bên gửi/nhận chỉ điền khi dòng import để trống, để không ghi đè dữ liệu người dùng nhập.
+     */
+    private void confirmImported(BidvBalanceTransaction entity, Long logId, BidvTransactionDTO dto) {
+        entity.setLogId(logId);
+        entity.setSeq(trim(dto.getSeq()));
+        entity.setTransTime(trim(dto.getTransTime()));
+        entity.setEndBal(toBigDecimal(dto.getEndBal()));
+        entity.setChannelRef(trim(dto.getChannelRef()));
+        entity.setChannelId(trim(dto.getChannelID()));
+        entity.setBusinessDate(trim(dto.getBusinessDate()));
+        entity.setVa(trim(dto.getVa()));
+        entity.setTransCode(trim(dto.getTransCode()));
+        entity.setFrBankCode(trim(dto.getFrBankCode()));
+        entity.setToBankCode(trim(dto.getToBankCode()));
+        entity.setExt1(trim(dto.getExt1()));
+        entity.setExt2(trim(dto.getExt2()));
+        entity.setExt3(trim(dto.getExt3()));
+        entity.setExt4(trim(dto.getExt4()));
+        entity.setExt5(trim(dto.getExt5()));
+        if (entity.getRemark() == null) entity.setRemark(trim(dto.getRemark()));
+        if (entity.getFrBankName() == null) entity.setFrBankName(trim(dto.getFrBankName()));
+        if (entity.getFrAccNo() == null) entity.setFrAccNo(trim(dto.getFrAccNo()));
+        if (entity.getFrAccName() == null) entity.setFrAccName(trim(dto.getFrAccName()));
+        if (entity.getToBankName() == null) entity.setToBankName(trim(dto.getToBankName()));
+        if (entity.getToAccNo() == null) entity.setToAccNo(trim(dto.getToAccNo()));
+        if (entity.getToAccName() == null) entity.setToAccName(trim(dto.getToAccName()));
+        entity.setRawData(toJson(dto));
+        entity.setSource(BankTransactionImportService.SOURCE_IMPORT_CONFIRMED);
+        transactionRepo.save(entity);
     }
 
     private String toJson(Object object) {

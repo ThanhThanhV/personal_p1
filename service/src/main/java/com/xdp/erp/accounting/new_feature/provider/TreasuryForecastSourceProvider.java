@@ -176,8 +176,8 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
                 }
 
                 // 2b. Lọc theo cashflowTypeId nếu có
-                if (criteria.getCashflowTypeId() != null && tp != null && tp.getCashFlowTypeId() != null) {
-                    boolean matchesCfId = criteria.getCashflowTypeId().equals(tp.getCashFlowTypeId());
+                if (criteria.getCashflowTypeId() != null && tp != null && tp.getCashflowTypeId() != null) {
+                    boolean matchesCfId = criteria.getCashflowTypeId().equals(tp.getCashflowTypeId());
                     boolean isLoanRelated = criteria.getCashflowTypeCode() != null
                             && criteria.getCashflowTypeCode().toUpperCase().contains("VAY");
                     if (!matchesCfId && !isLoanRelated) {
@@ -297,8 +297,8 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
                     }
                 }
 
-                if (criteria.getCashflowTypeId() != null && tp.getCashFlowTypeId() != null) {
-                    if (!criteria.getCashflowTypeId().equals(tp.getCashFlowTypeId())) {
+                if (criteria.getCashflowTypeId() != null && tp.getCashflowTypeId() != null) {
+                    if (!criteria.getCashflowTypeId().equals(tp.getCashflowTypeId())) {
                         continue;
                     }
                 }
@@ -414,9 +414,9 @@ public class TreasuryForecastSourceProvider implements ForecastDocumentSourcePro
                     }
                 }
 
-                // 2b. Lọc theo CashflowTypeId nếu chứng từ có chỉ định cashFlowTypeId
-                if (criteria.getCashflowTypeId() != null && tp.getCashFlowTypeId() != null) {
-                    if (!criteria.getCashflowTypeId().equals(tp.getCashFlowTypeId())) {
+                // 2b. Lọc theo cashflowTypeId nếu chứng từ có chỉ định cashflowTypeId
+                if (criteria.getCashflowTypeId() != null && tp.getCashflowTypeId() != null) {
+                    if (!criteria.getCashflowTypeId().equals(tp.getCashflowTypeId())) {
                         continue;
                     }
                 }

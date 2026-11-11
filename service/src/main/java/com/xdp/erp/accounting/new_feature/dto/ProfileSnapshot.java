@@ -22,7 +22,7 @@ public class ProfileSnapshot {
 
     private String name;
 
-    private Long cashFlowTypeId;
+    private Long cashflowTypeId;
 
     private String contractCode;
 
