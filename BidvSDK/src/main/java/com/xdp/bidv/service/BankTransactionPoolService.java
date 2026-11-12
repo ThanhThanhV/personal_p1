@@ -2,6 +2,7 @@ package com.xdp.bidv.service;
 
 import com.xdp.bidv.model.BidvBalanceTransaction;
 import com.xdp.bidv.repo.BidvBalanceTransactionRepo;
+import com.xdp.bidv.response.BankTransactionMappedCountResponse;
 import com.xdp.erp.accounting.new_feature.service.BankTransactionLinker;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
@@ -35,6 +36,24 @@ public class BankTransactionPoolService implements BankTransactionLinker {
 
     public Page<Map<String, Object>> search(Long companyId, String search, String dorc, Integer mapped, Pageable pageable) {
         return transactionRepo.searchPool(companyId, search, dorc, mapped, pageable).map(this::withTransactionTime);
+    }
+
+    /**
+     * Tổng số giao dịch đã liên kết / chưa liên kết treasury_payment, lọc giống màn danh sách.
+     *
+     * @param dorc D = báo nợ, C = báo có, null = tất cả
+     */
+    public BankTransactionMappedCountResponse countByMapped(Long companyId, String search, String dorc) {
+        Map<String, Object> row = transactionRepo.countPoolByMapped(companyId, search, dorc, -1);
+        return BankTransactionMappedCountResponse.builder()
+                .totalMapped(toLong(row, "totalMapped"))
+                .totalUnmapped(toLong(row, "totalUnmapped"))
+                .build();
+    }
+
+    private static Long toLong(Map<String, Object> row, String key) {
+        Object value = row == null ? null : row.get(key);
+        return value instanceof Number number ? number.longValue() : 0L;
     }
 
     public Map<String, Object> getDetail(Long companyId, Long id) {
