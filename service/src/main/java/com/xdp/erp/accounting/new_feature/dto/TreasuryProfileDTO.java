@@ -98,7 +98,7 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
 
     // 360/365
     private Integer baseDays;
-    @NotNull
+
     // Loại vay/cho vay (vay:0 / cho vay:1)
     private Integer treasuryType;
 
