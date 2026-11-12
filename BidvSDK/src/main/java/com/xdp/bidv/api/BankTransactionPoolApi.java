@@ -53,6 +53,22 @@ public class BankTransactionPoolApi {
         }
     }
 
+    @GetMapping("/count-by-mapped")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Tổng số giao dịch đã liên kết và chưa liên kết treasury_payment")
+    public ResponseEntity<?> countByMapped(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestParam(value = "search", defaultValue = "#") String search,
+            @Parameter(description = "D = báo nợ, C = báo có, bỏ trống = tất cả")
+            @RequestParam(value = "dorc", required = false) String dorc) {
+        try {
+            return ResponseUtils.handlerSuccess(
+                    poolService.countByMapped(cid, processSearchString(search.trim()), dorc));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @PostMapping("/validate-import")
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Kiểm tra file import, trả lại từng dòng kèm lỗi và cờ trùng, không lưu")

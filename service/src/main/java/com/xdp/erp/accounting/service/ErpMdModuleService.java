@@ -3405,5 +3405,57 @@ public class ErpMdModuleService {
 
     }
 
+    public List<ErpAccountDTO> getListErpContractByCid(Long cid, String uid) {
+        String url = ErpMDServiceURL + "/erp/contract/get-list-by-company";
+        try {
+            HttpMethod method = HttpMethod.GET;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+
+            Map<String, Object> params = new HashMap<>();
+
+            var request = new HttpEntity<>(headers);
+            var response = restTemplate.exchange(url, method, request,
+                    new ParameterizedTypeReference<BaseResponse<List<ErpAccountDTO>>>() {
+                    }, params);
+
+            BaseResponse<List<ErpAccountDTO>> resp = response.getBody();
+            if (ObjectUtils.isEmpty(resp)) {
+                return new ArrayList<>();
+            }
+
+            return resp.getData();
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
+    public ErpContractDTO getErpContractById(Long cid, String uid, Long id) {
+        String url = ErpMDServiceURL + "/erp/contract/" + id;
+        try {
+            HttpMethod method = HttpMethod.GET;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+
+            Map<String, Object> params = new HashMap<>();
+
+            var request = new HttpEntity<>(headers);
+            var response = restTemplate.exchange(url, method, request,
+                    new ParameterizedTypeReference<BaseResponse<ErpContractDTO>>() {
+                    }, params);
+
+            BaseResponse<ErpContractDTO> resp = response.getBody();
+            if (ObjectUtils.isEmpty(resp)) {
+                return null;
+            }
+
+            return resp.getData();
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
 
 }
