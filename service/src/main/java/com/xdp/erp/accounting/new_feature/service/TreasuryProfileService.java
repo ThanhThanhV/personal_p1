@@ -1149,10 +1149,10 @@ public class TreasuryProfileService {
         BigDecimal totalDisbursedAmountFcy = sum(data, TreasuryProfileReportDTO::getTotalDisbursedAmountFcy);
         BigDecimal totalBalance = sum(data, TreasuryProfileReportDTO::getBalance);
 
-        BigDecimal totalPrincipalPaidFcy = sum(data, TreasuryProfileReportDTO::getTotalPrincipalPaidFcy);
+        /*BigDecimal totalPrincipalPaidFcy = sum(data, TreasuryProfileReportDTO::getTotalPrincipalPaidFcy);
         BigDecimal totalInterestFcy = sum(data, TreasuryProfileReportDTO::getTotalInterestFcy);
         BigDecimal totalInterestPaidFcy = sum(data, TreasuryProfileReportDTO::getTotalInterestPaidFcy);
-        BigDecimal remainingPrincipalFcy = sum(data, TreasuryProfileReportDTO::getRemainingPrincipalFcy);
+        BigDecimal remainingPrincipalFcy = sum(data, TreasuryProfileReportDTO::getRemainingPrincipalFcy);*/
 
         Map<String, Object> sumRow = new LinkedHashMap<>();
 
@@ -1252,7 +1252,7 @@ public class TreasuryProfileService {
         return styleWidthRow;
     }
 
-    private String getTerm(Integer term, String termUnit) {
+    /*private String getTerm(Integer term, String termUnit) {
         if (term == null || termUnit == null) {
             return "";
         }
@@ -1265,7 +1265,7 @@ public class TreasuryProfileService {
         };
 
         return unit.isEmpty() ? "" : term + " " + unit;
-    }
+    }*/
 
     /**
      * "Hạn mức hợp đồng" + "Hạn mức khả dụng" cho màn HSV khi chọn hợp đồng. Tính tại chỗ (tổng hạn mức

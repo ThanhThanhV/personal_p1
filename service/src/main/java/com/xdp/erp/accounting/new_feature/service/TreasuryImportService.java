@@ -749,6 +749,15 @@ public class TreasuryImportService {
                     break;
                 }
             }
+
+            try {
+                erpMdModuleService.validateLeafAccounts(cid, uid, listAccountIds);
+            }catch (Exception e){
+                valid = false;
+                fieldErrs.add("items");
+                errMessages.add(MessageContext.getMessage("account_is_not_leaf_account", new Object[]{line}));
+            }
+
             List<ErpAccountDTO> accountIds = ErpAccountDTOList.stream()
                     .filter(account -> listAccountIds.contains(account.getId()))
                     .toList();
@@ -921,6 +930,15 @@ public class TreasuryImportService {
                     break;
                 }
             }
+
+            try {
+                erpMdModuleService.validateLeafAccounts(cid, uid, listAccountIds);
+            }catch (Exception e){
+                valid = false;
+                fieldErrs.add("items");
+                errMessages.add(MessageContext.getMessage("account_is_not_leaf_account", new Object[]{line}));
+            }
+
             List<ErpAccountDTO> accountIds = ErpAccountDTOList.stream()
                     .filter(account -> listAccountIds.contains(account.getId()))
                     .toList();
@@ -1113,6 +1131,15 @@ public class TreasuryImportService {
                     break;
                 }
             }
+
+            try {
+                erpMdModuleService.validateLeafAccounts(cid, uid, listAccountIds);
+            }catch (Exception e){
+                valid = false;
+                fieldErrs.add("items");
+                errMessages.add(MessageContext.getMessage("account_is_not_leaf_account", new Object[]{line}));
+            }
+
             List<ErpAccountDTO> accountIds = accountDTOList.stream()
                     .filter(account -> listAccountIds.contains(account.getId()))
                     .toList();
@@ -1295,12 +1322,7 @@ public class TreasuryImportService {
             if (details == null || details.isEmpty()) {
                 valid = false;
                 fieldErrs.add("items");
-                errMessages.add(
-                        MessageContext.getMessage(
-                                "account_id_is_null",
-                                new Object[]{line}
-                        )
-                );
+                errMessages.add(MessageContext.getMessage("account_id_is_null", new Object[]{line}));
             } else {
                 Set<Long> listAccountIds = new HashSet<>();
 
@@ -1317,12 +1339,7 @@ public class TreasuryImportService {
                     if (transactionCode == null || transactionCode.isBlank()) {
                         valid = false;
                         fieldErrs.add("transactionCode");
-                        errMessages.add(
-                                MessageContext.getMessage(
-                                        "transaction_code_must_not_be_null",
-                                        new Object[]{line}
-                                )
-                        );
+                        errMessages.add(MessageContext.getMessage("transaction_code_must_not_be_null", new Object[]{line}));
                     } else if (Objects.equals(
                             item.getRecordType(),
                             Constants.TRANSACTION_RECORD_TYPE_DEBIT)
@@ -1330,24 +1347,14 @@ public class TreasuryImportService {
 
                         valid = false;
                         fieldErrs.add("transactionCode");
-                        errMessages.add(
-                                MessageContext.getMessage(
-                                        "transaction_code_not_found",
-                                        new Object[]{line, transactionCode}
-                                )
-                        );
+                        errMessages.add(MessageContext.getMessage("transaction_code_not_found", new Object[]{line, transactionCode}));
                     }
 
                     // Validate description
                     if (item.getDescription() == null) {
                         valid = false;
                         fieldErrs.add("description");
-                        errMessages.add(
-                                MessageContext.getMessage(
-                                        "description_must_not_be_null",
-                                        new Object[]{line}
-                                )
-                        );
+                        errMessages.add(MessageContext.getMessage("description_must_not_be_null", new Object[]{line}));
                     }
 
                     // Validate accountId
@@ -1355,12 +1362,7 @@ public class TreasuryImportService {
                     if (accountId == null) {
                         valid = false;
                         fieldErrs.add("items");
-                        errMessages.add(
-                                MessageContext.getMessage(
-                                        "account_id_is_null",
-                                        new Object[]{line}
-                                )
-                        );
+                        errMessages.add(MessageContext.getMessage("account_id_is_null", new Object[]{line}));
                     } else {
                         listAccountIds.add(accountId);
                     }
@@ -1372,21 +1374,14 @@ public class TreasuryImportService {
                             || item.getSegments().isEmpty())) {
                         valid = false;
                         fieldErrs.add("items");
-                        errMessages.add(
-                                MessageContext.getMessage(
-                                        "segment_is_null",
-                                        new Object[]{line}
-                                )
-                        );
+                        errMessages.add(MessageContext.getMessage("segment_is_null", new Object[]{line}));
                     }
 
                     // Validate recordType và tính tổng Nợ/Có
                     Integer recordType = item.getRecordType();
                     BigDecimal amount = item.getLocalAmount();
 
-                    if (Objects.equals(
-                            recordType,
-                            Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                    if (Objects.equals(recordType, Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
 
                         hasDebit = true;
 
@@ -1394,9 +1389,7 @@ public class TreasuryImportService {
                             debit = debit.add(amount);
                         }
 
-                    } else if (Objects.equals(
-                            recordType,
-                            Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                    } else if (Objects.equals(recordType, Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
 
                         hasCredit = true;
 
@@ -1407,37 +1400,30 @@ public class TreasuryImportService {
                     } else {
                         valid = false;
                         fieldErrs.add("items");
-                        errMessages.add(
-                                MessageContext.getMessage(
-                                        "record_type_invalid",
-                                        new Object[]{line}
-                                )
-                        );
+                        errMessages.add(MessageContext.getMessage("record_type_invalid", new Object[]{line}));
                     }
+                }
+
+                try {
+                    erpMdModuleService.validateLeafAccounts(cid, uid, listAccountIds);
+                }catch (Exception e){
+                    valid = false;
+                    fieldErrs.add("items");
+                    errMessages.add(MessageContext.getMessage("account_is_not_leaf_account", new Object[]{line}));
                 }
 
                 // Validate phải có ít nhất một dòng Nợ và một dòng Có
                 if (!hasDebit || !hasCredit) {
                     valid = false;
                     fieldErrs.add("items");
-                    errMessages.add(
-                            MessageContext.getMessage(
-                                    "debit_credit_required",
-                                    new Object[]{line}
-                            )
-                    );
+                    errMessages.add(MessageContext.getMessage("debit_credit_required", new Object[]{line}));
                 }
 
                 // Validate tổng Nợ = tổng Có
                 if (debit.abs().compareTo(credit.abs()) != 0) {
                     valid = false;
                     fieldErrs.add("items");
-                    errMessages.add(
-                            MessageContext.getMessage(
-                                    "debit_and_credit_not_equal",
-                                    new Object[]{line}
-                            )
-                    );
+                    errMessages.add(MessageContext.getMessage("debit_and_credit_not_equal", new Object[]{line}));
                 }
 
                 // Validate account
@@ -1459,12 +1445,7 @@ public class TreasuryImportService {
 
                     valid = false;
                     fieldErrs.add("items");
-                    errMessages.add(
-                            MessageContext.getMessage(
-                                    "currency-account-not-equals-currency-transaction",
-                                    new Object[]{line}
-                            )
-                    );
+                    errMessages.add(MessageContext.getMessage("currency-account-not-equals-currency-transaction", new Object[]{line}));
                     break;
                 }
             }
