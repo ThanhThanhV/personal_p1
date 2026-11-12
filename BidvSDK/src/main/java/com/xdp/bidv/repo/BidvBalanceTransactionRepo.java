@@ -114,6 +114,19 @@ public interface BidvBalanceTransactionRepo
                                          @Param("mapped") Integer mapped,
                                          Pageable pageable);
 
+    /**
+     * Đếm số giao dịch đã liên kết (treasuryPaymentId có giá trị) và chưa liên kết (treasuryPaymentId NULL)
+     * theo cùng bộ lọc với danh sách pool. Truyền mapped = -1 để đếm cả hai nhóm.
+     */
+    @Query("SELECT " +
+            "COALESCE(SUM(CASE WHEN b.treasuryPaymentId IS NOT NULL THEN 1 ELSE 0 END), 0) AS totalMapped, " +
+            "COALESCE(SUM(CASE WHEN b.treasuryPaymentId IS NULL THEN 1 ELSE 0 END), 0) AS totalUnmapped " +
+            "FROM BidvBalanceTransaction b " + POOL_FILTER)
+    Map<String, Object> countPoolByMapped(@Param("companyId") Long companyId,
+                                          @Param("search") String search,
+                                          @Param("dorc") String dorc,
+                                          @Param("mapped") Integer mapped);
+
     @Query("SELECT " + POOL_COLUMNS + DETAIL_EXTRA_COLUMNS + POOL_FROM + "WHERE b.companyId = :companyId AND b.id = :id")
     Optional<Map<String, Object>> findPoolDetail(@Param("companyId") Long companyId, @Param("id") Long id);
 
