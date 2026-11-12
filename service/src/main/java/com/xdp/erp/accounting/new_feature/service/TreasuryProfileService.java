@@ -13,6 +13,7 @@ import com.xdp.erp.accounting.new_feature.model.*;
 import com.xdp.erp.accounting.new_feature.repo.*;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
+import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
@@ -20,6 +21,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
+import com.xdp.md.sdk.dto.erp.ErpContractDTO;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import io.vertx.core.json.JsonObject;
 import jakarta.transaction.Transactional;
@@ -52,11 +54,13 @@ public class TreasuryProfileService {
     private final WorkflowService workflowService;
     private final TreasuryTransactionService treasuryTransactionService;
     private final TreasuryForecastService treasuryForecastService;
+    private final ErpMdModuleService erpMdModuleService;
 
     private final TreasuryInterestRepo treasuryInterestRepo;
     private final TreasuryProfileHistoryRepo treasuryProfileHistoryRepo;
     private final TreasuryProfileRepo treasuryProfileRepo;
     private final ContractCreditGuard contractCreditGuard;
+    private final ErpContractBalanceRepo erpContractBalanceRepo;
 
     private final ObjectMapper objectMapper;
 
@@ -78,7 +82,7 @@ public class TreasuryProfileService {
     @Transactional
     public TreasuryProfileDTO update(Long cid, String uid, TreasuryProfileDTO headerDTO) {
         // validate
-        validateUpdateRequest(headerDTO);
+        validateUpdateRequest(cid, uid, headerDTO);
         TreasuryProfile header = getHeader(headerDTO.getId(), cid);
         // changes data old -> new
         List<TreasuryHistoryChangeDTO> changes = new ArrayList<>();
@@ -197,6 +201,8 @@ public class TreasuryProfileService {
         TreasuryProfile header = getHeader(id, cid);
         softDelete(uid, header);
         TreasuryProfile savedHeader = treasuryProfileRepo.save(header);
+        // tang han muc hop dong
+        releaseContractBalance(cid, savedHeader);
         return TreasuryProfile.toDTO(savedHeader);
     }
 
@@ -273,7 +279,7 @@ public class TreasuryProfileService {
         return ExcelUtils.processExportDataV2(file, template, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
-    private void validateUpdateRequest(TreasuryProfileDTO headerDTO) {
+    private void validateUpdateRequest(Long cid, String uid, TreasuryProfileDTO headerDTO) {
 
         if (headerDTO == null) {
             throw new BusinessException(Constants.ValidationCode.treasury_profile_header_is_required);
@@ -281,6 +287,15 @@ public class TreasuryProfileService {
 
         if (headerDTO.getId() == null) {
             throw new BusinessException(Constants.ValidationCode.treasury_profile_header_id_is_required);
+        }
+
+        // Validate kỳ thanh toán
+        switch (headerDTO.getTermUnit()) {
+            case "DAY":
+            case "MONTH":
+            case "YEAR":
+                break;
+            default: throw new BusinessException(Constants.ValidationCode.unsupported_term_unit);
         }
 
         // Validate neu dung du bao
@@ -295,8 +310,8 @@ public class TreasuryProfileService {
             throw new BusinessException(Constants.ValidationCode.profile_amount_invalid);
         }
 
-        // Hạn mức hợp đồng kiểm bằng ContractCreditGuard (số máy chủ tính) trong create()/update(),
-        // không so với limitAmount do client gửi lên.
+        // Validate han muc hop dong
+        validateErpContract(cid, uid, headerDTO);
 
     }
 
@@ -304,6 +319,16 @@ public class TreasuryProfileService {
         if (headerDTO == null) {
             throw new BusinessException(Constants.ValidationCode.treasury_profile_header_is_required);
         }
+
+        // Validate kỳ thanh toán
+        switch (headerDTO.getTermUnit()) {
+            case "DAY":
+            case "MONTH":
+            case "YEAR":
+                break;
+            default: throw new BusinessException(Constants.ValidationCode.unsupported_term_unit);
+        }
+
         // Validate neu dung du bao
         if (headerDTO.getUseForecast()){
             // Validate lãi suất
@@ -312,12 +337,47 @@ public class TreasuryProfileService {
             validatePaymentInfo(headerDTO);
         }
         // Validate hạn mưc hợp đồng
-        applyCreditSnapshot(headerDTO, contractCreditGuard.assertCanCreateProfile(
-                cid, uid, headerDTO.getContractId(), lcyOf(headerDTO.getAmount(), headerDTO.getExchangeRate())));
+        /*applyCreditSnapshot(headerDTO, contractCreditGuard.assertCanCreateProfile(
+                cid, uid, headerDTO.getContractId(), lcyOf(headerDTO.getAmount(), headerDTO.getExchangeRate())));*/
+        validateErpContract(cid, uid, headerDTO);
 
         if (headerDTO.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
             throw new BusinessException(Constants.ValidationCode.profile_amount_invalid);
         }
+    }
+
+    private void validateErpContract(Long cid, String uid, TreasuryProfileDTO headerDTO) {
+        // Validate amount
+        BigDecimal amount = headerDTO.getAmount();
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BusinessException(Constants.ValidationCode.treasury_profile_amount_invalid);
+        }
+
+        // Get contract
+        ErpContractDTO contract = erpMdModuleService.getErpContractById(cid, uid, headerDTO.getContractId());
+
+        if (contract == null) {
+            throw new BusinessException(Constants.ValidationCode.contract_not_found);
+        }
+
+        // Get existing balance
+        ErpContractBalance balance = erpContractBalanceRepo.findByCompanyIdAndContractId(cid, headerDTO.getContractId());
+
+        // Initialize balance if not exists
+        if (balance == null) {
+            balance = ErpContractBalance.of(cid, uid, contract);
+        }
+
+        // Validate available balance
+        BigDecimal currentBalance = balance.getBalance();
+
+        if (currentBalance == null || amount.compareTo(currentBalance) > 0) {
+            throw new BusinessException(Constants.ValidationCode.contract_balance_not_enough);
+        }
+
+        // update balance
+        balance.setBalance(currentBalance.subtract(amount));
+        erpContractBalanceRepo.save(balance);
     }
 
     // Phải có ít nhất một interest ACTIVE có hiệu lực bằng hoặc trước ngày hiệu lực của profile.
@@ -369,23 +429,15 @@ public class TreasuryProfileService {
         if(headerDTO.getCurrencyId() == null){
             throw new BusinessException(Constants.ValidationCode.currency_id_is_null);
         }
-        if (headerDTO.getTermUnit() == null || headerDTO.getTerm() == null){
+        /*if (headerDTO.getTermUnit() == null || headerDTO.getTerm() == null){
             throw new BusinessException(Constants.ValidationCode.term_unit_cannot_be_null);
-        }
-        if(headerDTO.getMaturityDate() == null){
+        }*/
+        /*if(headerDTO.getMaturityDate() == null){
             throw new BusinessException(Constants.ValidationCode.maturity_date_cannot_be_null);
-        }
-        if (headerDTO.getDisbursementDate() == null){
+        }*/
+        /*if (headerDTO.getDisbursementDate() == null){
             throw new BusinessException(Constants.ValidationCode.disbursement_date_cannot_be_null);
-        }
-        // Validate kỳ thanh toán
-        switch (headerDTO.getTermUnit()) {
-            case "DAY":
-            case "MONTH":
-            case "YEAR":
-                break;
-            default: throw new BusinessException(Constants.ValidationCode.unsupported_term_unit);
-        }
+        }*/
     }
 
     private void validateRequiredInterest(TreasuryInterestDTO interest) {
@@ -1220,13 +1272,20 @@ public class TreasuryProfileService {
      * từ contract-service, đã giải ngân từ DB kế toán) — không còn đọc/ghi bảng EContractBalance.
      */
     public EContractBalanceDTO getByContractId(Long cid, String uid, Long contractId) {
-        ContractCreditGuard.Snapshot s = contractCreditGuard.snapshot(cid, uid, contractId);
-        return EContractBalanceDTO.builder()
-                .contractId(contractId)
-                .contractCode(s.contractCode())
-                .limitAmount(s.totalLimit())
-                .balance(s.available())
-                .build();
+        //ContractCreditGuard.Snapshot s = contractCreditGuard.snapshot(cid, uid, contractId);
+        ErpContractDTO contract = erpMdModuleService.getErpContractById(cid, uid, contractId);
+        if (contract == null) {
+            throw new BusinessException(Constants.ValidationCode.contract_not_found);
+        }
+
+        ErpContractBalance balance = erpContractBalanceRepo.findByCompanyIdAndContractId(cid, contractId);
+        // chua co balance thi tao moi
+        if (balance == null) {
+            balance = ErpContractBalance.of(cid, uid, contract);
+            balance = erpContractBalanceRepo.save(balance);
+        }
+
+        return ErpContractBalance.toDTO(balance);
     }
 
     /** HSV còn hiệu lực gắn hợp đồng, kèm số đã giải ngân thực tế — contract-service hiển thị ở tab Hợp đồng tín dụng. */
@@ -1262,5 +1321,12 @@ public class TreasuryProfileService {
         BigDecimal ownDisbursed = Optional.ofNullable(current.getTotalDisbursedAmountLcy()).orElse(BigDecimal.ZERO);
         BigDecimal requested = sameContract ? newLcy.subtract(ownDisbursed) : newLcy;
         applyCreditSnapshot(dto, contractCreditGuard.assertCanCreateProfile(cid, uid, newContractId, requested));
+    }
+
+    private void releaseContractBalance(Long cid, TreasuryProfile profile){
+        ErpContractBalance balance = erpContractBalanceRepo.findByCompanyIdAndContractId(cid, profile.getContractId());
+        BigDecimal newBalance = balance.getBalance().add(profile.getAmount());
+        balance.setBalance(newBalance);
+        erpContractBalanceRepo.save(balance);
     }
 }
