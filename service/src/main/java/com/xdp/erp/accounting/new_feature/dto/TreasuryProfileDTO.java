@@ -43,18 +43,22 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     // Phương thức giải ngân
     private Long disbursementMethod;
     // Thời hạn vay
+    @NotNull
     private Integer term;
     // Đơn vị thời gian
+    @NotNull
     private String termUnit;
     // Loại tiền
     private Long currencyId;
     // Ngày giải ngân
+    @NotNull
     private Instant disbursementDate;
     // Loại tỷ giá
     private Long exchangeRateTypeId;
     // Ma loai ti gia
     private String exchangeRateType;
     // Ngày đáo hạn
+    @NotNull
     private Instant maturityDate;
     // Tỷ giá
     private BigDecimal exchangeRate;

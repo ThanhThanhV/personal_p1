@@ -361,7 +361,9 @@ public class Constants extends com.xdp.lib.utils.Constants {
         base_days_cannot_be_null("2247", "base_days_cannot_be_null", "base-days-cannot-be-null"),
         term_unit_cannot_be_null("2248", "term_unit_cannot_be_null", "term-unit-cannot-be-null"),
         maturity_date_cannot_be_null("2249", "maturity_date_cannot_be_null", "maturity-date-cannot-be-null"),
-        disbursement_date_cannot_be_null("2250", "maturity_date_cannot_be_null", "maturity-date-cannot-be-null");
+        disbursement_date_cannot_be_null("2250", "maturity_date_cannot_be_null", "maturity-date-cannot-be-null"),
+        contract_not_found("2251", "contract_not_found", "contract-not-found"),
+        treasury_profile_amount_invalid("2252", "treasury_profile_amount_invalid", "treasury-profile-amount-invalid");
 
         final String code;
         final String title;
