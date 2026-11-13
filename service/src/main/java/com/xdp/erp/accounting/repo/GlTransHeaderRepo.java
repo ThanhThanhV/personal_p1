@@ -406,12 +406,12 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             "gth.posting_date AS posting_date, " +
             "CASE " +
             "    WHEN gth.module_id = 2 THEN " +
-            "        (SELECT c.customer_name " +
+            "        (SELECT c.account_name " +
             "         FROM md_service.crm_customer c " +
             "         LEFT JOIN {h-schema}ar_trans_header ath ON c.id = ath.customer_id " +
             "         WHERE gth.func_id = ath.id) " +
             "    WHEN gth.module_id = 5 THEN " +
-            "        (SELECT v.vendor_name " +
+            "        (SELECT v.name_vi_pri " +
             "         FROM md_service.vendor v " +
             "         LEFT JOIN {h-schema}ap_trans_header ap ON v.id = ap.vendor_id " +
             "         WHERE gth.func_id = ap.id) " +
@@ -423,7 +423,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             "END AS payer_name, " +
             "CASE " +
             "    WHEN gth.module_id = 2 THEN " +
-            "        (SELECT c.address1 " +
+            "        (SELECT c.account_address " +
             "         FROM md_service.crm_customer c " +
             "         LEFT JOIN {h-schema}ar_trans_header ath ON c.id = ath.customer_id " +
             "         WHERE gth.func_id = ath.id) " +
@@ -476,7 +476,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
                                                        @Param("transactionStage") Integer transactionStage);
     List<GlTransHeader> findAllByCompanyIdAndStatusAndEditFromId(Long cid, Integer status, Long editFromId);
 
-    @Query(value = "select c.currency_name from md_service.erp_currency c where c.id = :id and c.company_id = :cid", nativeQuery = true)
+    @Query(value = "select c.name from md_service.unit c where c.id = :id and c.company_id = :cid", nativeQuery = true)
     String findCurrencyByIdAndCompanyId(@Param("id") Long currencyId, @Param("cid") Long cid);
 
     @Query(value = "select  * from md_service.erp_account a  where a.company_id =:cid and a.status=1",nativeQuery = true)
