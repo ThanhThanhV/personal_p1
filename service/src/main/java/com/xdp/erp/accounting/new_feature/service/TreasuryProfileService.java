@@ -371,13 +371,16 @@ public class TreasuryProfileService {
         // Validate available balance
         BigDecimal currentBalance = balance.getBalance();
 
-        if (currentBalance == null || amount.compareTo(currentBalance) > 0) {
-            throw new BusinessException(Constants.ValidationCode.contract_balance_not_enough);
-        }
+        // co han muc thi tru han muc
+        if (currentBalance != null) {
+            if (amount.compareTo(currentBalance) > 0) {
+                throw new BusinessException(Constants.ValidationCode.contract_balance_not_enough);
+            }
 
-        // update balance
-        balance.setBalance(currentBalance.subtract(amount));
-        erpContractBalanceRepo.save(balance);
+            // update balance
+            balance.setBalance(currentBalance.subtract(amount));
+            erpContractBalanceRepo.save(balance);
+        }
     }
 
     // Phải có ít nhất một interest ACTIVE có hiệu lực bằng hoặc trước ngày hiệu lực của profile.
@@ -1325,8 +1328,10 @@ public class TreasuryProfileService {
 
     private void releaseContractBalance(Long cid, TreasuryProfile profile){
         ErpContractBalance balance = erpContractBalanceRepo.findByCompanyIdAndContractId(cid, profile.getContractId());
-        BigDecimal newBalance = balance.getBalance().add(profile.getAmount());
-        balance.setBalance(newBalance);
-        erpContractBalanceRepo.save(balance);
+        if (balance.getBalance() != null){
+            BigDecimal newBalance = balance.getBalance().add(profile.getAmount());
+            balance.setBalance(newBalance);
+            erpContractBalanceRepo.save(balance);
+        }
     }
 }
