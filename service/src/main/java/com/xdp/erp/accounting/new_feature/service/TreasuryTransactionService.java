@@ -949,8 +949,7 @@ public class TreasuryTransactionService {
                 transDocType);
 
         // Báo sớm lúc lập/sửa phiếu giải ngân. Không khoá: chốt chặn thật ở updatePaidAmountByHeaderId.
-        contractCreditGuard.assertCanDisburse(cid, uid, profile.getContractId(),
-                disbursementLcy(histories, toTransactionMap(transactions), profile));
+        //contractCreditGuard.assertCanDisburse(cid, uid, profile.getContractId(), disbursementLcy(histories, toTransactionMap(transactions), profile));
 
         transactionPaymentHistoryRepo.saveAll(histories);
 
@@ -1014,8 +1013,7 @@ public class TreasuryTransactionService {
         // Giải ngân thực tế: kiểm lại hạn mức NGAY trước khi ghi nhận, kể cả HSV đã duyệt — không dựa
         // vào lần kiểm lúc tạo HSV hay lúc lập phiếu.
         if (enforceCreditLimit) {
-            contractCreditGuard.assertCanDisburse(cid, uid, profile.getContractId(),
-                    disbursementLcy(histories, transactionMap, profile));
+            //contractCreditGuard.assertCanDisburse(cid, uid, profile.getContractId(), disbursementLcy(histories, transactionMap, profile));
         }
         // update transaction dua vao thong tin payment tu history
         for (TransactionPaymentHistory history : histories) {
