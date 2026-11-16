@@ -471,6 +471,7 @@ public class CashflowReportService {
                 .rowKey("CF_" + c.getCashflowTypeCode())
                 .displayName(c.getCashflowTypeName())
                 .cashflowTypeId(c.getId())
+                .parentId(c.getParentId())
                 .cashflowTypeCode(c.getCashflowTypeCode())
                 .nature(c.getNature() != null ? c.getNature().toLowerCase() : null)
                 .cashflowTypeGroup(c.getCashflowTypeGroup())
@@ -486,26 +487,46 @@ public class CashflowReportService {
     private void evaluateFormulasForMonth(List<CashflowTypeDTO> allTypes,
                                           Map<String, CashflowPeriodAmountDTO> typeCodeMap,
                                           Map<Long, CashflowPeriodAmountDTO> typeIdMap) {
-        Map<String, BigDecimal> forecastVals = new HashMap<>();
-        Map<String, BigDecimal> actualVals = new HashMap<>();
-
-        for (Map.Entry<String, CashflowPeriodAmountDTO> entry : typeCodeMap.entrySet()) {
-            forecastVals.put(entry.getKey(), entry.getValue().getForecastAmount());
-            actualVals.put(entry.getKey(), entry.getValue().getActualAmount());
+        if (CollectionUtils.isEmpty(allTypes)) {
+            return;
         }
 
+        Map<Long, BigDecimal> forecastById = new HashMap<>();
+        Map<Long, BigDecimal> actualById = new HashMap<>();
+        Map<String, BigDecimal> forecastByCode = new HashMap<>();
+        Map<String, BigDecimal> actualByCode = new HashMap<>();
+
+        typeIdMap.forEach((id, dto) -> {
+            forecastById.put(id, dto.getForecastAmount() != null ? dto.getForecastAmount() : BigDecimal.ZERO);
+            actualById.put(id, dto.getActualAmount() != null ? dto.getActualAmount() : BigDecimal.ZERO);
+        });
+        typeCodeMap.forEach((code, dto) -> {
+            forecastByCode.put(code, dto.getForecastAmount() != null ? dto.getForecastAmount() : BigDecimal.ZERO);
+            actualByCode.put(code, dto.getActualAmount() != null ? dto.getActualAmount() : BigDecimal.ZERO);
+        });
+
+        OperationExpressionEvaluator.evaluateTypeFormulas(allTypes, forecastById, forecastByCode, operationEvaluator);
+        OperationExpressionEvaluator.evaluateTypeFormulas(allTypes, actualById, actualByCode, operationEvaluator);
+
         for (CashflowTypeDTO cf : allTypes) {
-            if (StringUtils.hasText(cf.getOperation()) && StringUtils.hasText(cf.getCashflowTypeCode())) {
-                String code = cf.getCashflowTypeCode().toUpperCase();
-                BigDecimal computedF = operationEvaluator.evaluate(cf.getOperation(), forecastVals);
-                BigDecimal computedA = operationEvaluator.evaluate(cf.getOperation(), actualVals);
-                CashflowPeriodAmountDTO computedDTO = CashflowPeriodAmountDTO.of(computedF, computedA);
-                typeCodeMap.put(code, computedDTO);
-                if (cf.getId() != null) {
-                    typeIdMap.put(cf.getId(), computedDTO);
+            String code = StringUtils.hasText(cf.getCashflowTypeCode()) ? cf.getCashflowTypeCode().trim().toUpperCase() : null;
+            boolean isSummary = StringUtils.hasText(cf.getOperation())
+                    || (cf.getId() != null && (forecastById.containsKey(cf.getId()) || actualById.containsKey(cf.getId())));
+            if (!isSummary) {
+                continue;
+            }
+            BigDecimal f = cf.getId() != null ? forecastById.get(cf.getId()) : (code != null ? forecastByCode.get(code) : null);
+            BigDecimal a = cf.getId() != null ? actualById.get(cf.getId()) : (code != null ? actualByCode.get(code) : null);
+            if (f != null || a != null) {
+                CashflowPeriodAmountDTO dto = CashflowPeriodAmountDTO.of(
+                        f != null ? f : BigDecimal.ZERO,
+                        a != null ? a : BigDecimal.ZERO);
+                if (code != null) {
+                    typeCodeMap.put(code, dto);
                 }
-                forecastVals.put(code, computedF);
-                actualVals.put(code, computedA);
+                if (cf.getId() != null) {
+                    typeIdMap.put(cf.getId(), dto);
+                }
             }
         }
     }
@@ -678,13 +699,20 @@ public class CashflowReportService {
         Map<String, BigDecimal> subGroupOutflowF = new HashMap<>();
         Map<String, BigDecimal> subGroupOutflowA = new HashMap<>();
 
+        Set<Long> parentIds = rows.stream()
+                .map(CashflowReportMatrixRow::getParentId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
         for (CashflowReportMatrixRow row : rows) {
             if (Boolean.TRUE.equals(row.getIsGroup()) || row.getNature() == null) {
                 continue;
             }
 
-            // Không cộng dồn các chỉ tiêu tổng hợp / công thức SpEL vào tổng Dòng tiền thu / chi để tránh tính trùng (double counting)
-            boolean isSummaryItem = StringUtils.hasText(row.getOperation()) || "summary".equalsIgnoreCase(row.getType());
+            // Không cộng dồn các chỉ tiêu tổng hợp / công thức SpEL / cha có con vào tổng Dòng tiền thu / chi để tránh tính trùng (double counting)
+            boolean isSummaryItem = StringUtils.hasText(row.getOperation())
+                    || "summary".equalsIgnoreCase(row.getType())
+                    || (row.getCashflowTypeId() != null && parentIds.contains(row.getCashflowTypeId()));
             if (isSummaryItem) {
                 continue;
             }

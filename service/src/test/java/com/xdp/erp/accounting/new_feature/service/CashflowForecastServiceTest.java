@@ -891,6 +891,89 @@ class CashflowForecastServiceTest {
     }
 
     @Test
+    @DisplayName("bulkUpdateItems - Should aggregate parentId summary and out-of-order multi-level formulas without double counting")
+    void testBulkUpdateItems_ParentIdAndOutOfOrderFormulas() {
+        CashflowForecastDetail detailTopFormula = CashflowForecastDetail.builder()
+                .id(401L)
+                .forecastHeaderId(mockHeader.getId())
+                .cashflowTypeId(300L)
+                .cashflowTypeCode("TOP_THU")
+                .nature("inflow")
+                .type("SUMMARY")
+                .operation("[PARENT_THU]")
+                .forecastAmount(BigDecimal.ZERO)
+                .source("[]")
+                .sort(1)
+                .status(1)
+                .build();
+
+        CashflowForecastDetail detailParentSummary = CashflowForecastDetail.builder()
+                .id(402L)
+                .forecastHeaderId(mockHeader.getId())
+                .cashflowTypeId(301L)
+                .cashflowTypeCode("PARENT_THU")
+                .nature("inflow")
+                .type("SUMMARY")
+                .forecastAmount(BigDecimal.ZERO)
+                .source("[]")
+                .sort(2)
+                .status(1)
+                .build();
+
+        CashflowForecastDetail detailLeaf = CashflowForecastDetail.builder()
+                .id(403L)
+                .forecastHeaderId(mockHeader.getId())
+                .cashflowTypeId(302L)
+                .cashflowTypeParentId(301L)
+                .cashflowTypeCode("THU_BAN_HANG")
+                .nature("inflow")
+                .type("DETAIL")
+                .forecastAmount(BigDecimal.valueOf(1000.0))
+                .source("[{\"id\":10,\"amount\":1000,\"status\":1,\"documentNo\":\"DOC-01\"}]")
+                .sort(3)
+                .status(1)
+                .build();
+
+        ForecastingIndicator indTop = ForecastingIndicator.builder()
+                .id(501L).forecastHeaderId(mockHeader.getId()).code("TOP_THU").type("SUMMARY").operation("[PARENT_THU]").status(1).build();
+        ForecastingIndicator indParent = ForecastingIndicator.builder()
+                .id(502L).forecastHeaderId(mockHeader.getId()).code("PARENT_THU").type("SUMMARY").status(1).build();
+        ForecastingIndicator indLeaf = ForecastingIndicator.builder()
+                .id(503L).forecastHeaderId(mockHeader.getId()).code("THU_BAN_HANG").type("DETAIL").parentId(301L).status(1).build();
+
+        when(headerRepo.findByIdAndCompanyIdAndStatus(mockHeader.getId(), companyId, 1))
+                .thenReturn(Optional.of(mockHeader));
+        when(detailRepo.findByForecastHeaderIdAndStatusOrderBySortAsc(mockHeader.getId(), 1))
+                .thenReturn(List.of(detailTopFormula, detailParentSummary, detailLeaf));
+        when(indicatorRepo.findByForecastHeaderIdAndStatusOrderBySortAsc(mockHeader.getId(), 1))
+                .thenReturn(List.of(indTop, indParent, indLeaf));
+        when(operationEvaluator.evaluate(eq("[PARENT_THU]"), anyMap()))
+                .thenAnswer(inv -> {
+                    Map<String, BigDecimal> map = inv.getArgument(1);
+                    return map.getOrDefault("PARENT_THU", BigDecimal.ZERO);
+                });
+
+        BulkUpdateForecastItemsReq req = new BulkUpdateForecastItemsReq();
+        AddForecastItemReq added = new AddForecastItemReq();
+        added.setCashflowTypeCode("THU_BAN_HANG");
+        added.setAmount(BigDecimal.valueOf(500.0));
+        added.setDocumentNo("DOC-02");
+        req.setAddedItems(List.of(added));
+
+        mockHeader.setOpeningBalance(BigDecimal.valueOf(200.0));
+
+        cashflowForecastService.bulkUpdateItems(companyId, userId, mockHeader.getId(), req);
+
+        assertEquals(0, BigDecimal.valueOf(1500.0).compareTo(detailLeaf.getForecastAmount()));
+        assertEquals(0, BigDecimal.valueOf(1500.0).compareTo(detailParentSummary.getForecastAmount()));
+        assertEquals(0, BigDecimal.valueOf(1500.0).compareTo(detailTopFormula.getForecastAmount()));
+        assertEquals(0, BigDecimal.valueOf(1500.0).compareTo(indParent.getForecastAmount()));
+        assertEquals(0, BigDecimal.valueOf(1500.0).compareTo(indTop.getForecastAmount()));
+        assertEquals(0, BigDecimal.valueOf(1500.0).compareTo(mockHeader.getNetCashflow()));
+        assertEquals(0, BigDecimal.valueOf(1700.0).compareTo(mockHeader.getClosingBalance()));
+    }
+
+    @Test
     @DisplayName("generateForecast - Should correctly map and calculate multi-tier invoices matching distinct CashflowTypes")
     void testGenerateForecast_WithRealStrategiesAndMultiCashflowTypeMatching() {
         // Mock SCM clients for real strategies
