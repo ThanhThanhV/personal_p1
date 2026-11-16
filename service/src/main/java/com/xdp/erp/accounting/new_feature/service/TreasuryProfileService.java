@@ -181,9 +181,11 @@ public class TreasuryProfileService {
 
     public TreasuryProfileDTO getDetail(Long id, Long cid) {
         TreasuryProfile header = getHeader(id, cid);
-        List<TreasuryInterest> interest = getInterestsByProfileId(id);
         TreasuryProfileDTO result = TreasuryProfile.toDTO(header);
-        result.setTreasuryInterests(TreasuryInterest.toDTOList(interest));
+        if (header.getUseForecast()){
+            List<TreasuryInterest> interest = getInterestsByProfileId(id);
+            result.setTreasuryInterests(TreasuryInterest.toDTOList(interest));
+        }
         normalizedOutput(result);
         Map<String, Object> workflowConfig = new HashMap<>();
         workflowConfig.put("refType", Constants.CLASS_NAME.TREASURY_PROFILE.v());
