@@ -434,7 +434,10 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
         this.setPaymentMethod(dto.getPaymentMethod());
 
         this.setBaseDays(dto.getBaseDays());
-        this.setTreasuryType(dto.getTreasuryType());
+
+        if(this.getUseForecast()){
+            this.setTreasuryType(dto.getTreasuryType());
+        }
 
         this.setLenderId(dto.getLenderId());
         this.setLenderBankAccount(dto.getLenderBankAccount());
