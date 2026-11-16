@@ -99,7 +99,7 @@ public class TreasuryProfileService {
             return result;
         }
         // Có thay đổi -> kiểm hạn mức (trước khi ghi đè entity) -> update Header
-        checkCreditOnUpdate(cid, uid, header, headerDTO);
+        //checkCreditOnUpdate(cid, uid, header, headerDTO);
         // save Header
         updateHeader(cid, uid, header, headerDTO);
         // Build Snapshot SAU UPDATE phuc vu Save History
@@ -524,6 +524,9 @@ public class TreasuryProfileService {
         header.setCode(sequenceService.nextTreasuryProfileCode(cid, SequenceCode.TREASURY_PROFILE));
         header = treasuryProfileRepo.save(header);
         headerDTO.setId(header.getId());
+        if (!headerDTO.getUseForecast() && headerDTO.getTreasuryType() == null){
+            header.setTreasuryType(0); // default di vay neu khong dung du bao
+        }
         return header;
     }
 
