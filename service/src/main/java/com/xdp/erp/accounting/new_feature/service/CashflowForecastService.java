@@ -379,6 +379,7 @@ public class CashflowForecastService {
                     .name(cfType.getCashflowTypeName())
                     .description(cfType.getDescription())
                     .cashflowTypeId(cfType.getId())
+                    .parentId(cfType.getParentId())
                     .cashflowTypeCode(cfType.getCashflowTypeCode())
                     .cashflowTypeName(cfType.getCashflowTypeName())
                     .cashflowTypeGroup(cfType.getCashflowTypeGroup())
@@ -405,6 +406,36 @@ public class CashflowForecastService {
                     cashflowTypeMap = allCashflowTypes.stream()
                             .filter(c -> c.getId() != null)
                             .collect(Collectors.toMap(CashflowTypeDTO::getId, c -> c, (a, b) -> a));
+
+                    Map<String, CashflowTypeDTO> cashflowTypeByCode = allCashflowTypes.stream()
+                            .filter(c -> StringUtils.hasText(c.getCashflowTypeCode()))
+                            .collect(Collectors.toMap(c -> c.getCashflowTypeCode().trim().toUpperCase(), c -> c, (a, b) -> a));
+
+                    // Đồng bộ metadata (type, operation, parentId, nature...) cho các chỉ tiêu từ Master Data
+                    Instant now = Instant.now();
+                    for (ForecastingIndicator ind : indicators) {
+                        if (Boolean.TRUE.equals(ind.getIsCustom())) {
+                            continue;
+                        }
+                        CashflowTypeDTO matched = ind.getCashflowTypeId() != null
+                                ? cashflowTypeMap.get(ind.getCashflowTypeId())
+                                : null;
+                        if (matched == null && StringUtils.hasText(ind.getCode())) {
+                            matched = cashflowTypeByCode.get(ind.getCode().trim().toUpperCase());
+                        }
+                        if (matched != null) {
+                            ind.setParentId(matched.getParentId());
+                            ind.setType(matched.getType());
+                            ind.setOperation(matched.getOperation());
+                            ind.setNature(matched.getNature());
+                            ind.setNatureName(matched.getNatureName());
+                            ind.setCashflowTypeGroup(matched.getCashflowTypeGroup());
+                            ind.setCashflowTypeGroupName(matched.getCashflowTypeGroupName());
+                            ind.setCashflowTypeName(matched.getCashflowTypeName());
+                            ind.setUpdateBy(uid);
+                            ind.setModifiedDate(now);
+                        }
+                    }
 
                     // Đồng bộ các loại dòng tiền mới được thêm từ Master Data vào danh sách indicators của kỳ này
                     Set<Long> existingTypeIds = indicators.stream()
@@ -433,6 +464,7 @@ public class CashflowForecastService {
                                     .name(cfType.getCashflowTypeName())
                                     .description(cfType.getDescription())
                                     .cashflowTypeId(cfType.getId())
+                                    .parentId(cfType.getParentId())
                                     .cashflowTypeCode(cfType.getCashflowTypeCode())
                                     .cashflowTypeName(cfType.getCashflowTypeName())
                                     .cashflowTypeGroup(cfType.getCashflowTypeGroup())
@@ -471,7 +503,12 @@ public class CashflowForecastService {
             List<CashflowForecastItemDTO> itemDtos = new ArrayList<>();
             BigDecimal sumAmount = BigDecimal.ZERO;
 
-            ForecastingMethod method = resolveForecastingMethod(indicator.getForecastingMethod(), indicator.getNature(), indicator.getCode());
+            boolean isSummaryIndicator = "SUMMARY".equalsIgnoreCase(indicator.getType())
+                    || StringUtils.hasText(indicator.getOperation());
+
+            ForecastingMethod method = isSummaryIndicator
+                    ? null
+                    : resolveForecastingMethod(indicator.getForecastingMethod(), indicator.getNature(), indicator.getCode());
 
             if (ForecastingMethod.MANUAL.equals(method)) {
                 // Chỉ tiêu có method là MANUAL: Nguồn là "MANUAL", không quét tự động từ chứng từ, cho phép nhập số tiền dự báo
@@ -587,6 +624,7 @@ public class CashflowForecastService {
                     .companyId(cid)
                     .forecastHeaderId(headerId)
                     .cashflowTypeId(indicator.getCashflowTypeId())
+                    .cashflowTypeParentId(indicator.getParentId())
                     .cashflowTypeCode(indicator.getCode())
                     .cashflowTypeName(indicator.getName())
                     .description(indicator.getDescription())
@@ -629,10 +667,15 @@ public class CashflowForecastService {
                                          String uid) {
         Long cid = header.getCompanyId();
 
-        // 1. Map giá trị khởi tạo cho các chỉ tiêu lá
+        // 1. Map giá trị khởi tạo cho các chỉ tiêu lá và gom nhóm chỉ tiêu con theo parentId
         Map<String, BigDecimal> cashflowValues = new HashMap<>();
         Map<String, BigDecimal> actualValues = new HashMap<>();
+        Map<Long, List<CashflowForecastDetail>> childrenByParentId = new HashMap<>();
+
         for (CashflowForecastDetail d : allDetails) {
+            if ((d.getStatus() == null || d.getStatus() == 1) && d.getCashflowTypeParentId() != null) {
+                childrenByParentId.computeIfAbsent(d.getCashflowTypeParentId(), k -> new ArrayList<>()).add(d);
+            }
             if (StringUtils.hasText(d.getCashflowTypeCode())) {
                 BigDecimal amt = d.getForecastAmount() != null ? d.getForecastAmount() : BigDecimal.ZERO;
                 BigDecimal actAmt = d.getActualAmount() != null ? d.getActualAmount() : BigDecimal.ZERO;
@@ -642,12 +685,41 @@ public class CashflowForecastService {
                 actualValues.put(d.getCashflowTypeCode().toUpperCase(), actAmt);
             }
         }
+        Set<Long> parentTypeIds = childrenByParentId.keySet();
 
-        // 2. Tính toán các phép tính SpEL cho cả Dự báo và Thực tế
-        for (CashflowForecastDetail d : allDetails) {
-            if (StringUtils.hasText(d.getOperation())) {
-                BigDecimal computed = operationEvaluator.evaluate(d.getOperation(), cashflowValues);
-                BigDecimal computedAct = operationEvaluator.evaluate(d.getOperation(), actualValues);
+        // 2. Tính toán đa lượt (multi-pass) chỉ trên các chỉ tiêu công thức SpEL hoặc tổng hợp cha-con
+        List<CashflowForecastDetail> summaryDetails = allDetails.stream()
+                .filter(d -> (d.getStatus() == null || d.getStatus() == 1)
+                        && (StringUtils.hasText(d.getOperation())
+                                || (d.getCashflowTypeId() != null && childrenByParentId.containsKey(d.getCashflowTypeId()))))
+                .collect(Collectors.toList());
+
+        int maxPasses = summaryDetails.size();
+        for (int pass = 0; pass < maxPasses; pass++) {
+            boolean changed = false;
+            for (CashflowForecastDetail d : summaryDetails) {
+                BigDecimal computed;
+                BigDecimal computedAct;
+
+                if (StringUtils.hasText(d.getOperation())) {
+                    computed = operationEvaluator.evaluate(d.getOperation(), cashflowValues);
+                    computedAct = operationEvaluator.evaluate(d.getOperation(), actualValues);
+                } else {
+                    BigDecimal sumF = BigDecimal.ZERO;
+                    BigDecimal sumA = BigDecimal.ZERO;
+                    for (CashflowForecastDetail child : childrenByParentId.getOrDefault(d.getCashflowTypeId(), Collections.emptyList())) {
+                        sumF = sumF.add(child.getForecastAmount() != null ? child.getForecastAmount() : BigDecimal.ZERO);
+                        sumA = sumA.add(child.getActualAmount() != null ? child.getActualAmount() : BigDecimal.ZERO);
+                    }
+                    computed = sumF;
+                    computedAct = sumA;
+                }
+
+                BigDecimal prevF = d.getForecastAmount() != null ? d.getForecastAmount() : BigDecimal.ZERO;
+                BigDecimal prevA = d.getActualAmount() != null ? d.getActualAmount() : BigDecimal.ZERO;
+                if (computed.compareTo(prevF) != 0 || computedAct.compareTo(prevA) != 0) {
+                    changed = true;
+                }
                 d.setForecastAmount(computed);
                 d.setActualAmount(computedAct);
                 if (StringUtils.hasText(d.getCashflowTypeCode())) {
@@ -656,6 +728,9 @@ public class CashflowForecastService {
                     actualValues.put(d.getCashflowTypeCode(), computedAct);
                     actualValues.put(d.getCashflowTypeCode().toUpperCase(), computedAct);
                 }
+            }
+            if (!changed) {
+                break;
             }
         }
 
@@ -679,19 +754,8 @@ public class CashflowForecastService {
         indicatorRepo.saveAll(indicators);
 
         // 4. Tính toán Dòng tiền thuần và Tiền cuối kỳ
-        BigDecimal totalInflow = allDetails.stream()
-                .filter(d -> (d.getStatus() == null || d.getStatus() == 1)
-                        && "inflow".equalsIgnoreCase(d.getNature())
-                        && !StringUtils.hasText(d.getOperation()))
-                .map(d -> d.getForecastAmount() != null ? d.getForecastAmount() : BigDecimal.ZERO)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        BigDecimal totalOutflow = allDetails.stream()
-                .filter(d -> (d.getStatus() == null || d.getStatus() == 1)
-                        && "outflow".equalsIgnoreCase(d.getNature())
-                        && !StringUtils.hasText(d.getOperation()))
-                .map(d -> d.getForecastAmount() != null ? d.getForecastAmount() : BigDecimal.ZERO)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalInflow = sumDetailByNature(allDetails, "inflow", parentTypeIds, CashflowForecastDetail::getForecastAmount);
+        BigDecimal totalOutflow = sumDetailByNature(allDetails, "outflow", parentTypeIds, CashflowForecastDetail::getForecastAmount);
 
         // Xác định lại OpeningBalance phân rã theo 3 loại tiền (Tiền mặt, Tiền gửi NH, Kỳ phiếu / TGTK dưới 1 tháng)
         CashBalanceBreakdownDTO openingBreakdown;
@@ -958,19 +1022,9 @@ public class CashflowForecastService {
             List<ForecastingIndicator> indicators = indicatorRepo.findByForecastHeaderIdAndStatusOrderBySortAsc(headerId, 1);
             evaluateFormulasAndSave(header, details, indicators != null ? indicators : Collections.emptyList(), uid);
 
-            BigDecimal totalInflow = details.stream()
-                    .filter(d -> (d.getStatus() == null || d.getStatus() == 1)
-                            && "inflow".equalsIgnoreCase(d.getNature())
-                            && !StringUtils.hasText(d.getOperation()))
-                    .map(d -> d.getForecastAmount() != null ? d.getForecastAmount() : BigDecimal.ZERO)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-            BigDecimal totalOutflow = details.stream()
-                    .filter(d -> (d.getStatus() == null || d.getStatus() == 1)
-                            && "outflow".equalsIgnoreCase(d.getNature())
-                            && !StringUtils.hasText(d.getOperation()))
-                    .map(d -> d.getForecastAmount() != null ? d.getForecastAmount() : BigDecimal.ZERO)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            Set<Long> parentTypeIds = collectParentTypeIds(details);
+            BigDecimal totalInflow = sumDetailByNature(details, "inflow", parentTypeIds, CashflowForecastDetail::getForecastAmount);
+            BigDecimal totalOutflow = sumDetailByNature(details, "outflow", parentTypeIds, CashflowForecastDetail::getForecastAmount);
 
             BigDecimal net = totalInflow.subtract(totalOutflow);
             BigDecimal opening = header.getOpeningBalance() != null ? header.getOpeningBalance() : BigDecimal.ZERO;
@@ -1163,11 +1217,31 @@ public class CashflowForecastService {
 
         List<CashflowTypeDTO> allCashflowTypes = fetchCashflowTypes(cid, uid);
 
+        // Tính giá trị cho các chỉ tiêu tổng hợp (operation SpEL hoặc cây cha-con parentId)
+        Map<Long, BigDecimal> pastActualById = new HashMap<>(directActuals);
+        Map<String, BigDecimal> pastActualByCode = new HashMap<>();
+        Set<Long> pastParentIds = new HashSet<>();
+        for (CashflowTypeDTO c : allCashflowTypes) {
+            if (c.getParentId() != null) {
+                pastParentIds.add(c.getParentId());
+            }
+            if (c.getId() != null && StringUtils.hasText(c.getCashflowTypeCode())) {
+                pastActualByCode.put(c.getCashflowTypeCode().trim().toUpperCase(), pastActualById.getOrDefault(c.getId(), BigDecimal.ZERO));
+            }
+        }
+        OperationExpressionEvaluator.evaluateTypeFormulas(allCashflowTypes, pastActualById, pastActualByCode, operationEvaluator);
+
         BigDecimal totalActualInflow = BigDecimal.ZERO;
         BigDecimal totalActualOutflow = BigDecimal.ZERO;
 
         for (CashflowTypeDTO c : allCashflowTypes) {
-            BigDecimal actAmt = directActuals.getOrDefault(c.getId(), BigDecimal.ZERO);
+            boolean isSummary = StringUtils.hasText(c.getOperation())
+                    || "SUMMARY".equalsIgnoreCase(c.getType())
+                    || (c.getId() != null && pastParentIds.contains(c.getId()));
+            if (isSummary) {
+                continue;
+            }
+            BigDecimal actAmt = pastActualById.getOrDefault(c.getId(), BigDecimal.ZERO);
             String nat = c.getNature() != null ? c.getNature().toLowerCase() : "";
             if ("inflow".equalsIgnoreCase(nat)) {
                 totalActualInflow = totalActualInflow.add(actAmt);
@@ -1198,7 +1272,7 @@ public class CashflowForecastService {
         // Chi tiết loại dòng tiền
         int sortIdx = 30;
         for (CashflowTypeDTO c : allCashflowTypes) {
-            BigDecimal actAmt = directActuals.getOrDefault(c.getId(), BigDecimal.ZERO);
+            BigDecimal actAmt = pastActualById.getOrDefault(c.getId(), BigDecimal.ZERO);
             String nat = c.getNature() != null ? c.getNature().toLowerCase() : "";
             String rKey = StringUtils.hasText(c.getCashflowTypeCode()) ? "CF_" + c.getCashflowTypeCode().trim().toUpperCase() : "DETAIL_" + c.getId();
             snapshots.add(CashflowForecastHistory.builder()
@@ -1400,19 +1474,9 @@ public class CashflowForecastService {
 
             List<CashflowForecastHistory> snapshots = new ArrayList<>();
 
-            BigDecimal totalActualInflow = allDetails.stream()
-                    .filter(d -> (d.getStatus() == null || d.getStatus() == 1)
-                            && "inflow".equalsIgnoreCase(d.getNature())
-                            && !StringUtils.hasText(d.getOperation()))
-                    .map(d -> d.getActualAmount() != null ? d.getActualAmount() : BigDecimal.ZERO)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-            BigDecimal totalActualOutflow = allDetails.stream()
-                    .filter(d -> (d.getStatus() == null || d.getStatus() == 1)
-                            && "outflow".equalsIgnoreCase(d.getNature())
-                            && !StringUtils.hasText(d.getOperation()))
-                    .map(d -> d.getActualAmount() != null ? d.getActualAmount() : BigDecimal.ZERO)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            Set<Long> parentTypeIds = collectParentTypeIds(allDetails);
+            BigDecimal totalActualInflow = sumDetailByNature(allDetails, "inflow", parentTypeIds, CashflowForecastDetail::getActualAmount);
+            BigDecimal totalActualOutflow = sumDetailByNature(allDetails, "outflow", parentTypeIds, CashflowForecastDetail::getActualAmount);
 
             BigDecimal netActual = totalActualInflow.subtract(totalActualOutflow);
             BigDecimal closingActual = openingBreakdown.getTotalAmount().add(netActual);
@@ -2037,6 +2101,34 @@ public class CashflowForecastService {
                     }
                     return amt != null ? amt : BigDecimal.ZERO;
                 })
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private Set<Long> collectParentTypeIds(List<CashflowForecastDetail> details) {
+        if (CollectionUtils.isEmpty(details)) {
+            return Collections.emptySet();
+        }
+        return details.stream()
+                .filter(d -> d.getStatus() == null || d.getStatus() == 1)
+                .map(CashflowForecastDetail::getCashflowTypeParentId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+    }
+
+    private boolean isSummaryDetail(CashflowForecastDetail d, Set<Long> parentTypeIds) {
+        return StringUtils.hasText(d.getOperation())
+                || "SUMMARY".equalsIgnoreCase(d.getType())
+                || (d.getCashflowTypeId() != null && parentTypeIds.contains(d.getCashflowTypeId()));
+    }
+
+    private BigDecimal sumDetailByNature(List<CashflowForecastDetail> details, String nature, Set<Long> parentTypeIds,
+                                         java.util.function.Function<CashflowForecastDetail, BigDecimal> amountGetter) {
+        return details.stream()
+                .filter(d -> (d.getStatus() == null || d.getStatus() == 1)
+                        && nature.equalsIgnoreCase(d.getNature())
+                        && !isSummaryDetail(d, parentTypeIds))
+                .map(amountGetter)
+                .filter(Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 

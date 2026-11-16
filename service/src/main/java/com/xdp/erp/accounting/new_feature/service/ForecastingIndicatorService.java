@@ -42,7 +42,7 @@ public class ForecastingIndicatorService {
     private final ErpMdModuleService erpMdModuleService;
     private final ObjectMapper objectMapper;
 
-    private static final Pattern CODE_PATTERN = Pattern.compile("\\[([a-zA-Z0-9_]+)\\]");
+    private static final Pattern CODE_PATTERN = Pattern.compile("\\[([^\\[\\]]+)\\]");
     private final ExpressionParser spelParser = new SpelExpressionParser();
 
     public List<ForecastingIndicatorDTO> getByHeaderId(Long cid, Long headerId) {
@@ -340,6 +340,21 @@ public class ForecastingIndicatorService {
         return getByHeaderId(cid, headerId);
     }
 
+    private String toSpelExpression(String operation, java.util.function.Consumer<String> onCode) {
+        Matcher matcher = CODE_PATTERN.matcher(operation);
+        StringBuilder sb = new StringBuilder();
+        int varIndex = 0;
+        while (matcher.find()) {
+            String code = matcher.group(1).trim();
+            if (onCode != null) {
+                onCode.accept(code);
+            }
+            matcher.appendReplacement(sb, Matcher.quoteReplacement("#v" + (varIndex++)));
+        }
+        matcher.appendTail(sb);
+        return sb.toString();
+    }
+
     public ForecastingIndicatorDTO.ValidateFormulaRes validateFormula(ForecastingIndicatorDTO.ValidateFormulaReq req) {
         if (req == null || !StringUtils.hasText(req.getOperation())) {
             return ForecastingIndicatorDTO.ValidateFormulaRes.builder()
@@ -357,20 +372,12 @@ public class ForecastingIndicatorService {
         List<String> referencedCodes = new ArrayList<>();
         List<String> missingCodes = new ArrayList<>();
 
-        Matcher matcher = CODE_PATTERN.matcher(operation);
-        StringBuffer sb = new StringBuffer();
-
-        while (matcher.find()) {
-            String code = matcher.group(1);
+        String spelExpression = toSpelExpression(operation, code -> {
             referencedCodes.add(code);
             if (!availableCodeSet.isEmpty() && !availableCodeSet.contains(code)) {
                 missingCodes.add(code);
             }
-            matcher.appendReplacement(sb, "#" + code);
-        }
-        matcher.appendTail(sb);
-
-        String spelExpression = sb.toString();
+        });
 
         try {
             // Kiểm tra cú pháp SpEL
@@ -501,19 +508,12 @@ public class ForecastingIndicatorService {
 
             // 5. Kiểm tra cú pháp SpEL và thu thập tham chiếu công thức
             if (StringUtils.hasText(dto.getOperation())) {
-                Matcher matcher = CODE_PATTERN.matcher(dto.getOperation());
                 List<String> refs = new ArrayList<>();
-                StringBuffer sb = new StringBuffer();
-                while (matcher.find()) {
-                    String refCode = matcher.group(1).trim().toUpperCase();
-                    refs.add(refCode);
-                    matcher.appendReplacement(sb, "#" + refCode);
-                }
-                matcher.appendTail(sb);
+                String spelExpr = toSpelExpression(dto.getOperation(), code -> refs.add(code.toUpperCase()));
                 graph.put(codeUpper, refs);
 
                 try {
-                    spelParser.parseExpression(sb.toString());
+                    spelParser.parseExpression(spelExpr);
                 } catch (Exception ex) {
                     throw new BusinessException(ValidationCode.cashflow_forecast_invalid_formula);
                 }

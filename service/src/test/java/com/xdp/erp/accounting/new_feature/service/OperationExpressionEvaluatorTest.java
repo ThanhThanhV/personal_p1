@@ -126,4 +126,19 @@ class OperationExpressionEvaluatorTest {
         assertNotNull(result);
         assertEquals(new BigDecimal("2345678901234.44"), result);
     }
+
+    @Test
+    @DisplayName("Should evaluate codes containing hyphens, dots, and commas cleanly")
+    void testEvaluate_CodesWithSpecialCharacters() {
+        Map<String, BigDecimal> values = new HashMap<>();
+        values.put("THU-01", new BigDecimal("1000.50"));
+        values.put("1.1.UNGHD", new BigDecimal("250.25"));
+        values.put("GTCG,CKHOAN", new BigDecimal("100.00"));
+
+        String operation = "+ [THU-01] + [1.1.UNGHD] + [GTCG,CKHOAN]";
+        BigDecimal result = evaluator.evaluate(operation, values);
+
+        assertNotNull(result);
+        assertEquals(0, new BigDecimal("1350.75").compareTo(result));
+    }
 }

@@ -27,6 +27,9 @@ public class CashflowReportMatrixRow {
     @Schema(description = "ID Loại dòng tiền (từ MDM, null đối với dòng tổng hợp/số dư)")
     private Long cashflowTypeId;
 
+    @Schema(description = "ID Loại dòng tiền cha (từ MDM, nếu có)")
+    private Long parentId;
+
     @Schema(description = "Mã Loại dòng tiền")
     private String cashflowTypeCode;
 

@@ -620,6 +620,74 @@ class CashflowReportServiceTest {
     }
 
     @Test
+    @DisplayName("Test Chỉ tiêu Tổng hợp theo cây cha-con (parentId) và công thức đa tầng ngược thứ tự")
+    void testSummaryIndicators_ParentChildAndOutOfOrderFormula() throws Exception {
+        int year = 2026;
+
+        // Parent summary at sort=1 without operation, aggregating children via parentId
+        CashflowTypeDTO cfParent = CashflowTypeDTO.builder()
+                .id(100L).cashflowTypeCode("TONG_HDKD").cashflowTypeName("Tổng HĐKD")
+                .nature("inflow").type("SUMMARY").sort(1).build();
+        // Child summary at sort=2 with operation referencing leaf
+        CashflowTypeDTO cfSubSummary = CashflowTypeDTO.builder()
+                .id(101L).parentId(100L).cashflowTypeCode("SUB_THU").cashflowTypeName("Tổng thu con")
+                .nature("inflow").type("SUMMARY").operation("[THU_01]").sort(2).build();
+        // Top-level summary at sort=0 referencing TONG_HDKD (out of order!)
+        CashflowTypeDTO cfTopFormula = CashflowTypeDTO.builder()
+                .id(99L).cashflowTypeCode("TOP_THU").cashflowTypeName("Tổng hợp cấp 1")
+                .nature("inflow").type("SUMMARY").operation("[TONG_HDKD]").sort(0).build();
+        // Leaf
+        CashflowTypeDTO cfLeaf = CashflowTypeDTO.builder()
+                .id(102L).parentId(100L).cashflowTypeCode("THU_01").cashflowTypeName("Thu 1")
+                .nature("inflow").type("DETAIL").sort(3).build();
+
+        when(erpMdModuleService.getAllCashflowTypes(eq(CID), eq(UID)))
+                .thenReturn(Arrays.asList(cfTopFormula, cfParent, cfSubSummary, cfLeaf));
+
+        CashflowForecastHeader h1 = CashflowForecastHeader.builder()
+                .id(1001L).companyId(CID).forecastPeriod("01/2026")
+                .startDate(LocalDate.of(year, 1, 1).atStartOfDay(VN_ZONE).toInstant())
+                .status(1).build();
+        when(headerRepo.findHeadersInDateRangeAsc(eq(CID), any(Instant.class), any(Instant.class), anyString()))
+                .thenReturn(Collections.singletonList(h1));
+
+        CashflowForecastDetail dLeaf = CashflowForecastDetail.builder()
+                .id(2001L).forecastHeaderId(1001L).cashflowTypeId(102L).cashflowTypeCode("THU_01").nature("inflow")
+                .forecastAmount(new BigDecimal("200.00")).status(1).build();
+        when(detailRepo.findByForecastHeaderIdInAndStatusOrderBySortAsc(anyCollection(), eq(1)))
+                .thenReturn(Collections.singletonList(dLeaf));
+
+        when(operationEvaluator.evaluate(eq("[THU_01]"), anyMap()))
+                .thenAnswer(inv -> {
+                    Map<String, BigDecimal> map = inv.getArgument(1);
+                    return map.getOrDefault("THU_01", BigDecimal.ZERO);
+                });
+        when(operationEvaluator.evaluate(eq("[TONG_HDKD]"), anyMap()))
+                .thenAnswer(inv -> {
+                    Map<String, BigDecimal> map = inv.getArgument(1);
+                    return map.getOrDefault("TONG_HDKD", BigDecimal.ZERO);
+                });
+
+        CashflowReportFilterReq req = CashflowReportFilterReq.builder().year(year).build();
+        CashflowReportMatrixResponse res = reportService.generateReport(CID, UID, req);
+
+        String m1Key = String.format("M_01_%d", year);
+
+        CashflowReportMatrixRow parentRow = findRow(res.getRows(), "CF_TONG_HDKD");
+        assertNotNull(parentRow);
+        // TONG_HDKD sums direct children: SUB_THU (200) + THU_01 (200) = 400
+        assertEquals(0, new BigDecimal("400.00").compareTo(parentRow.getValues().get(m1Key).getForecastAmount()));
+
+        CashflowReportMatrixRow topRow = findRow(res.getRows(), "CF_TOP_THU");
+        assertNotNull(topRow);
+        assertEquals(0, new BigDecimal("400.00").compareTo(topRow.getValues().get(m1Key).getForecastAmount()));
+
+        // INFLOW_TOTAL must still be 200 (only leaf THU_01, no double counting!)
+        CashflowReportMatrixRow inflowTotal = findRow(res.getRows(), "INFLOW_TOTAL");
+        assertEquals(0, new BigDecimal("200.00").compareTo(inflowTotal.getValues().get(m1Key).getForecastAmount()));
+    }
+
+    @Test
     @DisplayName("Test Báo cáo Dòng tiền theo dải ngày tùy biến fromDate và toDate (02/2025 -> 05/2026)")
     void testGenerateReport_CustomDateRange() throws Exception {
         CashflowTypeDTO cfThu = CashflowTypeDTO.builder().id(101L).cashflowTypeCode("THU_01").nature("inflow").sort(1).build();
