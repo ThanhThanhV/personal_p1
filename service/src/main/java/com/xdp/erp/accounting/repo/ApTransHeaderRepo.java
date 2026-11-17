@@ -28,6 +28,77 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
 
     Optional<ApTransHeader> findByCompanyIdAndId(long cid, Long id);
 
+    /**
+     * Dòng phải trả (Có) của hoá đơn NCC đã duyệt, chưa huỷ, còn mở - nguồn cho màn "Danh sách hoá đơn cần thanh toán".
+     * Số đã thanh toán tính riêng qua ClearingBalanceService.
+     */
+    @Query(
+            value = """
+                    SELECT
+                        atd.id                 AS item_id,
+                        ath.id                 AS ap_header_id,
+                        ath.ap_doc_type        AS ap_doc_type,
+                        ath.document_number    AS document_number,
+                        inv.id                 AS invoice_id,
+                        inv.invoice_number     AS invoice_number,
+                        inv.invoice_date       AS invoice_date,
+                        ath.doc_date           AS doc_date,
+                        ath.posting_date       AS posting_date,
+                        atd.due_date           AS due_date,
+                        coalesce(atd.description, ath.description) AS description,
+                        atd.vendor_id          AS vendor_id,
+                        atd.account_id         AS account_id,
+                        ath.from_currency_id   AS currency_id,
+                        ath.exchange_rate_id   AS exchange_rate_id,
+                        ath.exchange_rate      AS exchange_rate,
+                        atd.base_amount        AS base_amount,
+                        atd.local_amount       AS local_amount
+                    FROM {h-schema}ap_trans_header ath
+                    INNER JOIN {h-schema}ap_trans_details atd ON atd.ap_trans_header_id = ath.id
+                    LEFT JOIN {h-schema}invoice inv ON inv.id = (
+                        SELECT i.id FROM {h-schema}invoice i
+                        WHERE i.trans_header_id = ath.id AND i.company_id = :cid AND i.status = 1
+                        ORDER BY i.id LIMIT 1)
+                    WHERE ath.company_id = :cid
+                      AND ath.status = 1
+                      AND ath.trans_stage = 3
+                      AND coalesce(ath.cancel_status, 0) = 0
+                      AND coalesce(ath.is_payment_block, false) = false
+                      AND ath.ap_doc_type IN :types
+                      AND atd.company_id = :cid
+                      AND atd.status = 1
+                      AND atd.record_type = 2
+                      AND atd.clearing_status = 1
+                      AND atd.block_status = 1
+                      AND (atd.reference_item_id IS NULL OR atd.reference_item_id = atd.id)
+                      AND atd.account_id IN :accountIds
+                      AND (0 IN :vendorIds OR atd.vendor_id IN :vendorIds)
+                      AND (:currencyId = 0 OR ath.from_currency_id = :currencyId)
+                      AND (CAST(:fromDate AS timestamptz) IS NULL OR ath.doc_date >= CAST(:fromDate AS timestamptz))
+                      AND (CAST(:toDate AS timestamptz) IS NULL OR ath.doc_date < CAST(:toDate AS timestamptz))
+                      AND (CAST(:dueFromDate AS timestamptz) IS NULL OR atd.due_date >= CAST(:dueFromDate AS timestamptz))
+                      AND (CAST(:dueToDate AS timestamptz) IS NULL OR atd.due_date < CAST(:dueToDate AS timestamptz))
+                      AND (CAST(:keyword AS text) IS NULL
+                           OR lower(coalesce(ath.document_number, '')) LIKE lower('%' || CAST(:keyword AS text) || '%') ESCAPE '\\'
+                           OR lower(coalesce(inv.invoice_number, '')) LIKE lower('%' || CAST(:keyword AS text) || '%') ESCAPE '\\'
+                           OR lower(coalesce(atd.description, ath.description, '')) LIKE lower('%' || CAST(:keyword AS text) || '%') ESCAPE '\\')
+                    ORDER BY coalesce(inv.invoice_date, ath.doc_date) DESC NULLS LAST, atd.id DESC
+                    """,
+            nativeQuery = true
+    )
+    List<Map<String, Object>> listInvoicesToPay(
+            @Param("cid") Long cid
+            , @Param("types") List<Integer> types
+            , @Param("accountIds") List<Long> accountIds
+            , @Param("vendorIds") List<Long> vendorIds
+            , @Param("currencyId") Long currencyId
+            , @Param("fromDate") Instant fromDate
+            , @Param("toDate") Instant toDate
+            , @Param("dueFromDate") Instant dueFromDate
+            , @Param("dueToDate") Instant dueToDate
+            , @Param("keyword") String keyword
+    );
+
     // Chứng từ huỷ (cancelStatus = 1) chưa bị từ chối của chứng từ gốc rootDocumentNumber trong kỳ periodId
     boolean existsByCompanyIdAndStatusAndRootDocumentNumberAndPeriodIdAndCancelStatusAndTransStageNot(
             Long cid, Integer status, String rootDocumentNumber, Long periodId, Integer cancelStatus, Integer transStage);

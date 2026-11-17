@@ -144,7 +144,6 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             join ArTransDetails cld on cld.arTransHeaderId = clh.id
             where cld.companyId = :companyId
 
-              and (0 in :customerIds or clh.customerId in :customerIds)
               and (0 in :customerIds or cld.customerId in :customerIds)
               and (0 in :accountIds or cld.accountId in :accountIds)
               and (0 in :currencyIds or clh.fromCurrencyId in :currencyIds)
@@ -200,13 +199,13 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
         join ApTransDetails cld on cld.apTransHeaderId = clh.id
         where cld.companyId = :companyId
 
-          and (0 in :vendorIds or clh.vendorId in :vendorIds)
+          and (0 in :vendorIds or cld.vendorId in :vendorIds)
 
           and (0 in :accountIds or cld.accountId in :accountIds)
 
           and (:clearingStatus = -1 or cld.clearingStatus = :clearingStatus)
 
-          and (:currencyIds is null or clh.fromCurrencyId in :currencyIds)
+          and (0 in :currencyIds or clh.fromCurrencyId in :currencyIds)
 
           and clh.status = 1
           and clh.transStage = 3

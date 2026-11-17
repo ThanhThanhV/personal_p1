@@ -16,6 +16,25 @@ import java.time.*;
 import java.util.*;
 public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
 
+    /**
+     * Tổng số đã cấn trừ (trị tuyệt đối) của các dòng gốc, tính từ các dòng ApTransDetails tham chiếu tới chúng.
+     * Chỉ tính dòng còn hiệu lực thuộc chứng từ đã duyệt (hoặc includeHeaderId đang được duyệt) và không bị huỷ;
+     * excludeHeaderId dùng khi từ chối/huỷ chứng từ để bỏ chứng từ đó ra.
+     */
+    @Query("select d.referenceItemId as rootId, coalesce(sum(abs(d.baseAmount)), 0) as baseAmount, coalesce(sum(abs(d.localAmount)), 0) as localAmount " +
+            "from ApTransDetails d join ApTransHeader h on h.id = d.apTransHeaderId " +
+            "where d.companyId = :companyId and d.status = 1 and h.status = 1 " +
+            "and d.referenceItemId in :rootIds and d.id <> d.referenceItemId " +
+            "and (h.transStage = 3 or h.id = :includeHeaderId) " +
+            "and coalesce(h.cancelStatus, 0) = 0 " +
+            "and (:excludeHeaderId is null or h.id <> :excludeHeaderId) " +
+            "group by d.referenceItemId")
+    List<Map<String, Object>> sumClearedByRootIds(@Param("companyId") Long companyId,
+                                                 @Param("rootIds") Collection<Long> rootIds,
+                                                 @Param("includeHeaderId") Long includeHeaderId,
+                                                 @Param("excludeHeaderId") Long excludeHeaderId);
+
+
     // Tìm các dòng GlTransDetails LỆCH DẤU THUẦN TÚY so với dòng ApTransDetails nguồn (cùng
     // account+recordType, cùng header document_number+period): abs(gl) = abs(ap) nhưng trái dấu.
     // Đây là tập AN TOÀN để đảo dấu lại — KHÔNG bao gồm các dòng lệch cả số tiền (magnitude khác

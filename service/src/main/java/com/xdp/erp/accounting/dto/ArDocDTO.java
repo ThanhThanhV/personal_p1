@@ -62,6 +62,11 @@ public class ArDocDTO {
 
     private BigDecimal localAmount;
 
+    // Số tiền gốc của dòng; baseAmount/localAmount ở trên là số còn lại sau các lần thu tiền/cấn trừ một phần
+    private BigDecimal originalBaseAmount;
+
+    private BigDecimal originalLocalAmount;
+
     private String description;
 
     private Integer arDocType;

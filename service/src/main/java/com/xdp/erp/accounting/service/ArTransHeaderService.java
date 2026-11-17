@@ -103,6 +103,7 @@ public class ArTransHeaderService {
     private final ArTransHeaderRepo repo;
 
     private final ArTransDetailsRepo arTransDetailsRepo;
+    private final ClearingBalanceService clearingBalanceService;
 
     private final ApTransHeaderRepo apTransHeaderRepo;
 
@@ -2149,17 +2150,13 @@ public class ArTransHeaderService {
                         var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
 
                         if (arTransDetails.isPresent()) {
-                            arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
-                            arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_CLOSE);
-                            arTransDetails.get().setUpdateBy(uid);
-                            arTransDetailsRepo.save(arTransDetails.get());
+                            // Chỉ đóng khi đã cấn trừ đủ; cấn trừ một phần thì dòng gốc vẫn mở
+                            clearingBalanceService.refreshArRoot(cid, uid, arTransDetails.get(), arTransHeader.getId(), null);
                         }
 
                         if (apTransDetails.isPresent()) {
-                            apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
-                            apTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_CLOSE);
-                            apTransDetails.get().setUpdateBy(uid);
-                            apTransDetailsRepo.save(apTransDetails.get());
+                            // Chỉ đóng khi đã cấn trừ đủ; cấn trừ một phần thì dòng gốc vẫn mở
+                            clearingBalanceService.refreshApRoot(cid, uid, apTransDetails.get(), arTransHeader.getId(), null);
                         }
                     }
                     /**
@@ -2202,10 +2199,8 @@ public class ArTransHeaderService {
                             if (isRealReference(arTransDetails.get().getReferenceItemId(), arTransDetails.get().getId())) {
                                 var arTransDetailsRoot = arTransDetailsRepo.findByCompanyIdAndId(cid, arTransDetails.get().getReferenceItemId());
                                 if (arTransDetailsRoot.isPresent()) {
-                                    arTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
-                                    arTransDetailsRoot.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
-                                    arTransDetailsRoot.get().setUpdateBy(uid);
-                                    arTransDetailsRepo.save(arTransDetailsRoot.get());
+                                    // Chứng từ thu tiền bị huỷ: tính lại số còn lại thay vì mở lại toàn bộ
+                                    clearingBalanceService.refreshArRoot(cid, uid, arTransDetailsRoot.get(), null, arTransDetails.get().getArTransHeaderId());
                                 }
                             }
 
@@ -2227,10 +2222,8 @@ public class ArTransHeaderService {
                                             ? apTransDetailsRepo.findByCompanyIdAndId(cid, apTransHeaderCancelsOther.getReferenceItemId())
                                             : Optional.<ApTransDetails>empty();
                                     if (apTransDetailsRoot.isPresent()) {
-                                        apTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
-                                        apTransDetailsRoot.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
-                                        apTransDetailsRoot.get().setUpdateBy(uid);
-                                        apTransDetailsRepo.save(apTransDetailsRoot.get());
+                                        // Chứng từ thu tiền bị huỷ: tính lại số còn lại thay vì mở lại toàn bộ
+                                        clearingBalanceService.refreshApRoot(cid, uid, apTransDetailsRoot.get(), null, apTransHeaderCancel.getId());
                                     }
                                 }
                             }
@@ -2249,17 +2242,13 @@ public class ArTransHeaderService {
                         var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
 
                         if (arTransDetails.isPresent()) {
-                            arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
-                            arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
-                            arTransDetails.get().setUpdateBy(uid);
-                            arTransDetailsRepo.save(arTransDetails.get());
+                            // Bỏ chứng từ bị từ chối ra rồi tính lại: còn lần cấn trừ khác đủ tiền thì vẫn đóng
+                            clearingBalanceService.refreshArRoot(cid, uid, arTransDetails.get(), null, arTransHeader.getId());
                         }
 
                         if (apTransDetails.isPresent()) {
-                            apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
-                            apTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
-                            apTransDetails.get().setUpdateBy(uid);
-                            apTransDetailsRepo.save(apTransDetails.get());
+                            // Bỏ chứng từ bị từ chối ra rồi tính lại: còn lần cấn trừ khác đủ tiền thì vẫn đóng
+                            clearingBalanceService.refreshApRoot(cid, uid, apTransDetails.get(), null, arTransHeader.getId());
                         }
                     }
                     /**
@@ -2422,6 +2411,20 @@ public class ArTransHeaderService {
 
             return arDoc;
         }).collect(Collectors.toList());
+
+        // Dòng đã thu tiền/cấn trừ một phần: trả số còn lại để màn thu tiền chọn tiếp phần chưa thu
+        var cleared = clearingBalanceService.clearedAmounts(cid,
+                result.stream().map(ArDocDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet()), null, null);
+        result.forEach(doc -> {
+            doc.setOriginalBaseAmount(doc.getBaseAmount());
+            doc.setOriginalLocalAmount(doc.getLocalAmount());
+            var clearedAmount = cleared.get(doc.getItemId());
+            if (clearedAmount != null) {
+                var remaining = ClearingBalanceService.remaining(doc.getBaseAmount(), doc.getLocalAmount(), clearedAmount);
+                doc.setBaseAmount(remaining[0]);
+                doc.setLocalAmount(remaining[1]);
+            }
+        });
 
         return result;
     }
@@ -7074,17 +7077,13 @@ public class ArTransHeaderService {
                         var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
 
                         if (arTransDetails.isPresent()) {
-                            arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
-                            arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_CLOSE);
-                            arTransDetails.get().setUpdateBy(uid);
-                            arTransDetailsRepo.save(arTransDetails.get());
+                            // Chỉ đóng khi đã cấn trừ đủ; cấn trừ một phần thì dòng gốc vẫn mở
+                            clearingBalanceService.refreshArRoot(cid, uid, arTransDetails.get(), arTransHeader.getId(), null);
                         }
 
                         if (apTransDetails.isPresent()) {
-                            apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
-                            apTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_CLOSE);
-                            apTransDetails.get().setUpdateBy(uid);
-                            apTransDetailsRepo.save(apTransDetails.get());
+                            // Chỉ đóng khi đã cấn trừ đủ; cấn trừ một phần thì dòng gốc vẫn mở
+                            clearingBalanceService.refreshApRoot(cid, uid, apTransDetails.get(), arTransHeader.getId(), null);
                         }
                     }
                     /**
@@ -7127,10 +7126,8 @@ public class ArTransHeaderService {
                             if (isRealReference(arTransDetails.get().getReferenceItemId(), arTransDetails.get().getId())) {
                                 var arTransDetailsRoot = arTransDetailsRepo.findByCompanyIdAndId(cid, arTransDetails.get().getReferenceItemId());
                                 if (arTransDetailsRoot.isPresent()) {
-                                    arTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
-                                    arTransDetailsRoot.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
-                                    arTransDetailsRoot.get().setUpdateBy(uid);
-                                    arTransDetailsRepo.save(arTransDetailsRoot.get());
+                                    // Chứng từ thu tiền bị huỷ: tính lại số còn lại thay vì mở lại toàn bộ
+                                    clearingBalanceService.refreshArRoot(cid, uid, arTransDetailsRoot.get(), null, arTransDetails.get().getArTransHeaderId());
                                 }
                             }
 
@@ -7152,10 +7149,8 @@ public class ArTransHeaderService {
                                             ? apTransDetailsRepo.findByCompanyIdAndId(cid, apTransHeaderCancelsOther.getReferenceItemId())
                                             : Optional.<ApTransDetails>empty();
                                     if (apTransDetailsRoot.isPresent()) {
-                                        apTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
-                                        apTransDetailsRoot.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
-                                        apTransDetailsRoot.get().setUpdateBy(uid);
-                                        apTransDetailsRepo.save(apTransDetailsRoot.get());
+                                        // Chứng từ thu tiền bị huỷ: tính lại số còn lại thay vì mở lại toàn bộ
+                                        clearingBalanceService.refreshApRoot(cid, uid, apTransDetailsRoot.get(), null, apTransHeaderCancel.getId());
                                     }
                                 }
                             }
@@ -7181,17 +7176,13 @@ public class ArTransHeaderService {
                     var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
 
                     if (arTransDetails.isPresent()) {
-                        arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
-                        arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
-                        arTransDetails.get().setUpdateBy(uid);
-                        arTransDetailsRepo.save(arTransDetails.get());
+                        // Bỏ chứng từ bị từ chối ra rồi tính lại: còn lần cấn trừ khác đủ tiền thì vẫn đóng
+                        clearingBalanceService.refreshArRoot(cid, uid, arTransDetails.get(), null, arTransHeader.getId());
                     }
 
                     if (apTransDetails.isPresent()) {
-                        apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
-                        apTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
-                        apTransDetails.get().setUpdateBy(uid);
-                        apTransDetailsRepo.save(apTransDetails.get());
+                        // Bỏ chứng từ bị từ chối ra rồi tính lại: còn lần cấn trừ khác đủ tiền thì vẫn đóng
+                        clearingBalanceService.refreshApRoot(cid, uid, apTransDetails.get(), null, arTransHeader.getId());
                     }
                 }
                 /**
