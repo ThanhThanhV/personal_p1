@@ -11,10 +11,12 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import com.xdp.lib.annotation.IdSnowflake;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 @Entity
 @Data
@@ -45,6 +47,10 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
     private Long customerId;
     // nha cung cap
     private Long vendorId;
+    // danh sach nha cung cap
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(columnDefinition = "bigint[]")
+    private List<Long> vendorIds;
     // nha cung cap giai ngan
     private Long disbursementVendorId;
     // Mo ta
@@ -125,6 +131,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
                 .accountBankId(request.getAccountBankId())
                 .customerId(request.getCustomerId())
                 .vendorId(request.getVendorId())
+                .vendorIds(request.getVendorIds())
                 .disbursementVendorId(request.getDisbursementVendorId())
                 .totalAmount(request.getTotalAmount())
                 .transactionAmount(request.getTransactionAmount())
@@ -172,6 +179,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
                 .accountBankId(dto.getAccountBankId())
                 .customerId(dto.getCustomerId())
                 .vendorId(dto.getVendorId())
+                .vendorIds(dto.getVendorIds())
                 .disbursementVendorId(dto.getDisbursementVendorId())
                 .totalAmount(dto.getTotalAmount())
                 .transactionAmount(dto.getTransactionAmount())
@@ -204,6 +212,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
                 // Đối tượng
                 .customerId(entity.getCustomerId())
                 .vendorId(entity.getVendorId())
+                .vendorIds(entity.getVendorIds())
                 .disbursementVendorId(entity.getDisbursementVendorId())
                 .treasuryProfileId(entity.getTreasuryProfileId())
 
@@ -271,6 +280,7 @@ public class TreasuryHeader extends XDPBasePersistModel<Long> {
         this.setAccountBankId(dto.getAccountBankId());
         this.setCustomerId(dto.getCustomerId());
         this.setVendorId(dto.getVendorId());
+        this.setVendorIds(dto.getVendorIds());
         this.setDisbursementVendorId(dto.getDisbursementVendorId());
         this.setTotalAmount(dto.getTotalAmount());
         this.setTransactionAmount(dto.getTransactionAmount());

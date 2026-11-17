@@ -36,6 +36,8 @@ public class TreasuryHeaderDTO extends XDPBaseDTO {
     private Long periodId;
     // khach hang
     private Long customerId;
+    // danh sach nha cung cap
+    private List<Long> vendorIds;
     // nha cung cap
     private Long vendorId;
     // nha cung cap giai ngan
@@ -92,7 +94,11 @@ public class TreasuryHeaderDTO extends XDPBaseDTO {
     private Long cancelFromId;
     private String rootDocumentNumber;
 
+    // Ncc giai ngan
     private List<TreasuryDetailsDTO> treasuryDetails;
+
+    // Ncc nhan tien
+    private List<TreasuryDetailsDTO> treasuryVendorDetails;
 
     private List<TreasuryTransactionDTO> treasuryTransactionDTOS;
 
