@@ -37,4 +37,7 @@ public class ApInvoicesToPayRequest {
 
     // UNPAID = chưa thanh toán, PARTIAL = thanh toán một phần; trống = cả hai
     private String paymentStatus;
+
+    // true = hiện cả hoá đơn đã được đề nghị thanh toán đủ số còn phải trả (mặc định ẩn)
+    private Boolean includeFullyRequested;
 }

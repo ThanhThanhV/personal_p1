@@ -2,39 +2,59 @@ package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.ApInvoiceToPayDTO;
 import com.xdp.erp.accounting.dto.ApVendorInvoicesToPayDTO;
+import com.xdp.erp.accounting.model.ApInvoicePaymentRequest;
+import com.xdp.erp.accounting.model.ApTransDetails;
+import com.xdp.erp.accounting.repo.ApInvoicePaymentRequestRepo;
+import com.xdp.erp.accounting.repo.ApTransDetailsRepo;
 import com.xdp.erp.accounting.repo.ApTransHeaderRepo;
+import com.xdp.erp.accounting.request.ApInvoicePaymentRequestLinkRequest;
 import com.xdp.erp.accounting.request.ApInvoicesToPayRequest;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.SqlUtil;
+import com.xdp.lib.exceptions.BusinessException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
  * Màn "Danh sách hoá đơn cần thanh toán": hoá đơn NCC còn phải trả (chưa thanh toán hoặc thanh toán một phần),
- * nhóm theo nhà cung cấp.
+ * nhóm theo nhà cung cấp; liên kết hoá đơn với đề nghị thanh toán bên eoffice.
+ * <p>
+ * Số còn có thể đề nghị = còn phải thanh toán - đã đề nghị nhưng chưa được thanh toán. Phần "chưa được thanh toán"
+ * ước tính bằng: tổng đề nghị còn hiệu lực - phần thanh toán phát sinh sau lúc tạo đề nghị (so với paidAmountAtLink).
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ApInvoicesToPayService {
 
     private static final List<Integer> INVOICE_DOC_TYPES = List.of(
             Constants.AP_DOC_TYPE.vendorInvoice.v(),
             Constants.AP_DOC_TYPE.vendorInvoicePo.v());
+    private static final String PAY_SUPPLIER_TYPE = "PAY_SUPPLIER";
+    // Trạng thái đề nghị bên eoffice làm liên kết hết hiệu lực
+    private static final Set<Integer> REQUEST_RELEASED_STATUSES = Set.of(3, 4); // từ chối, huỷ
 
     private final ApTransHeaderRepo apTransHeaderRepo;
+    private final ApTransDetailsRepo apTransDetailsRepo;
+    private final ApInvoicePaymentRequestRepo linkRepo;
     private final ErpMdModuleService erpMdModuleService;
     private final ClearingBalanceService clearingBalanceService;
 
@@ -62,18 +82,31 @@ public class ApInvoicesToPayService {
                 DateTimeUtils.normalizeToDateExclusive(filter.getDueToDate()),
                 escapeLike(filter.getKeyword()));
 
-        var cleared = clearingBalanceService.clearedAmounts(cid,
-                rows.stream().map(r -> SqlUtil.toLong(r.get("item_id"))).collect(Collectors.toSet()), null, null);
+        Set<Long> itemIds = rows.stream().map(r -> SqlUtil.toLong(r.get("item_id"))).collect(Collectors.toSet());
+        var cleared = clearingBalanceService.clearedAmounts(cid, itemIds, null, null);
+        var linksByItem = activeLinksByItem(cid, itemIds);
         LocalDate today = LocalDate.now(DateTimeUtils.DEFAULT_ZONE);
+        boolean includeFullyRequested = Boolean.TRUE.equals(filter.getIncludeFullyRequested());
 
         List<ApInvoiceToPayDTO> invoices = new ArrayList<>();
         for (Map<String, Object> row : rows) {
-            ApInvoiceToPayDTO invoice = toInvoice(row, cleared.get(SqlUtil.toLong(row.get("item_id"))), today);
+            Long itemId = SqlUtil.toLong(row.get("item_id"));
+            ApInvoiceToPayDTO invoice = toInvoice(row, cleared.get(itemId), today);
             if (invoice == null) {
                 continue;
             }
             if (StringUtils.isNotBlank(filter.getPaymentStatus())
                     && !filter.getPaymentStatus().equalsIgnoreCase(invoice.getPaymentStatus())) {
+                continue;
+            }
+            List<ApInvoicePaymentRequest> links = linksByItem.getOrDefault(itemId, List.of());
+            BigDecimal pending = pendingRequested(links, invoice.getPaidAmount());
+            invoice.setPaymentRequests(links.stream().map(ApInvoicesToPayService::toRef).toList());
+            invoice.setRequestedAmount(sumAmount(links));
+            invoice.setPendingRequestedAmount(pending);
+            invoice.setAvailableAmount(invoice.getRemainingAmount().subtract(pending).max(BigDecimal.ZERO));
+            // Đã đề nghị đủ số còn phải trả thì ẩn, trừ khi người dùng muốn xem
+            if (!includeFullyRequested && invoice.getAvailableAmount().signum() == 0) {
                 continue;
             }
             var account = accountById.get(invoice.getAccountId());
@@ -84,6 +117,180 @@ public class ApInvoicesToPayService {
             invoices.add(invoice);
         }
         return groupByVendor(cid, uid, invoices);
+    }
+
+    /**
+     * Kiểm tra trước khi tạo đề nghị bên eoffice: hoá đơn còn mở, số tiền không vượt số còn có thể đề nghị.
+     */
+    public void checkPaymentRequest(Long cid, ApInvoicePaymentRequestLinkRequest request) {
+        validateItems(cid, request, null);
+    }
+
+    /**
+     * Lưu liên kết hoá đơn - đề nghị thanh toán sau khi eoffice tạo đề nghị. Gọi lại với cùng paymentRequestId
+     * thì thay toàn bộ liên kết cũ của đề nghị đó.
+     */
+    @Transactional
+    public List<ApInvoiceToPayDTO.PaymentRequestRef> linkPaymentRequest(Long cid, String uid, ApInvoicePaymentRequestLinkRequest request) {
+        if (request == null || request.getPaymentRequestId() == null) {
+            throw new BusinessException("Thiếu id đề nghị thanh toán");
+        }
+        ValidatedItems validated = validateItems(cid, request, request.getPaymentRequestId());
+
+        Map<Long, Long> currencyByHeaderId = new HashMap<>();
+        validated.detailById().values().forEach(d -> currencyByHeaderId.computeIfAbsent(d.getApTransHeaderId(),
+                headerId -> apTransHeaderRepo.findByCompanyIdAndId(cid, headerId).map(h -> h.getFromCurrencyId()).orElse(null)));
+
+        // Thay liên kết cũ của cùng đề nghị (gọi lại khi lưu lại đề nghị)
+        List<ApInvoicePaymentRequest> old = linkRepo.findByCompanyIdAndPaymentRequestIdAndStatus(cid, request.getPaymentRequestId(), Constants.ENTITY_ACTIVE);
+        old.forEach(x -> deactivate(x, uid));
+        linkRepo.saveAll(old);
+
+        String type = StringUtils.defaultIfBlank(request.getPaymentRequestType(), PAY_SUPPLIER_TYPE);
+        List<ApInvoicePaymentRequest> links = request.getItems().stream().map(item -> {
+            ApTransDetails detail = validated.detailById().get(item.getItemId());
+            BigDecimal[] clearedAmount = validated.cleared().get(detail.getId());
+            ApInvoicePaymentRequest link = ApInvoicePaymentRequest.builder()
+                    .itemId(detail.getId())
+                    .apHeaderId(detail.getApTransHeaderId())
+                    .vendorId(detail.getVendorId())
+                    .currencyId(currencyByHeaderId.get(detail.getApTransHeaderId()))
+                    .paymentRequestId(request.getPaymentRequestId())
+                    .paymentRequestCode(request.getPaymentRequestCode())
+                    .paymentRequestType(type)
+                    .amount(item.getAmount())
+                    .paidAmountAtLink(clearedAmount == null ? BigDecimal.ZERO : clearedAmount[0])
+                    .paymentRequestStatus(Constants.EOFFICE_REQUEST_STATUS_NEW)
+                    .build();
+            link.setCompanyId(cid);
+            link.setStatus(Constants.ENTITY_ACTIVE);
+            link.setCreateBy(uid);
+            link.setUpdateBy(uid);
+            link.setCreateDate(Instant.now());
+            link.setModifiedDate(Instant.now());
+            return link;
+        }).toList();
+        return linkRepo.saveAll(links).stream().map(ApInvoicesToPayService::toRef).toList();
+    }
+
+    /**
+     * Nhận trạng thái đề nghị từ eoffice (Kafka PAYMENT_REQUEST_STATUS). Từ chối / huỷ thì gỡ liên kết để hoá đơn
+     * được đề nghị lại; trạng thái khác chỉ cập nhật để hiển thị.
+     */
+    @Transactional
+    public void onPaymentRequestStatus(Long cid, Long paymentRequestId, Integer status) {
+        if (cid == null || paymentRequestId == null || status == null) {
+            log.warn("PAYMENT_REQUEST_STATUS thiếu dữ liệu cid={}, paymentRequestId={}, status={}", cid, paymentRequestId, status);
+            return;
+        }
+        List<ApInvoicePaymentRequest> links = linkRepo.findByCompanyIdAndPaymentRequestIdAndStatus(cid, paymentRequestId, Constants.ENTITY_ACTIVE);
+        if (links.isEmpty()) {
+            return;
+        }
+        boolean released = REQUEST_RELEASED_STATUSES.contains(status);
+        links.forEach(link -> {
+            link.setPaymentRequestStatus(status);
+            if (released) {
+                deactivate(link, "eoffice");
+            } else {
+                link.setUpdateBy("eoffice");
+                link.setModifiedDate(Instant.now());
+            }
+        });
+        linkRepo.saveAll(links);
+        log.info("PAYMENT_REQUEST_STATUS cid={}, paymentRequestId={}, status={}, links={}, released={}",
+                cid, paymentRequestId, status, links.size(), released);
+    }
+
+    private record ValidatedItems(Map<Long, ApTransDetails> detailById, Map<Long, BigDecimal[]> cleared) {
+    }
+
+    /**
+     * @param replacingRequestId đề nghị đang được lưu lại: liên kết cũ của nó không tính vào số đã đề nghị
+     */
+    private ValidatedItems validateItems(Long cid, ApInvoicePaymentRequestLinkRequest request, Long replacingRequestId) {
+        if (request == null || request.getItems() == null || request.getItems().isEmpty()) {
+            throw new BusinessException("Chưa có hoá đơn nào để đề nghị thanh toán");
+        }
+        Set<Long> itemIds = request.getItems().stream()
+                .map(ApInvoicePaymentRequestLinkRequest.Item::getItemId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<Long, ApTransDetails> detailById = apTransDetailsRepo.findByCompanyIdAndIdIn(cid, itemIds).stream()
+                .collect(Collectors.toMap(ApTransDetails::getId, Function.identity()));
+        if (itemIds.size() != request.getItems().size() || detailById.size() != itemIds.size()) {
+            throw new BusinessException("Có hoá đơn không tồn tại hoặc bị lặp trong danh sách");
+        }
+        var cleared = clearingBalanceService.clearedAmounts(cid, itemIds, null, null);
+        var linksByItem = activeLinksByItem(cid, itemIds);
+
+        List<String> errors = new ArrayList<>();
+        for (var item : request.getItems()) {
+            ApTransDetails detail = detailById.get(item.getItemId());
+            String label = StringUtils.defaultIfBlank(detail.getDocumentNumberHeader(), String.valueOf(detail.getId()));
+            if (!Objects.equals(detail.getClearingStatus(), Constants.CONTRA_STATUS_OPEN)) {
+                errors.add(label + ": hoá đơn đã thanh toán xong");
+                continue;
+            }
+            BigDecimal amount = item.getAmount();
+            if (amount == null || amount.signum() <= 0) {
+                errors.add(label + ": số tiền đề nghị phải lớn hơn 0");
+                continue;
+            }
+            BigDecimal paid = cleared.get(detail.getId()) == null ? BigDecimal.ZERO : cleared.get(detail.getId())[0];
+            BigDecimal remaining = abs(detail.getBaseAmount()).subtract(paid).max(BigDecimal.ZERO);
+            List<ApInvoicePaymentRequest> otherLinks = linksByItem.getOrDefault(detail.getId(), List.of()).stream()
+                    .filter(x -> !Objects.equals(x.getPaymentRequestId(), replacingRequestId))
+                    .toList();
+            BigDecimal available = remaining.subtract(pendingRequested(otherLinks, paid)).max(BigDecimal.ZERO);
+            if (amount.compareTo(available) > 0) {
+                errors.add(label + ": số tiền đề nghị " + amount.stripTrailingZeros().toPlainString()
+                        + " vượt số còn có thể đề nghị " + available.stripTrailingZeros().toPlainString());
+            }
+        }
+        if (!errors.isEmpty()) {
+            throw new BusinessException(String.join("; ", errors));
+        }
+        return new ValidatedItems(detailById, cleared);
+    }
+
+    /**
+     * Phần đã đề nghị nhưng chưa được thanh toán: tổng đề nghị trừ phần thanh toán phát sinh sau lúc tạo đề nghị sớm nhất.
+     */
+    private static BigDecimal pendingRequested(List<ApInvoicePaymentRequest> links, BigDecimal paidNow) {
+        if (links.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal paidAtLink = links.stream()
+                .map(x -> x.getPaidAmountAtLink() == null ? BigDecimal.ZERO : x.getPaidAmountAtLink())
+                .min(BigDecimal::compareTo)
+                .orElse(BigDecimal.ZERO);
+        BigDecimal paidSince = (paidNow == null ? BigDecimal.ZERO : paidNow).subtract(paidAtLink).max(BigDecimal.ZERO);
+        return sumAmount(links).subtract(paidSince).max(BigDecimal.ZERO);
+    }
+
+    private Map<Long, List<ApInvoicePaymentRequest>> activeLinksByItem(Long cid, Collection<Long> itemIds) {
+        if (itemIds.isEmpty()) {
+            return Map.of();
+        }
+        return linkRepo.findByCompanyIdAndItemIdInAndStatus(cid, itemIds, Constants.ENTITY_ACTIVE).stream()
+                .collect(Collectors.groupingBy(ApInvoicePaymentRequest::getItemId));
+    }
+
+    private static void deactivate(ApInvoicePaymentRequest link, String uid) {
+        link.setStatus(Constants.ENTITY_INACTIVE);
+        link.setUpdateBy(uid);
+        link.setModifiedDate(Instant.now());
+    }
+
+    private static ApInvoiceToPayDTO.PaymentRequestRef toRef(ApInvoicePaymentRequest x) {
+        return new ApInvoiceToPayDTO.PaymentRequestRef(x.getPaymentRequestId(), x.getPaymentRequestCode(),
+                x.getPaymentRequestType(), x.getAmount(), x.getPaymentRequestStatus());
+    }
+
+    private static BigDecimal sumAmount(List<ApInvoicePaymentRequest> links) {
+        return links.stream().map(ApInvoicePaymentRequest::getAmount).filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     /**

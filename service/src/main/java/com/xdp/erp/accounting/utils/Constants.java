@@ -393,6 +393,7 @@ public class Constants extends com.xdp.lib.utils.Constants {
 
     public static final Integer CONTRA_STATUS_CLOSE = 0; // trạng thái cấn trừ đóng
     public static final Integer CONTRA_STATUS_OPEN = 1; // trạng thái cấn trừ mở
+    public static final Integer EOFFICE_REQUEST_STATUS_NEW = 5; // đề nghị thanh toán bên eoffice vừa tạo
 
     // Trạng thái thanh toán của dòng trong báo cáo tuổi nợ phải thu
     public static final String AGED_PAYMENT_STATUS_UNPAID = "UNPAID"; // còn mở, chưa thanh toán / cấn trừ

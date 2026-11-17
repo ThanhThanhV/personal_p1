@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
+import com.xdp.erp.accounting.request.ApInvoicePaymentRequestLinkRequest;
 import com.xdp.erp.accounting.request.ApInvoicesToPayRequest;
 import com.xdp.erp.accounting.request.ApListByTypeRequest;
 import com.xdp.erp.accounting.service.ApInvoicesToPayService;
@@ -484,6 +485,42 @@ public class ApTransHeaderApi {
     ) {
         try {
             return ResponseUtils.handlerSuccess(invoicesToPayService.search(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/invoices-to-pay/payment-request-links/check")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Kiểm tra trước khi tạo đề nghị thanh toán"
+            , description = "Hoá đơn còn mở và số tiền không vượt số còn có thể đề nghị; gọi trước khi tạo đề nghị bên eoffice"
+            , tags = {"ApTransHeader"}
+    )
+    protected ResponseEntity<?> checkPaymentRequest(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @RequestBody ApInvoicePaymentRequestLinkRequest request
+    ) {
+        try {
+            invoicesToPayService.checkPaymentRequest(cid, request);
+            return ResponseUtils.handlerSuccess(true);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/invoices-to-pay/payment-request-links")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Lưu liên kết hoá đơn - đề nghị thanh toán"
+            , description = "Gọi sau khi tạo đề nghị thanh toán (eoffice advance-payment) thành công, với id đề nghị trả về"
+            , tags = {"ApTransHeader"}
+    )
+    protected ResponseEntity<?> linkPaymentRequest(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @RequestBody ApInvoicePaymentRequestLinkRequest request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(invoicesToPayService.linkPaymentRequest(cid, uid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 /**
  * Một hoá đơn (dòng công nợ phải trả) còn phải thanh toán. Số tiền là số dương.
@@ -56,4 +57,23 @@ public class ApInvoiceToPayDTO {
     private String paymentStatus;
     // Đã quá hạn so với hôm nay
     private Boolean overdue;
+
+    // Các đề nghị thanh toán (eoffice) đã gắn với hoá đơn và tổng số tiền đã đề nghị
+    private List<PaymentRequestRef> paymentRequests;
+    private BigDecimal requestedAmount;
+    // Phần đã đề nghị nhưng chưa được thanh toán
+    private BigDecimal pendingRequestedAmount;
+    // Số còn có thể đề nghị = còn phải thanh toán - đã đề nghị chưa thanh toán (mặc định số tiền đề nghị)
+    private BigDecimal availableAmount;
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class PaymentRequestRef {
+        private Long paymentRequestId;
+        private String paymentRequestCode;
+        private String paymentRequestType;
+        private BigDecimal amount;
+        private Integer paymentRequestStatus;
+    }
 }
