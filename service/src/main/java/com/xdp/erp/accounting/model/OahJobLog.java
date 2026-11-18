@@ -46,7 +46,7 @@ public class OahJobLog extends XDPBasePersistModel<Long> {
     @Column(length = 20)
     private String jobStatus;
 
-    /** Nullable — chỉ có giá trị ở luồng ROLLBACK */
+    /** Source GL header for realtime COMPUTE or ROLLBACK; null for period-wide jobs/backfills. */
     @Column
     private Long transHeaderId;
 

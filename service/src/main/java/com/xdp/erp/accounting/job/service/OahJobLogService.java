@@ -30,7 +30,7 @@ public class OahJobLogService {
      * Tạo log entry ở trạng thái PROCESSING ngay trước khi bắt đầu xử lý.
      * Commit ngay lập tức (REQUIRES_NEW) — không phụ thuộc transaction cha.
      *
-     * @param transHeaderId nullable — chỉ truyền khi actionType = ROLLBACK
+     * @param transHeaderId source GL header for realtime COMPUTE/ROLLBACK; null for jobs/backfills
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public OahJobLog startLog(Long cid, String uid, String actionType,

@@ -574,7 +574,7 @@ public class OffsettingAccountService {
      */
     private void triggerHistorySync(Long cid, String uid, GlTransHeader gl) {
         if (gl.getPeriodId() != null && gl.getFiscalYearId() != null) {
-            historyJobService.computeAndSaveHistory(cid, uid, gl.getPeriodId(), gl.getFiscalYearId());
+            historyJobService.computeAndSaveHistory(cid, uid, gl.getPeriodId(), gl.getFiscalYearId(), gl.getId());
         }
     }
 
