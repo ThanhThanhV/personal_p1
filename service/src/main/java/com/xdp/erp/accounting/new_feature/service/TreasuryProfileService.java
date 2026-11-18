@@ -182,6 +182,11 @@ public class TreasuryProfileService {
     public TreasuryProfileDTO getDetail(Long id, Long cid) {
         TreasuryProfile header = getHeader(id, cid);
         TreasuryProfileDTO result = TreasuryProfile.toDTO(header);
+        // normalized contract balance info
+        ErpContractBalance balance = erpContractBalanceRepo.findByCompanyIdAndContractId(cid, result.getContractId());
+        result.setLimitAmount(balance.getLimitAmount());
+        result.setBalance(balance.getBalance());
+
         if (header.getUseForecast()){
             List<TreasuryInterest> interest = getInterestsByProfileId(id);
             result.setTreasuryInterests(TreasuryInterest.toDTOList(interest));
@@ -358,25 +363,18 @@ public class TreasuryProfileService {
         BigDecimal newAmount = headerDTO.getAmount();
 
         if (newAmount == null || newAmount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new BusinessException(
-                    Constants.ValidationCode.treasury_profile_amount_invalid
-            );
+            throw new BusinessException(Constants.ValidationCode.treasury_profile_amount_invalid);
         }
 
         // Get contract
-        ErpContractDTO contract = erpMdModuleService.getErpContractById(
-                cid, uid, headerDTO.getContractId()
-        );
+        ErpContractDTO contract = erpMdModuleService.getErpContractById(cid, uid, headerDTO.getContractId());
 
         if (contract == null) {
             throw new BusinessException(Constants.ValidationCode.contract_not_found);
         }
 
         // Get existing balance
-        ErpContractBalance balance =
-                erpContractBalanceRepo.findByCompanyIdAndContractId(
-                        cid, headerDTO.getContractId()
-                );
+        ErpContractBalance balance = erpContractBalanceRepo.findByCompanyIdAndContractId(cid, headerDTO.getContractId());
 
         // Initialize balance if not exists
         if (balance == null) {
@@ -384,9 +382,7 @@ public class TreasuryProfileService {
         }
 
         // Calculate difference
-        BigDecimal difference = newAmount.subtract(
-                oldAmount != null ? oldAmount : BigDecimal.ZERO
-        );
+        BigDecimal difference = newAmount.subtract(oldAmount != null ? oldAmount : BigDecimal.ZERO);
 
         // Validate and update balance when contract has a limit
         BigDecimal currentBalance = balance.getBalance();
@@ -394,11 +390,8 @@ public class TreasuryProfileService {
         if (currentBalance != null && difference.compareTo(BigDecimal.ZERO) != 0) {
 
             // Only validate when amount increases
-            if (difference.compareTo(BigDecimal.ZERO) > 0
-                    && difference.compareTo(currentBalance) > 0) {
-                throw new BusinessException(
-                        Constants.ValidationCode.contract_balance_not_enough
-                );
+            if (difference.compareTo(BigDecimal.ZERO) > 0 && difference.compareTo(currentBalance) > 0) {
+                throw new BusinessException(Constants.ValidationCode.contract_balance_not_enough);
             }
 
             // Deduct or refund the difference
