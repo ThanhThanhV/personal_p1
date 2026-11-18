@@ -272,10 +272,8 @@ public class TreasuryProfileService {
         List<TreasuryProfileReportDTO> data = getDataReport(reportRequest, cid);
 
         List<ExcelRow> excelRows = new ArrayList<>();
-        // create body
-        appendBodyRows(data, excelRows);
-        // create total
-        appendSumRow(data, excelRows);
+
+        appendBodyRowsGroupedByCurrency(data, excelRows);
 
         Map<String, Object> styleWidthRow = createStyleWidthRow();
         // create header
@@ -1204,6 +1202,38 @@ public class TreasuryProfileService {
         excelRow.setData(sumRow);
         excelRow.setStyle(Map.of("stt", style));
         excelRows.add(excelRow);
+    }
+
+    private void appendBodyRowsGroupedByCurrency(
+            List<TreasuryProfileReportDTO> data,
+            List<ExcelRow> excelRows
+    ) {
+        Map<String, List<TreasuryProfileReportDTO>> groupedData =
+                data.stream().collect(Collectors.groupingBy(
+                        TreasuryProfileReportDTO::getCurrency,
+                        LinkedHashMap::new,
+                        Collectors.toList()
+                ));
+
+        int rowIndex = 1;
+
+        for (Map.Entry<String, List<TreasuryProfileReportDTO>> entry : groupedData.entrySet()) {
+
+            List<TreasuryProfileReportDTO> currencyData = entry.getValue();
+
+            // Append detail rows
+            List<ExcelRow> bodyRows = new ArrayList<>();
+            appendBodyRows(currencyData, bodyRows);
+
+            // Reset STT according to entire report
+            for (ExcelRow row : bodyRows) {
+                row.getData().put("stt", rowIndex++);
+                excelRows.add(row);
+            }
+
+            // Append subtotal immediately after currency group
+            appendSumRow(currencyData, excelRows);
+        }
     }
 
     private BigDecimal sum(List<TreasuryProfileReportDTO> data, Function<TreasuryProfileReportDTO, BigDecimal> mapper) {
