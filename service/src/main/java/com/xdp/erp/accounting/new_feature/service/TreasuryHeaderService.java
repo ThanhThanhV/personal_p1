@@ -84,6 +84,7 @@ public class TreasuryHeaderService {
     private final TreasuryProfileRepo treasuryProfileRepo;
     private final GlTransHeaderRepo glTransHeaderRepo;
     private final TransactionPaymentHistoryRepo transactionPaymentHistoryRepo;
+    private final ErpReferenceRepo erpReferenceRepo;
 
     @Transactional
     public TreasuryHeaderDTO create(Long cid, String uid, TreasuryHeaderDTO request) {
@@ -283,6 +284,8 @@ public class TreasuryHeaderService {
             return apResponseToApprove; // //chỉ giai ngan gian tiep
         }
 
+        List<ErpReference> documentReferences = new ArrayList<>();
+
         // build AP each vendor
         for (Long vendorId : treasuryHeader.getVendorIds()){
             // build AP request
@@ -305,9 +308,17 @@ public class TreasuryHeaderService {
             // add to approve
             if (res.getId() != null){
                 apResponseToApprove.add(res.getId());
+                ErpReference reference = new ErpReference();
+                reference.setReferenceId(res.getId());
+                reference.setRootStrField(treasuryHeader.getDocumentNumber());// root document number
+                reference.setReferenceStrField(documentNumber); // payment document number
+                reference.setFieldType(Constants.FIELD_TYPE.document_number.v());
+                reference.setDescription("AP");
+                documentReferences.add(reference);
             }
         }
-
+        // save reference info
+        erpReferenceRepo.saveAll(documentReferences);
         return apResponseToApprove;
     }
 
@@ -1568,7 +1579,7 @@ public class TreasuryHeaderService {
 
             // Tổng amount của nhà cung cấp giai ngan phải bằng tổng amount của các nhà cung cấp nhan tien
             if (disbursementAmount.compareTo(vendorAmount) != 0) {
-                throw new BusinessException(Constants.ValidationCode.treasury_profile_header_not_found);
+                throw new BusinessException(Constants.ValidationCode.total_disbursement_vendor_not_equals);
             }
 
             for (Long vendorId: treasuryHeader.getVendorIds()){
