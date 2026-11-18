@@ -319,7 +319,7 @@ public class TreasuryHeaderService {
             List<ApTransDetailDTO> details,
             Long vendorId
     ) {
-        if (CollectionUtils.isEmpty(details) || details.size() != 2) {
+        if (CollectionUtils.isEmpty(details)) {
             throw new BusinessException(Constants.ValidationCode.finish_request_failed);
         }
 
@@ -1549,6 +1549,28 @@ public class TreasuryHeaderService {
 
         // validate rieng cho giai ngan gian tiep
         if (treasuryHeader.getTransDocType() == 3){
+
+            Long disbursementVendorId = treasuryHeader.getDisbursementVendorId();
+
+            BigDecimal disbursementAmount = treasuryDetails.stream()
+                    .filter(detail -> Objects.equals(detail.getVendorId(), disbursementVendorId))
+                    .filter(detail -> Objects.equals(detail.getRecordType(), 1))
+                    .map(TreasuryDetails::getBaseAmount)
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            BigDecimal vendorAmount = treasuryDetails.stream()
+                    .filter(detail -> !Objects.equals(detail.getVendorId(), disbursementVendorId))
+                    .filter(detail -> Objects.equals(detail.getRecordType(), 1))
+                    .map(TreasuryDetails::getBaseAmount)
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            // Tổng amount của nhà cung cấp giai ngan phải bằng tổng amount của các nhà cung cấp nhan tien
+            if (disbursementAmount.compareTo(vendorAmount) != 0) {
+                throw new BusinessException(Constants.ValidationCode.treasury_profile_header_not_found);
+            }
+
             for (Long vendorId: treasuryHeader.getVendorIds()){
                 // Set payment accountId, vendorId to validate
                 normalizedPaymentInfo(cid, uid, createApTransHeaderDTO, items, vendorId);
