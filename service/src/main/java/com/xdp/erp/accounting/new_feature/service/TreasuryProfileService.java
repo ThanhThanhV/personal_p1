@@ -81,9 +81,9 @@ public class TreasuryProfileService {
 
     @Transactional
     public TreasuryProfileDTO update(Long cid, String uid, TreasuryProfileDTO headerDTO) {
-        // validate
-        validateUpdateRequest(cid, uid, headerDTO);
         TreasuryProfile header = getHeader(headerDTO.getId(), cid);
+        // validate
+        validateUpdateRequest(cid, uid, headerDTO, header.getAmount());
         // changes data old -> new
         List<TreasuryHistoryChangeDTO> changes = new ArrayList<>();
         // Detect Profile changes
@@ -182,6 +182,11 @@ public class TreasuryProfileService {
     public TreasuryProfileDTO getDetail(Long id, Long cid) {
         TreasuryProfile header = getHeader(id, cid);
         TreasuryProfileDTO result = TreasuryProfile.toDTO(header);
+        // normalized contract balance info
+        ErpContractBalance balance = erpContractBalanceRepo.findByCompanyIdAndContractId(cid, result.getContractId());
+        result.setLimitAmount(balance.getLimitAmount());
+        result.setBalance(balance.getBalance());
+
         if (header.getUseForecast()){
             List<TreasuryInterest> interest = getInterestsByProfileId(id);
             result.setTreasuryInterests(TreasuryInterest.toDTOList(interest));
@@ -281,7 +286,7 @@ public class TreasuryProfileService {
         return ExcelUtils.processExportDataV2(file, template, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
-    private void validateUpdateRequest(Long cid, String uid, TreasuryProfileDTO headerDTO) {
+    private void validateUpdateRequest(Long cid, String uid, TreasuryProfileDTO headerDTO, BigDecimal oldProfileAmount) {
 
         if (headerDTO == null) {
             throw new BusinessException(Constants.ValidationCode.treasury_profile_header_is_required);
@@ -313,7 +318,7 @@ public class TreasuryProfileService {
         }
 
         // Validate han muc hop dong
-        validateErpContract(cid, uid, headerDTO);
+        validateErpContract(cid, uid, headerDTO, oldProfileAmount);
 
     }
 
@@ -341,17 +346,23 @@ public class TreasuryProfileService {
         // Validate hạn mưc hợp đồng
         /*applyCreditSnapshot(headerDTO, contractCreditGuard.assertCanCreateProfile(
                 cid, uid, headerDTO.getContractId(), lcyOf(headerDTO.getAmount(), headerDTO.getExchangeRate())));*/
-        validateErpContract(cid, uid, headerDTO);
+        validateErpContract(cid, uid, headerDTO, BigDecimal.ZERO);
 
         if (headerDTO.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
             throw new BusinessException(Constants.ValidationCode.profile_amount_invalid);
         }
     }
 
-    private void validateErpContract(Long cid, String uid, TreasuryProfileDTO headerDTO) {
+    private void validateErpContract(
+            Long cid,
+            String uid,
+            TreasuryProfileDTO headerDTO,
+            BigDecimal oldAmount
+    ) {
         // Validate amount
-        BigDecimal amount = headerDTO.getAmount();
-        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+        BigDecimal newAmount = headerDTO.getAmount();
+
+        if (newAmount == null || newAmount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new BusinessException(Constants.ValidationCode.treasury_profile_amount_invalid);
         }
 
@@ -370,17 +381,22 @@ public class TreasuryProfileService {
             balance = ErpContractBalance.of(cid, uid, contract);
         }
 
-        // Validate available balance
+        // Calculate difference
+        BigDecimal difference = newAmount.subtract(oldAmount != null ? oldAmount : BigDecimal.ZERO);
+
+        // Validate and update balance when contract has a limit
         BigDecimal currentBalance = balance.getBalance();
 
-        // co han muc thi tru han muc
-        if (currentBalance != null) {
-            if (amount.compareTo(currentBalance) > 0) {
+        if (currentBalance != null && difference.compareTo(BigDecimal.ZERO) != 0) {
+
+            // Only validate when amount increases
+            if (difference.compareTo(BigDecimal.ZERO) > 0 && difference.compareTo(currentBalance) > 0) {
                 throw new BusinessException(Constants.ValidationCode.contract_balance_not_enough);
             }
 
-            // update balance
-            balance.setBalance(currentBalance.subtract(amount));
+            // Deduct or refund the difference
+            balance.setBalance(currentBalance.subtract(difference));
+
             erpContractBalanceRepo.save(balance);
         }
     }

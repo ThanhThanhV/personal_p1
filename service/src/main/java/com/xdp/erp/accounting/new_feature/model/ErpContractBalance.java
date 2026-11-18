@@ -41,6 +41,8 @@ public class ErpContractBalance extends PersistableEntity<Long> {
                 .contractCode(contractDTO.getName())
                 .limitAmount(contractDTO.getLimitAmount())
                 .balance(contractDTO.getLimitAmount())
+                .companyId(cid)
+                .createBy(uid)
                 .build();
     }
 
