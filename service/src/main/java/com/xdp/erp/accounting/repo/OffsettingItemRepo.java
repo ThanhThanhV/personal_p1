@@ -423,6 +423,9 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "AND oai.fiscalYearId = :fiscalYearId " +
             "AND oai.status = :status " +
             "AND oah.offsetStatus = 1 " +
+            "AND th.companyId = :cid " +
+            "AND th.status = :status " +
+            "AND th.transactionStage = 3 " +
             "AND th.cancelStatus IN (0, 3)")
     List<OffsettingAccountItem> findValidItemsForHistory(
             @Param("cid") Long cid,
@@ -442,6 +445,9 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "WHERE oai.companyId = :cid " +
             "AND oai.status = :status " +
             "AND oah.offsetStatus = 1 " +
+            "AND th.companyId = :cid " +
+            "AND th.status = :status " +
+            "AND th.transactionStage = 3 " +
             "AND th.cancelStatus IN (0, 3) " +
             "AND (oai.debitAcct in :accountIds or oai.creditAcct in :accountIds or 0 in :accountIds)")
     List<OffsettingAccountItem> findValidItemsForReconcile(
