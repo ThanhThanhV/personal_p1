@@ -17,6 +17,25 @@ import java.util.*;
 
 public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
 
+    /**
+     * Tổng số đã cấn trừ (trị tuyệt đối) của các dòng gốc, tính từ các dòng ArTransDetails tham chiếu tới chúng.
+     * Chỉ tính dòng còn hiệu lực thuộc chứng từ đã duyệt (hoặc includeHeaderId đang được duyệt) và không bị huỷ;
+     * excludeHeaderId dùng khi từ chối/huỷ chứng từ để bỏ chứng từ đó ra.
+     */
+    @Query("select d.referenceItemId as rootId, coalesce(sum(abs(d.baseAmount)), 0) as baseAmount, coalesce(sum(abs(d.localAmount)), 0) as localAmount " +
+            "from ArTransDetails d join ArTransHeader h on h.id = d.arTransHeaderId " +
+            "where d.companyId = :companyId and d.status = 1 and h.status = 1 " +
+            "and d.referenceItemId in :rootIds and d.id <> d.referenceItemId " +
+            "and (h.transStage = 3 or h.id = :includeHeaderId) " +
+            "and coalesce(h.cancelStatus, 0) = 0 " +
+            "and (:excludeHeaderId is null or h.id <> :excludeHeaderId) " +
+            "group by d.referenceItemId")
+    List<Map<String, Object>> sumClearedByRootIds(@Param("companyId") Long companyId,
+                                                 @Param("rootIds") Collection<Long> rootIds,
+                                                 @Param("includeHeaderId") Long includeHeaderId,
+                                                 @Param("excludeHeaderId") Long excludeHeaderId);
+
+
     // Mirror của ApTransDetailsRepo#findGlSignFixCandidates — xem giải thích ở đó.
     @Query("select new com.xdp.erp.accounting.dto.audit.GlSignFixCandidateDTO(" +
             "'AR', d.id, d.localAmount, " +

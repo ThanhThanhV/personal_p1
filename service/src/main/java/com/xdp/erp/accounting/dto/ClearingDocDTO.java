@@ -41,6 +41,11 @@ public class ClearingDocDTO {
 
     private BigDecimal localAmount;
 
+    // Số còn lại sau các lần thanh toán/cấn trừ một phần (giữ dấu của dòng)
+    private BigDecimal remainingBaseAmount;
+
+    private BigDecimal remainingLocalAmount;
+
     private String description;
 
     private Long exchangeRateId;

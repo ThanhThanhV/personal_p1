@@ -1,7 +1,10 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
+import com.xdp.erp.accounting.request.ApInvoicePaymentRequestLinkRequest;
+import com.xdp.erp.accounting.request.ApInvoicesToPayRequest;
 import com.xdp.erp.accounting.request.ApListByTypeRequest;
+import com.xdp.erp.accounting.service.ApInvoicesToPayService;
 import com.xdp.erp.accounting.request.ApTransHeaderFilterReq;
 import com.xdp.erp.accounting.request.CancelMultiTransHeaderRequest;
 import com.xdp.erp.accounting.request.CreateApTransHeader;
@@ -47,6 +50,7 @@ public class ApTransHeaderApi {
     private final ApTransHeaderService service;
     private final APTransHeaderService apService;
     private final TransHeaderPrintService printService;
+    private final ApInvoicesToPayService invoicesToPayService;
 
     @GetMapping("/search")
     @ActionMapping(action = Permission.VIEW)
@@ -463,6 +467,60 @@ public class ApTransHeaderApi {
             , @RequestBody CancelMultiTransHeaderRequest request) {
         try {
             return ResponseUtils.handlerSuccess(service.cancelMulti(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/invoices-to-pay")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Danh sách hoá đơn cần thanh toán"
+            , description = "Hoá đơn NCC đã duyệt còn phải trả (chưa thanh toán / thanh toán một phần), nhóm theo nhà cung cấp"
+            , tags = {"ApTransHeader"}
+    )
+    protected ResponseEntity<?> invoicesToPay(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @RequestBody(required = false) ApInvoicesToPayRequest request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(invoicesToPayService.search(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/invoices-to-pay/payment-request-links/check")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Kiểm tra trước khi tạo đề nghị thanh toán"
+            , description = "Hoá đơn còn mở và số tiền không vượt số còn có thể đề nghị; gọi trước khi tạo đề nghị bên eoffice"
+            , tags = {"ApTransHeader"}
+    )
+    protected ResponseEntity<?> checkPaymentRequest(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @RequestBody ApInvoicePaymentRequestLinkRequest request
+    ) {
+        try {
+            invoicesToPayService.checkPaymentRequest(cid, request);
+            return ResponseUtils.handlerSuccess(true);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/invoices-to-pay/payment-request-links")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Lưu liên kết hoá đơn - đề nghị thanh toán"
+            , description = "Gọi sau khi tạo đề nghị thanh toán (eoffice advance-payment) thành công, với id đề nghị trả về"
+            , tags = {"ApTransHeader"}
+    )
+    protected ResponseEntity<?> linkPaymentRequest(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @RequestBody ApInvoicePaymentRequestLinkRequest request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(invoicesToPayService.linkPaymentRequest(cid, uid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

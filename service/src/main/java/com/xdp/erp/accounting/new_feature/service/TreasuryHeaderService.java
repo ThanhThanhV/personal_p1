@@ -34,10 +34,8 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.md.sdk.dto.erp.AccountRefDTO;
 import com.xdp.md.sdk.dto.erp.ErpAccountDTO;
 import com.xdp.md.sdk.dto.erp.PeriodDTO;
-import com.xdp.md.sdk.dto.erp.TransCoaDTO;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import io.vertx.core.json.JsonObject;
 import jakarta.transaction.Transactional;
@@ -86,9 +84,7 @@ public class TreasuryHeaderService {
     private final TreasuryProfileRepo treasuryProfileRepo;
     private final GlTransHeaderRepo glTransHeaderRepo;
     private final TransactionPaymentHistoryRepo transactionPaymentHistoryRepo;
-
-    // Can check lai vè loai tai khoan voi BA
-    private static final String vendorPaymentType = "AP09"; // Thanh toan NCC
+    private final ErpReferenceRepo erpReferenceRepo;
 
     @Transactional
     public TreasuryHeaderDTO create(Long cid, String uid, TreasuryHeaderDTO request) {
@@ -260,30 +256,70 @@ public class TreasuryHeaderService {
             GlTransHeaderDTO syncGl = createTreasuryGeneralLedger(cid, uid, form, details);
             log.info("---> TH.finishRequest() ---> syncGl success id {}", syncGl.getId());
         }else { // GD Giai ngan -> sync AP, GL
-            syncToAp(cid, uid, form, details);// Giai ngan truc tiep, gian tiep
-            syncToApPayment(cid, uid, form, details); //chỉ giai ngan gian tiep
+            List<Long> apIdsToSync = new ArrayList<>();
+            Long disbursementApId = syncDisbursementVendorAp(cid, uid, form, details);// NCC giai ngan
+            if (disbursementApId != null) {
+                apIdsToSync.add(disbursementApId);
+            }
+            List<Long> vendorApIds = syncVendorsAp(cid, uid, form, details); //NCC nhan tien (chi giai ngan gian tiep)
+            if (!vendorApIds.isEmpty()) {
+                apIdsToSync.addAll(vendorApIds);
+            }
+            // approve each AP
+            for (Long apId : apIdsToSync){
+                // create GL & approved
+                Map<String, Object> payload = new HashMap<>();
+                payload.put("rootId", apId);
+                apTransHeaderService.finishRequest(cid, "system", payload, Constants.WORKFLOW_STATUS.approved.v());
+            }
         }
     }
 
-    private void syncToApPayment(Long cid,
+    private List<Long> syncVendorsAp(Long cid,
                                  String uid,
                                  TreasuryHeader treasuryHeader,
                                  List<TreasuryDetails> treasuryDetails){
-        if (treasuryHeader.getTransDocType() != 3){
-            return; // //chỉ giai ngan gian tiep
+        List<Long> apResponseToApprove = new ArrayList<>();
+        if (treasuryHeader.getTransDocType() != 3 || treasuryHeader.getVendorIds().isEmpty()){
+            return apResponseToApprove; // //chỉ giai ngan gian tiep
         }
-        // build AP request
-        CreateApTransHeaderDTO createApTransHeaderDTO = buildCreateApTransHeaderRequest(cid, uid, treasuryHeader, 3);
-        // document number cho rieng AP
-        String documentNumber = generateCode(cid, uid, treasuryHeader.getPostingDate());
-        createApTransHeaderDTO.setDocumentNumber(documentNumber);
-        List<ApTransDetailDTO> items = buildCreateApTransDetailsRequest(cid, treasuryDetails);
-        // Set payment accountId and return type payment
-        Integer treasuryType = normalizedPaymentInfo(cid, uid, createApTransHeaderDTO, items);
-        createApTransHeaderDTO.setItems(items);
-        // create AP
-        ApTransHeaderDTO res = apTransHeaderService.create(cid, uid, createApTransHeaderDTO);
-        createTreasuryPayment(cid, uid, res, treasuryHeader.getTotalAmount(), Constants.TRANSACTION_HEADER_STATUS.draft.v(), treasuryType);
+
+        List<ErpReference> documentReferences = new ArrayList<>();
+
+        // build AP each vendor
+        for (Long vendorId : treasuryHeader.getVendorIds()){
+            // build AP request
+            CreateApTransHeaderDTO createApTransHeaderDTO = buildCreateApTransHeaderRequest(cid, uid, treasuryHeader, 3, vendorId);
+            // document number cho rieng AP
+            String documentNumber = generateCode(cid, uid, treasuryHeader.getPostingDate());
+            createApTransHeaderDTO.setDocumentNumber(documentNumber);
+            // get vendor detail
+            List<TreasuryDetails> vendorDetails = treasuryDetails.stream()
+                    .filter(detail -> Objects.equals(detail.getVendorId(), vendorId))
+                    .toList();
+            // build vendor detail
+            List<ApTransDetailDTO> items = buildCreateApTransDetailsRequest(cid, vendorDetails);
+            // Set payment accountId, vendorId and return type payment
+            Integer treasuryType = normalizedPaymentInfo(cid, uid, createApTransHeaderDTO, items, vendorId);
+            createApTransHeaderDTO.setItems(items);
+            // create AP
+            ApTransHeaderDTO res = apTransHeaderService.create(cid, uid, createApTransHeaderDTO);
+            createTreasuryPayment(cid, uid, res, treasuryHeader.getTotalAmount(), Constants.TRANSACTION_HEADER_STATUS.approved.v(), treasuryType);
+            // add to approve
+            if (res.getId() != null){
+                apResponseToApprove.add(res.getId());
+                ErpReference reference = new ErpReference();
+                reference.setReferenceId(res.getId());
+                reference.setRootStrField(treasuryHeader.getDocumentNumber());// root document number
+                reference.setReferenceStrField(documentNumber); // payment document number
+                reference.setFieldType(Constants.FIELD_TYPE.document_number.v());
+                reference.setDescription("AP");
+                documentReferences.add(reference);
+            }
+        }
+        // save reference info
+        erpReferenceRepo.saveAll(documentReferences);
+        return apResponseToApprove;
     }
 
 
@@ -291,39 +327,20 @@ public class TreasuryHeaderService {
             Long cid,
             String uid,
             CreateApTransHeaderDTO headerDTO,
-            List<ApTransDetailDTO> details
+            List<ApTransDetailDTO> details,
+            Long vendorId
     ) {
-        if (CollectionUtils.isEmpty(details) || details.size() != 2) {
+        if (CollectionUtils.isEmpty(details)) {
             throw new BusinessException(Constants.ValidationCode.finish_request_failed);
         }
 
-        List<ErpAccountDTO> accounts = erpMdModuleService.getAllByCid(cid, uid);
-
-        // Account 331
-        ErpAccountDTO parentAccount = accounts.stream()
-                .filter(a -> "331".equals(a.getAccountCode()))
-                .findFirst()
-                .orElseThrow(() -> new BusinessException(
-                        Constants.ValidationCode.finish_request_failed
-                ));
-
-        // Default debit account: child of 331
-        ErpAccountDTO debitAccount = accounts.stream()
-                .filter(a -> Objects.equals(
-                        a.getParentId(), parentAccount.getId()
-                ))
-                .findFirst()
-                .orElseThrow(() -> new BusinessException(
-                        Constants.ValidationCode.finish_request_failed
-                ));
-
         Long creditAccountId = null;
-
-        // Capture original debit account before normalization
+        // Normalize debit / credit accounts
         for (ApTransDetailDTO detail : details) {
+            detail.setDocumentNumberHeader(headerDTO.getDocumentNumber());
+            detail.setVendorId(vendorId);
             if (Objects.equals(detail.getRecordType(), 1)) {
                 creditAccountId = detail.getAccountId();
-                break;
             }
         }
 
@@ -331,28 +348,9 @@ public class TreasuryHeaderService {
             throw new BusinessException(Constants.ValidationCode.finish_request_failed);
         }
 
-        // Normalize debit / credit accounts
-        for (ApTransDetailDTO detail : details) {
-            detail.setDocumentNumberHeader(headerDTO.getDocumentNumber());
-
-            if (Objects.equals(detail.getRecordType(), 1)) {
-                // Original debit -> New credit
-                detail.setRecordType(2);
-                detail.setAccountId(creditAccountId);
-            } else if (Objects.equals(detail.getRecordType(), 2)) {
-                // Original credit -> New debit (331)
-                detail.setRecordType(1);
-                detail.setAccountId(debitAccount.getId());
-            } else {
-                throw new BusinessException(
-                        Constants.ValidationCode.finish_request_failed
-                );
-            }
-        }
-
         // Identify new credit account code
         String creditAccountCode = null;
-
+        List<ErpAccountDTO> accounts = erpMdModuleService.getAllByCid(cid, uid);
         for (ErpAccountDTO account : accounts) {
             if (Objects.equals(account.getId(), creditAccountId)) {
                 creditAccountCode = account.getAccountCode();
@@ -374,29 +372,14 @@ public class TreasuryHeaderService {
         throw new BusinessException(Constants.ValidationCode.finish_request_failed);
     }
 
-
-    private Long getAccountId(
-            List<AccountRefDTO> items,
-            Integer accountRefType
-    ) {
-        return items.stream()
-                .filter(item -> Objects.equals(item.getAccountRefType(), accountRefType))
-                .map(AccountRefDTO::getRefAccountId)
-                .filter(Objects::nonNull)
-                .skip(0)
-                .findFirst()
-                .orElse(null);
-    }
-
     private CreateApTransHeaderDTO buildCreateApTransHeaderRequest(Long cid,
                                                                    String uid,
                                                                    TreasuryHeader treasuryHeader,
-                                                                   Integer apDocType){
+                                                                   Integer apDocType,
+                                                                   Long vendorId){
         // build AP request
         return CreateApTransHeaderDTO.builder()
-                .vendorId(treasuryHeader.getDisbursementVendorId() != null
-                        ? treasuryHeader.getDisbursementVendorId()
-                        : treasuryHeader.getVendorId())
+                .vendorId(vendorId)
                 .paymentMethod(treasuryHeader.getPaymentMethod())
                 .transactionTypeId(treasuryHeader.getTransactionTypeId())
                 .postingType(treasuryHeader.getPostingType())
@@ -451,21 +434,23 @@ public class TreasuryHeaderService {
                 .toList();
     }
 
-    private void syncToAp(Long cid,
+    private Long syncDisbursementVendorAp(Long cid,
                           String uid,
                           TreasuryHeader treasuryHeader,
                           List<TreasuryDetails> treasuryDetails) {
         // build AP request
-        CreateApTransHeaderDTO createApTransHeaderDTO = buildCreateApTransHeaderRequest(cid, uid, treasuryHeader, 1);
-        List<ApTransDetailDTO> items = buildCreateApTransDetailsRequest(cid, treasuryDetails);
+        CreateApTransHeaderDTO createApTransHeaderDTO = buildCreateApTransHeaderRequest(cid, uid, treasuryHeader, 1, treasuryHeader.getDisbursementVendorId());
+        // detail disburse vendor
+        List<TreasuryDetails> disburseDetails = treasuryDetails.stream()
+                .filter(detail -> Objects.equals(detail.getVendorId(), treasuryHeader.getDisbursementVendorId()))
+                .toList();
+        // build detail
+        List<ApTransDetailDTO> items = buildCreateApTransDetailsRequest(cid, disburseDetails);
         createApTransHeaderDTO.setItems(items);
         // create AP
         ApTransHeaderDTO res = apTransHeaderService.create(cid, uid, createApTransHeaderDTO);
-        // create GL & approved
-        Map<String, Object> payload = new HashMap<>();
-        payload.put("rootId", res.getId());
-        apTransHeaderService.finishRequest(cid, "system", payload, Constants.WORKFLOW_STATUS.approved.v());
         //createTreasuryPayment(cid, uid, res, treasuryHeader.getTreasuryType(), Constants.TRANSACTION_HEADER_STATUS.approved.v());
+        return res.getId();
     }
 
     private void createTreasuryPayment(Long cid,
@@ -1114,15 +1099,23 @@ public class TreasuryHeaderService {
 
     private List<TreasuryDetails> createDetails(Long cid, String uid, TreasuryHeader header, TreasuryHeaderDTO dto) {
         List<TreasuryDetails> detailsListSave = new ArrayList<>();
-        List<TreasuryDetailsDTO> detailsDTOs = dto.getTreasuryDetails();
-        detailsDTOs. forEach(detailsDTO -> {
-            TreasuryDetails treasuryDetails = TreasuryDetails.of(cid, uid, detailsDTO);
-            treasuryDetails.setTransactionAmount(detailsDTO.getTransactionAmount());
-            treasuryDetails.setTreasuryHeaderId(header.getId());
-            treasuryDetails.setVendorId(detailsDTO.getVendorId() != null ? detailsDTO.getVendorId() : header.getVendorId());
-            treasuryDetails.setId((SnowflakeId.getInstance().nextId()));
-            detailsListSave.add(treasuryDetails);
-        });
+        List<TreasuryDetailsDTO> detailsDTOs = dto.getTreasuryDetails() != null ? dto.getTreasuryDetails() : new ArrayList<>();
+        List<TreasuryDetailsDTO> vendorDetailsDTOs = dto.getTreasuryVendorDetails();
+        if (!vendorDetailsDTOs.isEmpty()){
+            detailsDTOs.addAll(vendorDetailsDTOs);
+        }
+
+        if (!detailsDTOs.isEmpty()){
+            detailsDTOs. forEach(detailsDTO -> {
+                TreasuryDetails treasuryDetails = TreasuryDetails.of(cid, uid, detailsDTO);
+                treasuryDetails.setTransactionAmount(detailsDTO.getTransactionAmount());
+                treasuryDetails.setTreasuryHeaderId(header.getId());
+                treasuryDetails.setVendorId(detailsDTO.getVendorId());
+                treasuryDetails.setId((SnowflakeId.getInstance().nextId()));
+                detailsListSave.add(treasuryDetails);
+            });
+        }
+
         return treasuryDetailsRepo.saveAll(detailsListSave);
     }
 
@@ -1209,7 +1202,15 @@ public class TreasuryHeaderService {
         }
         Set<Long> newDetailIds = new java.util.HashSet<>();
         List<TreasuryDetails> detailsListSave = new ArrayList<>();
-        for (TreasuryDetailsDTO detailsDTO : headerDTO.getTreasuryDetails()) {
+        // disburse detail
+        List<TreasuryDetailsDTO> detailsDTOs = headerDTO.getTreasuryDetails() != null
+                ? headerDTO.getTreasuryDetails()
+                : new ArrayList<>();
+        // vendors detail
+        if (!headerDTO.getTreasuryVendorDetails().isEmpty()){
+            detailsDTOs.addAll(headerDTO.getTreasuryVendorDetails());
+        }
+        for (TreasuryDetailsDTO detailsDTO : detailsDTOs) {
             if (detailsDTO.getId() != null && oldDetailsMap.containsKey(detailsDTO.getId())) {
                 // Update bản ghi cũ
                 TreasuryDetails details = oldDetailsMap.get(detailsDTO.getId());
@@ -1551,7 +1552,7 @@ public class TreasuryHeaderService {
 
     private void validateDataSyncAP(Long cid, String uid, TreasuryHeader treasuryHeader, List<TreasuryDetails> treasuryDetails){
         // build request AP to validate
-        CreateApTransHeaderDTO createApTransHeaderDTO = buildCreateApTransHeaderRequest(cid, uid, treasuryHeader, 1);
+        CreateApTransHeaderDTO createApTransHeaderDTO = buildCreateApTransHeaderRequest(cid, uid, treasuryHeader, 1, treasuryHeader.getDisbursementVendorId());
         List<ApTransDetailDTO> items = buildCreateApTransDetailsRequest(cid, treasuryDetails);
         createApTransHeaderDTO.setItems(items);
         // validate
@@ -1559,10 +1560,34 @@ public class TreasuryHeaderService {
 
         // validate rieng cho giai ngan gian tiep
         if (treasuryHeader.getTransDocType() == 3){
-            // Set payment accountId AP 09
-            normalizedPaymentInfo(cid, uid, createApTransHeaderDTO, items);
-            // validate cho account AP 09
-            apTransHeaderService.validateTransactionRequest(cid, uid, createApTransHeaderDTO);
+
+            Long disbursementVendorId = treasuryHeader.getDisbursementVendorId();
+
+            BigDecimal disbursementAmount = treasuryDetails.stream()
+                    .filter(detail -> Objects.equals(detail.getVendorId(), disbursementVendorId))
+                    .filter(detail -> Objects.equals(detail.getRecordType(), 1))
+                    .map(TreasuryDetails::getBaseAmount)
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            BigDecimal vendorAmount = treasuryDetails.stream()
+                    .filter(detail -> !Objects.equals(detail.getVendorId(), disbursementVendorId))
+                    .filter(detail -> Objects.equals(detail.getRecordType(), 1))
+                    .map(TreasuryDetails::getBaseAmount)
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            // Tổng amount của nhà cung cấp giai ngan phải bằng tổng amount của các nhà cung cấp nhan tien
+            if (disbursementAmount.compareTo(vendorAmount) != 0) {
+                throw new BusinessException(Constants.ValidationCode.total_disbursement_vendor_not_equals);
+            }
+
+            for (Long vendorId: treasuryHeader.getVendorIds()){
+                // Set payment accountId, vendorId to validate
+                normalizedPaymentInfo(cid, uid, createApTransHeaderDTO, items, vendorId);
+                // validate
+                apTransHeaderService.validateTransactionRequest(cid, uid, createApTransHeaderDTO);
+            }
         }
     }
 

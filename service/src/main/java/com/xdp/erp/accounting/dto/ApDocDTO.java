@@ -62,6 +62,11 @@ public class ApDocDTO {
 
     private BigDecimal localAmount;
 
+    // Số tiền gốc của dòng; baseAmount/localAmount ở trên là số còn lại sau các lần thanh toán/cấn trừ một phần
+    private BigDecimal originalBaseAmount;
+
+    private BigDecimal originalLocalAmount;
+
     private String description;
 
     private Integer apDocType;

@@ -23,6 +23,7 @@ import com.xdp.erp.accounting.utils.ConstantsAccounting;
 
 import com.xdp.erp.accounting.share.dto.DeleteDTO;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
+import com.xdp.erp.accounting.utils.SqlUtil;
 import com.xdp.md.sdk.dto.erp.*;
 
 import com.xdp.md.sdk.dto.UnitDTO;import com.xdp.lib.exceptions.BusinessException;
@@ -68,6 +69,8 @@ public class ClearingHeaderService {
 
     private final ErpMdModuleService erpMdModuleService;
 
+    private final ClearingBalanceService clearingBalanceService;
+
     private final CreateInvoiceFormatService createInvoiceFormatService;
 
     private final ApTransDetailsService apTransDetailService;
@@ -87,7 +90,7 @@ public class ClearingHeaderService {
     private final GlTransHeaderService glTransHeaderService;
 
 
-    public ClearingHeaderService(ClearingHeaderRepo repo, ClearingDetailsRepo clearingDetailsRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, ApTransDetailsService apTransDetailService, ApTransDetailsRepo apTransDetailsRepo, ApTransHeaderRepo apTransHeaderRepo, ArTransDetailsService arTransDetailService, ArTransDetailsRepo arTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, CoElementRepo coElementRepo, GlTransHeaderService glTransHeaderService) {
+    public ClearingHeaderService(ClearingHeaderRepo repo, ClearingDetailsRepo clearingDetailsRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, ApTransDetailsService apTransDetailService, ApTransDetailsRepo apTransDetailsRepo, ApTransHeaderRepo apTransHeaderRepo, ArTransDetailsService arTransDetailService, ArTransDetailsRepo arTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, CoElementRepo coElementRepo, GlTransHeaderService glTransHeaderService, ClearingBalanceService clearingBalanceService) {
         this.repo = repo;
         this.clearingDetailsRepo = clearingDetailsRepo;
         this.erpMdModuleService = erpMdModuleService;
@@ -100,6 +103,7 @@ public class ClearingHeaderService {
         this.arTransHeaderRepo = arTransHeaderRepo;
         this.coElementRepo = coElementRepo;
         this.glTransHeaderService = glTransHeaderService;
+        this.clearingBalanceService = clearingBalanceService;
     }
 
 
@@ -574,124 +578,83 @@ public class ClearingHeaderService {
 
         List<Long> customerIds = ObjectUtils.isNotEmpty(request.getCustomerIds()) ? List.copyOf(request.getCustomerIds()) : Collections.emptyList();
         List<Long> accountIds = ObjectUtils.isNotEmpty(request.getAccountIds()) ? List.copyOf(request.getAccountIds()) : Collections.emptyList();
-        List<Long> currencyIds = CollectionUtils.isEmpty(request.getCurrencyIds()) ? null : List.copyOf(request.getCurrencyIds());
+        List<Long> currencyIds = ObjectUtils.isNotEmpty(request.getCurrencyIds()) ? List.copyOf(request.getCurrencyIds()) : Collections.emptyList();
         Integer clearingStatus = Optional.ofNullable(request.getClearingStatus()).orElse(-1);
         Integer recordType = Optional.ofNullable(request.getRecordType()).orElse(0);
         Integer debitStatus = request.getDebitStatus();
-        customerIds = CollectionUtils.isEmpty(customerIds) ? List.of(0L) : customerIds;
-        accountIds = CollectionUtils.isEmpty(accountIds) ? List.of(0L) : accountIds;
-        currencyIds = CollectionUtils.isEmpty(currencyIds) ? List.of(0L) : currencyIds;
+
         Instant fromDate = request.getFromDate();
-        Instant toDate = request.getToDate();
-
-        var result = new ArrayList<ClearingDocDTO>();
-
-        var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
-
-        Instant debitStatusDate = toDate;
-
-//        if (toDate != null) {
-//            toDate = toDate.plus(1, ChronoUnit.DAYS);
-//        }
-
-        var listAccountIds = new ArrayList<Long>();
-
-        if (accountIds != null && !accountIds.isEmpty()) {
-            listAccountIds.addAll(accountIds);
-        } else {
-            for (var account : listAccount) {
-                listAccountIds.add(account.getId());
-            }
-        }
-
-        var customerIdsQuery = new ArrayList<Long>();
-
-        customerIdsQuery.addAll(customerIds);
-
+        // Lấy hết ngày toDate (query so postingDate < toDate)
+        Instant toDate = DateTimeUtils.normalizeToDateExclusive(request.getToDate());
         if (fromDate == null) {
             fromDate = LocalDate.of(1900, 1, 1).atStartOfDay(ZoneId.systemDefault()).toInstant();
         }
-        var listClearingTrans = repo.searchByCustomerId(cid, search, customerIdsQuery, listAccountIds, clearingStatus, currencyIds, fromDate, toDate, recordType); //byType
-        if (listClearingTrans.size() > 0) {
-            for (var clearingTrans : listClearingTrans) {
-                var clearingDocDTO = new ClearingDocDTO();
-                if (clearingTrans.get("customerId") == null || clearingTrans.get("customerIdHeader") == null) {
-                    continue;
-                }
-                Long customerId = Long.parseLong(clearingTrans.get("customerId").toString());
-                Long customerIdHeader = Long.parseLong(clearingTrans.get("customerIdHeader").toString());
-                if (customerId.equals(customerIdHeader)) {
-                    //clearingHeaderId
-                    clearingDocDTO.setClearingHeaderId(Long.parseLong(clearingTrans.get("clearingHeaderId").toString()));
-                    //clearingDeatailsId
-                    clearingDocDTO.setClearingDetailsId(Long.parseLong(clearingTrans.get("clearingDetailsId").toString()));
-                    //clearingStatus
-                    clearingDocDTO.setClearingStatus(Integer.parseInt(clearingTrans.get("clearingStatus").toString()));
-                    //documentNumber
-                    clearingDocDTO.setDocumentNumber(clearingTrans.get("documentNumber").toString());
-                    //postingDate
-                    clearingDocDTO.setPostingDate((Instant) clearingTrans.get("postingDate"));
-                    //recordType
-                    clearingDocDTO.setRecordType(Integer.parseInt(clearingTrans.get("recordType").toString()));
-                    //accountId
-                    if (clearingTrans.get("accountId") != null) {
-                        clearingDocDTO.setAccountId(Long.parseLong(clearingTrans.get("accountId").toString()));
-                    }
-                    //documentNumberHeader
-                    if (clearingTrans.get("documentNumberHeader") != null) {
-                        clearingDocDTO.setDocumentNumberHeader(clearingTrans.get("documentNumberHeader").toString());
-                    }
-                    //dueDate
-                    if (clearingTrans.get("dueDate") != null) {
-                        clearingDocDTO.setDueDate((Instant) clearingTrans.get("dueDate"));
-                        if (debitStatusDate != null && clearingDocDTO.getDueDate() != null) {
-                            LocalDate dueDate = clearingDocDTO.getDueDate()
-                                    .atZone(ZoneId.systemDefault())
-                                    .toLocalDate();
-                            LocalDate debitDate = debitStatusDate
-                                    .atZone(ZoneId.systemDefault())
-                                    .toLocalDate();
-                            if (dueDate.isBefore(debitDate)) {
-                                clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.afterDue.v());
-                            } else if (dueDate.isEqual(debitDate)) {
-                                clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.due.v());
-                            } else {
-                                clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.beforeDue.v());
-                            }
-                        }
-                    }
-                    //customerId
-                    if (clearingTrans.get("customerId") != null) {
-                        clearingDocDTO.setCustomerId(Long.parseLong(clearingTrans.get("customerId").toString()));
-                    }
-                    //vendorId
-                    if (clearingTrans.get("vendorId") != null) {
-                        clearingDocDTO.setVendorId(Long.parseLong(clearingTrans.get("vendorId").toString()));
-                    }
-                    //baseAmount
-                    if (clearingTrans.get("baseAmount") != null) {
-                        clearingDocDTO.setBaseAmount(new BigDecimal(clearingTrans.get("baseAmount").toString()));
-                    }
-                    //localAmount
-                    if (clearingTrans.get("localAmount") != null) {
-                        clearingDocDTO.setLocalAmount(new BigDecimal(clearingTrans.get("localAmount").toString()));
-                    }
-                    //description
-                    if (clearingTrans.get("description") != null) {
-                        clearingDocDTO.setDescription(clearingTrans.get("description").toString());
-                    }
-                    //fromCurrencyId
-                    if (clearingTrans.get("fromCurrencyId") != null) {
-                        clearingDocDTO.setFromCurrencyId(Long.parseLong(clearingTrans.get("fromCurrencyId").toString()));
-                    }
-                    if (debitStatus == null) {
-                        result.add(clearingDocDTO);
-                    } else if (debitStatus == clearingDocDTO.getDebitStatus() && clearingDocDTO.getClearingStatus() == Constants.CONTRA_STATUS_OPEN) {
-                        result.add(clearingDocDTO);
-                    }
-                }
+
+        // Không chọn tài khoản thì chỉ lấy các tài khoản công nợ khách hàng (không lấy doanh thu, thuế...)
+        var listAccountIds = new ArrayList<Long>(accountIds);
+        if (listAccountIds.isEmpty()) {
+            for (var account : erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v())) {
+                listAccountIds.add(account.getId());
             }
         }
+        // Không chọn thì lấy tất cả; dùng 0 thay vì danh sách rỗng để tránh IN () trong SQL
+        if (listAccountIds.isEmpty()) {
+            listAccountIds.add(0L);
+        }
+        if (customerIds.isEmpty()) {
+            customerIds = List.of(0L);
+        }
+        if (currencyIds.isEmpty()) {
+            currencyIds = List.of(0L);
+        }
+
+        // Trạng thái đến hạn tính tại ngày xem. Không chọn ngày thì FE gửi 31/12/9999,
+        // nên lấy ngày nhỏ hơn giữa toDate và hôm nay để không biến mọi dòng thành quá hạn.
+        Instant now = Instant.now();
+        Instant debitStatusInstant = toDate == null || toDate.isAfter(now) ? now : toDate;
+        LocalDate debitDate = debitStatusInstant.atZone(DateTimeUtils.DEFAULT_ZONE).toLocalDate();
+
+        var result = new ArrayList<ClearingDocDTO>();
+        var listClearingTrans = repo.searchByCustomerId(cid, search, customerIds, listAccountIds, clearingStatus, currencyIds, fromDate, toDate, recordType); //byType
+        for (var clearingTrans : listClearingTrans) {
+            var clearingDocDTO = new ClearingDocDTO();
+            clearingDocDTO.setClearingHeaderId(SqlUtil.toLong(clearingTrans.get("clearingHeaderId")));
+            clearingDocDTO.setClearingDetailsId(SqlUtil.toLong(clearingTrans.get("clearingDetailsId")));
+            clearingDocDTO.setClearingStatus(toInteger(clearingTrans.get("clearingStatus")));
+            clearingDocDTO.setDocumentNumber(toStr(clearingTrans.get("documentNumber")));
+            clearingDocDTO.setPostingDate((Instant) clearingTrans.get("postingDate"));
+            clearingDocDTO.setRecordType(toInteger(clearingTrans.get("recordType")));
+            clearingDocDTO.setAccountId(SqlUtil.toLong(clearingTrans.get("accountId")));
+            clearingDocDTO.setDocumentNumberHeader(toStr(clearingTrans.get("documentNumberHeader")));
+            clearingDocDTO.setDueDate((Instant) clearingTrans.get("dueDate"));
+            // Không có hạn thanh toán thì coi như đến hạn tại ngày hạch toán
+            Instant dueDate = clearingDocDTO.getDueDate() != null ? clearingDocDTO.getDueDate() : clearingDocDTO.getPostingDate();
+            if (dueDate != null) {
+                clearingDocDTO.setDebitStatus(debitStatusOf(dueDate, debitDate));
+            }
+            clearingDocDTO.setCustomerId(SqlUtil.toLong(clearingTrans.get("customerId")));
+            clearingDocDTO.setVendorId(SqlUtil.toLong(clearingTrans.get("vendorId")));
+            clearingDocDTO.setBaseAmount(toBigDecimal(clearingTrans.get("baseAmount")));
+            clearingDocDTO.setLocalAmount(toBigDecimal(clearingTrans.get("localAmount")));
+            clearingDocDTO.setDescription(toStr(clearingTrans.get("description")));
+            clearingDocDTO.setFromCurrencyId(SqlUtil.toLong(clearingTrans.get("fromCurrencyId")));
+
+            // Lọc theo trạng thái đến hạn chỉ áp dụng cho khoản còn mở
+            if (debitStatus == null
+                    || (Objects.equals(debitStatus, clearingDocDTO.getDebitStatus())
+                    && Objects.equals(clearingDocDTO.getClearingStatus(), Constants.CONTRA_STATUS_OPEN))) {
+                result.add(clearingDocDTO);
+            }
+        }
+
+        // Số còn lại sau các lần thu tiền/cấn trừ một phần
+        var cleared = clearingBalanceService.clearedAmounts(cid,
+                result.stream().map(ClearingDocDTO::getClearingDetailsId).filter(Objects::nonNull).collect(Collectors.toSet()), null, null);
+        result.forEach(doc -> {
+            var remaining = ClearingBalanceService.remaining(doc.getBaseAmount(), doc.getLocalAmount(), cleared.get(doc.getClearingDetailsId()));
+            doc.setRemainingBaseAmount(remaining[0]);
+            doc.setRemainingLocalAmount(remaining[1]);
+        });
 
         return result;
     }
@@ -746,91 +709,88 @@ public class ClearingHeaderService {
 if (fromDate == null) {
     fromDate = LocalDate.of(1900, 1, 1) .atStartOfDay(ZoneId.systemDefault()) .toInstant();}
 
-        if (currencyIds == null || currencyIds.isEmpty()) {
-            List<UnitDTO> currencyDTOs =
-                    erpMdModuleService.getAllUnitCurrencyByCid(cid, uid);
-
-            currencyIds = currencyDTOs.stream()
-                    .map(UnitDTO::getId)
-                    .collect(Collectors.toList());
+        // Không chọn thì lấy tất cả; dùng 0 thay vì danh sách rỗng để tránh IN () trong SQL
+        if (vendorIds.isEmpty()) {
+            vendorIds = List.of(0L);
+        }
+        if (currencyIds.isEmpty()) {
+            currencyIds = List.of(0L);
         }
 
+        // Trạng thái đến hạn tính tại ngày xem. Không chọn ngày thì FE gửi 31/12/9999,
+        // nên lấy ngày nhỏ hơn giữa toDate và hôm nay để không biến mọi dòng thành quá hạn.
+        Instant now = Instant.now();
+        Instant debitStatusInstant = toDate == null || toDate.isAfter(now) ? now : toDate;
+        LocalDate debitDate = debitStatusInstant.atZone(DateTimeUtils.DEFAULT_ZONE).toLocalDate();
+
         var listClearingTrans = repo.searchByVendorId(cid, search, vendorIds, listAccountIds, clearingStatus, currencyIds, fromDate, toDate, recordType); //byType
-        if (listClearingTrans.size() > 0) {
-            for (var clearingTrans : listClearingTrans) {
-                var clearingDocDTO = new ClearingDocDTO();
-                Long vendorId = Long.parseLong(clearingTrans.get("vendorId").toString());
-                Long vendorIdHeader = Long.parseLong(clearingTrans.get("vendorIdHeader").toString());
-                if (vendorId.equals(vendorIdHeader)) {
-                    //clearingHeaderId
-                    clearingDocDTO.setClearingHeaderId(Long.parseLong(clearingTrans.get("clearingHeaderId").toString()));
-                    //clearingDetailsId
-                    clearingDocDTO.setClearingDetailsId(Long.parseLong(clearingTrans.get("clearingDetailsId").toString()));
-                    //clearingStatus
-                    clearingDocDTO.setClearingStatus(Integer.parseInt(clearingTrans.get("clearingStatus").toString()));
-                    //documentNumber
-                    clearingDocDTO.setDocumentNumber(clearingTrans.get("documentNumber").toString());
-                    //postingDate
-                    clearingDocDTO.setPostingDate((Instant) clearingTrans.get("postingDate"));
-                    //recordType
-                    clearingDocDTO.setRecordType(Integer.parseInt(clearingTrans.get("recordType").toString()));
-                    //accountId
-                    if (clearingTrans.get("accountId") != null) {
-                        clearingDocDTO.setAccountId(Long.parseLong(clearingTrans.get("accountId").toString()));
-                    }
-                    //documentNumberHeader
-                    if (clearingTrans.get("documentNumberHeader") != null) {
-                        clearingDocDTO.setDocumentNumberHeader(clearingTrans.get("documentNumberHeader").toString());
-                    }
-                    //dueDate
-                    if (clearingTrans.get("dueDate") != null) {
-                        clearingDocDTO.setDueDate((Instant) clearingTrans.get("dueDate"));
-                        if (debitStatusDate != null && clearingDocDTO.getDueDate() != null) {
-                            LocalDate dueDate = clearingDocDTO.getDueDate()
-                                    .atZone(ZoneId.systemDefault())
-                                    .toLocalDate();
-                            LocalDate debitDate = debitStatusDate
-                                    .atZone(ZoneId.systemDefault())
-                                    .toLocalDate();
-                            if (dueDate.isBefore(debitDate)) {
-                                clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.afterDue.v());
-                            } else if (dueDate.isEqual(debitDate)) {
-                                clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.due.v());
-                            } else {
-                                clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.beforeDue.v());
-                            }
-                        }
-                    }
-                    //customerId
-                    if (clearingTrans.get("customerId") != null) {
-                        clearingDocDTO.setCustomerId(Long.parseLong(clearingTrans.get("customerId").toString()));
-                    }
-                    //vendorId
-                    if (clearingTrans.get("vendorId") != null) {
-                        clearingDocDTO.setVendorId(Long.parseLong(clearingTrans.get("vendorId").toString()));
-                    }
-                    //baseAmount
-                    clearingDocDTO.setBaseAmount(new BigDecimal(clearingTrans.get("baseAmount").toString()));
-                    //localAmount
-                    clearingDocDTO.setLocalAmount(new BigDecimal(clearingTrans.get("localAmount").toString()));
-                    //description
-                    if (clearingTrans.get("description") != null) {
-                        clearingDocDTO.setDescription(clearingTrans.get("description").toString());
-                    }
-                    //fromCurrencyId
-                    if (clearingTrans.get("fromCurrencyId") != null) {
-                        clearingDocDTO.setFromCurrencyId(Long.parseLong(clearingTrans.get("fromCurrencyId").toString()));
-                    }
-                    if (debitStatus == null) {
-                        result.add(clearingDocDTO);
-                    } else if (debitStatus == clearingDocDTO.getDebitStatus() && clearingDocDTO.getClearingStatus() == Constants.CONTRA_STATUS_OPEN) {
-                        result.add(clearingDocDTO);
-                    }
-                }
+        for (var clearingTrans : listClearingTrans) {
+            var clearingDocDTO = new ClearingDocDTO();
+            clearingDocDTO.setClearingHeaderId(SqlUtil.toLong(clearingTrans.get("clearingHeaderId")));
+            clearingDocDTO.setClearingDetailsId(SqlUtil.toLong(clearingTrans.get("clearingDetailsId")));
+            clearingDocDTO.setClearingStatus(toInteger(clearingTrans.get("clearingStatus")));
+            clearingDocDTO.setDocumentNumber(toStr(clearingTrans.get("documentNumber")));
+            clearingDocDTO.setPostingDate((Instant) clearingTrans.get("postingDate"));
+            clearingDocDTO.setRecordType(toInteger(clearingTrans.get("recordType")));
+            clearingDocDTO.setAccountId(SqlUtil.toLong(clearingTrans.get("accountId")));
+            clearingDocDTO.setDocumentNumberHeader(toStr(clearingTrans.get("documentNumberHeader")));
+            clearingDocDTO.setDueDate((Instant) clearingTrans.get("dueDate"));
+            // Không có hạn thanh toán thì coi như đến hạn tại ngày hạch toán
+            Instant dueDate = clearingDocDTO.getDueDate() != null ? clearingDocDTO.getDueDate() : clearingDocDTO.getPostingDate();
+            if (dueDate != null) {
+                clearingDocDTO.setDebitStatus(debitStatusOf(dueDate, debitDate));
+            }
+            clearingDocDTO.setCustomerId(SqlUtil.toLong(clearingTrans.get("customerId")));
+            clearingDocDTO.setVendorId(SqlUtil.toLong(clearingTrans.get("vendorId")));
+            clearingDocDTO.setBaseAmount(toBigDecimal(clearingTrans.get("baseAmount")));
+            clearingDocDTO.setLocalAmount(toBigDecimal(clearingTrans.get("localAmount")));
+            clearingDocDTO.setDescription(toStr(clearingTrans.get("description")));
+            clearingDocDTO.setFromCurrencyId(SqlUtil.toLong(clearingTrans.get("fromCurrencyId")));
+
+            // Lọc theo trạng thái đến hạn chỉ áp dụng cho khoản còn mở
+            if (debitStatus == null
+                    || (Objects.equals(debitStatus, clearingDocDTO.getDebitStatus())
+                    && Objects.equals(clearingDocDTO.getClearingStatus(), Constants.CONTRA_STATUS_OPEN))) {
+                result.add(clearingDocDTO);
             }
         }
 
+        // Số còn lại sau các lần thanh toán/cấn trừ một phần
+        var cleared = clearingBalanceService.clearedAmounts(cid,
+                result.stream().map(ClearingDocDTO::getClearingDetailsId).filter(Objects::nonNull).collect(Collectors.toSet()), null, null);
+        result.forEach(doc -> {
+            var remaining = ClearingBalanceService.remaining(doc.getBaseAmount(), doc.getLocalAmount(), cleared.get(doc.getClearingDetailsId()));
+            doc.setRemainingBaseAmount(remaining[0]);
+            doc.setRemainingLocalAmount(remaining[1]);
+        });
+
         return result;
+    }
+
+    private static Integer debitStatusOf(Instant dueDate, LocalDate debitDate) {
+        LocalDate due = dueDate.atZone(DateTimeUtils.DEFAULT_ZONE).toLocalDate();
+        if (due.isBefore(debitDate)) {
+            return Constants.DEBIT_STATUS.afterDue.v();
+        }
+        if (due.isEqual(debitDate)) {
+            return Constants.DEBIT_STATUS.due.v();
+        }
+        return Constants.DEBIT_STATUS.beforeDue.v();
+    }
+
+    private static Integer toInteger(Object value) {
+        return value == null ? null : Integer.valueOf(value.toString());
+    }
+
+    private static String toStr(Object value) {
+        return value == null ? null : value.toString();
+    }
+
+    private static BigDecimal toBigDecimal(Object value) {
+        if (value == null) {
+            return null;
+        }
+        return value instanceof BigDecimal bigDecimal ? bigDecimal : new BigDecimal(value.toString());
     }
 
 

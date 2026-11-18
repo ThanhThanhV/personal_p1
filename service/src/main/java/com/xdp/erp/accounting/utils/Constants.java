@@ -363,7 +363,9 @@ public class Constants extends com.xdp.lib.utils.Constants {
         maturity_date_cannot_be_null("2249", "maturity_date_cannot_be_null", "maturity-date-cannot-be-null"),
         disbursement_date_cannot_be_null("2250", "maturity_date_cannot_be_null", "maturity-date-cannot-be-null"),
         contract_not_found("2251", "contract_not_found", "contract-not-found"),
-        treasury_profile_amount_invalid("2252", "treasury_profile_amount_invalid", "treasury-profile-amount-invalid");
+        treasury_profile_amount_invalid("2252", "treasury_profile_amount_invalid", "treasury-profile-amount-invalid"),
+        total_disbursement_vendor_not_equals("2253", "total_disbursement_vendor_not_equals", "total-disbursement-vendor-not-equals"),
+        contract_name_invalid("2254", "contract_name_invalid", "contract-name-invalid");
 
         final String code;
         final String title;
@@ -393,6 +395,7 @@ public class Constants extends com.xdp.lib.utils.Constants {
 
     public static final Integer CONTRA_STATUS_CLOSE = 0; // trạng thái cấn trừ đóng
     public static final Integer CONTRA_STATUS_OPEN = 1; // trạng thái cấn trừ mở
+    public static final Integer EOFFICE_REQUEST_STATUS_NEW = 5; // đề nghị thanh toán bên eoffice vừa tạo
 
     // Trạng thái thanh toán của dòng trong báo cáo tuổi nợ phải thu
     public static final String AGED_PAYMENT_STATUS_UNPAID = "UNPAID"; // còn mở, chưa thanh toán / cấn trừ
@@ -1032,6 +1035,14 @@ public class Constants extends com.xdp.lib.utils.Constants {
         SYNC_TRANSACTION_STATE(String v){
             this.value = v;
         }
+        public String v(){return value;}
+    }
+
+    public enum FIELD_TYPE {
+        code("CODE"),// "code",
+        document_number("DOCUMENT_NUMBER"); // "document number"
+        String value;
+        FIELD_TYPE(String v) { this.value = v; }
         public String v(){return value;}
     }
 
