@@ -11,4 +11,6 @@ public interface ApInvoicePaymentRequestRepo extends BaseRepo<ApInvoicePaymentRe
     List<ApInvoicePaymentRequest> findByCompanyIdAndItemIdInAndStatus(Long companyId, Collection<Long> itemIds, Integer status);
 
     List<ApInvoicePaymentRequest> findByCompanyIdAndPaymentRequestIdAndStatus(Long companyId, Long paymentRequestId, Integer status);
+
+    List<ApInvoicePaymentRequest> findByCompanyIdAndPaymentRequestIdInAndStatus(Long companyId, Collection<Long> paymentRequestIds, Integer status);
 }

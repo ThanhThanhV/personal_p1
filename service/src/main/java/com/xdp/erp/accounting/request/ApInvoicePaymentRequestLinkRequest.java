@@ -20,6 +20,8 @@ public class ApInvoicePaymentRequestLinkRequest {
     private String paymentRequestCode;
     // Mặc định PAY_SUPPLIER
     private String paymentRequestType;
+    // 1 = phiếu chi, 3 = giấy báo nợ
+    private Integer treasuryType;
 
     private List<Item> items;
 

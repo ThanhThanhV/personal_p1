@@ -280,16 +280,13 @@ public class ApTransHeaderApi {
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
             , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody Map<String, Object> request) {
+        // Payload: { "paymentRequestId": <id đề nghị thanh toán bên eoffice> }
         try {
-            service.processCreate(cid, uid, request);
-            service.checkLogError(request.toString(), "success");
-            return ResponseUtils.handlerSuccess();
+            var result = service.processCreate(cid, uid, request);
+            service.checkLogError(String.valueOf(request), "success");
+            return ResponseUtils.handlerSuccess(result);
         } catch (Exception ex) {
-            if (request.get("data") != null) {
-                service.checkLogError(request.toString(), ex.toString());
-            } else {
-                service.checkLogError("not data", "not data");
-            }
+            service.checkLogError(String.valueOf(request), ex.toString());
             return ResponseUtils.handlerException(ex);
         }
     }
@@ -485,6 +482,33 @@ public class ApTransHeaderApi {
     ) {
         try {
             return ResponseUtils.handlerSuccess(invoicesToPayService.search(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/invoices-to-pay/payment-requests/status")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Trạng thái tạo chứng từ thanh toán của các đề nghị thanh toán"
+            , description = "Body: { paymentRequestIds: [...] }. Dùng cho nút Tạo thanh toán ở danh sách đề nghị đã phê duyệt"
+            , tags = {"ApTransHeader"}
+    )
+    protected ResponseEntity<?> paymentRequestStatuses(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @RequestBody Map<String, Object> request
+    ) {
+        try {
+            List<Long> ids = new java.util.ArrayList<>();
+            Object raw = request == null ? null : request.get("paymentRequestIds");
+            if (raw instanceof java.util.Collection<?> list) {
+                for (Object x : list) {
+                    Long id = com.xdp.erp.accounting.utils.SqlUtil.toLong(x);
+                    if (id != null) {
+                        ids.add(id);
+                    }
+                }
+            }
+            return ResponseUtils.handlerSuccess(invoicesToPayService.paymentRequestStatuses(cid, ids));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

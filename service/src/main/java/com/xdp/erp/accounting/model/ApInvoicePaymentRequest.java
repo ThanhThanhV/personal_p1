@@ -72,4 +72,15 @@ public class ApInvoicePaymentRequest extends XDPBasePersistModel<Long> {
     // Trạng thái đề nghị bên eoffice (5 mới, 2 chờ duyệt, 1 đã duyệt, 3 từ chối, 4 huỷ) - cập nhật qua Kafka
     @Column(name = "payment_request_status")
     private Integer paymentRequestStatus;
+
+    // Vỏ chứng từ khi tạo thanh toán: 1 = phiếu chi, 3 = giấy báo nợ (treasury_payment.treasuryType)
+    @Column(name = "treasury_type")
+    private Integer treasuryType;
+
+    // Chứng từ đã tạo từ đề nghị qua process-create (chống tạo trùng)
+    @Column(name = "ap_payment_header_id")
+    private Long apPaymentHeaderId;
+
+    @Column(name = "treasury_payment_id")
+    private Long treasuryPaymentId;
 }
