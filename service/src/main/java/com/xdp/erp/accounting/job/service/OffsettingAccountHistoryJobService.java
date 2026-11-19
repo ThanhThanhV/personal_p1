@@ -69,15 +69,24 @@ public class OffsettingAccountHistoryJobService {
      */
     @Transactional
     public void computeAndSaveHistory(Long cid, String uid, Long periodId, Long fiscalYearId) {
-        log.info("[OffsettingHistory] Start – cid={}, periodId={}, fiscalYearId={}", cid, periodId, fiscalYearId);
-        OahJobLog jobLog = jobLogService.startLog(cid, uid, OahJobLog.ACTION_COMPUTE, periodId, fiscalYearId, null);
+        computeAndSaveHistory(cid, uid, periodId, fiscalYearId, null);
+    }
+
+    /**
+     * The source GL header identifies the realtime trigger; the computation still covers the whole period.
+     * Scheduled/backfill computations have no single source header and use the four-argument overload.
+     */
+    @Transactional
+    public void computeAndSaveHistory(Long cid, String uid, Long periodId, Long fiscalYearId, Long transHeaderId) {
+        log.info("[OffsettingHistory] Start – cid={}, periodId={}, fiscalYearId={}, transHeaderId={}", cid, periodId, fiscalYearId, transHeaderId);
+        OahJobLog jobLog = jobLogService.startLog(cid, uid, OahJobLog.ACTION_COMPUTE, periodId, fiscalYearId, transHeaderId);
         try {
             doCompute(cid, uid, periodId, fiscalYearId);
             jobLogService.markSuccess(jobLog.getId(), uid);
             log.info("[OffsettingHistory] Done  – cid={}, periodId={}, fiscalYearId={}", cid, periodId, fiscalYearId);
         } catch (Exception e) {
-            log.error("[OffsettingHistory] Error – cid={}, periodId={}, fiscalYearId={}: {}",
-                    cid, periodId, fiscalYearId, e.getMessage(), e);
+            log.error("[OffsettingHistory] Error – cid={}, periodId={}, fiscalYearId={}, transHeaderId={}: {}",
+                    cid, periodId, fiscalYearId, transHeaderId, e.getMessage(), e);
             jobLogService.markFailed(jobLog.getId(), uid, e.getMessage());
         }
     }
