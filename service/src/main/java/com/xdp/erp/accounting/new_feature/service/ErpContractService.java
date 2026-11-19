@@ -16,6 +16,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -54,17 +55,17 @@ public class ErpContractService {
 
     public List<ErpContractDTO> findByCompanyId(RequestContext requestContext, Integer status) {
         List<ErpContract> erpContracts = erpContractRepo.findByCompanyId(requestContext.getCompanyId(), status);
-        return toDTOList(erpContracts);
+        return !erpContracts.isEmpty() ? toDTOList(erpContracts) : new ArrayList<ErpContractDTO>();
     }
 
     public List<ErpContractDTO> findPreviousContracts(RequestContext requestContext) {
         List<ErpContract> erpContracts = erpContractRepo.findPreviousContracts(requestContext.getCompanyId());
-        return toDTOList(erpContracts);
+        return !erpContracts.isEmpty() ? toDTOList(erpContracts) : new ArrayList<>();
     }
 
     public ErpContractDTO findByCompanyAndId(RequestContext requestContext, Long id) {
-        ErpContract entity = erpContractRepo.findByCompanyIdAndId(id, requestContext.getCompanyId());
-        return entity.toDTO();
+        ErpContract entity = erpContractRepo.findByCompanyIdAndId(requestContext.getCompanyId(), id);
+        return entity != null ? entity.toDTO() : new ErpContractDTO();
     }
 
     public void delete(RequestContext context, Long id) {
