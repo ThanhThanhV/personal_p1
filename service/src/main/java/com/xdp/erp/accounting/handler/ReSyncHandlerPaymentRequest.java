@@ -40,7 +40,8 @@ public class ReSyncHandlerPaymentRequest extends AbstractHandler<Map<String, Obj
             invoicesToPayService.onPaymentRequestStatus(
                     request.getCompanyId(),
                     SqlUtil.toLong(payload.get("paymentRequestId")),
-                    SqlUtil.toInteger(payload.get("status")));
+                    SqlUtil.toInteger(payload.get("status")),
+                    SqlUtil.toInteger(payload.get("treasuryType")));
         } catch (Exception ex) {
             log.error("Process {} failed, payload={}", TYPE, request.getPayload(), ex);
         }

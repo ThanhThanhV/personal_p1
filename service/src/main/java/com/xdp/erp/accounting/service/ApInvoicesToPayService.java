@@ -2,6 +2,9 @@ package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.ApInvoiceToPayDTO;
 import com.xdp.erp.accounting.dto.ApVendorInvoicesToPayDTO;
+import com.xdp.erp.accounting.dto.PaymentRequestPaymentStatusDTO;
+import com.xdp.erp.accounting.model.ApTransHeader;
+import com.xdp.erp.accounting.new_feature.repo.TreasuryPaymentRepo;
 import com.xdp.erp.accounting.model.ApInvoicePaymentRequest;
 import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.repo.ApInvoicePaymentRequestRepo;
@@ -26,6 +29,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -51,12 +55,15 @@ public class ApInvoicesToPayService {
     private static final String PAY_SUPPLIER_TYPE = "PAY_SUPPLIER";
     // Trạng thái đề nghị bên eoffice làm liên kết hết hiệu lực
     private static final Set<Integer> REQUEST_RELEASED_STATUSES = Set.of(3, 4); // từ chối, huỷ
+    // Vỏ chứng từ thanh toán hợp lệ: 1 = phiếu chi, 3 = giấy báo nợ
+    public static final Set<Integer> PAYMENT_TREASURY_TYPES = Set.of(1, 3);
 
     private final ApTransHeaderRepo apTransHeaderRepo;
     private final ApTransDetailsRepo apTransDetailsRepo;
     private final ApInvoicePaymentRequestRepo linkRepo;
     private final ErpMdModuleService erpMdModuleService;
     private final ClearingBalanceService clearingBalanceService;
+    private final TreasuryPaymentRepo treasuryPaymentRepo;
 
     public List<ApVendorInvoicesToPayDTO> search(Long cid, String uid, ApInvoicesToPayRequest request) {
         ApInvoicesToPayRequest filter = request == null ? new ApInvoicesToPayRequest() : request;
@@ -135,6 +142,9 @@ public class ApInvoicesToPayService {
         if (request == null || request.getPaymentRequestId() == null) {
             throw new BusinessException("Thiếu id đề nghị thanh toán");
         }
+        if (request.getTreasuryType() != null && !PAYMENT_TREASURY_TYPES.contains(request.getTreasuryType())) {
+            throw new BusinessException("Hình thức chứng từ phải là phiếu chi (1) hoặc giấy báo nợ (3)");
+        }
         ValidatedItems validated = validateItems(cid, request, request.getPaymentRequestId());
 
         Map<Long, Long> currencyByHeaderId = new HashMap<>();
@@ -161,6 +171,7 @@ public class ApInvoicesToPayService {
                     .amount(item.getAmount())
                     .paidAmountAtLink(clearedAmount == null ? BigDecimal.ZERO : clearedAmount[0])
                     .paymentRequestStatus(Constants.EOFFICE_REQUEST_STATUS_NEW)
+                    .treasuryType(request.getTreasuryType())
                     .build();
             link.setCompanyId(cid);
             link.setStatus(Constants.ENTITY_ACTIVE);
@@ -178,7 +189,7 @@ public class ApInvoicesToPayService {
      * được đề nghị lại; trạng thái khác chỉ cập nhật để hiển thị.
      */
     @Transactional
-    public void onPaymentRequestStatus(Long cid, Long paymentRequestId, Integer status) {
+    public void onPaymentRequestStatus(Long cid, Long paymentRequestId, Integer status, Integer treasuryType) {
         if (cid == null || paymentRequestId == null || status == null) {
             log.warn("PAYMENT_REQUEST_STATUS thiếu dữ liệu cid={}, paymentRequestId={}, status={}", cid, paymentRequestId, status);
             return;
@@ -190,6 +201,10 @@ public class ApInvoicesToPayService {
         boolean released = REQUEST_RELEASED_STATUSES.contains(status);
         links.forEach(link -> {
             link.setPaymentRequestStatus(status);
+            // Người dùng có thể đổi phiếu chi / giấy báo nợ trên eoffice
+            if (treasuryType != null && PAYMENT_TREASURY_TYPES.contains(treasuryType)) {
+                link.setTreasuryType(treasuryType);
+            }
             if (released) {
                 deactivate(link, "eoffice");
             } else {
@@ -200,6 +215,109 @@ public class ApInvoicesToPayService {
         linkRepo.saveAll(links);
         log.info("PAYMENT_REQUEST_STATUS cid={}, paymentRequestId={}, status={}, links={}, released={}",
                 cid, paymentRequestId, status, links.size(), released);
+    }
+
+    /**
+     * Liên kết còn hiệu lực của đề nghị để tạo chứng từ thanh toán; chặn nếu đã tạo rồi.
+     */
+    public List<ApInvoicePaymentRequest> linksForPayment(Long cid, Long paymentRequestId) {
+        List<ApInvoicePaymentRequest> links = linkRepo.findByCompanyIdAndPaymentRequestIdAndStatus(cid, paymentRequestId, Constants.ENTITY_ACTIVE);
+        if (links.isEmpty()) {
+            throw new BusinessException("Đề nghị thanh toán " + paymentRequestId + " không có hoá đơn nào còn liên kết (chưa liên kết, hoặc đã bị từ chối/huỷ)");
+        }
+        // Chỉ chặn khi chứng từ đã tạo còn hiệu lực; đã bị xoá / huỷ thì cho tạo lại
+        Long createdHeaderId = links.stream().map(ApInvoicePaymentRequest::getApPaymentHeaderId)
+                .filter(Objects::nonNull).findFirst().orElse(null);
+        if (createdHeaderId != null) {
+            ApTransHeader created = alivePayment(cid, createdHeaderId);
+            if (created != null) {
+                throw new BusinessException("Đề nghị thanh toán "
+                        + StringUtils.defaultString(links.getFirst().getPaymentRequestCode(), String.valueOf(paymentRequestId))
+                        + " đã được tạo chứng từ thanh toán "
+                        + StringUtils.defaultString(created.getDocumentNumber(), String.valueOf(createdHeaderId)));
+            }
+        }
+        return links;
+    }
+
+    /**
+     * Trạng thái tạo chứng từ thanh toán của nhiều đề nghị (danh sách đề nghị đã phê duyệt bên eoffice).
+     * Đề nghị không có trong ERP (không liên kết hoá đơn) vẫn được trả về với canCreate = false.
+     */
+    public List<PaymentRequestPaymentStatusDTO> paymentRequestStatuses(Long cid, List<Long> paymentRequestIds) {
+        if (paymentRequestIds == null || paymentRequestIds.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> ids = paymentRequestIds.stream().filter(Objects::nonNull)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        Map<Long, List<ApInvoicePaymentRequest>> linksByRequest = linkRepo
+                .findByCompanyIdAndPaymentRequestIdInAndStatus(cid, ids, Constants.ENTITY_ACTIVE).stream()
+                .collect(Collectors.groupingBy(ApInvoicePaymentRequest::getPaymentRequestId));
+
+        List<PaymentRequestPaymentStatusDTO> result = new ArrayList<>();
+        for (Long id : ids) {
+            List<ApInvoicePaymentRequest> links = linksByRequest.getOrDefault(id, List.of());
+            var status = PaymentRequestPaymentStatusDTO.builder().paymentRequestId(id).created(false).canCreate(false);
+            if (links.isEmpty()) {
+                result.add(status.reason("Đề nghị không có hoá đơn liên kết trong ERP: không tạo từ danh sách hoá đơn cần thanh toán, hoặc đã bị từ chối / huỷ").build());
+                continue;
+            }
+            var firstLink = links.getFirst();
+            status.paymentRequestCode(firstLink.getPaymentRequestCode())
+                    .treasuryType(firstLink.getTreasuryType())
+                    .invoiceCount(links.size())
+                    .totalAmount(sumAmount(links));
+
+            Long headerId = links.stream().map(ApInvoicePaymentRequest::getApPaymentHeaderId)
+                    .filter(Objects::nonNull).findFirst().orElse(null);
+            ApTransHeader payment = headerId == null ? null : alivePayment(cid, headerId);
+            if (payment != null) {
+                status.created(true)
+                        .apPaymentHeaderId(payment.getId())
+                        .apDocumentNumber(payment.getDocumentNumber())
+                        .apTransStage(payment.getTransStage());
+                Long treasuryId = links.stream().map(ApInvoicePaymentRequest::getTreasuryPaymentId)
+                        .filter(Objects::nonNull).findFirst().orElse(null);
+                if (treasuryId != null) {
+                    treasuryPaymentRepo.findByCompanyIdAndId(cid, treasuryId)
+                            .filter(t -> Objects.equals(t.getStatus(), Constants.ENTITY_ACTIVE))
+                            .ifPresent(t -> status.treasuryPaymentId(t.getId())
+                                    .treasuryDocumentNumber(t.getDocumentNumber())
+                                    .treasuryTransactionStage(t.getTransactionStage()));
+                }
+            } else if (firstLink.getTreasuryType() == null || !PAYMENT_TREASURY_TYPES.contains(firstLink.getTreasuryType())) {
+                status.reason("Đề nghị chưa chọn hình thức: phiếu chi hoặc giấy báo nợ");
+            } else {
+                // Chưa tạo, hoặc chứng từ đã tạo trước đó bị xoá / huỷ
+                status.canCreate(true);
+            }
+            result.add(status.build());
+        }
+        return result;
+    }
+
+    /**
+     * Chứng từ AP thanh toán đã tạo còn hiệu lực: còn tồn tại, chưa xoá, không phải chứng từ huỷ / bị huỷ.
+     * Nháp, chờ duyệt, từ chối, đã duyệt đều tính là còn hiệu lực.
+     *
+     * @return null nếu đã bị xoá / huỷ
+     */
+    private ApTransHeader alivePayment(Long cid, Long apPaymentHeaderId) {
+        return apTransHeaderRepo.findByCompanyIdAndId(cid, apPaymentHeaderId)
+                .filter(h -> Objects.equals(h.getStatus(), Constants.ENTITY_ACTIVE))
+                .filter(h -> h.getCancelStatus() == null || Objects.equals(h.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL))
+                .orElse(null);
+    }
+
+    @Transactional
+    public void markPaymentCreated(String uid, List<ApInvoicePaymentRequest> links, Long apPaymentHeaderId, Long treasuryPaymentId) {
+        links.forEach(link -> {
+            link.setApPaymentHeaderId(apPaymentHeaderId);
+            link.setTreasuryPaymentId(treasuryPaymentId);
+            link.setUpdateBy(uid);
+            link.setModifiedDate(Instant.now());
+        });
+        linkRepo.saveAll(links);
     }
 
     private record ValidatedItems(Map<Long, ApTransDetails> detailById, Map<Long, BigDecimal[]> cleared) {
