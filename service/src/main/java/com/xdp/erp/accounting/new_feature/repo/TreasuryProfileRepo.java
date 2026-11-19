@@ -280,8 +280,8 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
                     tp.total_penalty_interest_paid_fcy,
                     tp.total_disbursed_amount_lcy,
                     tp.total_disbursed_amount_fcy,
-                    ecb.limit_amount,
-                    ecb.balance
+                    tp.limit_amount,
+                    tp.balance
 
                 FROM {h-schema}treasury_profile tp
                 
@@ -290,7 +290,6 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
                 LEFT JOIN md_service.erp_company_code cc ON cc.company_id = tp.company_id
                 LEFT JOIN md_service.vendor lender_vendor ON lender_vendor.id = tp.lender_id AND tp.treasury_type = 0
                 LEFT JOIN md_service.crm_customer borrower_customer ON borrower_customer.id = tp.borrower_id AND tp.treasury_type = 1
-                LEFT JOIN {h-schema}erp_contract_balance ecb ON tp.contract_id = ecb.contract_id
 
                 LEFT JOIN (
                     SELECT

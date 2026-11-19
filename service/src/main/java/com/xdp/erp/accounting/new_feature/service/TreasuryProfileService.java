@@ -183,9 +183,9 @@ public class TreasuryProfileService {
         TreasuryProfile header = getHeader(id, cid);
         TreasuryProfileDTO result = TreasuryProfile.toDTO(header);
         // normalized contract balance info
-        ErpContractBalance balance = erpContractBalanceRepo.findByCompanyIdAndContractId(cid, result.getContractId());
-        result.setLimitAmount(balance.getLimitAmount());
-        result.setBalance(balance.getBalance());
+        //ErpContractBalance balance = erpContractBalanceRepo.findByCompanyIdAndContractId(cid, result.getContractId());
+        //result.setLimitAmount(balance.getLimitAmount());
+        //result.setBalance(balance.getBalance());
 
         if (header.getUseForecast()){
             List<TreasuryInterest> interest = getInterestsByProfileId(id);
