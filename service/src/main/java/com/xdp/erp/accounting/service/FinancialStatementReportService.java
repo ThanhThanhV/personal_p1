@@ -397,7 +397,7 @@ public class FinancialStatementReportService {
         Map<Long, BigDecimal> prevClosingMap = new HashMap<>();
         if (hasPrev) {
             List<Long> prevPeriodIds = erpMdModuleService
-                    .getBetweenPeriod(cid, uid, prevFromPeriod.getStartDate(), prevToPeriod.getEndDate()).stream()
+                    .getBetweenPeriod(cid, uid, prevFromPeriod.getStartDate(), DateTimeUtils.getEndOfDate(prevToPeriod.getEndDate())).stream()
                     .sorted(Comparator.comparing(PeriodDTO::getStartDate))
                     .map(PeriodDTO::getId)
                     .collect(Collectors.toList());
@@ -416,11 +416,11 @@ public class FinancialStatementReportService {
         // Transaction details
         List<DetailAccountDTO> currentDetails = hasCurrent
                 ? filterValidHeaders(cid, offsettingItemRepo.findForReportDetailInAccount(
-                        cid, fromPeriod.getStartDate(), toPeriod.getEndDate(), cfg.accountIdList))
+                        cid, fromPeriod.getStartDate(), DateTimeUtils.getEndOfDate(toPeriod.getEndDate()), cfg.accountIdList))
                 : Collections.emptyList();
         List<DetailAccountDTO> prevDetails = hasPrev
                 ? filterValidHeaders(cid, offsettingItemRepo.findForReportDetailInAccount(
-                        cid, prevFromPeriod.getStartDate(), prevToPeriod.getEndDate(), cfg.accountIdList))
+                        cid, prevFromPeriod.getStartDate(), DateTimeUtils.getEndOfDate(prevToPeriod.getEndDate()), cfg.accountIdList))
                 : Collections.emptyList();
 
         final Map<Long, BigDecimal> finalCurrentOpeningMap = currentOpeningMap;
@@ -556,7 +556,7 @@ public class FinancialStatementReportService {
                         openingMap, closingMap, details));
             }
 
-            total = "+".equals(fl.getOperation()) ? total.add(lineValue) : total.subtract(lineValue);
+            total = isPlusOperation(fl.getOperation()) ? total.add(lineValue) : total.subtract(lineValue);
         }
         return total;
     }
@@ -568,16 +568,17 @@ public class FinancialStatementReportService {
             Map<Long, BigDecimal> closingMap,
             List<DetailAccountDTO> details) {
 
-        if (FormulaSymbol.SDDK.getCode().equals(symbol)) {
+        String sym = symbol != null ? symbol.trim() : "";
+        if (FormulaSymbol.SDDK.getCode().equals(sym)) {
             return openingMap.getOrDefault(accountId, BigDecimal.ZERO);
         }
-        if (FormulaSymbol.SDCK.getCode().equals(symbol)) {
+        if (FormulaSymbol.SDCK.getCode().equals(sym)) {
             return closingMap.getOrDefault(accountId, BigDecimal.ZERO);
         }
-        if (FormulaSymbol.PSNO.getCode().equals(symbol)) {
+        if (FormulaSymbol.PSNO.getCode().equals(sym)) {
             return sumDetails(details, accountId, offsetAccountIds, transactionTypeIds, true);
         }
-        if (FormulaSymbol.PSCO.getCode().equals(symbol)) {
+        if (FormulaSymbol.PSCO.getCode().equals(sym)) {
             return sumDetails(details, accountId, offsetAccountIds, transactionTypeIds, false);
         }
         return BigDecimal.ZERO;
@@ -614,8 +615,8 @@ public class FinancialStatementReportService {
 
     // ── Key dùng cho resultMap ────────────────────────────────────────────────
     private String rowKey(TaxReportItem item) {
-        return item.getItemCode() != null
-                ? item.getItemCode()
+        return (item.getItemCode() != null && !item.getItemCode().isBlank())
+                ? item.getItemCode().trim()
                 : "__NULL__" + item.getId();
     }
 
@@ -623,8 +624,8 @@ public class FinancialStatementReportService {
         Map<String, TaxReportItem> itemByCode = new LinkedHashMap<>();
         for (TaxReportItem item : cfg.items) {
             // TONG_HOP phải có itemCode để refItemCode trỏ vào được
-            if (TONG_HOP.equals(item.getItemType()) && item.getItemCode() != null)
-                itemByCode.put(String.valueOf(item.getItemCode()), item);
+            if (TONG_HOP.equals(item.getItemType()) && item.getItemCode() != null && !item.getItemCode().isBlank())
+                itemByCode.put(item.getItemCode().trim(), item);
         }
         Set<String> tonghopCodes = itemByCode.keySet();
 
@@ -640,7 +641,7 @@ public class FinancialStatementReportService {
             TaxReportFormula formula = cfg.formulaByItemId.get(entry.getValue().getId());
             if (formula == null) continue;
             for (TaxReportFormulaLine fl : cfg.linesByFormulaId.getOrDefault(formula.getId(), Collections.emptyList())) {
-                String dep = fl.getRefItemCode();
+                String dep = fl.getRefItemCode() != null ? fl.getRefItemCode().trim() : null;
                 if (dep != null && tonghopCodes.contains(dep)) {
                     dependents.get(dep).add(code);
                     inDegree.merge(code, 1, Integer::sum);
@@ -673,16 +674,24 @@ public class FinancialStatementReportService {
 
         BigDecimal total = BigDecimal.ZERO;
         for (TaxReportFormulaLine fl : fLines) {
-            if (fl.getRefItemCode() == null) continue;
+            if (fl.getRefItemCode() == null || fl.getRefItemCode().isBlank()) continue;
             try {
-                FinancialStatementRowDTO refRow = resultMap.get(fl.getRefItemCode());
+                String refItemCode = fl.getRefItemCode().trim();
+                FinancialStatementRowDTO refRow = resultMap.get(refItemCode);
                 if (refRow == null) continue;
                 BigDecimal val = getter.apply(refRow);
                 if (val == null) val = BigDecimal.ZERO;
-                total = "+".equals(fl.getOperation()) ? total.add(val) : total.subtract(val);
+                total = isPlusOperation(fl.getOperation()) ? total.add(val) : total.subtract(val);
             } catch (NumberFormatException ignored) { }
         }
         return total;
+    }
+
+    private boolean isPlusOperation(String operation) {
+        if (operation == null) {
+            return true;
+        }
+        return !"-".equals(operation.trim());
     }
 
     // ── Helper: filter bỏ chứng từ đã hủy ───────────────────────────────────

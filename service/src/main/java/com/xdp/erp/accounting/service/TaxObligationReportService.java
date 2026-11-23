@@ -433,7 +433,7 @@ public class TaxObligationReportService {
                 lineValue = lineValue.add(val);
             }
 
-            total = "+".equals(fl.getOperation())
+            total = isPlusOperation(fl.getOperation())
                     ? total.add(lineValue)
                     : total.subtract(lineValue);
         }
@@ -571,17 +571,24 @@ public class TaxObligationReportService {
 
         BigDecimal total = BigDecimal.ZERO;
         for (TaxReportFormulaLine fl : fLines) {
-            if (fl.getRefItemCode() == null) continue;
+            if (fl.getRefItemCode() == null || fl.getRefItemCode().isBlank()) continue;
             try {
-                String refCode = fl.getRefItemCode();
+                String refCode = fl.getRefItemCode().trim();
                 TaxObligationRowDTO refRow = resultMap.get(refCode);
                 if (refRow == null) continue;
                 BigDecimal val = getter.apply(refRow);
                 if (val == null) val = BigDecimal.ZERO;
-                total = "+".equals(fl.getOperation()) ? total.add(val) : total.subtract(val);
+                total = isPlusOperation(fl.getOperation()) ? total.add(val) : total.subtract(val);
             } catch (NumberFormatException ignored) { }
         }
         return total;
+    }
+
+    private boolean isPlusOperation(String operation) {
+        if (operation == null) {
+            return true;
+        }
+        return !"-".equals(operation.trim());
     }
 
     // ── Xây dựng closing map: OffsettingAccountHistory.closing tại toPeriod ──

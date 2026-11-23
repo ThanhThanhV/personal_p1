@@ -30,6 +30,7 @@ public class ReSyncHandlerPaymentRequest extends AbstractHandler<Map<String, Obj
 
     @Override
     public Object process(EventRequest<Map<String, Object>> request) {
+        log.info("Processing event: {}, payload={}", TYPE, request.getPayload());
         try {
             Map<String, Object> payload = request.getPayload();
             if (payload == null) {
