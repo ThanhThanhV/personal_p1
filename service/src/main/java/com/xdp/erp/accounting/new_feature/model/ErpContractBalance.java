@@ -35,7 +35,7 @@ public class ErpContractBalance extends PersistableEntity<Long> {
     private BigDecimal balance;
     private Long companyId;
 
-    public static ErpContractBalance of(Long cid, String uid, ErpContractDTO contractDTO) {
+    public static ErpContractBalance of(Long cid, String uid, ErpContract contractDTO) {
         return ErpContractBalance.builder()
                 .contractId(contractDTO.getId())
                 .contractCode(contractDTO.getName())
