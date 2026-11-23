@@ -9,6 +9,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 @Data
 @SuperBuilder
@@ -39,6 +40,12 @@ public class ErpContractDTO extends BaseDTO {
     private BigDecimal balance;
     // Dien giai
     private String description;
+    // danh sach tai san dam bao
+    private List<CollateralAssetContractDTO> collateralAssetContracts;
+    // Tong gia tri tai san dam bao
+    private BigDecimal totalCollateralAssetAmount;
+    // Han muc theo tai san dam bao
+    private BigDecimal limitAmountByCollateralAsset;
 
     private Long companyId;
 }
