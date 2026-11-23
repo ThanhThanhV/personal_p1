@@ -51,6 +51,10 @@ public class ErpContract extends XDPBasePersistModel<Long> {
     private BigDecimal balance;
     // Dien giai
     private String description;
+    // Tong gia tri tai san dam bao
+    private BigDecimal totalCollateralAssetAmount;
+    // Han muc theo tai san dam bao
+    private BigDecimal limitAmountByCollateralAsset;
 
     private Long companyId;
 
@@ -67,11 +71,12 @@ public class ErpContract extends XDPBasePersistModel<Long> {
         this.setBalance(erpContractDTO.getBalance());
         this.setStatus(erpContractDTO.getStatus());
         this.setDescription(erpContractDTO.getDescription());
+        this.setTotalCollateralAssetAmount(erpContractDTO.getTotalCollateralAssetAmount());
+        this.setLimitAmountByCollateralAsset(erpContractDTO.getLimitAmountByCollateralAsset());
     }
 
     public static ErpContract of(RequestContext context, ErpContractDTO erpContractDTO) {
         return ErpContract.builder()
-                .id(erpContractDTO.getId())
                 .effectiveDate(erpContractDTO.getEffectiveDate())
                 .maturityDate(erpContractDTO.getMaturityDate())
                 .name(erpContractDTO.getName())
@@ -83,6 +88,8 @@ public class ErpContract extends XDPBasePersistModel<Long> {
                 .limitAmount(erpContractDTO.getLimitAmount())
                 .balance(erpContractDTO.getBalance())
                 .description(erpContractDTO.getDescription())
+                .totalCollateralAssetAmount(erpContractDTO.getTotalCollateralAssetAmount())
+                .limitAmountByCollateralAsset(erpContractDTO.getLimitAmountByCollateralAsset())
                 .companyId(context.getCompanyId())
                 .status(erpContractDTO.getStatus() != null ? erpContractDTO.getStatus() : 1)
                 .createBy(context.getRequester())
@@ -103,6 +110,8 @@ public class ErpContract extends XDPBasePersistModel<Long> {
                 .limitAmount(this.getLimitAmount())
                 .balance(this.getBalance())
                 .description(this.getDescription())
+                .totalCollateralAssetAmount(this.getTotalCollateralAssetAmount())
+                .limitAmountByCollateralAsset(this.getLimitAmountByCollateralAsset())
                 .status(this.getStatus())
                 .createBy(this.getCreateBy())
                 .build();

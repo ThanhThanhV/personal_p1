@@ -54,13 +54,14 @@ public class TreasuryProfileService {
     private final WorkflowService workflowService;
     private final TreasuryTransactionService treasuryTransactionService;
     private final TreasuryForecastService treasuryForecastService;
-    private final ErpMdModuleService erpMdModuleService;
+    //private final ErpMdModuleService erpMdModuleService;
 
     private final TreasuryInterestRepo treasuryInterestRepo;
     private final TreasuryProfileHistoryRepo treasuryProfileHistoryRepo;
     private final TreasuryProfileRepo treasuryProfileRepo;
     private final ContractCreditGuard contractCreditGuard;
     private final ErpContractBalanceRepo erpContractBalanceRepo;
+    private final ErpContractRepo erpContractRepo;
 
     private final ObjectMapper objectMapper;
 
@@ -183,9 +184,9 @@ public class TreasuryProfileService {
         TreasuryProfile header = getHeader(id, cid);
         TreasuryProfileDTO result = TreasuryProfile.toDTO(header);
         // normalized contract balance info
-        ErpContractBalance balance = erpContractBalanceRepo.findByCompanyIdAndContractId(cid, result.getContractId());
-        result.setLimitAmount(balance.getLimitAmount());
-        result.setBalance(balance.getBalance());
+        //ErpContractBalance balance = erpContractBalanceRepo.findByCompanyIdAndContractId(cid, result.getContractId());
+        //result.setLimitAmount(balance.getLimitAmount());
+        //result.setBalance(balance.getBalance());
 
         if (header.getUseForecast()){
             List<TreasuryInterest> interest = getInterestsByProfileId(id);
@@ -365,7 +366,7 @@ public class TreasuryProfileService {
         }
 
         // Get contract
-        ErpContractDTO contract = erpMdModuleService.getErpContractById(cid, uid, headerDTO.getContractId());
+        ErpContract contract = erpContractRepo.findByCompanyIdAndId(cid, headerDTO.getContractId());
 
         if (contract == null) {
             throw new BusinessException(Constants.ValidationCode.contract_not_found);
@@ -1327,7 +1328,7 @@ public class TreasuryProfileService {
      */
     public EContractBalanceDTO getByContractId(Long cid, String uid, Long contractId) {
         //ContractCreditGuard.Snapshot s = contractCreditGuard.snapshot(cid, uid, contractId);
-        ErpContractDTO contract = erpMdModuleService.getErpContractById(cid, uid, contractId);
+        ErpContract contract = erpContractRepo.findByCompanyIdAndId(cid, contractId);
         if (contract == null) {
             throw new BusinessException(Constants.ValidationCode.contract_not_found);
         }
