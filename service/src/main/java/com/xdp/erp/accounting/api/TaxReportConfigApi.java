@@ -8,6 +8,7 @@ import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -105,8 +106,9 @@ public class TaxReportConfigApi {
     /**
      * Bảng cân đối kế toán (Balance Sheet).
      */
-    @GetMapping("/{reportCode}/balance-sheet")
+    @GetMapping("/{reportCode}/balance-sheet/realtime")
     @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Balance sheet calculated from realtime GL postings (P1)")
     protected ResponseEntity getBalanceSheet(
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
@@ -117,6 +119,24 @@ public class TaxReportConfigApi {
         try {
             return ResponseUtils.handlerSuccess(
                     financialStatementReportService.getReport(cid, uid, reportCode, fromPeriodId, toPeriodId, sobId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/{reportCode}/balance-sheet")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Balance sheet from offsetting account history; no realtime GL calculation")
+    protected ResponseEntity getBalanceSheetFromHistory(
+            @RequestHeader Long cid,
+            @RequestHeader String uid,
+            @PathVariable String reportCode,
+            @RequestParam Long fromPeriodId,
+            @RequestParam Long toPeriodId,
+            @RequestParam(required = false) Long sobId) {
+        try {
+            return ResponseUtils.handlerSuccess(financialStatementReportService.getReportFromHistory(
+                    cid, uid, reportCode, fromPeriodId, toPeriodId, sobId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

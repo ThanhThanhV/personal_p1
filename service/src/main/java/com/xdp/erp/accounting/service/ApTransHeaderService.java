@@ -2,6 +2,8 @@ package com.xdp.erp.accounting.service;
 
 
 import com.xdp.erp.accounting.new_feature.service.TreasuryImportService;
+import com.xdp.erp.accounting.new_feature.model.TreasuryPayment;
+import com.xdp.erp.accounting.new_feature.repo.TreasuryPaymentRepo;
 import io.vertx.core.json.JsonObject;
 import tools.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.config.FmServiceProperties;
@@ -87,6 +89,10 @@ public class ApTransHeaderService {
 
     private final ApTransDetailsRepo apTransDetailsRepo;
     private final ClearingBalanceService clearingBalanceService;
+    private final ApInvoicesToPayService apInvoicesToPayService;
+    private final TreasuryPaymentRepo treasuryPaymentRepo;
+    // Mã cấu hình tự tạo chứng từ (MD) dùng cho process-create thanh toán NCC
+    private static final String PAY_SUPPLIER_CODE_TYPE = "PAY_SUPPLIER";
 
     private final ArTransHeaderRepo arTransHeaderRepo;
 
@@ -1213,45 +1219,172 @@ public class ApTransHeaderService {
         dataProcessAutoCreateRepo.save(dataProcess);
     }
 
+    /**
+     * Tạo chứng từ thanh toán NCC từ đề nghị thanh toán (eoffice advance_payment PAY_SUPPLIER).
+     * <p>
+     * Payload: { "paymentRequestId": ... }. Hoá đơn, số tiền, NCC, vỏ chứng từ lấy từ bảng liên kết
+     * ap_invoice_payment_request (lưu khi tạo đề nghị ở màn "Danh sách hoá đơn cần thanh toán").
+     * Tạo ở trạng thái nháp, giống màn Thanh toán tạo tay:
+     * - chứng từ AP thanh toán NCC: mỗi hoá đơn 1 dòng (tài khoản của dòng hoá đơn, referenceItemId để cấn trừ)
+     *   + 1 dòng tiền (isMoney) lấy tài khoản bên Có của transCoa;
+     * - treasury_payment bọc ngoài: typeCreate = 3, treasuryType = 1 (phiếu chi) / 3 (giấy báo nợ).
+     */
     @Transactional
-    public void processCreate(Long cid, String uid, Map<String, Object> req) {
-        var request = new ProcessCreateApDTO();
-        var dataPayment = Optional.ofNullable(req)
-                .map(r -> (Map<String,Object>) r.get("data"))
-                .map(d -> (Map<String,Object>) d.get("payable_document"))
-                .map(pd -> pd.get("dataPayment"))
-                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.missing_data_payment));
-        request = MapperUtils.map(dataPayment, ProcessCreateApDTO.class);
-
-        Long processInstanceId = req.get("processInstanceId") == null ? null : Long.parseLong(req.get("processInstanceId").toString());
-
-        if (request.getCodeType() == null) {
-            throw new BusinessException(Constants.ValidationCode.process_type_not_found);
+    public ApTransHeaderDTO processCreate(Long cid, String uid, Map<String, Object> req) {
+        Long paymentRequestId = req == null ? null : SqlUtil.toLong(req.get("paymentRequestId"));
+        if (paymentRequestId == null) {
+            throw new BusinessException("Thiếu paymentRequestId (id đề nghị thanh toán)");
         }
-        var autoFieldDTO = erpMdModuleService.getByCodeType(cid, uid, request.getCodeType());
-        var currency = erpMdModuleService.getCurrencyByCode(cid, uid, request.getCurrencyCode());
+        var links = apInvoicesToPayService.linksForPayment(cid, paymentRequestId);
+        var first = links.getFirst();
+        String requestCode = StringUtils.defaultIfBlank(first.getPaymentRequestCode(), String.valueOf(paymentRequestId));
 
-        Integer paymentMethod = request.getPaymentMethod().equals("banking") ? 2 : 1; // 1 tiền mặt, 2 chuyển khoản
-
-        var period = erpMdModuleService.getPeriodByDate(cid, uid, Instant.now());
-        if (autoFieldDTO.getId() == null) {
-            throw new BusinessException(Constants.ValidationCode.process_type_not_configured);
-        } else {
-
-            for (var item : autoFieldDTO.getItems()) {
-                if (item.getFiscalYearEndDate().isAfter(Instant.now()) && item.getFiscalYearStartDate().isBefore(Instant.now())) {
-                    for (var val : request.getVendorProcessDTOS()) {
-                        if (val.getTotalAmount().compareTo(BigDecimal.ZERO) == -1 && item.getCurrency() == 1 && paymentMethod.equals(item.getPaymentMethod())) { // 1 là âm, 2 là dương
-                            VendorDTO vendor = erpMdModuleService.processAutoCreate(cid, uid, val);
-                            setTransApHeader(cid, uid, item, request, currency, vendor, period, processInstanceId);
-                        } else if (val.getTotalAmount().compareTo(BigDecimal.ZERO) == 1 && item.getCurrency() == 2 && paymentMethod.equals(item.getPaymentMethod())) {
-                            VendorDTO vendor = erpMdModuleService.processAutoCreate(cid, uid, val);
-                            setTransApHeader(cid, uid, item, request, currency, vendor, period, processInstanceId);
-                        }
-                    }
-                }
-            }
+        if (links.stream().map(ApInvoicePaymentRequest::getVendorId).distinct().count() > 1) {
+            throw new BusinessException("Đề nghị " + requestCode + " gồm hoá đơn của nhiều nhà cung cấp");
         }
+        if (links.stream().map(ApInvoicePaymentRequest::getCurrencyId).distinct().count() > 1) {
+            throw new BusinessException("Đề nghị " + requestCode + " gồm hoá đơn khác loại tiền");
+        }
+        Integer treasuryType = first.getTreasuryType();
+        if (treasuryType == null || !ApInvoicesToPayService.PAYMENT_TREASURY_TYPES.contains(treasuryType)) {
+            throw new BusinessException("Đề nghị " + requestCode + " chưa chọn hình thức: phiếu chi hoặc giấy báo nợ");
+        }
+        // Phiếu chi = tiền mặt (1), giấy báo nợ = chuyển khoản (2)
+        int paymentMethod = treasuryType == 1 ? 1 : 2;
+
+        // Cấu hình tự tạo chứng từ của MD (mã PAY_SUPPLIER): dòng thanh toán NCC, đúng năm tài chính và hình thức thanh toán
+        var autoField = erpMdModuleService.getByCodeType(cid, uid, PAY_SUPPLIER_CODE_TYPE);
+        Instant now = Instant.now();
+        var config = autoField == null || autoField.getItems() == null ? null : autoField.getItems().stream()
+                .filter(x -> x.getFiscalYearStartDate() != null && x.getFiscalYearEndDate() != null
+                        && x.getFiscalYearStartDate().isBefore(now) && x.getFiscalYearEndDate().isAfter(now))
+                .filter(x -> x.getFunctionalTarget() != null
+                        && Constants.FUNC_TYPE.vendor_outgoing_payment.v().equals(x.getFunctionalTarget().intValue()))
+                .filter(x -> Objects.equals(x.getPaymentMethod(), paymentMethod))
+                .findFirst()
+                .orElseThrow(() -> new BusinessException("Chưa cấu hình tự tạo chứng từ '" + PAY_SUPPLIER_CODE_TYPE
+                        + "' cho thanh toán NCC, hình thức " + (paymentMethod == 1 ? "tiền mặt" : "chuyển khoản")
+                        + " trong năm tài chính hiện tại"));
+
+        // Tài khoản tiền: bên Có của cấu hình tài khoản theo loại giao dịch
+        var moneyAccount = erpMdModuleService.processGetTransCoaBySobIdAndTransactionTypeId(cid, uid, config.getSobId(), config.getTransactionTypeId())
+                .stream()
+                .filter(x -> Objects.equals(x.getAccountRefType(), Constants.TRANSACTION_RECORD_TYPE_CREDIT))
+                .findFirst()
+                .orElseThrow(() -> new BusinessException("Cấu hình tài khoản của loại giao dịch thanh toán NCC chưa khai báo tài khoản bên Có (tài khoản tiền)"));
+
+        // Dòng hoá đơn được thanh toán
+        var invoiceLines = apTransDetailsRepo.findByCompanyIdAndIdIn(cid,
+                        links.stream().map(ApInvoicePaymentRequest::getItemId).collect(Collectors.toSet()))
+                .stream().collect(Collectors.toMap(ApTransDetails::getId, Function.identity()));
+        var invoiceHeaders = new HashMap<Long, ApTransHeader>();
+        for (var detail : invoiceLines.values()) {
+            invoiceHeaders.computeIfAbsent(detail.getApTransHeaderId(),
+                    id -> repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.ap_trans_header_not_found)));
+        }
+        if (invoiceLines.size() != links.size()) {
+            throw new BusinessException("Có hoá đơn trong đề nghị " + requestCode + " không còn tồn tại");
+        }
+        ApTransHeader firstInvoice = invoiceHeaders.get(invoiceLines.get(first.getItemId()).getApTransHeaderId());
+        BigDecimal exchangeRate = firstInvoice.getExchangeRate() == null ? BigDecimal.ONE : firstInvoice.getExchangeRate();
+        var period = erpMdModuleService.getPeriodByDate(cid, uid, now);
+        String description = "Thanh toán theo đề nghị " + requestCode;
+
+        List<ApTransDetailDTO> items = new ArrayList<>();
+        BigDecimal total = BigDecimal.ZERO;
+        for (var link : links) {
+            var line = invoiceLines.get(link.getItemId());
+            var invoice = invoiceHeaders.get(line.getApTransHeaderId());
+            BigDecimal amount = link.getAmount() == null ? BigDecimal.ZERO : link.getAmount().abs();
+            total = total.add(amount);
+            var item = new ApTransDetailDTO();
+            item.setAccountId(line.getAccountId());
+            item.setVendorId(line.getVendorId());
+            item.setReferenceItemId(line.getId());
+            item.setDocumentNumberHeader(invoice.getDocumentNumber());
+            item.setDueDate(line.getDueDate());
+            item.setInvoiceId(line.getInvoiceId());
+            item.setDescription(StringUtils.defaultIfBlank(line.getDescription(), description));
+            item.setBaseAmount(amount);
+            item.setLocalAmount(amount.multiply(exchangeRate));
+            // Hoá đơn ghi Có (phải trả) thì dòng thanh toán ghi Nợ, và ngược lại - giống màn Thanh toán
+            item.setRecordType(Objects.equals(line.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_CREDIT)
+                    ? Constants.TRANSACTION_RECORD_TYPE_DEBIT : Constants.TRANSACTION_RECORD_TYPE_CREDIT);
+            item.setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
+            item.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+            items.add(item);
+        }
+        var moneyLine = new ApTransDetailDTO();
+        moneyLine.setAccountId(moneyAccount.getId());
+        moneyLine.setVendorId(first.getVendorId());
+        moneyLine.setIsMoney(true);
+        moneyLine.setDescription(description);
+        moneyLine.setBaseAmount(total);
+        moneyLine.setLocalAmount(total.multiply(exchangeRate));
+        moneyLine.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
+        moneyLine.setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
+        moneyLine.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+        items.add(moneyLine);
+        for (int i = 0; i < items.size(); i++) {
+            items.get(i).setIndexItem(i + 1);
+        }
+
+        var header = new CreateApTransHeaderDTO();
+        header.setApDocType(Constants.AP_DOC_TYPE.outGoingPayment.v());
+        header.setTransactionTypeId(config.getTransactionTypeId());
+        header.setSobId(config.getSobId());
+        header.setDocumentTypeId(config.getDocumentTypeId());
+        header.setModuleId(config.getModuleId());
+        header.setInvoiceFormatId(config.getInvoiceFormatId());
+        header.setPrintFormatId(config.getPrintFormatId());
+        header.setVendorId(first.getVendorId());
+        header.setFromCurrencyId(first.getCurrencyId());
+        header.setExchangeRate(exchangeRate);
+        header.setPaymentMethod((long) paymentMethod);
+        header.setDescription(description);
+        header.setProcessInstanceName(description);
+        header.setPostingDate(now);
+        header.setDocDate(now);
+        header.setPeriodId(period.getId());
+        header.setPostingType(1);
+        header.setCancelStatus(Constants.CANCEL_STATUS_NORMAL);
+        header.setIsPaymentBlock(false);
+        header.setIsClearing(false);
+        header.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+        header.setDebitAmount(total.multiply(exchangeRate));
+        header.setCreditAmount(total.multiply(exchangeRate));
+        header.setItems(items);
+        ApTransHeaderDTO payment = create(cid, uid, header);
+
+        // Vỏ phiếu chi / giấy báo nợ (giống TreasuryHeaderService.createTreasuryPayment)
+        TreasuryPayment treasuryPayment = TreasuryPayment.builder()
+                .typeCreate(3)
+                .treasuryType(treasuryType)
+                .referenceTransaction("AP")
+                .referenceTransactionId(payment.getId())
+                .documentNumber(payment.getDocumentNumber())
+                .docDate(payment.getDocDate() != null ? payment.getDocDate() : now)
+                .postingDate(payment.getPostingDate() != null ? payment.getPostingDate() : now)
+                .currencyId(first.getCurrencyId())
+                .vendorId(first.getVendorId())
+                .paymentMethod((long) paymentMethod)
+                .description(description)
+                .transactionAmount(total)
+                .localAmount(total.multiply(exchangeRate))
+                .transactionTypeId(config.getTransactionTypeId())
+                .transactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v())
+                .type("TREASURY_HEADER")
+                .build();
+        treasuryPayment.setCompanyId(cid);
+        treasuryPayment.setStatus(Constants.ENTITY_ACTIVE);
+        treasuryPayment.setCreateBy(uid);
+        treasuryPayment.setUpdateBy(uid);
+        treasuryPayment.setCreateDate(now);
+        treasuryPayment.setModifiedDate(now);
+        treasuryPayment = treasuryPaymentRepo.save(treasuryPayment);
+
+        apInvoicesToPayService.markPaymentCreated(uid, links, payment.getId(), treasuryPayment.getId());
+        return payment;
     }
 
     @Transactional
