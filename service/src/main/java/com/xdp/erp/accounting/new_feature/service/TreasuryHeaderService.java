@@ -165,7 +165,7 @@ public class TreasuryHeaderService {
         TreasuryHeaderDTO dto = TreasuryHeader.toDTO(header);
         List<TreasuryDetailsDTO> detailsDTOS = TreasuryDetails.toDTOList(details);
         detailsDTOS = setSegments(detailsDTOS, cid);
-        //normalizedDetail(detailsDTOS);
+        normalizedDetail(detailsDTOS);
         dto.setTreasuryDetails(detailsDTOS);
         dto.setTreasuryTransactionDTOS(treasuryTransactionService.getTransactionByTreasuryHeaderId(id, cid, uid));
         Map<String, Object> workflowConfig = getWorkflowConfig(id);
@@ -1027,6 +1027,18 @@ public class TreasuryHeaderService {
         createRequest.setExchangeRate(profile.getExchangeRate());
         createRequest.setExchangeRateTypeId(profile.getExchangeRateTypeId());
         createRequest.setExchangeRateType(profile.getExchangeRateType());
+
+        // merge detail
+        List<TreasuryDetailsDTO> detailsDTOs = createRequest.getTreasuryDetails() != null
+                ? createRequest.getTreasuryDetails()
+                : new ArrayList<>();
+
+        List<TreasuryDetailsDTO> vendorDetailsDTOs = createRequest.getTreasuryVendorDetails();
+        if (!vendorDetailsDTOs.isEmpty()){
+            detailsDTOs.addAll(vendorDetailsDTOs);
+        }
+
+        createRequest.setTreasuryDetails(detailsDTOs);
     }
 
     private void validateUpdateRequest(TreasuryHeaderDTO updateRequest) {
@@ -1046,6 +1058,18 @@ public class TreasuryHeaderService {
                 .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_not_found));
 
         updateRequest.setCashflowTypeId(profile.getCashflowTypeId());
+
+        // merge detail
+        List<TreasuryDetailsDTO> detailsDTOs = updateRequest.getTreasuryDetails() != null
+                ? updateRequest.getTreasuryDetails()
+                : new ArrayList<>();
+
+        List<TreasuryDetailsDTO> vendorDetailsDTOs = updateRequest.getTreasuryVendorDetails();
+        if (!vendorDetailsDTOs.isEmpty()){
+            detailsDTOs.addAll(vendorDetailsDTOs);
+        }
+
+        updateRequest.setTreasuryDetails(detailsDTOs);
     }
 
     private TreasuryHeader createHeader(Long cid, String uid, TreasuryHeaderDTO headerDTO) {
@@ -1135,10 +1159,10 @@ public class TreasuryHeaderService {
     private void normalizedDetail(List<TreasuryDetailsDTO> dtos){
         if(!dtos.isEmpty()){
             for(TreasuryDetailsDTO dto : dtos){
-                if (dto.getRecordType() == 2){
-                    dto.setBaseAmount(dto.getBaseAmount().negate());
-                    dto.setTransactionAmount(dto.getTransactionAmount().negate());
-                    dto.setLocalAmount(dto.getLocalAmount().negate());
+                if (dto.getRecordType() != null){
+                    dto.setBaseAmount(dto.getBaseAmount().abs());
+                    dto.setTransactionAmount(dto.getTransactionAmount().abs());
+                    dto.setLocalAmount(dto.getLocalAmount().abs());
                 }
             }
         }

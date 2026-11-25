@@ -520,19 +520,19 @@ public class TreasuryProfileService {
                 .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_header_not_found));
     }
 
-    private void updateHeader(Long cid, String uid, TreasuryProfile header, TreasuryProfileDTO headerDTO) {
-        BigDecimal oldAmount = header.getAmount();
+    private void updateHeader(Long cid, String uid,
+                              TreasuryProfile header,
+                              TreasuryProfileDTO headerDTO) {
+
+        BigDecimal oldAmount = Optional.ofNullable(header.getAmount()).orElse(BigDecimal.ZERO);
+        BigDecimal currentBalance = Optional.ofNullable(header.getBalance()).orElse(BigDecimal.ZERO);
+
         header.updateFromDTO(cid, uid, headerDTO);
-        BigDecimal newAmount = header.getAmount();
 
-        BigDecimal amountDifference = newAmount.subtract(oldAmount != null ? oldAmount : BigDecimal.ZERO);
+        BigDecimal newAmount = Optional.ofNullable(header.getAmount()).orElse(BigDecimal.ZERO);
+        BigDecimal amountDifference = newAmount.subtract(oldAmount);
+        header.setBalance(currentBalance.subtract(amountDifference));
 
-        BigDecimal currentBalance = header.getBalance() != null
-                ? header.getBalance()
-                : BigDecimal.ZERO;
-
-        header.setBalance(currentBalance.add(amountDifference));
-        //header.setTreasuryProfileState(Constants.WORKFLOW_STATUS.draft.v());
         treasuryProfileRepo.save(header);
     }
 
