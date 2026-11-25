@@ -44,6 +44,8 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
 
     Optional<GlTransHeader> findByCompanyIdAndStatusAndFuncId(Long cid, Integer status, Long funcId);
 
+    boolean existsByCompanyIdAndFuncIdAndStatus(Long cid, Long funcId, Integer status);
+
     @Query(value = "select th " +
             " from GlTransHeader th " +
             " where (th.companyId = :companyId) " +
