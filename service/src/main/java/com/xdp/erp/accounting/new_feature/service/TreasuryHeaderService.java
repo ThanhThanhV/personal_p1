@@ -92,6 +92,7 @@ public class TreasuryHeaderService {
         validateCreateRequest(request);
         TreasuryHeader header = createHeader(cid, uid, request);
         applyPostingType(request.getTreasuryDetails(), header.getPostingType());
+        applyPostingType(request.getTreasuryVendorDetails(), header.getPostingType());
         // create details
         List<TreasuryDetails> details = createDetails(cid, uid, header, request);
         // save segments
@@ -132,6 +133,7 @@ public class TreasuryHeaderService {
             }
         }
         applyPostingType(headerDTO.getTreasuryDetails(), newHeader.getPostingType());
+        applyPostingType(headerDTO.getTreasuryVendorDetails(), newHeader.getPostingType());
         // Update details
         List<TreasuryDetails> newDetails = processDetails(cid, uid, newHeader, headerDTO);
         processSegments(cid, uid, headerDTO.getTreasuryDetails(), newDetails);
@@ -1027,18 +1029,6 @@ public class TreasuryHeaderService {
         createRequest.setExchangeRate(profile.getExchangeRate());
         createRequest.setExchangeRateTypeId(profile.getExchangeRateTypeId());
         createRequest.setExchangeRateType(profile.getExchangeRateType());
-
-        // merge detail
-        List<TreasuryDetailsDTO> detailsDTOs = createRequest.getTreasuryDetails() != null
-                ? createRequest.getTreasuryDetails()
-                : new ArrayList<>();
-
-        List<TreasuryDetailsDTO> vendorDetailsDTOs = createRequest.getTreasuryVendorDetails();
-        if (!vendorDetailsDTOs.isEmpty()){
-            detailsDTOs.addAll(vendorDetailsDTOs);
-        }
-
-        createRequest.setTreasuryDetails(detailsDTOs);
     }
 
     private void validateUpdateRequest(TreasuryHeaderDTO updateRequest) {
@@ -1058,18 +1048,6 @@ public class TreasuryHeaderService {
                 .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_not_found));
 
         updateRequest.setCashflowTypeId(profile.getCashflowTypeId());
-
-        // merge detail
-        List<TreasuryDetailsDTO> detailsDTOs = updateRequest.getTreasuryDetails() != null
-                ? updateRequest.getTreasuryDetails()
-                : new ArrayList<>();
-
-        List<TreasuryDetailsDTO> vendorDetailsDTOs = updateRequest.getTreasuryVendorDetails();
-        if (!vendorDetailsDTOs.isEmpty()){
-            detailsDTOs.addAll(vendorDetailsDTOs);
-        }
-
-        updateRequest.setTreasuryDetails(detailsDTOs);
     }
 
     private TreasuryHeader createHeader(Long cid, String uid, TreasuryHeaderDTO headerDTO) {
