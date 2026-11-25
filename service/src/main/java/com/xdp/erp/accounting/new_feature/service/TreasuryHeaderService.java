@@ -92,6 +92,7 @@ public class TreasuryHeaderService {
         validateCreateRequest(request);
         TreasuryHeader header = createHeader(cid, uid, request);
         applyPostingType(request.getTreasuryDetails(), header.getPostingType());
+        applyPostingType(request.getTreasuryVendorDetails(), header.getPostingType());
         // create details
         List<TreasuryDetails> details = createDetails(cid, uid, header, request);
         // save segments
@@ -132,6 +133,7 @@ public class TreasuryHeaderService {
             }
         }
         applyPostingType(headerDTO.getTreasuryDetails(), newHeader.getPostingType());
+        applyPostingType(headerDTO.getTreasuryVendorDetails(), newHeader.getPostingType());
         // Update details
         List<TreasuryDetails> newDetails = processDetails(cid, uid, newHeader, headerDTO);
         processSegments(cid, uid, headerDTO.getTreasuryDetails(), newDetails);
@@ -165,7 +167,7 @@ public class TreasuryHeaderService {
         TreasuryHeaderDTO dto = TreasuryHeader.toDTO(header);
         List<TreasuryDetailsDTO> detailsDTOS = TreasuryDetails.toDTOList(details);
         detailsDTOS = setSegments(detailsDTOS, cid);
-        //normalizedDetail(detailsDTOS);
+        normalizedDetail(detailsDTOS);
         dto.setTreasuryDetails(detailsDTOS);
         dto.setTreasuryTransactionDTOS(treasuryTransactionService.getTransactionByTreasuryHeaderId(id, cid, uid));
         Map<String, Object> workflowConfig = getWorkflowConfig(id);
@@ -1135,10 +1137,10 @@ public class TreasuryHeaderService {
     private void normalizedDetail(List<TreasuryDetailsDTO> dtos){
         if(!dtos.isEmpty()){
             for(TreasuryDetailsDTO dto : dtos){
-                if (dto.getRecordType() == 2){
-                    dto.setBaseAmount(dto.getBaseAmount().negate());
-                    dto.setTransactionAmount(dto.getTransactionAmount().negate());
-                    dto.setLocalAmount(dto.getLocalAmount().negate());
+                if (dto.getRecordType() != null){
+                    dto.setBaseAmount(dto.getBaseAmount().abs());
+                    dto.setTransactionAmount(dto.getTransactionAmount().abs());
+                    dto.setLocalAmount(dto.getLocalAmount().abs());
                 }
             }
         }
