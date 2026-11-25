@@ -192,6 +192,7 @@ public class CashBankTransactionReportService {
         private Long customerId;
         private Long cashflowTypeId;
         private String description;
+        private Integer status;
     }
 
     /**
@@ -219,9 +220,10 @@ public class CashBankTransactionReportService {
         }
 
         // 1. Lấy danh sách tài khoản COA từ Master Data
+        // Chỉ lọc tài khoản theo 1 sổ khi người dùng truyền sobId; nếu không truyền sobId thì lấy toàn bộ TK theo cid để không bỏ sót chứng từ thuộc sổ khác
         List<ErpAccountDTO> allAccounts = Collections.emptyList();
         try {
-            if (effectiveSobId != null) {
+            if (filterReq.getSobId() != null) {
                 allAccounts = erpMdModuleService.listAccountBySobId(cid, uid, effectiveSobId);
             }
             if (CollectionUtils.isEmpty(allAccounts)) {
@@ -375,11 +377,6 @@ public class CashBankTransactionReportService {
                 continue;
             }
 
-            // Lọc theo Quỹ tiền mặt / Ngân hàng (houseBankId)
-            if (!matchesId(header.getHouseBankId(), filterReq.getHouseBankIds())) {
-                continue;
-            }
-
             // Lọc theo Loại dòng tiền (cashflowTypeId)
             if (!matchesId(header.getCashflowTypeId(), filterReq.getCashflowTypeIds())) {
                 continue;
@@ -390,8 +387,11 @@ public class CashBankTransactionReportService {
                 continue;
             }
 
-            // Lọc theo Loại thu/chi (treasuryType: 1-Thu, 2-Chi)
-            if (filterReq.getTreasuryType() != null && header.getTreasuryType() != null && !filterReq.getTreasuryType().equals(header.getTreasuryType())) {
+            // Lọc theo Loại chứng từ ngân hàng (3: Giấy báo nợ, 4: Giấy báo có);
+            // với 1 (Thu) / 2 (Chi) sẽ lọc theo chiều thực tế của dòng tiền sau khi ghép đối ứng để tránh lệch mã với treasury_payment (1: Phiếu chi, 2: Phiếu thu, 3: Giấy báo nợ, 4: Giấy báo có)
+            if (filterReq.getTreasuryType() != null
+                    && (filterReq.getTreasuryType() == 3 || filterReq.getTreasuryType() == 4)
+                    && !filterReq.getTreasuryType().equals(header.getTreasuryType())) {
                 continue;
             }
 
@@ -400,7 +400,7 @@ public class CashBankTransactionReportService {
                 continue;
             }
 
-            // (Từ khóa tìm kiếm được lọc đa trường sau khi ghép đối ứng)
+            // (Từ khóa tìm kiếm và houseBankId được lọc sau khi ghép đối ứng vì houseBankId được xác định từ tài khoản tiền)
 
             List<ReportDetailWrapper> details = detailsByHeader.getOrDefault(header.getId(), Collections.emptyList());
             if (CollectionUtils.isEmpty(details)) {
@@ -418,12 +418,16 @@ public class CashBankTransactionReportService {
                     .filter(d -> d.getLocalAmount() != null || d.getTransactionAmount() != null || d.getBaseAmount() != null)
                     .toList();
 
-            if (debits.isEmpty() || credits.isEmpty()) {
+            boolean isDraft = statusInfo.code() == 1;
+            if (!isDraft && (debits.isEmpty() || credits.isEmpty())) {
                 log.warn("Chứng từ {} thiếu dòng Nợ hoặc Có (Nợ: {}, Có: {}), bỏ qua", header.getDocumentNumber(), debits.size(), credits.size());
                 continue;
             }
+            if (debits.isEmpty() && credits.isEmpty()) {
+                continue;
+            }
 
-            // BẮT BUỘC 1: KIỂM TRA CÂN SỐ (Balance Check)
+            // KIỂM TRA CÂN SỐ (Balance Check): chỉ bỏ qua chứng từ đã trình/duyệt không cân số; chứng từ Nháp (DRAFT) vẫn cho phép lên báo cáo
             BigDecimal totalDr = debits.stream()
                     .map(d -> d.getLocalAmount() != null ? d.getLocalAmount().abs() : (d.getTransactionAmount() != null ? d.getTransactionAmount().abs() : (d.getBaseAmount() != null ? d.getBaseAmount().abs() : BigDecimal.ZERO)))
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -432,25 +436,28 @@ public class CashBankTransactionReportService {
                     .map(d -> d.getLocalAmount() != null ? d.getLocalAmount().abs() : (d.getTransactionAmount() != null ? d.getTransactionAmount().abs() : (d.getBaseAmount() != null ? d.getBaseAmount().abs() : BigDecimal.ZERO)))
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-            if (totalDr.compareTo(totalCr) != 0) {
+            if (!isDraft && totalDr.compareTo(totalCr) != 0) {
                 log.warn("Chứng từ {} không cân số (Tổng Nợ: {}, Tổng Có: {}), bỏ qua không đưa lên báo cáo", header.getDocumentNumber(), totalDr, totalCr);
                 continue;
             }
 
-            // BẮT BUỘC 2: QUY TẮC ĐỐI ỨNG (Chỉ cho phép 1 Nợ - Nhiều Có hoặc 1 Có - Nhiều Nợ, KHÔNG cho phép Nhiều Nợ - Nhiều Có)
-            if (debits.size() > 1 && credits.size() > 1) {
-                log.warn("Chứng từ {} vi phạm nguyên tắc đối ứng kế toán: có {} dòng Nợ và {} dòng Có (Nhiều Nợ - Nhiều Có), bỏ qua",
-                        header.getDocumentNumber(), debits.size(), credits.size());
-                continue;
-            }
-
-            // THỰC HIỆN GHÉP ĐỐI ỨNG VÀ TRÍCH XUẤT CÁC DÒNG TIỀN MẶT / NGÂN HÀNG
+            // THỰC HIỆN GHÉP ĐỐI ỨNG VÀ TRÍCH XUẤT CÁC DÒNG TIỀN MẶT / NGÂN HÀNG (hỗ trợ cả 1-N, N-1 và Nhiều Nợ - Nhiều Có như giải ngân gián tiếp)
             List<CashBookDTO> pairedRows = pairContraTransactions(
                     header, debits, credits, targetCashAccountIds, accountCodeMap, accountMap, houseBankMap,
                     cashflowTypeMap, customerDtoMap, vendorDtoMap, currencyMap, statusInfo, filterReq
             );
 
             transactionRows.addAll(pairedRows);
+        }
+
+        // Lọc theo Quỹ tiền mặt / Ngân hàng (houseBankId) và Loại thu/chi (1: Thu, 2: Chi) trên các dòng đã ghép
+        if (!CollectionUtils.isEmpty(filterReq.getHouseBankIds())) {
+            transactionRows.removeIf(r -> r == null || !matchesId(r.getHouseBankId(), filterReq.getHouseBankIds()));
+        }
+        if (filterReq.getTreasuryType() != null && (filterReq.getTreasuryType() == 1 || filterReq.getTreasuryType() == 2)) {
+            boolean wantReceipt = filterReq.getTreasuryType() == 1;
+            transactionRows.removeIf(r -> r == null || wantReceipt != (StringUtils.hasText(r.getReceiptNumber())
+                    || (r.getTransactionDrAmount() != null && r.getTransactionDrAmount().compareTo(BigDecimal.ZERO) > 0)));
         }
 
         // Lọc theo từ khóa tìm kiếm (search keyword: Số chứng từ, Diễn giải, Mã TK, TK đối ứng, Mã đối tượng, Tên đối tượng)
@@ -505,7 +512,7 @@ public class CashBankTransactionReportService {
     private Map<Long, List<ReportDetailWrapper>> loadApDetails(Long cid, Collection<Long> apHeaderIds) {
         if (CollectionUtils.isEmpty(apHeaderIds)) return Collections.emptyMap();
         try {
-            return apTransDetailsRepo.findByCompanyIdAndApTransHeaderIdInAndStatus(cid, apHeaderIds, 1).stream()
+            List<ReportDetailWrapper> all = apTransDetailsRepo.findByCompanyIdAndApTransHeaderIdIn(cid, apHeaderIds).stream()
                     .filter(d -> d != null && d.getApTransHeaderId() != null)
                     .map(d -> ReportDetailWrapper.builder()
                             .id(d.getId())
@@ -519,8 +526,10 @@ public class CashBankTransactionReportService {
                             .customerId(d.getCustomerId())
                             .cashflowTypeId(d.getCashflowTypeId())
                             .description(d.getDescription())
+                            .status(d.getStatus())
                             .build())
-                    .collect(Collectors.groupingBy(ReportDetailWrapper::getHeaderId));
+                    .toList();
+            return groupAndPreferActiveDetails(all);
         } catch (Exception ex) {
             log.warn("Error loading ApTransDetails via repo: {}", ex.getMessage());
             return Collections.emptyMap();
@@ -530,7 +539,7 @@ public class CashBankTransactionReportService {
     private Map<Long, List<ReportDetailWrapper>> loadArDetails(Long cid, Collection<Long> arHeaderIds) {
         if (CollectionUtils.isEmpty(arHeaderIds)) return Collections.emptyMap();
         try {
-            return arTransDetailsRepo.findByCompanyIdAndArTransHeaderIdInAndStatus(cid, arHeaderIds, 1).stream()
+            List<ReportDetailWrapper> all = arTransDetailsRepo.findByCompanyIdAndArTransHeaderIdIn(cid, arHeaderIds).stream()
                     .filter(d -> d != null && d.getArTransHeaderId() != null)
                     .map(d -> ReportDetailWrapper.builder()
                             .id(d.getId())
@@ -543,8 +552,10 @@ public class CashBankTransactionReportService {
                             .customerId(d.getCustomerId())
                             .cashflowTypeId(d.getCashflowTypeId())
                             .description(d.getDescription())
+                            .status(d.getStatus())
                             .build())
-                    .collect(Collectors.groupingBy(ReportDetailWrapper::getHeaderId));
+                    .toList();
+            return groupAndPreferActiveDetails(all);
         } catch (Exception ex) {
             log.warn("Error loading ArTransDetails via repo: {}", ex.getMessage());
             return Collections.emptyMap();
@@ -554,7 +565,7 @@ public class CashBankTransactionReportService {
     private Map<Long, List<ReportDetailWrapper>> loadGlDetails(Long cid, Collection<Long> glHeaderIds) {
         if (CollectionUtils.isEmpty(glHeaderIds)) return Collections.emptyMap();
         try {
-            return glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdInAndStatus(cid, new ArrayList<>(glHeaderIds), 1).stream()
+            List<ReportDetailWrapper> all = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdIn(cid, new ArrayList<>(glHeaderIds)).stream()
                     .filter(d -> d != null && d.getGlTransHeaderId() != null)
                     .map(d -> ReportDetailWrapper.builder()
                             .id(d.getId())
@@ -566,8 +577,10 @@ public class CashBankTransactionReportService {
                             .transactionAmount(d.getTransactionAmount() != null ? d.getTransactionAmount() : d.getLocalAmount())
                             .cashflowTypeId(d.getCashflowTypeId())
                             .description(d.getDescription())
+                            .status(d.getStatus())
                             .build())
-                    .collect(Collectors.groupingBy(ReportDetailWrapper::getHeaderId));
+                    .toList();
+            return groupAndPreferActiveDetails(all);
         } catch (Exception ex) {
             log.warn("Error loading GlTransDetails via repo: {}", ex.getMessage());
             return Collections.emptyMap();
@@ -577,8 +590,18 @@ public class CashBankTransactionReportService {
     private Map<Long, List<ReportDetailWrapper>> loadTreasuryDetails(Collection<Long> thHeaderIds) {
         if (CollectionUtils.isEmpty(thHeaderIds)) return Collections.emptyMap();
         try {
-            return treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(new ArrayList<>(thHeaderIds), 1).stream()
+            // Giải ngân gián tiếp (transDocType == 3): chỉ giữ dòng của disbursementVendorId, bỏ các dòng phân bổ vendorIds (tách AP riêng)
+            List<TreasuryHeader> headers = treasuryHeaderRepo.findAllById(thHeaderIds);
+            Map<Long, Long> indirectDisbursementVendorMap = CollectionUtils.isEmpty(headers) ? Collections.emptyMap() : headers.stream()
+                    .filter(th -> th != null && th.getId() != null && Integer.valueOf(3).equals(th.getTransDocType()) && th.getDisbursementVendorId() != null)
+                    .collect(Collectors.toMap(TreasuryHeader::getId, TreasuryHeader::getDisbursementVendorId, (a, b) -> a));
+
+            List<ReportDetailWrapper> all = treasuryDetailsRepo.findByTreasuryHeaderIdIn(new ArrayList<>(thHeaderIds)).stream()
                     .filter(d -> d != null && d.getTreasuryHeaderId() != null)
+                    .filter(d -> {
+                        Long disbursementVendorId = indirectDisbursementVendorMap.get(d.getTreasuryHeaderId());
+                        return disbursementVendorId == null || disbursementVendorId.equals(d.getVendorId());
+                    })
                     .map(d -> ReportDetailWrapper.builder()
                             .id(d.getId())
                             .headerId(d.getTreasuryHeaderId())
@@ -589,12 +612,29 @@ public class CashBankTransactionReportService {
                             .transactionAmount(d.getTransactionAmount())
                             .vendorId(d.getVendorId())
                             .description(d.getDescription())
+                            .status(d.getStatus())
                             .build())
-                    .collect(Collectors.groupingBy(ReportDetailWrapper::getHeaderId));
+                    .toList();
+            return groupAndPreferActiveDetails(all);
         } catch (Exception ex) {
             log.warn("Error loading TreasuryDetails: {}", ex.getMessage());
             return Collections.emptyMap();
         }
+    }
+
+    private Map<Long, List<ReportDetailWrapper>> groupAndPreferActiveDetails(List<ReportDetailWrapper> all) {
+        if (CollectionUtils.isEmpty(all)) {
+            return Collections.emptyMap();
+        }
+        return all.stream().collect(Collectors.groupingBy(
+                ReportDetailWrapper::getHeaderId,
+                Collectors.collectingAndThen(Collectors.toList(), lines -> {
+                    List<ReportDetailWrapper> activeOrNull = lines.stream()
+                            .filter(d -> d.getStatus() == null || !Integer.valueOf(0).equals(d.getStatus()))
+                            .toList();
+                    return activeOrNull.isEmpty() ? lines : activeOrNull;
+                })
+        ));
     }
 
     private BigDecimal resolveLineAmount(ReportHeaderWrapper header, ReportDetailWrapper line, CashBankReportFilterReq req) {
@@ -644,7 +684,7 @@ public class CashBankTransactionReportService {
         List<CashBookDTO> rows = new ArrayList<>();
 
         // Trường hợp 1: 1 Nợ - N Có (bao gồm cả 1 Nợ - 1 Có)
-        if (debits.size() == 1) {
+        if (debits.size() == 1 && !credits.isEmpty()) {
             ReportDetailWrapper dr = debits.get(0);
             Long drAccId = dr.getAccountId();
             boolean isDrCash = isTargetCashAccount(drAccId, targetCashAccountIds);
@@ -675,7 +715,7 @@ public class CashBankTransactionReportService {
         }
 
         // Trường hợp 2: N Nợ - 1 Có
-        if (credits.size() == 1) {
+        if (credits.size() == 1 && !debits.isEmpty()) {
             ReportDetailWrapper cr = credits.get(0);
             Long crAccId = cr.getAccountId();
             boolean isCrCash = isTargetCashAccount(crAccId, targetCashAccountIds);
@@ -705,7 +745,57 @@ public class CashBankTransactionReportService {
             return rows;
         }
 
+        // Trường hợp 3: Nhiều Nợ - Nhiều Có hoặc chứng từ Nháp 1 vế -> lấy chính xác từng dòng TK tiền để không nhân đôi tổng Thu/Chi
+        appendManyToManyRows(rows, header, debits, credits, true, targetCashAccountIds, accountCodeMap, accountMap, houseBankMap, cashflowTypeMap, customerDtoMap, vendorDtoMap, currencyMap, statusInfo, req);
+        appendManyToManyRows(rows, header, credits, debits, false, targetCashAccountIds, accountCodeMap, accountMap, houseBankMap, cashflowTypeMap, customerDtoMap, vendorDtoMap, currencyMap, statusInfo, req);
+
         return rows;
+    }
+
+    private void appendManyToManyRows(
+            List<CashBookDTO> rows,
+            ReportHeaderWrapper header,
+            List<ReportDetailWrapper> cashSide,
+            List<ReportDetailWrapper> oppositeSide,
+            boolean isReceipt,
+            Set<Long> targetCashAccountIds,
+            Map<Long, String> accountCodeMap,
+            Map<Long, ErpAccountDTO> accountMap,
+            Map<Long, String> houseBankMap,
+            Map<Long, CashflowTypeDTO> cashflowTypeMap,
+            Map<Long, CustomerDTO> customerDtoMap,
+            Map<Long, VendorDTO> vendorDtoMap,
+            Map<Long, String> currencyMap,
+            DocumentStatusInfo statusInfo,
+            CashBankReportFilterReq req
+    ) {
+        List<ReportDetailWrapper> nonCashOpposite = oppositeSide.stream()
+                .filter(l -> !isTargetCashAccount(l.getAccountId(), targetCashAccountIds))
+                .toList();
+        List<ReportDetailWrapper> contraPool = nonCashOpposite.isEmpty() ? oppositeSide : nonCashOpposite;
+        ReportDetailWrapper firstContra = contraPool.isEmpty() ? null : contraPool.get(0);
+        Long contraAccId = firstContra != null ? firstContra.getAccountId() : null;
+        String contraCodes = contraPool.stream()
+                .map(ReportDetailWrapper::getAccountId)
+                .filter(Objects::nonNull)
+                .map(id -> accountCodeMap.getOrDefault(id, ""))
+                .filter(StringUtils::hasText)
+                .distinct()
+                .collect(Collectors.joining(", "));
+
+        for (ReportDetailWrapper cashLine : cashSide) {
+            if (!isTargetCashAccount(cashLine.getAccountId(), targetCashAccountIds)) {
+                continue;
+            }
+            CashBookDTO row = createRow(
+                    header, cashLine, firstContra, contraAccId, resolveLineAmount(header, cashLine, req), isReceipt,
+                    accountCodeMap, accountMap, houseBankMap, cashflowTypeMap, customerDtoMap, vendorDtoMap, currencyMap, statusInfo
+            );
+            if (StringUtils.hasText(contraCodes)) {
+                row.setContraAccount(contraCodes);
+            }
+            rows.add(row);
+        }
     }
 
     private CashBookDTO createRow(
@@ -1074,7 +1164,7 @@ public class CashBankTransactionReportService {
                 List<TreasuryHeader> headers = treasuryHeaderRepo.findByCompanyIdAndCashflowTypeIdAndStatus(cid, cashflowTypeId, 1);
                 if (!CollectionUtils.isEmpty(headers)) {
                     List<Long> headerIds = headers.stream().map(TreasuryHeader::getId).filter(Objects::nonNull).toList();
-                    List<TreasuryDetails> details = treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(headerIds, 1);
+                    List<TreasuryDetails> details = treasuryDetailsRepo.findByTreasuryHeaderIdIn(headerIds);
                     if (!CollectionUtils.isEmpty(details)) {
                         allowedByCashflow = details.stream().map(TreasuryDetails::getAccountId).filter(Objects::nonNull).collect(Collectors.toSet());
                     } else {

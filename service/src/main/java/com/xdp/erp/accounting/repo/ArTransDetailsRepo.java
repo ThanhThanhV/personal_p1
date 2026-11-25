@@ -256,6 +256,7 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
     );
 
     List<ArTransDetails> findByCompanyIdAndArTransHeaderIdInAndStatus(Long companyId, Collection<Long> arTransHeaderIds, Integer status);
+    List<ArTransDetails> findByCompanyIdAndArTransHeaderIdIn(Long companyId, Collection<Long> arTransHeaderIds);
 
     // Chứng từ AR đã cấn trừ (thanh toán) các dòng công nợ ids - cùng điều kiện findActiveClearingReferenceIds.
     // Dùng cho báo cáo tuổi nợ: lấy ngày thanh toán để xác định dòng đã thanh toán trễ hạn.
