@@ -238,7 +238,7 @@ class CashBankTransactionReportServiceTest {
                 .build();
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(toPayment(th)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1)))
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any()))
                 .thenReturn(List.of(dDr, dCr));
 
         CashBankReportFilterReq req = new CashBankReportFilterReq();
@@ -284,7 +284,7 @@ class CashBankTransactionReportServiceTest {
                 .localAmount(new BigDecimal("2000000.00")).status(1).build();
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(toPayment(th)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1)))
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any()))
                 .thenReturn(List.of(dr111, cr131, cr511));
 
         CashBankReportFilterReq req = new CashBankReportFilterReq();
@@ -338,7 +338,7 @@ class CashBankTransactionReportServiceTest {
                 .localAmount(new BigDecimal("5000000.00")).status(1).build();
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(toPayment(th)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1)))
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any()))
                 .thenReturn(List.of(dr331, dr642, cr112));
 
         CashBankReportFilterReq req = new CashBankReportFilterReq();
@@ -386,7 +386,7 @@ class CashBankTransactionReportServiceTest {
                 .localAmount(new BigDecimal("10000000.00")).status(1).build();
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(toPayment(th)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1)))
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any()))
                 .thenReturn(List.of(dr111, cr112));
 
         CashBankReportFilterReq req = new CashBankReportFilterReq();
@@ -433,7 +433,7 @@ class CashBankTransactionReportServiceTest {
                 .localAmount(new BigDecimal("4000000.00")).status(1).build();
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(toPayment(th)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1)))
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any()))
                 .thenReturn(List.of(dr111, cr131));
 
         CashBankReportFilterReq req = new CashBankReportFilterReq();
@@ -450,13 +450,13 @@ class CashBankTransactionReportServiceTest {
     }
 
     @Test
-    @DisplayName("Nghiệp vụ 6: Quy tắc đối ứng - Nhiều Nợ và Nhiều Có (Many-to-Many) bị loại bỏ")
-    void testValidation_ManyToManyDebitCredit_IsSkipped() {
+    @DisplayName("Nghiệp vụ 6: Chứng từ Nhiều Nợ và Nhiều Có (Many-to-Many) được ghép đối ứng đầy đủ, không nhân đôi số tiền")
+    void testValidation_ManyToManyDebitCredit_IsSupported() {
         Instant now = Instant.now();
-        // 2 Nợ và 2 Có (tổng đều là 5,000,000 nhưng vi phạm quy tắc chỉ cho phép 1 Nợ - N Có hoặc N Nợ - 1 Có)
+        // 2 Nợ (TK 111: 2M, TK 112: 3M) và 2 Có (TK 131: 4M, TK 511: 1M) -> tổng Thu = 5M
         TreasuryHeader th = TreasuryHeader.builder()
                 .id(1006L)
-                .documentNumber("ERR_MANY_TO_MANY")
+                .documentNumber("MANY_TO_MANY_001")
                 .docDate(now)
                 .postingDate(now)
                 .transactionStage(3)
@@ -479,7 +479,7 @@ class CashBankTransactionReportServiceTest {
                 .localAmount(new BigDecimal("1000000.00")).status(1).build();
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(toPayment(th)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1)))
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any()))
                 .thenReturn(List.of(dr1, dr2, cr1, cr2));
 
         CashBankReportFilterReq req = new CashBankReportFilterReq();
@@ -487,10 +487,16 @@ class CashBankTransactionReportServiceTest {
 
         List<CashBookDTO> result = reportService.generateReport(CID, UID, req);
 
-        // Bị loại bỏ do vi phạm quy tắc nhiều Nợ - nhiều Có
-        assertEquals(2, result.size());
+        // Đầu kỳ + 2 dòng Thu (111: 2M, 112: 3M) + Cộng = 4 dòng
+        assertEquals(4, result.size());
         assertEquals("Số dư đầu kỳ", result.get(0).getDescription());
-        assertEquals("Cộng", result.get(1).getDescription());
+        assertEquals("111100", result.get(1).getAccountCode());
+        assertEquals(0, new BigDecimal("2000000").compareTo(result.get(1).getTransactionDrAmount()));
+        assertEquals("131100, 511100", result.get(1).getContraAccount());
+        assertEquals("112100", result.get(2).getAccountCode());
+        assertEquals(0, new BigDecimal("3000000").compareTo(result.get(2).getTransactionDrAmount()));
+        assertEquals(0, new BigDecimal("5000000").compareTo(result.get(3).getTransactionDrAmount()));
+        assertEquals(0, new BigDecimal("5000000").compareTo(result.get(3).getClosingBalance()));
     }
 
     @Test
@@ -523,7 +529,7 @@ class CashBankTransactionReportServiceTest {
         listD.add(TreasuryDetails.builder().id(30991L).treasuryHeaderId(3099L).accountId(131L).recordType(2).localAmount(new BigDecimal("1000000.00")).status(1).build());
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(toPayments(listH));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1))).thenReturn(listD);
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any())).thenReturn(listD);
 
         CashBankReportFilterReq req = new CashBankReportFilterReq();
         req.setSobId(SOB_ID);
@@ -554,7 +560,7 @@ class CashBankTransactionReportServiceTest {
         TreasuryDetails d2Cr = TreasuryDetails.builder().id(4022L).treasuryHeaderId(4002L).accountId(131L).recordType(2).localAmount(new BigDecimal("2000000")).status(1).build();
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(toPayment(h1), toPayment(h2)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1))).thenReturn(List.of(d1Dr, d1Cr, d2Dr, d2Cr));
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any())).thenReturn(List.of(d1Dr, d1Cr, d2Dr, d2Cr));
 
         // Lọc CASH
         CashBankReportFilterReq reqCash = new CashBankReportFilterReq();
@@ -592,7 +598,7 @@ class CashBankTransactionReportServiceTest {
         TreasuryDetails d2Cr = TreasuryDetails.builder().id(5022L).treasuryHeaderId(5002L).accountId(111L).recordType(2).localAmount(new BigDecimal("2000000")).status(1).build();
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(toPayment(h1), toPayment(h2)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1))).thenReturn(List.of(d1Dr, d1Cr, d2Dr, d2Cr));
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any())).thenReturn(List.of(d1Dr, d1Cr, d2Dr, d2Cr));
 
         CashBankReportFilterReq req = new CashBankReportFilterReq();
         req.setSobId(SOB_ID);
@@ -628,7 +634,7 @@ class CashBankTransactionReportServiceTest {
         TreasuryHeader h = TreasuryHeader.builder().id(901L).cashflowTypeId(201L).build();
         TreasuryDetails d = TreasuryDetails.builder().id(911L).treasuryHeaderId(901L).accountId(111L).build();
         when(treasuryHeaderRepo.findByCompanyIdAndCashflowTypeIdAndStatus(CID, 201L, 1)).thenReturn(List.of(h));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(List.of(901L), 1)).thenReturn(List.of(d));
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(List.of(901L))).thenReturn(List.of(d));
 
         List<ErpAccountDTO> cfAccounts = reportService.getAccountsFilter(CID, UID, SOB_ID, "ALL", 201L);
         assertEquals(1, cfAccounts.size());
@@ -677,7 +683,7 @@ class CashBankTransactionReportServiceTest {
                 .id(7012L).treasuryHeaderId(7001L).accountId(131L).recordType(2).localAmount(new BigDecimal("1000000")).status(1).build();
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(toPayment(th)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1))).thenReturn(List.of(dDr, dCr));
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any())).thenReturn(List.of(dDr, dCr));
 
         CashBankReportFilterReq req = new CashBankReportFilterReq();
         req.setSobId(SOB_ID);
@@ -703,7 +709,7 @@ class CashBankTransactionReportServiceTest {
                 .id(8012L).treasuryHeaderId(8001L).accountId(131L).recordType(2).localAmount(new BigDecimal("2500000")).status(1).build();
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(toPayment(th)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1))).thenReturn(List.of(dDr, dCr));
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any())).thenReturn(List.of(dDr, dCr));
 
         CashBankReportFilterReq req = new CashBankReportFilterReq();
         req.setSobId(SOB_ID);
@@ -737,7 +743,7 @@ class CashBankTransactionReportServiceTest {
         TreasuryDetails dUsdCr = TreasuryDetails.builder().id(9022L).treasuryHeaderId(9002L).accountId(131L).recordType(2).localAmount(new BigDecimal("25000000")).status(1).build();
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(toPayment(hVnd), toPayment(hUsd)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1))).thenReturn(List.of(dVndDr, dVndCr, dUsdDr, dUsdCr));
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any())).thenReturn(List.of(dVndDr, dVndCr, dUsdDr, dUsdCr));
 
         // Lọc currencyId = 2 (USD)
         CashBankReportFilterReq reqUsd = new CashBankReportFilterReq();
@@ -777,7 +783,7 @@ class CashBankTransactionReportServiceTest {
         TreasuryDetails dChiCr = TreasuryDetails.builder().id(9122L).treasuryHeaderId(9102L).accountId(111L).recordType(2).localAmount(new BigDecimal("2000000")).status(1).build();
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(toPayment(hThu), toPayment(hChi)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1))).thenReturn(List.of(dThuDr, dThuCr, dChiDr, dChiCr));
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any())).thenReturn(List.of(dThuDr, dThuCr, dChiDr, dChiCr));
 
         // Lọc treasuryType = 1 (Chỉ lấy Thu)
         CashBankReportFilterReq reqThu = new CashBankReportFilterReq();
@@ -813,7 +819,7 @@ class CashBankTransactionReportServiceTest {
         TreasuryDetails d2Cr = TreasuryDetails.builder().id(9222L).treasuryHeaderId(9202L).accountId(131L).recordType(2).localAmount(new BigDecimal("2000000")).status(1).build();
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(toPayment(h1), toPayment(h2)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1))).thenReturn(List.of(d1Dr, d1Cr, d2Dr, d2Cr));
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any())).thenReturn(List.of(d1Dr, d1Cr, d2Dr, d2Cr));
 
         CashBankReportFilterReq req = new CashBankReportFilterReq();
         req.setSobId(SOB_ID);
@@ -885,7 +891,7 @@ class CashBankTransactionReportServiceTest {
         TreasuryDetails d2Cr = TreasuryDetails.builder().id(9322L).treasuryHeaderId(9302L).accountId(131L).recordType(2).localAmount(new BigDecimal("2000000")).status(1).build();
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(toPayment(h1), toPayment(h2)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1))).thenReturn(List.of(d1Dr, d1Cr, d2Dr, d2Cr));
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any())).thenReturn(List.of(d1Dr, d1Cr, d2Dr, d2Cr));
 
         CashBankReportFilterReq req = new CashBankReportFilterReq();
         req.setSobId(SOB_ID);
@@ -911,7 +917,7 @@ class CashBankTransactionReportServiceTest {
         }
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(toPayments(headers));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1))).thenReturn(details);
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any())).thenReturn(details);
 
         CashBankReportFilterReq req = new CashBankReportFilterReq();
         req.setSobId(SOB_ID);
@@ -942,7 +948,7 @@ class CashBankTransactionReportServiceTest {
         TreasuryDetails d3Cr = TreasuryDetails.builder().id(9532L).treasuryHeaderId(9503L).accountId(131L).recordType(2).localAmount(new BigDecimal("3000000")).status(1).build();
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(toPayment(h1), toPayment(h2), toPayment(h3)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1))).thenReturn(List.of(d1Dr, d1Cr, d2Dr, d2Cr, d3Dr, d3Cr));
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any())).thenReturn(List.of(d1Dr, d1Cr, d2Dr, d2Cr, d3Dr, d3Cr));
 
         // Lọc "1, 2" (chỉ lấy Draft và Waiting, loại Approved)
         CashBankReportFilterReq req = new CashBankReportFilterReq();
@@ -983,7 +989,7 @@ class CashBankTransactionReportServiceTest {
         TreasuryDetails dVendCr = TreasuryDetails.builder().id(9622L).treasuryHeaderId(9602L).accountId(111L).recordType(2).localAmount(new BigDecimal("2000000")).status(1).build();
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(toPayment(hCust), toPayment(hVend)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1))).thenReturn(List.of(dCustDr, dCustCr, dVendDr, dVendCr));
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any())).thenReturn(List.of(dCustDr, dCustCr, dVendDr, dVendCr));
 
         CashBankReportFilterReq req = new CashBankReportFilterReq();
         req.setSobId(SOB_ID);
@@ -1011,7 +1017,7 @@ class CashBankTransactionReportServiceTest {
         TreasuryDetails dCr = TreasuryDetails.builder().id(9712L).treasuryHeaderId(9701L).accountId(131L).recordType(2).localAmount(new BigDecimal("1000000")).status(1).build();
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(toPayment(th)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1))).thenReturn(List.of(dDr, dCr));
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any())).thenReturn(List.of(dDr, dCr));
 
         MockMultipartFile corruptedFile = new MockMultipartFile("file", "corrupt.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "not a real zip excel".getBytes());
 
@@ -1035,7 +1041,7 @@ class CashBankTransactionReportServiceTest {
         TreasuryDetails dCr = TreasuryDetails.builder().id(9812L).treasuryHeaderId(9801L).accountId(131L).recordType(2).localAmount(new BigDecimal("12345.67")).status(1).build();
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(toPayment(th)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1))).thenReturn(List.of(dDr, dCr));
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any())).thenReturn(List.of(dDr, dCr));
 
         CashBankReportFilterReq req = new CashBankReportFilterReq();
         req.setSobId(SOB_ID);
@@ -1090,7 +1096,7 @@ class CashBankTransactionReportServiceTest {
         TreasuryDetails dUsdCr = TreasuryDetails.builder().id(9922L).treasuryHeaderId(9902L).accountId(131L).recordType(2).localAmount(new BigDecimal("5000000")).transactionAmount(new BigDecimal("200.00")).status(1).build();
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(toPayment(hVnd), toPayment(hUsd)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1))).thenReturn(List.of(dVndDr, dVndCr, dUsdDr, dUsdCr));
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any())).thenReturn(List.of(dVndDr, dVndCr, dUsdDr, dUsdCr));
 
         // Case A: Lọc theo USD (currencyId = 2) -> chỉ lấy GD USD, số tiền phản ánh 200.00 nguyên tệ
         CashBankReportFilterReq reqUsd = new CashBankReportFilterReq();
@@ -1125,7 +1131,7 @@ class CashBankTransactionReportServiceTest {
         TreasuryDetails dCr = TreasuryDetails.builder().id(9932L).treasuryHeaderId(9930L).accountId(131L).recordType(2).localAmount(new BigDecimal("1000000")).status(1).build();
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(toPayment(th)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1))).thenReturn(List.of(dDr, dCr));
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any())).thenReturn(List.of(dDr, dCr));
 
         // Truyền fromDate = 2026-03-31, toDate = 2026-03-01 (ngược)
         CashBankReportFilterReq req = new CashBankReportFilterReq();
@@ -1188,7 +1194,7 @@ class CashBankTransactionReportServiceTest {
         TreasuryDetails dCr = TreasuryDetails.builder().id(9942L).treasuryHeaderId(9940L).accountId(131L).recordType(2).localAmount(new BigDecimal("1000000")).status(1).build();
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(toPayment(th)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1))).thenReturn(List.of(dDr, dCr));
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any())).thenReturn(List.of(dDr, dCr));
 
         CashBankReportFilterReq req = new CashBankReportFilterReq();
         req.setSobId(SOB_ID);
@@ -1225,7 +1231,7 @@ class CashBankTransactionReportServiceTest {
         TreasuryDetails dCr = TreasuryDetails.builder().id(9952L).treasuryHeaderId(9950L).accountId(131L).recordType(2).localAmount(new BigDecimal("12.345")).status(1).build();
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(toPayment(th)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1))).thenReturn(List.of(dDr, dCr));
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any())).thenReturn(List.of(dDr, dCr));
 
         CashBankReportFilterReq req = new CashBankReportFilterReq();
         req.setSobId(SOB_ID);
@@ -1246,7 +1252,7 @@ class CashBankTransactionReportServiceTest {
         TreasuryDetails dCr = TreasuryDetails.builder().id(9962L).treasuryHeaderId(9960L).accountId(131L).recordType(2).localAmount(new BigDecimal("1000000")).status(1).build();
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(toPayment(th)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1))).thenReturn(List.of(dDr, dCr));
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any())).thenReturn(List.of(dDr, dCr));
 
         MockMultipartFile exeFile = new MockMultipartFile("file", "malicious_script.exe", "application/octet-stream", "fake executable binary".getBytes());
 
@@ -1290,7 +1296,7 @@ class CashBankTransactionReportServiceTest {
         TreasuryDetails dCr = TreasuryDetails.builder().id(9977L).treasuryHeaderId(9975L).accountId(131L).recordType(2).localAmount(new BigDecimal("1000000")).status(1).build();
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(toPayment(th)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1))).thenReturn(List.of(dDr, dCr));
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any())).thenReturn(List.of(dDr, dCr));
 
         // 1. Tìm theo mã TK đối ứng "131100" (dù description không có 131100)
         CashBankReportFilterReq reqAcc = new CashBankReportFilterReq();
@@ -1326,7 +1332,7 @@ class CashBankTransactionReportServiceTest {
                 .transactionAmount(null).localAmount(new BigDecimal("5000000.00")).status(1).build();
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(toPayment(th)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1))).thenReturn(List.of(dDr, dCr));
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any())).thenReturn(List.of(dDr, dCr));
 
         CashBankReportFilterReq req = new CashBankReportFilterReq();
         req.setSobId(SOB_ID);
@@ -1394,7 +1400,7 @@ class CashBankTransactionReportServiceTest {
         TreasuryDetails d1Cr = TreasuryDetails.builder().id(9993L).treasuryHeaderId(9991L).accountId(131L).recordType(2).localAmount(new BigDecimal("1000000")).status(1).build();
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(toPayment(h1)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1))).thenReturn(List.of(d1Dr, d1Cr));
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any())).thenReturn(List.of(d1Dr, d1Cr));
 
         CashBankReportFilterReq req = new CashBankReportFilterReq();
         req.setSobId(SOB_ID);
@@ -1467,7 +1473,7 @@ class CashBankTransactionReportServiceTest {
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any()))
                 .thenReturn(List.of(apPayment));
-        when(apTransDetailsRepo.findByCompanyIdAndApTransHeaderIdInAndStatus(eq(CID), any(), eq(1)))
+        when(apTransDetailsRepo.findByCompanyIdAndApTransHeaderIdIn(eq(CID), any()))
                 .thenReturn(List.of(drLine, crLine));
 
         CashBankReportFilterReq req = new CashBankReportFilterReq();
@@ -1530,7 +1536,7 @@ class CashBankTransactionReportServiceTest {
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any()))
                 .thenReturn(List.of(arPayment));
-        when(arTransDetailsRepo.findByCompanyIdAndArTransHeaderIdInAndStatus(eq(CID), any(), eq(1)))
+        when(arTransDetailsRepo.findByCompanyIdAndArTransHeaderIdIn(eq(CID), any()))
                 .thenReturn(List.of(drLine, crLine));
 
         CashBankReportFilterReq req = new CashBankReportFilterReq();
@@ -1587,7 +1593,7 @@ class CashBankTransactionReportServiceTest {
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any()))
                 .thenReturn(List.of(glPayment));
-        when(glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdInAndStatus(eq(CID), any(), eq(1)))
+        when(glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdIn(eq(CID), any()))
                 .thenReturn(List.of(drLine, crLine));
 
         CashBankReportFilterReq req = new CashBankReportFilterReq();
@@ -1638,7 +1644,7 @@ class CashBankTransactionReportServiceTest {
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any()))
                 .thenReturn(List.of(tp, toPayment(thStandalone)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1)))
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any()))
                 .thenReturn(List.of(d501Dr, d501Cr, d502Dr, d502Cr));
 
         CashBankReportFilterReq req = new CashBankReportFilterReq();
@@ -1669,7 +1675,7 @@ class CashBankTransactionReportServiceTest {
 
         when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any()))
                 .thenReturn(List.of(toPayment(h1), toPayment(h2)));
-        when(treasuryDetailsRepo.findByTreasuryHeaderIdInAndStatus(any(), eq(1)))
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any()))
                 .thenReturn(List.of(d1Dr, d1Cr, d2Dr, d2Cr));
 
         // 1. Khi chọn level = 1: Chỉ lấy TK 110 (Bậc 1), loại bỏ TK 111 (Bậc 2) -> 3 dòng (Đầu kỳ + 1 GD + Cộng)
@@ -1693,5 +1699,134 @@ class CashBankTransactionReportServiceTest {
         reqLvl4.setLevel(4);
         List<CashBookDTO> resLvl4 = reportService.generateReport(CID, UID, reqLvl4);
         assertEquals(4, resLvl4.size());
+    }
+
+    @Test
+    @DisplayName("Nghiệp vụ 46: Giải ngân gián tiếp (transDocType=3, TreasuryDetails status=null) chỉ lấy dòng của disbursementVendorId, không nhân đôi dòng vendorIds")
+    void testIndirectDisbursement_OnlyDisbursementVendorLinesAndNullStatusDetails() {
+        Instant now = Instant.now();
+        TreasuryHeader th = TreasuryHeader.builder()
+                .id(9951L)
+                .documentNumber("GN-GT-001")
+                .transDocType(3)
+                .disbursementVendorId(701L)
+                .vendorIds(List.of(601L, 602L))
+                .docDate(now)
+                .postingDate(now)
+                .transactionStage(1)
+                .status(1)
+                .build();
+        TreasuryPayment tp = TreasuryPayment.builder()
+                .id(9950L)
+                .documentNumber("GN-GT-001")
+                .docDate(now)
+                .postingDate(now)
+                .transactionStage(1)
+                .status(1)
+                .typeCreate(6)
+                .treasuryType(4)
+                .referenceTransaction("TREASURY_HEADER")
+                .referenceTransactionId(9951L)
+                .build();
+
+        // Giải ngân gián tiếp: lưu gộp 6 dòng gồm NCC giải ngân (vendor 701: 200M) + 2 NCC nhận tiền (vendor 601: 105M, vendor 602: 95M)
+        // Cố tình để status = null giống TreasuryDetails.of(...)
+        TreasuryDetails drDisb = TreasuryDetails.builder().id(1L).treasuryHeaderId(9951L).accountId(111L).recordType(1).vendorId(701L).localAmount(new BigDecimal("200000000")).status(null).build();
+        TreasuryDetails crDisb = TreasuryDetails.builder().id(2L).treasuryHeaderId(9951L).accountId(331L).recordType(2).vendorId(701L).localAmount(new BigDecimal("-200000000")).status(null).build();
+        TreasuryDetails drV1 = TreasuryDetails.builder().id(3L).treasuryHeaderId(9951L).accountId(111L).recordType(1).vendorId(601L).localAmount(new BigDecimal("105000000")).status(null).build();
+        TreasuryDetails crV1 = TreasuryDetails.builder().id(4L).treasuryHeaderId(9951L).accountId(331L).recordType(2).vendorId(601L).localAmount(new BigDecimal("105000000")).status(null).build();
+        TreasuryDetails drV2 = TreasuryDetails.builder().id(5L).treasuryHeaderId(9951L).accountId(111L).recordType(1).vendorId(602L).localAmount(new BigDecimal("95000000")).status(null).build();
+        TreasuryDetails crV2 = TreasuryDetails.builder().id(6L).treasuryHeaderId(9951L).accountId(331L).recordType(2).vendorId(602L).localAmount(new BigDecimal("95000000")).status(null).build();
+
+        when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(tp));
+        when(treasuryHeaderRepo.findAllById(any())).thenReturn(List.of(th));
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any())).thenReturn(List.of(drDisb, crDisb, drV1, crV1, drV2, crV2));
+
+        CashBankReportFilterReq req = new CashBankReportFilterReq();
+        req.setSobId(SOB_ID);
+        List<CashBookDTO> res = reportService.generateReport(CID, UID, req);
+
+        // Đầu kỳ + đúng 1 dòng Thu 200M của disbursementVendorId + Cộng = 3 dòng (không bị tách thành 3 dòng 400M)
+        assertEquals(3, res.size());
+        assertEquals("GN-GT-001", res.get(1).getReceiptNumber());
+        assertEquals(0, new BigDecimal("200000000").compareTo(res.get(1).getTransactionDrAmount()));
+        CashBookDTO summary = res.get(2);
+        assertEquals(0, new BigDecimal("200000000").compareTo(summary.getTransactionDrAmount()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(summary.getTransactionCrAmount()));
+        assertEquals(0, new BigDecimal("200000000").compareTo(summary.getClosingBalance()));
+    }
+
+    @Test
+    @DisplayName("Nghiệp vụ 47: Chứng từ Nháp chưa cân số và chứng từ Đã hủy (details status=0) vẫn lên báo cáo")
+    void testDraftUnbalancedAndCancelledZeroStatusDetails() {
+        Instant now = Instant.now();
+        TreasuryPayment draftTp = TreasuryPayment.builder()
+                .id(9960L).documentNumber("DRAFT-UNBAL").docDate(now).postingDate(now)
+                .transactionStage(1).status(1).referenceTransaction("TREASURY_HEADER").referenceTransactionId(9960L).build();
+        TreasuryPayment cancelTp = TreasuryPayment.builder()
+                .id(9961L).documentNumber("CANCEL-001").docDate(now).postingDate(now)
+                .transactionStage(3).status(0).referenceTransaction("TREASURY_HEADER").referenceTransactionId(9961L).build();
+
+        TreasuryDetails dDraftDr = TreasuryDetails.builder().id(11L).treasuryHeaderId(9960L).accountId(111L).recordType(1).localAmount(new BigDecimal("500000")).status(1).build();
+        TreasuryDetails dDraftCr = TreasuryDetails.builder().id(12L).treasuryHeaderId(9960L).accountId(131L).recordType(2).localAmount(new BigDecimal("300000")).status(1).build();
+        TreasuryDetails dCancelDr = TreasuryDetails.builder().id(13L).treasuryHeaderId(9961L).accountId(331L).recordType(1).localAmount(new BigDecimal("700000")).status(0).build();
+        TreasuryDetails dCancelCr = TreasuryDetails.builder().id(14L).treasuryHeaderId(9961L).accountId(112L).recordType(2).localAmount(new BigDecimal("700000")).status(0).build();
+
+        when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(draftTp, cancelTp));
+        when(treasuryDetailsRepo.findByTreasuryHeaderIdIn(any())).thenReturn(List.of(dDraftDr, dDraftCr, dCancelDr, dCancelCr));
+
+        CashBankReportFilterReq req = new CashBankReportFilterReq();
+        req.setSobId(SOB_ID);
+        List<CashBookDTO> res = reportService.generateReport(CID, UID, req);
+
+        // Đầu kỳ + 2 chứng từ (Draft + Cancelled) + Cộng = 4 dòng
+        assertEquals(4, res.size());
+    }
+
+    @Test
+    @DisplayName("Nghiệp vụ 48: Lọc houseBankId và lọc treasuryType với mã 1/2/3/4 hoạt động chính xác")
+    void testFilterByHouseBankIdAndRealTreasuryTypeCodes() {
+        Instant now = Instant.now();
+        // typeCreate=3, treasuryType=3 (Giấy báo nợ - Chi qua 112 có houseBankId=20L)
+        TreasuryPayment tpBankOut = TreasuryPayment.builder()
+                .id(9970L).documentNumber("GBN-001").docDate(now).postingDate(now)
+                .transactionStage(3).status(1).typeCreate(3).treasuryType(3)
+                .referenceTransaction("AP").referenceTransactionId(9970L).build();
+        // typeCreate=1, treasuryType=2 (Phiếu thu - Thu qua 111 có houseBankId=10L)
+        TreasuryPayment tpCashIn = TreasuryPayment.builder()
+                .id(9971L).documentNumber("PT-001").docDate(now).postingDate(now)
+                .transactionStage(3).status(1).typeCreate(1).treasuryType(2)
+                .referenceTransaction("AR").referenceTransactionId(9971L).build();
+
+        ApTransDetails apDr = ApTransDetails.builder().id(21L).apTransHeaderId(9970L).accountId(331L).recordType(1).localAmount(new BigDecimal("1500000")).status(1).build();
+        ApTransDetails apCr = ApTransDetails.builder().id(22L).apTransHeaderId(9970L).accountId(112L).recordType(2).localAmount(new BigDecimal("1500000")).status(1).build();
+        ArTransDetails arDr = ArTransDetails.builder().id(23L).arTransHeaderId(9971L).accountId(111L).recordType(1).localAmount(new BigDecimal("2500000")).status(1).build();
+        ArTransDetails arCr = ArTransDetails.builder().id(24L).arTransHeaderId(9971L).accountId(131L).recordType(2).localAmount(new BigDecimal("2500000")).status(1).build();
+
+        when(treasuryPaymentRepo.findPaymentsForCashBankReport(eq(CID), any(), any())).thenReturn(List.of(tpBankOut, tpCashIn));
+        when(apTransDetailsRepo.findByCompanyIdAndApTransHeaderIdIn(eq(CID), any())).thenReturn(List.of(apDr, apCr));
+        when(arTransDetailsRepo.findByCompanyIdAndArTransHeaderIdIn(eq(CID), any())).thenReturn(List.of(arDr, arCr));
+
+        // 1. Lọc theo houseBankId = 20L (VCB) -> chỉ lên GBN-001
+        CashBankReportFilterReq reqHb = new CashBankReportFilterReq();
+        reqHb.setSobId(SOB_ID);
+        reqHb.setHouseBankId(20L);
+        List<CashBookDTO> resHb = reportService.generateReport(CID, UID, reqHb);
+        assertEquals(3, resHb.size());
+        assertEquals("GBN-001", resHb.get(1).getPaymentNumber());
+
+        // 2. Lọc theo treasuryType = 2 (Chi) -> khớp GBN-001 (dù header.treasuryType = 3)
+        CashBankReportFilterReq reqChi = new CashBankReportFilterReq();
+        reqChi.setSobId(SOB_ID);
+        reqChi.setTreasuryType(2);
+        List<CashBookDTO> resChi = reportService.generateReport(CID, UID, reqChi);
+        assertEquals(3, resChi.size());
+        assertEquals("GBN-001", resChi.get(1).getPaymentNumber());
+
+        // 3. Không truyền sobId -> gọi getAllAccountByCid, lấy đủ cả 2 chứng từ
+        CashBankReportFilterReq reqNoSob = new CashBankReportFilterReq();
+        List<CashBookDTO> resNoSob = reportService.generateReport(CID, UID, reqNoSob);
+        assertEquals(4, resNoSob.size());
+        verify(erpMdModuleService, atLeastOnce()).getAllAccountByCid(CID, UID);
     }
 }

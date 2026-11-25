@@ -264,6 +264,7 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
     );
 
     List<ApTransDetails> findByCompanyIdAndApTransHeaderIdInAndStatus(Long companyId, Collection<Long> apTransHeaderIds, Integer status);
+    List<ApTransDetails> findByCompanyIdAndApTransHeaderIdIn(Long companyId, Collection<Long> apTransHeaderIds);
 
     // Chứng từ AP đã cấn trừ các dòng công nợ ids (bù trừ công nợ AR - AP) - cùng điều kiện
     // findActiveClearingReferenceIds. Dùng cho báo cáo tuổi nợ phải thu: ngày thanh toán của dòng đã đóng.
