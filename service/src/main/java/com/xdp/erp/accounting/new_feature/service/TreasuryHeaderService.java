@@ -165,7 +165,7 @@ public class TreasuryHeaderService {
         TreasuryHeaderDTO dto = TreasuryHeader.toDTO(header);
         List<TreasuryDetailsDTO> detailsDTOS = TreasuryDetails.toDTOList(details);
         detailsDTOS = setSegments(detailsDTOS, cid);
-        normalizedDetail(detailsDTOS);
+        //normalizedDetail(detailsDTOS);
         dto.setTreasuryDetails(detailsDTOS);
         dto.setTreasuryTransactionDTOS(treasuryTransactionService.getTransactionByTreasuryHeaderId(id, cid, uid));
         Map<String, Object> workflowConfig = getWorkflowConfig(id);
