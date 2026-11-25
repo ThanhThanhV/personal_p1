@@ -6700,6 +6700,9 @@ public class ArTransHeaderService {
         return ArTransHeader.toDTO(repo.save(courseHeader));
     }
 
+    // NOT_SUPPORTED: ghi đè @Transactional cấp class. Mỗi lần repo.save phải commit ngay (xem
+    // submitForApproval), không được bọc trong một transaction ngoài kéo dài qua lời gọi workflow.
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public ArTransHeader sendRequest(Long cid, Long id, String uid, Integer state, Set<String> include, String locale) {
         ArTransHeader form = repo.findByCompanyIdAndId(cid, id)
                 .orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class, id));
@@ -6710,9 +6713,66 @@ public class ArTransHeaderService {
             repo.save(form);
             return form;
         }
-        startProcess(cid, uid, form, locale);
+        return submitForApproval(cid, uid, form, state, locale);
+    }
+
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public List<ArTransHeader> sendRequest(Long cid, String uid, List<CreateMultiArTransHeaderWfDTO> request, String locale) {
+        List<ArTransHeader> result = new ArrayList<>();
+        for (CreateMultiArTransHeaderWfDTO dto : request) {
+            ArTransHeader form = repo.findByCompanyIdAndId(cid, dto.getHeaderId())
+                    .orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class, dto.getHeaderId()));
+            if (Objects.equals(dto.getState(), Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+                workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "ar_trans_header", form.getType());
+                form.setTransStage(dto.getState());
+                form.setLocale(locale);
+                treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.AR.v(), form.getId(), Constants.TRANSACTION_HEADER_STATUS.reject.v());
+                result.add(repo.save(form));
+                continue;
+            }
+            result.add(submitForApproval(cid, uid, form, dto.getState(), locale));
+        }
+        return result;
+    }
+
+    /**
+     * Gửi duyệt một chứng từ AR.
+     * <p>
+     * Trạng thái mới được lưu (commit) TRƯỚC khi start workflow. Với quy trình duyệt tự động, workflow gọi
+     * ngược /finish-request ngay trong lúc start; nếu header chưa được lưu thì cả hai request cùng giữ một
+     * version và một bên sẽ lỗi optimistic lock ("Unexpected row count" hoặc "Row was already updated").
+     * Sau khi start workflow tuyệt đối không save lại header, vì finish-request có thể đã chuyển nó sang approved.     * <p>
+     * Chứng từ đã approved thì bỏ qua: gửi lại sẽ start workflow lần nữa và finish-request lỗi "GL already exists".
+     */
+    private ArTransHeader submitForApproval(Long cid, String uid, ArTransHeader form, Integer state, String locale) {
+        if (Objects.equals(form.getTransStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+            log.warn("AR.sendRequest: header {} is already approved, skip starting workflow again", form.getId());
+            return form;
+        }
+        Integer previousStage = form.getTransStage();
         form.setTransStage(state);
-        //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
+        ArTransHeader saved = repo.save(form);
+        try {
+            startProcess(cid, uid, saved, locale);
+        } catch (RuntimeException e) {
+            // Workflow không start được: trả header về trạng thái cũ để người dùng gửi lại được.
+            repo.findByCompanyIdAndId(cid, saved.getId()).ifPresent(current -> {
+                if (Objects.equals(current.getTransStage(), state)) {
+                    current.setTransStage(previousStage);
+                    repo.save(current);
+                    if (previousStage != null) {
+                        treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.AR.v(), current.getId(), previousStage);
+                    }
+                }
+            });
+            throw e;
+        }
+        integrateWithFm(cid, uid, saved);
+        return saved;
+    }
+
+    //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát (chỉ đọc header, không sửa)
+    private void integrateWithFm(Long cid, String uid, ArTransHeader form) {
         try {
             if (cid.equals(properties.getCid()) && form.getDocumentNumber() != null) {
                 var listTransactionItem = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, form.getId(), Constants.ENTITY_ACTIVE);
@@ -6726,51 +6786,16 @@ public class ArTransHeaderService {
         } catch (Exception e) {
             log.error("Error integrating with FM Service: " + e.getMessage());
         }
-        repo.save(form);
-        return form;
-    }
-
-    public List<ArTransHeader> sendRequest(Long cid, String uid, List<CreateMultiArTransHeaderWfDTO> request, String locale) {
-        List<ArTransHeader> arTransHeaders = request.stream()
-                .map(dto -> {
-                    ArTransHeader form = repo.findByCompanyIdAndId(cid, dto.getHeaderId())
-                            .orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class, dto.getHeaderId()));
-                    if (Objects.equals(dto.getState(), Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
-                        workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "ap_trans_header", form.getType());
-                        form.setTransStage(dto.getState());
-                        form.setLocale(locale);
-                        treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.AR.v(), form.getId(), Constants.TRANSACTION_HEADER_STATUS.reject.v());
-                        return form;
-                    }
-                    startProcess(cid, uid, form, locale);
-                    form.setTransStage(dto.getState());
-                    //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
-                    try {
-                        if (cid.equals(properties.getCid()) && form.getDocumentNumber() != null) {
-                            var listTransactionItem = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, form.getId(), Constants.ENTITY_ACTIVE);
-                            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, form, listTransactionItem, new HashSet<>());
-                            BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
-                            if (valid == null || valid.getCountError() > 0) {
-                                throw new BusinessException(Constants.ValidationCode.fm_data_processing_error);
-                            }
-                            shareTransactionAPI.create(RequestContext.of(cid, uid), integratedTransactionRequest);
-                        }
-                    } catch (Exception e) {
-                        log.error("Error integrating with FM Service: " + e.getMessage());
-                    }
-                    return form;
-                })
-                .collect(Collectors.toCollection(ArrayList::new));
-
-        return repo.saveAll(arTransHeaders);
     }
 
     private void startProcess(Long cid, String uid, ArTransHeader arTransHeader, String locale) {
         String entityName = Pattern.compile("(?=\\p{Upper})").splitAsStream(
                 ArTransHeader.class.getSimpleName()).map(String::toLowerCase).collect(Collectors.joining("_"));
         Map<String, Object> variables = com.xdp.erp.accounting.utils.MapUtils.processMapperData(JsonObject.mapFrom(arTransHeader).getMap());
-        workflowService.startRequest(RequestContext.of(cid, uid), arTransHeader.getId(), "ar_trans_header", arTransHeader.getType(), Constants.CLASS_NAME.AR.v(), variables);
+        // Đổi treasury sang waiting TRƯỚC khi start workflow: workflow duyệt tự động gọi ngược finish-request,
+        // request đó chuyển treasury sang approved; đổi sau sẽ ghi đè approved thành waiting.
         treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.AR.v(), arTransHeader.getId(), Constants.TRANSACTION_HEADER_STATUS.waiting.v());
+        workflowService.startRequest(RequestContext.of(cid, uid), arTransHeader.getId(), "ar_trans_header", arTransHeader.getType(), Constants.CLASS_NAME.AR.v(), variables);
     }
 
     public Map<String, Object> finishRequestMulti(Long cid, String uid, List<Long> rootIds, Integer state) {
@@ -6809,8 +6834,21 @@ public class ArTransHeaderService {
         ArTransHeader arTransHeader = repo.findByCompanyIdAndId(cid, rootId)
                 .orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, rootId));
 
-        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v()) &&
-                !Objects.equals(arTransHeader.getTransStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+        boolean approving = Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v()) &&
+                !Objects.equals(arTransHeader.getTransStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v());
+        // Idempotent: workflow có thể gọi finish-request lặp lại cho cùng chứng từ (gửi lại, retry). Nếu GL của
+        // chứng từ này đã được tạo (cùng transaction với các bút toán phụ) thì chỉ đồng bộ lại trạng thái
+        // approved, không hạch toán lại và không ném lỗi "GL already exists".
+        boolean glAlreadyPosted = approving
+                && glTransHeaderRepo.existsByCompanyIdAndFuncIdAndStatus(cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE);
+        if (glAlreadyPosted) {
+            log.warn("AR.finishRequest: GL already posted for header {}, only syncing approved state", arTransHeader.getId());
+            arTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+            if (arTransHeader.getApprovedBy() == null) {
+                arTransHeader.setApprovedBy(uid);
+                arTransHeader.setApprovedDate(Instant.now());
+            }
+        } else if (approving) {
             try {
                 // Check credit limit
                 var listArDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(
