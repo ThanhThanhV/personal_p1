@@ -521,7 +521,17 @@ public class TreasuryProfileService {
     }
 
     private void updateHeader(Long cid, String uid, TreasuryProfile header, TreasuryProfileDTO headerDTO) {
+        BigDecimal oldAmount = header.getAmount();
         header.updateFromDTO(cid, uid, headerDTO);
+        BigDecimal newAmount = header.getAmount();
+
+        BigDecimal amountDifference = newAmount.subtract(oldAmount != null ? oldAmount : BigDecimal.ZERO);
+
+        BigDecimal currentBalance = header.getBalance() != null
+                ? header.getBalance()
+                : BigDecimal.ZERO;
+
+        header.setBalance(currentBalance.add(amountDifference));
         //header.setTreasuryProfileState(Constants.WORKFLOW_STATUS.draft.v());
         treasuryProfileRepo.save(header);
     }
@@ -537,6 +547,7 @@ public class TreasuryProfileService {
         header.setType("TREASURY_PROFILE");
         header.setTreasuryProfileState(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         header.setCode(sequenceService.nextTreasuryProfileCode(cid, SequenceCode.TREASURY_PROFILE));
+        header.setBalance(headerDTO.getBalance().subtract(headerDTO.getAmount()));
         header = treasuryProfileRepo.save(header);
         headerDTO.setId(header.getId());
         if (!headerDTO.getUseForecast() && headerDTO.getTreasuryType() == null){
