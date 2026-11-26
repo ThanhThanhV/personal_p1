@@ -572,11 +572,17 @@ public class ApTransHeaderService {
         String search = req.getSearch() == null ? "#" : req.getSearch();
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
-        var listAccountIds = new ArrayList<Long>();
 
-        for (ErpAccountDTO account : listAccount) {
-            listAccountIds.add(account.getId());
-        }
+        var allowedAccountIds = listAccount.stream()
+                .map(ErpAccountDTO::getId)
+                .collect(Collectors.toSet());
+
+        var listAccountIds = req.getAccountIds() != null && !req.getAccountIds().isEmpty()
+                ? req.getAccountIds().stream()
+                .filter(allowedAccountIds::contains)
+                .distinct()
+                .toList()
+                : new ArrayList<>(allowedAccountIds);
 
         var cancelStatuses = req.getCancelStatuses();
         boolean cancelStatusEmpty = cancelStatuses == null || cancelStatuses.isEmpty();
