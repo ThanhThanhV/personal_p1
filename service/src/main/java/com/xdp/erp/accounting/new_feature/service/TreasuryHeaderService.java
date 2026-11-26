@@ -85,6 +85,7 @@ public class TreasuryHeaderService {
     private final GlTransHeaderRepo glTransHeaderRepo;
     private final TransactionPaymentHistoryRepo transactionPaymentHistoryRepo;
     private final ErpReferenceRepo erpReferenceRepo;
+    private final TreasuryPaymentRepo treasuryPaymentRepo;
 
     @Transactional
     public TreasuryHeaderDTO create(Long cid, String uid, TreasuryHeaderDTO request) {
@@ -177,7 +178,31 @@ public class TreasuryHeaderService {
 
     public Page<Map<String, Object>> search(Long cid, String uid, TreasuryHeaderFilter filter, Pageable pageable) {
         filter.normalize();
-        return treasuryHeaderRepo.searchList(filter, cid, uid, pageable);
+        Page<Map<String, Object>> page = treasuryHeaderRepo.searchList(filter, cid, uid, pageable);
+        if (page.isEmpty()) {
+            return page;
+        }
+        // Loại chứng từ (giấy báo nợ/giấy báo có): lấy treasuryType từ TreasuryPayment
+        // có referenceTransactionId = id của TreasuryHeader
+        Set<Long> headerIds = page.getContent().stream()
+                .map(row -> row.get("id"))
+                .filter(Number.class::isInstance)
+                .map(id -> ((Number) id).longValue())
+                .collect(Collectors.toSet());
+        Map<Long, Integer> treasuryTypeMap = headerIds.isEmpty()
+                ? Collections.emptyMap()
+                : treasuryPaymentRepo.findByCompanyIdAndReferenceTransactionIdIn(cid, headerIds).stream()
+                .filter(p -> p.getReferenceTransactionId() != null && p.getTreasuryType() != null)
+                .collect(Collectors.toMap(TreasuryPayment::getReferenceTransactionId,
+                        TreasuryPayment::getTreasuryType, (a, b) -> a));
+        return page.map(row -> {
+            Map<String, Object> result = new HashMap<>(row);
+            Object id = row.get("id");
+            result.put("treasuryType", id instanceof Number
+                    ? treasuryTypeMap.get(((Number) id).longValue())
+                    : null);
+            return result;
+        });
     }
 
     @Transactional

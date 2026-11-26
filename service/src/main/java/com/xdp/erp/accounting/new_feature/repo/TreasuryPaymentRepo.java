@@ -108,6 +108,8 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
     Optional<TreasuryPayment> findByCompanyIdAndId(Long cid, Long id);
     Optional<TreasuryPayment> findByCompanyIdAndReferenceTransactionId(Long companyId, Long referenceTransactionId);
 
+    List<TreasuryPayment> findByCompanyIdAndReferenceTransactionIdIn(Long companyId, java.util.Collection<Long> referenceTransactionIds);
+
     Optional<TreasuryPayment> findByCompanyIdAndReferenceTransactionAndReferenceTransactionId(
             Long companyId, String referenceTransaction, Long referenceTransactionId);
 
