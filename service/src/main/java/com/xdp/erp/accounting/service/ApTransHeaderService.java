@@ -1621,7 +1621,8 @@ public class ApTransHeaderService {
                     transDetail = apTransDetailsRepo.save(transDetail);
                     item.setId(transDetail.getId());
 
-                    if (listAccountIdType1.contains(transDetail.getAccountId()) || listAccountIdType3.contains(transDetail.getAccountId())) {
+                    // Không lọc theo loại tài khoản: FE gửi segment là lưu CoElement.
+                    if (hasSegment(item)) {
                         coElement.setTransactionItemId(transDetail.getId());
                         coElement = coElementRepo.save(coElement);
                         List<GlTransDetailsSegmentDTO> segments = item.getSegments();
@@ -2379,15 +2380,14 @@ public class ApTransHeaderService {
 
                     listFaDetails.add(transDetail);
 
+                    // Không lọc theo loại tài khoản: FE gửi segment là lưu CoElement.
                     if (hasCoElementFa(MapperUtils.map(coElementDTO, CoElement.class))) {
-                        if (listAccountIdType1.contains(transDetail.getAccountId()) || listAccountIdType3.contains(transDetail.getAccountId())) {
-                            coElement.setTransactionItemId(transDetail.getId());
-                            coElement = coElementRepo.save(coElement);
-                            List<GlTransDetailsSegmentDTO> segments = item.getSegments();
-                            if (segments != null && !segments.isEmpty()) {
-                                for (GlTransDetailsSegmentDTO segment : segments) {
-                                    glTransHeaderService.createCoElementDetail(cid, uid, segment, coElement);
-                                }
+                        coElement.setTransactionItemId(transDetail.getId());
+                        coElement = coElementRepo.save(coElement);
+                        List<GlTransDetailsSegmentDTO> segments = item.getSegments();
+                        if (segments != null && !segments.isEmpty()) {
+                            for (GlTransDetailsSegmentDTO segment : segments) {
+                                glTransHeaderService.createCoElementDetail(cid, uid, segment, coElement);
                             }
                         }
                     }
@@ -7074,15 +7074,14 @@ public class ApTransHeaderService {
             if (transDetail.getLocalAmount() != null) {
                 if (transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
                     transDetail = apTransDetailsRepo.save(transDetail);
+                    // Không lọc theo loại tài khoản: FE gửi segment là lưu CoElement.
                     if (hasSegment(item)) {
-                        if (accountRevenueCost.contains(transDetail.getAccountId()) || accountExpense.contains(transDetail.getAccountId())) {
-                            coElement.setTransactionItemId(transDetail.getId());
-                            coElement = coElementRepo.save(coElement);
-                            List<GlTransDetailsSegmentDTO> segments = item.getSegments();
-                            if (segments != null && !segments.isEmpty()) {
-                                for (GlTransDetailsSegmentDTO segment : segments) {
-                                    glTransHeaderService.createCoElementDetail(cid, uid, segment, coElement);
-                                }
+                        coElement.setTransactionItemId(transDetail.getId());
+                        coElement = coElementRepo.save(coElement);
+                        List<GlTransDetailsSegmentDTO> segments = item.getSegments();
+                        if (segments != null && !segments.isEmpty()) {
+                            for (GlTransDetailsSegmentDTO segment : segments) {
+                                glTransHeaderService.createCoElementDetail(cid, uid, segment, coElement);
                             }
                         }
                     }
@@ -8054,23 +8053,6 @@ public class ApTransHeaderService {
                 .filter(o -> o.getCoElementId() != null)
                 .collect(Collectors.groupingBy(CoElementDetail::getCoElementId));
 
-        Set<Long> accountIds = items.stream()
-                .map(ApTransDetailDTO::getAccountId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-
-        var accounts = accountIds.isEmpty()
-                ? new ArrayList<ErpAccountDTO>()
-                : erpMdModuleService.listAccountByIds(cid, uid, accountIds);
-
-        Map<Long, ErpAccountDTO> accountById = accounts.stream()
-                .filter(o -> o.getId() != null)
-                .collect(Collectors.toMap(
-                        ErpAccountDTO::getId,
-                        Function.identity(),
-                        (a, b) -> a
-                ));
-
         List<CoElement> saveCos = new ArrayList<>();
 
         for (ApTransDetailDTO itemDTO : items) {
@@ -8099,16 +8081,10 @@ public class ApTransHeaderService {
                 co.setUpdateBy(uid);
             }
 
-            if (hasSegment(itemDTO) && co.getAccountId() != null) {
-                var account = accountById.get(itemDTO.getAccountId());
-
-                if (account != null && account.getAccountType() != null) {
-                    if (account.getAccountType() != 1 && account.getAccountType() != 3) {
-                        co.setStatus(Constants.ENTITY_INACTIVE);
-                    } else {
-                        co.setStatus(Constants.ENTITY_ACTIVE);
-                    }
-                }
+            // Không lọc theo loại tài khoản: FE gửi segment là CoElement ACTIVE
+            // (kể cả bản ghi trước đây đã bị chuyển INACTIVE do loại tài khoản).
+            if (hasSegment(itemDTO)) {
+                co.setStatus(Constants.ENTITY_ACTIVE);
             }
 
             if (co.getTransactionItemId() != null) {

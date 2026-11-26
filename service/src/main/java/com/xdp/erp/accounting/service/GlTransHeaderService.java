@@ -1218,23 +1218,6 @@ public class GlTransHeaderService {
                 .filter(o -> o.getCoElementId() != null)
                 .collect(Collectors.groupingBy(CoElementDetail::getCoElementId));
 
-        Set<Long> accountIds = items.stream()
-                .map(GlTransDetailsDTO::getAccountId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-
-        var accounts = accountIds.isEmpty()
-                ? new ArrayList<ErpAccountDTO>()
-                : erpMdModuleService.listAccountByIds(cid, uid, accountIds);
-
-        Map<Long, ErpAccountDTO> accountById = accounts.stream()
-                .filter(o -> o.getId() != null)
-                .collect(Collectors.toMap(
-                        ErpAccountDTO::getId,
-                        Function.identity(),
-                        (a, b) -> a
-                ));
-
         List<CoElement> saveCos = new ArrayList<>();
 
         for (GlTransDetailsDTO itemDTO : items) {
@@ -1263,16 +1246,10 @@ public class GlTransHeaderService {
                 co.setUpdateBy(uid);
             }
 
-            if (hasSegment(itemDTO) && co.getAccountId() != null) {
-                var account = accountById.get(itemDTO.getAccountId());
-
-                if (account != null && account.getAccountType() != null) {
-                    if (account.getAccountType() != 1 && account.getAccountType() != 3) {
-                        co.setStatus(Constants.ENTITY_INACTIVE);
-                    } else {
-                        co.setStatus(Constants.ENTITY_ACTIVE);
-                    }
-                }
+            // Không lọc theo loại tài khoản: FE gửi segment là CoElement ACTIVE
+            // (kể cả bản ghi trước đây đã bị chuyển INACTIVE do loại tài khoản).
+            if (hasSegment(itemDTO)) {
+                co.setStatus(Constants.ENTITY_ACTIVE);
             }
 
             if (co.getTransactionItemId() != null) {
@@ -2089,14 +2066,13 @@ public class GlTransHeaderService {
         coElement.setUpdateBy(uid);
         coElement.setStatus(Constants.ENTITY_ACTIVE);
 
-        if (accountsRevenueCost.contains(item.getAccountId()) || accountsExpense.contains(item.getAccountId())) {
-            coElement.setTransactionItemId(item.getId());
-            coElement = coElementRepo.save(coElement);
-            List<GlTransDetailsSegmentDTO> segments = item.getSegments();
-            if (segments != null && !segments.isEmpty()) {
-                for (GlTransDetailsSegmentDTO segment : segments) {
-                    createCoElementDetail(cid, uid, segment, coElement);
-                }
+        // Không lọc theo loại tài khoản: FE gửi segment nào thì lưu CoElement cho dòng đó.
+        coElement.setTransactionItemId(item.getId());
+        coElement = coElementRepo.save(coElement);
+        List<GlTransDetailsSegmentDTO> segments = item.getSegments();
+        if (segments != null && !segments.isEmpty()) {
+            for (GlTransDetailsSegmentDTO segment : segments) {
+                createCoElementDetail(cid, uid, segment, coElement);
             }
         }
     }
@@ -2111,15 +2087,14 @@ public class GlTransHeaderService {
         coElement.setUpdateBy(uid);
         coElement.setStatus(Constants.ENTITY_ACTIVE);
         coElement.setId(SnowflakeId.getInstance().nextId());
-        if (accountsRevenueCost.contains(item.getAccountId()) || accountsExpense.contains(item.getAccountId())) {
-            coElement.setTransactionItemId(item.getId());
-            List<GlTransDetailsSegmentDTO> segments = item.getSegments();
-            if (segments != null && !segments.isEmpty()) {
-                for (GlTransDetailsSegmentDTO segment : segments) {
-                    CoElementDetail coElementDetail;
-                    coElementDetail = createCoElementDetailImport(cid, uid, segment, coElement);
-                    savedCoElementDetails.add(coElementDetail);
-                }
+        // Không lọc theo loại tài khoản: FE gửi segment nào thì lưu CoElement cho dòng đó.
+        coElement.setTransactionItemId(item.getId());
+        List<GlTransDetailsSegmentDTO> segments = item.getSegments();
+        if (segments != null && !segments.isEmpty()) {
+            for (GlTransDetailsSegmentDTO segment : segments) {
+                CoElementDetail coElementDetail;
+                coElementDetail = createCoElementDetailImport(cid, uid, segment, coElement);
+                savedCoElementDetails.add(coElementDetail);
             }
         }
         return coElement;

@@ -1208,11 +1208,10 @@ public class FaTransHeaderService {
 
                     listFaDetails.add(transDetail);
 
+                    // Không lọc theo loại tài khoản: FE gửi segment là lưu CoElement.
                     if (hasCoElement(MapperUtils.map(coElementDTO, CoElement.class))) {
-                        if (listAccountIdType1.contains(transDetail.getAccountId()) || listAccountIdType3.contains(transDetail.getAccountId())) {
-                            coElement.setTransactionItemId(transDetail.getId());
-                            coElementRepo.save(coElement);
-                        }
+                        coElement.setTransactionItemId(transDetail.getId());
+                        coElementRepo.save(coElement);
                     }
                 }
             }
