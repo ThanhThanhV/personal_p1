@@ -2120,15 +2120,14 @@ public class TreasuryImportService {
         coElement.setUpdateBy(uid);
         coElement.setStatus(Constants.ENTITY_ACTIVE);
         coElement.setId(SnowflakeId.getInstance().nextId());
-        if (accountsRevenueCost.contains(item.getAccountId()) || accountsExpense.contains(item.getAccountId())) {
-            coElement.setTransactionItemId(item.getId());
-            List<GlTransDetailsSegmentDTO> segments = item.getSegments();
-            if (segments != null && !segments.isEmpty()) {
-                for (GlTransDetailsSegmentDTO segment : segments) {
-                    CoElementDetail coElementDetail;
-                    coElementDetail = createCoElementDetailImport(cid, uid, segment, coElement);
-                    savedCoElementDetails.add(coElementDetail);
-                }
+        // Không lọc theo loại tài khoản: FE gửi segment nào thì lưu CoElement cho dòng đó.
+        coElement.setTransactionItemId(item.getId());
+        List<GlTransDetailsSegmentDTO> segments = item.getSegments();
+        if (segments != null && !segments.isEmpty()) {
+            for (GlTransDetailsSegmentDTO segment : segments) {
+                CoElementDetail coElementDetail;
+                coElementDetail = createCoElementDetailImport(cid, uid, segment, coElement);
+                savedCoElementDetails.add(coElementDetail);
             }
         }
         return coElement;
@@ -2144,15 +2143,14 @@ public class TreasuryImportService {
         coElement.setUpdateBy(uid);
         coElement.setStatus(Constants.ENTITY_ACTIVE);
         coElement.setId(SnowflakeId.getInstance().nextId());
-        if (accountsRevenueCost.contains(item.getAccountId()) || accountsExpense.contains(item.getAccountId())) {
-            coElement.setTransactionItemId(item.getId());
-            List<GlTransDetailsSegmentDTO> segments = item.getSegments();
-            if (segments != null && !segments.isEmpty()) {
-                for (GlTransDetailsSegmentDTO segment : segments) {
-                    CoElementDetail coElementDetail;
-                    coElementDetail = createCoElementDetailImport(cid, uid, segment, coElement);
-                    savedCoElementDetails.add(coElementDetail);
-                }
+        // Không lọc theo loại tài khoản: FE gửi segment nào thì lưu CoElement cho dòng đó.
+        coElement.setTransactionItemId(item.getId());
+        List<GlTransDetailsSegmentDTO> segments = item.getSegments();
+        if (segments != null && !segments.isEmpty()) {
+            for (GlTransDetailsSegmentDTO segment : segments) {
+                CoElementDetail coElementDetail;
+                coElementDetail = createCoElementDetailImport(cid, uid, segment, coElement);
+                savedCoElementDetails.add(coElementDetail);
             }
         }
         return coElement;
@@ -2168,15 +2166,14 @@ public class TreasuryImportService {
         coElement.setUpdateBy(uid);
         coElement.setStatus(Constants.ENTITY_ACTIVE);
         coElement.setId(SnowflakeId.getInstance().nextId());
-        if (accountsRevenueCost.contains(item.getAccountId()) || accountsExpense.contains(item.getAccountId())) {
-            coElement.setTransactionItemId(item.getId());
-            List<GlTransDetailsSegmentDTO> segments = item.getSegments();
-            if (segments != null && !segments.isEmpty()) {
-                for (GlTransDetailsSegmentDTO segment : segments) {
-                    CoElementDetail coElementDetail;
-                    coElementDetail = createCoElementDetailImport(cid, uid, segment, coElement);
-                    savedCoElementDetails.add(coElementDetail);
-                }
+        // Không lọc theo loại tài khoản: FE gửi segment nào thì lưu CoElement cho dòng đó.
+        coElement.setTransactionItemId(item.getId());
+        List<GlTransDetailsSegmentDTO> segments = item.getSegments();
+        if (segments != null && !segments.isEmpty()) {
+            for (GlTransDetailsSegmentDTO segment : segments) {
+                CoElementDetail coElementDetail;
+                coElementDetail = createCoElementDetailImport(cid, uid, segment, coElement);
+                savedCoElementDetails.add(coElementDetail);
             }
         }
         return coElement;
