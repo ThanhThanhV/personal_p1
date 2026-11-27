@@ -13,7 +13,6 @@ import com.xdp.erp.accounting.new_feature.model.*;
 import com.xdp.erp.accounting.new_feature.repo.*;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
-import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
@@ -21,7 +20,6 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
-import com.xdp.md.sdk.dto.erp.ErpContractDTO;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import io.vertx.core.json.JsonObject;
 import jakarta.transaction.Transactional;
@@ -219,12 +217,21 @@ public class TreasuryProfileService {
         // ? include TODO
         TreasuryProfile form = treasuryProfileRepo.findByCompanyIdAndId(cid, id).
                 orElseThrow(() -> new EntityNotFoundException(TreasuryProfile.class, id));
-        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+        // waiting -> draft
+        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.draft.v())
+                && Constants.TRANSACTION_HEADER_STATUS.waiting.v().equals(form.getTreasuryProfileState())) {
             workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "treasury_profile", form.getType());
             form.setTreasuryProfileState(state);
             treasuryProfileRepo.save(form);
             return form;
+        } else if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.draft.v())
+                && Constants.TRANSACTION_HEADER_STATUS.draft.v().equals(form.getTreasuryProfileState())) {
+            // draft -> reject
+            form.setTreasuryProfileState(Constants.TRANSACTION_HEADER_STATUS.reject.v());
+            treasuryProfileRepo.save(form);
+            return form;
         }
+
         startProcess(cid, uid, form);
         form.setTreasuryProfileState(state);
         treasuryProfileRepo.save(form);
@@ -245,13 +252,19 @@ public class TreasuryProfileService {
             if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
                 throw new BusinessException(Constants.ValidationCode.invalid_workflow);
             }
-            TreasuryProfile form = treasuryProfileRepo
-                    .findByCompanyIdAndId(cid, rootId)
+            TreasuryProfile form = treasuryProfileRepo.findByCompanyIdAndId(cid, rootId)
                     .orElseThrow(() -> new EntityNotFoundException(TreasuryProfile.class, rootId));
+            // phe duyet ho so vay thi tao transaction giai ngan goc
+            if (Constants.WORKFLOW_STATUS.approved.v().equals(state)){
+                treasuryTransactionService.createDisbursement(cid, uid, form.getId());
+            }else if (Constants.WORKFLOW_STATUS.reject.v().equals(state)){
+                // reject thi khoi phuc han muc hop dong
+                releaseContractBalance(cid, form);
+            }else{
+                log.error("treasury profile invalid status is {}", state);
+            }
+
             form.setTreasuryProfileState(state);
-            // tao transaction giai ngan goc
-            treasuryTransactionService.createDisbursement(cid, uid, form.getId());
-            // Duyệt HSV trừ hạn mức hợp đồng luôn để giữ chỗ cho nhiều lần giải ngân TODO
             // Duyệt thành công thì xóa log gây lỗi trước đó
             commonErrorLogService.afterSuccess(cid, rootId, logType);
         } catch (Exception e){

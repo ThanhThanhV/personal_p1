@@ -28,6 +28,7 @@ public class ArTransHeaderFilterReq extends ArTransHeaderDTO {
     private BigDecimal toAmount;   // loc theo totalPaymentAmount
     private List<Long> transactionTypeIds;
     Set<Long> arTranHeaderIds;
+    private List<Long> accountIds;
 
     String exportType; // (pdf || excel)
 
