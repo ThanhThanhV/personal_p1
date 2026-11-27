@@ -2601,7 +2601,8 @@ public class ArTransHeaderService {
                 search,
                 req.getArDocType(),
                 statusWork,
-                uid
+                uid,
+                listAccountIds
         );
 
         var listArTransIds = new ArrayList<Long>();

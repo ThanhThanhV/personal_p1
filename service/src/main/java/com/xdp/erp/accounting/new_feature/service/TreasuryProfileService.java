@@ -217,13 +217,21 @@ public class TreasuryProfileService {
         // ? include TODO
         TreasuryProfile form = treasuryProfileRepo.findByCompanyIdAndId(cid, id).
                 orElseThrow(() -> new EntityNotFoundException(TreasuryProfile.class, id));
+        // waiting -> draft
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.draft.v())
                 && Constants.TRANSACTION_HEADER_STATUS.waiting.v().equals(form.getTreasuryProfileState())) {
             workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "treasury_profile", form.getType());
             form.setTreasuryProfileState(state);
             treasuryProfileRepo.save(form);
             return form;
+        } else if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.draft.v())
+                && Constants.TRANSACTION_HEADER_STATUS.draft.v().equals(form.getTreasuryProfileState())) {
+            // draft -> reject
+            form.setTreasuryProfileState(Constants.TRANSACTION_HEADER_STATUS.reject.v());
+            treasuryProfileRepo.save(form);
+            return form;
         }
+
         startProcess(cid, uid, form);
         form.setTreasuryProfileState(state);
         treasuryProfileRepo.save(form);
