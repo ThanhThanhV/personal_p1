@@ -34,7 +34,8 @@ import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
  * Mọi giá trị được TÍNH LẠI TỪ DỮ LIỆU DÒNG mỗi lần gọi (không cộng dồn), nên gọi lặp lại an toàn và tự sửa sai lệch:
  * <ul>
  *   <li><b>Dòng công nợ</b> của header: dòng hiệu lực, TK thuộc TK công nợ (vendor cho AP, customer cho AR),
- *       cùng đối tượng với header, không tham chiếu chứng từ khác (referenceItemId null hoặc tự tham chiếu).
+ *       cùng đối tượng với header, không tham chiếu dòng AP/AR khác (referenceItemId null, tự tham chiếu,
+ *       hoặc trỏ ra ngoài AP/AR như dòng nhập / xuất kho SCM của hoá đơn tạo từ SCM).
  *       Bao gồm cả "dòng còn lại" trên phiếu chi/thu và ứng trước.</li>
  *   <li><b>Số đã thanh toán</b>: tổng các dòng AP/AR tham chiếu tới dòng công nợ, thuộc chứng từ đã duyệt và
  *       không bị huỷ - cùng quy tắc {@link ClearingBalanceService#clearedAmounts}.</li>
@@ -67,6 +68,10 @@ public class HeaderClearingService {
 
     public enum Module {AP, AR}
 
+    /** Dòng của chứng từ đang lập: id (null khi thêm mới), TK, dòng tham chiếu. */
+    public record LineRef(Long id, Long accountId, Long referenceItemId) {
+    }
+
     /** Một dòng thanh toán / cấn trừ trên chứng từ đang lập: dòng công nợ được tham chiếu và số tiền trả. */
     public record PaymentRef(Long referenceItemId, BigDecimal baseAmount, BigDecimal localAmount) {
     }
@@ -94,6 +99,10 @@ public class HeaderClearingService {
                 ? apTransDetailsRepo.findReferencedItemIds(cid, headerId)
                 : arTransDetailsRepo.findReferencedItemIds(cid, headerId);
         addHeadersOfItems(cid, referencedItemIds, apLevel1, arLevel1);
+        // Chứng từ huỷ: luồng duyệt huỷ tìm chứng từ gốc theo rootDocumentNumber (không theo referenceItemId) rồi
+        // đánh dấu bị huỷ. Dòng chứng từ huỷ có thể không tham chiếu dòng AP/AR của chứng từ gốc (vd. hoá đơn tạo từ
+        // SCM: tham chiếu dòng nhập kho SCM) nên phải lấy thêm chứng từ gốc theo số chứng từ, như luồng huỷ.
+        addCancelledRoots(cid, module, headerId, apLevel1, arLevel1);
         apLevel1.remove(module == Module.AP ? headerId : null);
         arLevel1.remove(module == Module.AR ? headerId : null);
         affected.apHeaderIds.addAll(apLevel1);
@@ -110,6 +119,37 @@ public class HeaderClearingService {
         }
         addHeadersOfItems(cid, level2ItemIds, affected.apHeaderIds, affected.arHeaderIds);
         return affected;
+    }
+
+    private void addCancelledRoots(Long cid, Module module, Long headerId, Set<Long> apHeaderIds, Set<Long> arHeaderIds) {
+        Integer cancelStatus;
+        String rootDocumentNumber;
+        Long periodId;
+        if (module == Module.AP) {
+            ApTransHeader h = apTransHeaderRepo.findByCompanyIdAndId(cid, headerId).orElse(null);
+            if (h == null) {
+                return;
+            }
+            cancelStatus = h.getCancelStatus();
+            rootDocumentNumber = h.getRootDocumentNumber();
+            periodId = h.getPeriodId();
+        } else {
+            ArTransHeader h = arTransHeaderRepo.findByCompanyIdAndId(cid, headerId).orElse(null);
+            if (h == null) {
+                return;
+            }
+            cancelStatus = h.getCancelStatus();
+            rootDocumentNumber = h.getRootDocumentNumber();
+            periodId = h.getPeriodId();
+        }
+        if (!Objects.equals(cancelStatus, Constants.CANCEL_STATUS_OPEN) || rootDocumentNumber == null || rootDocumentNumber.isBlank()) {
+            return;
+        }
+        // Luồng duyệt huỷ (AP/AR changeStage) huỷ cả chứng từ AP lẫn AR cùng số gốc
+        apTransHeaderRepo.findByCompanyIdAndDocumentNumberAndPeriodId(cid, rootDocumentNumber, periodId)
+                .forEach(root -> apHeaderIds.add(root.getId()));
+        arTransHeaderRepo.findByCompanyIdAndDocumentNumberAndPeriodId(cid, rootDocumentNumber, periodId)
+                .forEach(root -> arHeaderIds.add(root.getId()));
     }
 
     private void addHeadersOfItems(Long cid, Collection<Long> itemIds, Set<Long> apHeaderIds, Set<Long> arHeaderIds) {
@@ -299,15 +339,29 @@ public class HeaderClearingService {
     /**
      * Hoá đơn (AP: công nợ phải trả / phải trả PO; AR: công nợ phải thu / phải thu DO) chỉ được có 1 TK công nợ.
      *
-     * @param lineAccountIds TK của các dòng của chứng từ (không tham chiếu chứng từ khác)
+     * Dòng tham chiếu dòng AP/AR khác (thanh toán / cấn trừ) không tính; dòng tham chiếu ra ngoài AP/AR (vd. dòng
+     * nhập / xuất kho SCM) vẫn là dòng công nợ của chính chứng từ - cùng quy tắc findPayableLines.
      */
-    public void validateSinglePayableAccount(Long cid, String uid, Module module, Integer docType, Collection<Long> lineAccountIds) {
-        if (!isInvoiceDocType(module, docType) || lineAccountIds == null || lineAccountIds.isEmpty()) {
+    public void validateSinglePayableAccount(Long cid, String uid, Module module, Integer docType, Collection<LineRef> lines) {
+        if (!isInvoiceDocType(module, docType) || lines == null || lines.isEmpty()) {
             return;
+        }
+        Set<Long> refIds = lines.stream()
+                .filter(l -> l.referenceItemId() != null && !Objects.equals(l.referenceItemId(), l.id()))
+                .map(LineRef::referenceItemId)
+                .collect(Collectors.toSet());
+        Set<Long> paymentRefIds = new HashSet<>();
+        if (!refIds.isEmpty()) {
+            paymentRefIds.addAll(toMap(apTransDetailsRepo.findItemHeaderPairs(cid, refIds)).keySet());
+            paymentRefIds.addAll(toMap(arTransDetailsRepo.findItemHeaderPairs(cid, refIds)).keySet());
         }
         AccountCache accounts = new AccountCache(cid, uid);
         Set<Long> reconAccounts = module == Module.AP ? accounts.vendorAccountIds() : accounts.customerAccountIds();
-        long count = lineAccountIds.stream().filter(Objects::nonNull).filter(reconAccounts::contains).distinct().count();
+        long count = lines.stream()
+                .filter(l -> l.referenceItemId() == null || Objects.equals(l.referenceItemId(), l.id())
+                        || !paymentRefIds.contains(l.referenceItemId()))
+                .map(LineRef::accountId)
+                .filter(Objects::nonNull).filter(reconAccounts::contains).distinct().count();
         if (count > 1) {
             throw new BusinessException(errorMessage("invoice-must-have-single-payable-account"));
         }
@@ -695,8 +749,9 @@ public class HeaderClearingService {
             // Chưa duyệt / bị từ chối: chưa là công nợ mở
             return r;
         }
-        int cancel = cancelStatus == null ? Constants.CANCEL_STATUS_NORMAL : cancelStatus;
-        if (cancel != Constants.CANCEL_STATUS_NORMAL) {
+        // Chỉ "huỷ" (1) và "bị huỷ" (2) mới hết công nợ; trạng thái khác (vd. 3 - điều chỉnh, hiện chỉ dùng ở GL) vẫn
+        // tính như chứng từ thường - cùng quy ước báo cáo GL (NORMAL + ADJUSTED là chứng từ hiệu lực)
+        if (Objects.equals(cancelStatus, Constants.CANCEL_STATUS_OPEN) || Objects.equals(cancelStatus, Constants.CANCEL_STATUS_CANCEL)) {
             // Chứng từ huỷ hoặc đã bị huỷ: không còn thanh toán
             r.clearingStatus = Constants.CONTRA_STATUS_CLOSE;
             r.blockStatus = Constants.BLOCK_STATUS_OPEN;
