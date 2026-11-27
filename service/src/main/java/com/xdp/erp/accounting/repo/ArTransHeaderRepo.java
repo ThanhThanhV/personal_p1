@@ -21,6 +21,15 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
 
     Optional<ArTransHeader> findByCompanyIdAndId(long cid, Long id);
 
+    /** Id chứng từ hiệu lực theo lô (keyset theo id), dùng cho HeaderClearingService.recalcAll. */
+    @Query("select h.id from ArTransHeader h where h.companyId = :cid and h.status = 1 and h.id > :afterId order by h.id")
+    List<Long> findActiveIdsAfter(@Param("cid") Long cid, @Param("afterId") Long afterId, Pageable pageable);
+
+    /** Chứng từ đã duyệt chưa được HeaderClearingService tính (payable_base_amount null), theo lô (keyset theo id). */
+    @Query("select h.id from ArTransHeader h where h.companyId = :cid and h.status = 1 and h.transStage = 3 " +
+            "and h.payableBaseAmount is null and h.id > :afterId order by h.id")
+    List<Long> findUncalculatedIdsAfter(@Param("cid") Long cid, @Param("afterId") Long afterId, Pageable pageable);
+
     // Chứng từ huỷ (cancelStatus = 1) chưa bị từ chối của chứng từ gốc rootDocumentNumber trong kỳ periodId
     boolean existsByCompanyIdAndStatusAndRootDocumentNumberAndPeriodIdAndCancelStatusAndTransStageNot(
             Long cid, Integer status, String rootDocumentNumber, Long periodId, Integer cancelStatus, Integer transStage);
@@ -279,6 +288,104 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             nativeQuery = true
     )
     List<Map<String, Object>> listByCustomerIdAndType(
+            @Param("cid") Long cid
+            , @Param("customerIds") List<Long> customerIds
+            , @Param("types") List<Integer> types
+            , @Param("accountIds") List<Long> accountIds
+            , @Param("currencyId") Long currencyId
+            , @Param("fromDate") Instant fromDate
+            , @Param("toDate") Instant toDate
+            , @Param("status") Integer status
+            , @Param("blockStatus") Integer blockStatus
+            , @Param("clearingStatusOpen") Integer clearingStatusOpen
+            , @Param("keyword") String keyword
+            , @Param("maxAmount") BigDecimal maxAmount
+    );
+
+    /**
+     * Thu tiền theo hoá đơn (docs/thanh-toan-theo-hoa-don.md): mỗi chứng từ còn công nợ mở 1 dòng, lọc theo trạng thái ở
+     * header (clearing_status / block_status do HeaderClearingService tính). Dòng đại diện (rep) = dòng công nợ có id
+     * nhỏ nhất của chứng từ - FE dùng item_id làm referenceItemId. signed_* = tổng có dấu các dòng công nợ (để giữ dấu
+     * khi trả số còn lại); payable_* / cleared_* để tính số còn lại.
+     */
+    @Query(
+            value = """
+                    SELECT
+                        ath.id                    AS ar_header_id,
+                        ath.transaction_type_id   AS transaction_type_id,
+                        ath.reference_document    AS reference_document,
+                        ath.doc_date              AS doc_date,
+                        ath.base_line_date        AS base_line_date,
+                        ath.document_type_id      AS document_type_id,
+                        coalesce(rep.invoice_id, inv.id) AS invoice_id,
+                        inv.invoice_number        AS invoice_number,
+                        ath.trans_stage           AS trans_stage,
+                        ath.document_number       AS document_number,
+                        ath.posting_date          AS posting_date,
+                        rep.due_date              AS due_date,
+                        ath.customer_id           AS customer_id,
+                        ath.exchange_rate_id      AS exchange_rate_id,
+                        ath.term_id               AS term_id,
+                        ath.sob_id                AS sob_id,
+                        ath.payable_account_id    AS account_id,
+                        rep.signed_base           AS signed_base,
+                        rep.signed_local          AS signed_local,
+                        ath.payable_base_amount   AS payable_base_amount,
+                        ath.payable_local_amount  AS payable_local_amount,
+                        coalesce(ath.cleared_base_amount, 0)  AS cleared_base_amount,
+                        coalesce(ath.cleared_local_amount, 0) AS cleared_local_amount,
+                        coalesce(ath.description, rep.description) AS description,
+                        ath.ar_doc_type           AS ar_doc_type,
+                        ath.clearing_status       AS clearing_status,
+                        ath.is_clearing           AS is_clearing,
+                        ath.from_currency_id      AS from_currency_id,
+                        rep.item_id               AS item_id,
+                        ath.print_format_number   AS print_format_number,
+                        ath.print_format_id       AS print_format_id
+                    FROM {h-schema}ar_trans_header ath
+                    JOIN LATERAL (
+                        SELECT (array_agg(d.id ORDER BY d.id))[1]          AS item_id,
+                               (array_agg(d.due_date ORDER BY d.id))[1]    AS due_date,
+                               (array_agg(d.invoice_id ORDER BY d.id))[1]  AS invoice_id,
+                               (array_agg(d.description ORDER BY d.id))[1] AS description,
+                               sum(d.base_amount)  AS signed_base,
+                               sum(d.local_amount) AS signed_local
+                        FROM {h-schema}ar_trans_details d
+                        WHERE d.ar_trans_header_id = ath.id
+                          AND d.company_id = :cid
+                          AND d.status = :status
+                          AND d.account_id = ath.payable_account_id
+                          AND d.customer_id = ath.customer_id
+                          AND (d.reference_item_id IS NULL OR d.reference_item_id = d.id)
+                    ) rep ON rep.item_id IS NOT NULL
+                    LEFT JOIN {h-schema}invoice inv ON inv.id = (
+                        SELECT i.id FROM {h-schema}invoice i
+                        WHERE i.trans_header_id = ath.id AND i.company_id = :cid AND i.status = :status
+                        ORDER BY i.id LIMIT 1)
+                    WHERE ath.company_id = :cid
+                      AND ath.status = :status
+                      AND ath.customer_id IN :customerIds
+                      AND ath.ar_doc_type IN :types
+                      AND ath.trans_stage = 3
+                      AND ath.clearing_status = :clearingStatusOpen
+                      AND ath.block_status = :blockStatus
+                      AND ath.payable_account_id IN :accountIds
+                      AND (ath.from_currency_id = :currencyId OR :currencyId = 0)
+                      AND (CAST(:fromDate AS timestamptz) IS NULL OR ath.posting_date >= CAST(:fromDate AS timestamptz))
+                      AND (CAST(:toDate AS timestamptz) IS NULL OR ath.posting_date < CAST(:toDate AS timestamptz))
+                      AND (CAST(:keyword AS text) IS NULL OR CAST(:keyword AS text) = ''
+                           OR lower(coalesce(ath.document_number, '')) LIKE lower('%' || CAST(:keyword AS text) || '%') ESCAPE '\\'
+                           OR lower(coalesce(ath.description, '')) LIKE lower('%' || CAST(:keyword AS text) || '%') ESCAPE '\\'
+                           OR lower(coalesce(rep.description, '')) LIKE lower('%' || CAST(:keyword AS text) || '%') ESCAPE '\\'
+                           OR lower(coalesce(inv.invoice_number, '')) LIKE lower('%' || CAST(:keyword AS text) || '%') ESCAPE '\\'
+                      )
+                      AND (CAST(:maxAmount AS numeric) IS NULL
+                           OR coalesce(ath.payable_base_amount, 0) - coalesce(ath.cleared_base_amount, 0) <= CAST(:maxAmount AS numeric))
+                    ORDER BY ath.posting_date DESC, ath.id DESC
+                    """,
+            nativeQuery = true
+    )
+    List<Map<String, Object>> listOpenInvoicesByCustomer(
             @Param("cid") Long cid
             , @Param("customerIds") List<Long> customerIds
             , @Param("types") List<Integer> types

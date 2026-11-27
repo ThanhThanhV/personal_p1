@@ -27,6 +27,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -42,7 +43,8 @@ import java.util.stream.Collectors;
  * nhóm theo nhà cung cấp; liên kết hoá đơn với đề nghị thanh toán bên eoffice.
  * <p>
  * Số còn có thể đề nghị = còn phải thanh toán - đã đề nghị nhưng chưa được thanh toán. Phần "chưa được thanh toán"
- * ước tính bằng: tổng đề nghị còn hiệu lực - phần thanh toán phát sinh sau lúc tạo đề nghị (so với paidAmountAtLink).
+ * = tổng số tiền các liên kết còn hiệu lực mà chứng từ thanh toán của nó chưa được duyệt (xem pendingRequested).
+ * Tính theo hoá đơn (header), xem docs/thanh-toan-theo-hoa-don.md.
  */
 @Service
 @RequiredArgsConstructor
@@ -89,16 +91,23 @@ public class ApInvoicesToPayService {
                 DateTimeUtils.normalizeToDateExclusive(filter.getDueToDate()),
                 escapeLike(filter.getKeyword()));
 
-        Set<Long> itemIds = rows.stream().map(r -> SqlUtil.toLong(r.get("item_id"))).collect(Collectors.toSet());
-        var cleared = clearingBalanceService.clearedAmounts(cid, itemIds, null, null);
-        var linksByItem = activeLinksByItem(cid, itemIds);
+        // Thanh toán theo hoá đơn (docs/thanh-toan-theo-hoa-don.md): gộp các dòng công nợ của cùng chứng từ thành 1 dòng,
+        // dòng đại diện = dòng có id nhỏ nhất; tổng / đã trả / còn lại lấy ở header (HeaderClearingService).
+        Map<Long, List<Map<String, Object>>> rowsByHeader = rows.stream()
+                .collect(Collectors.groupingBy(r -> SqlUtil.toLong(r.get("ap_header_id")), LinkedHashMap::new, Collectors.toList()));
+        Map<Long, InvoiceAmounts> amountsByHeader = invoiceAmounts(cid, rowsByHeader);
+        var linksByHeader = activeLinksByHeader(cid, rowsByHeader.keySet());
+        Set<Long> approvedPayments = approvedPaymentIds(cid, linksByHeader.values());
         LocalDate today = LocalDate.now(DateTimeUtils.DEFAULT_ZONE);
         boolean includeFullyRequested = Boolean.TRUE.equals(filter.getIncludeFullyRequested());
 
         List<ApInvoiceToPayDTO> invoices = new ArrayList<>();
-        for (Map<String, Object> row : rows) {
-            Long itemId = SqlUtil.toLong(row.get("item_id"));
-            ApInvoiceToPayDTO invoice = toInvoice(row, cleared.get(itemId), today);
+        for (var entry : rowsByHeader.entrySet()) {
+            InvoiceAmounts amounts = amountsByHeader.get(entry.getKey());
+            Map<String, Object> row = new HashMap<>(representative(entry.getValue()));
+            row.put("base_amount", amounts.total()[0]);
+            row.put("local_amount", amounts.total()[1]);
+            ApInvoiceToPayDTO invoice = toInvoice(row, amounts.cleared(), today);
             if (invoice == null) {
                 continue;
             }
@@ -106,8 +115,8 @@ public class ApInvoicesToPayService {
                     && !filter.getPaymentStatus().equalsIgnoreCase(invoice.getPaymentStatus())) {
                 continue;
             }
-            List<ApInvoicePaymentRequest> links = linksByItem.getOrDefault(itemId, List.of());
-            BigDecimal pending = pendingRequested(links, invoice.getPaidAmount());
+            List<ApInvoicePaymentRequest> links = linksByHeader.getOrDefault(entry.getKey(), List.of());
+            BigDecimal pending = pendingRequested(links, approvedPayments);
             invoice.setPaymentRequests(links.stream().map(ApInvoicesToPayService::toRef).toList());
             invoice.setRequestedAmount(sumAmount(links));
             invoice.setPendingRequestedAmount(pending);
@@ -339,28 +348,50 @@ public class ApInvoicesToPayService {
         if (itemIds.size() != request.getItems().size() || detailById.size() != itemIds.size()) {
             throw new BusinessException("Có hoá đơn không tồn tại hoặc bị lặp trong danh sách");
         }
-        var cleared = clearingBalanceService.clearedAmounts(cid, itemIds, null, null);
-        var linksByItem = activeLinksByItem(cid, itemIds);
+
+        // Thanh toán theo hoá đơn: số còn lại, đã đề nghị, trạng thái tính theo hoá đơn (header) của dòng được chọn
+        Map<Long, List<ApInvoicePaymentRequestLinkRequest.Item>> itemsByHeader = request.getItems().stream()
+                .collect(Collectors.groupingBy(i -> detailById.get(i.getItemId()).getApTransHeaderId(), LinkedHashMap::new, Collectors.toList()));
+        Map<Long, ApTransHeader> headers = apTransHeaderRepo.findAllById(itemsByHeader.keySet()).stream()
+                .collect(Collectors.toMap(ApTransHeader::getId, Function.identity()));
+        var linksByHeader = activeLinksByHeader(cid, itemsByHeader.keySet());
+        Set<Long> approvedPayments = approvedPaymentIds(cid, linksByHeader.values());
+        Map<Long, BigDecimal[]> cleared = new HashMap<>();
 
         List<String> errors = new ArrayList<>();
-        for (var item : request.getItems()) {
-            ApTransDetails detail = detailById.get(item.getItemId());
-            String label = StringUtils.defaultIfBlank(detail.getDocumentNumberHeader(), String.valueOf(detail.getId()));
-            if (!Objects.equals(detail.getClearingStatus(), Constants.CONTRA_STATUS_OPEN)) {
+        for (var entry : itemsByHeader.entrySet()) {
+            ApTransHeader header = headers.get(entry.getKey());
+            ApTransDetails anyDetail = detailById.get(entry.getValue().getFirst().getItemId());
+            String label = StringUtils.defaultIfBlank(anyDetail.getDocumentNumberHeader(), String.valueOf(entry.getKey()));
+            if (header == null || header.getPayableBaseAmount() == null) {
+                errors.add(label + ": hoá đơn chưa được tính công nợ (chạy /header-clearing/recalc)");
+                continue;
+            }
+            if (!Objects.equals(header.getClearingStatus(), Constants.CONTRA_STATUS_OPEN)) {
                 errors.add(label + ": hoá đơn đã thanh toán xong");
                 continue;
             }
-            BigDecimal amount = item.getAmount();
-            if (amount == null || amount.signum() <= 0) {
+            BigDecimal amount = BigDecimal.ZERO;
+            boolean invalidAmount = false;
+            for (var item : entry.getValue()) {
+                if (item.getAmount() == null || item.getAmount().signum() <= 0) {
+                    invalidAmount = true;
+                } else {
+                    amount = amount.add(item.getAmount());
+                }
+            }
+            if (invalidAmount) {
                 errors.add(label + ": số tiền đề nghị phải lớn hơn 0");
                 continue;
             }
-            BigDecimal paid = cleared.get(detail.getId()) == null ? BigDecimal.ZERO : cleared.get(detail.getId())[0];
-            BigDecimal remaining = abs(detail.getBaseAmount()).subtract(paid).max(BigDecimal.ZERO);
-            List<ApInvoicePaymentRequest> otherLinks = linksByItem.getOrDefault(detail.getId(), List.of()).stream()
+            BigDecimal paid = nz(header.getClearedBaseAmount());
+            BigDecimal[] headerCleared = {paid, nz(header.getClearedLocalAmount())};
+            entry.getValue().forEach(i -> cleared.put(i.getItemId(), headerCleared));
+            BigDecimal remaining = nz(header.getPayableBaseAmount()).subtract(paid).max(BigDecimal.ZERO);
+            List<ApInvoicePaymentRequest> otherLinks = linksByHeader.getOrDefault(entry.getKey(), List.of()).stream()
                     .filter(x -> !Objects.equals(x.getPaymentRequestId(), replacingRequestId))
                     .toList();
-            BigDecimal available = remaining.subtract(pendingRequested(otherLinks, paid)).max(BigDecimal.ZERO);
+            BigDecimal available = remaining.subtract(pendingRequested(otherLinks, approvedPayments)).max(BigDecimal.ZERO);
             if (amount.compareTo(available) > 0) {
                 errors.add(label + ": số tiền đề nghị " + amount.stripTrailingZeros().toPlainString()
                         + " vượt số còn có thể đề nghị " + available.stripTrailingZeros().toPlainString());
@@ -372,27 +403,106 @@ public class ApInvoicesToPayService {
         return new ValidatedItems(detailById, cleared);
     }
 
-    /**
-     * Phần đã đề nghị nhưng chưa được thanh toán: tổng đề nghị trừ phần thanh toán phát sinh sau lúc tạo đề nghị sớm nhất.
-     */
-    private static BigDecimal pendingRequested(List<ApInvoicePaymentRequest> links, BigDecimal paidNow) {
-        if (links.isEmpty()) {
-            return BigDecimal.ZERO;
-        }
-        BigDecimal paidAtLink = links.stream()
-                .map(x -> x.getPaidAmountAtLink() == null ? BigDecimal.ZERO : x.getPaidAmountAtLink())
-                .min(BigDecimal::compareTo)
-                .orElse(BigDecimal.ZERO);
-        BigDecimal paidSince = (paidNow == null ? BigDecimal.ZERO : paidNow).subtract(paidAtLink).max(BigDecimal.ZERO);
-        return sumAmount(links).subtract(paidSince).max(BigDecimal.ZERO);
+    /** Tổng công nợ và số đã trả của một hoá đơn: [nguyên tệ, quy đổi]. */
+    private record InvoiceAmounts(BigDecimal[] total, BigDecimal[] cleared) {
     }
 
-    private Map<Long, List<ApInvoicePaymentRequest>> activeLinksByItem(Long cid, Collection<Long> itemIds) {
-        if (itemIds.isEmpty()) {
+    /**
+     * Tổng công nợ / đã trả theo hoá đơn, lấy ở header (HeaderClearingService). Header chưa được tính (chưa chạy
+     * /header-clearing/recalc-all) thì cộng các dòng trả về và số đã cấn trừ theo dòng.
+     */
+    private Map<Long, InvoiceAmounts> invoiceAmounts(Long cid, Map<Long, List<Map<String, Object>>> rowsByHeader) {
+        Map<Long, ApTransHeader> headers = rowsByHeader.isEmpty() ? Map.of()
+                : apTransHeaderRepo.findAllById(rowsByHeader.keySet()).stream()
+                .collect(Collectors.toMap(ApTransHeader::getId, Function.identity()));
+        Set<Long> fallbackItemIds = rowsByHeader.entrySet().stream()
+                .filter(e -> headers.get(e.getKey()) == null || headers.get(e.getKey()).getPayableBaseAmount() == null)
+                .flatMap(e -> e.getValue().stream())
+                .map(r -> SqlUtil.toLong(r.get("item_id")))
+                .collect(Collectors.toSet());
+        Map<Long, BigDecimal[]> lineCleared = fallbackItemIds.isEmpty() ? Map.of()
+                : clearingBalanceService.clearedAmounts(cid, fallbackItemIds, null, null);
+
+        Map<Long, InvoiceAmounts> result = new HashMap<>();
+        for (var entry : rowsByHeader.entrySet()) {
+            ApTransHeader header = headers.get(entry.getKey());
+            if (header != null && header.getPayableBaseAmount() != null) {
+                result.put(entry.getKey(), new InvoiceAmounts(
+                        new BigDecimal[]{nz(header.getPayableBaseAmount()), nz(header.getPayableLocalAmount())},
+                        new BigDecimal[]{nz(header.getClearedBaseAmount()), nz(header.getClearedLocalAmount())}));
+                continue;
+            }
+            BigDecimal base = BigDecimal.ZERO;
+            BigDecimal local = BigDecimal.ZERO;
+            BigDecimal paidBase = BigDecimal.ZERO;
+            BigDecimal paidLocal = BigDecimal.ZERO;
+            for (var r : entry.getValue()) {
+                base = base.add(nz(SqlUtil.toBigDecimal(r.get("base_amount"))));
+                local = local.add(nz(SqlUtil.toBigDecimal(r.get("local_amount"))));
+                BigDecimal[] c = lineCleared.get(SqlUtil.toLong(r.get("item_id")));
+                if (c != null) {
+                    paidBase = paidBase.add(nz(c[0]));
+                    paidLocal = paidLocal.add(nz(c[1]));
+                }
+            }
+            result.put(entry.getKey(), new InvoiceAmounts(new BigDecimal[]{base.abs(), local.abs()},
+                    new BigDecimal[]{paidBase, paidLocal}));
+        }
+        return result;
+    }
+
+    /** Dòng đại diện của hoá đơn: dòng công nợ có id nhỏ nhất (FE / đề nghị dùng itemId của dòng này). */
+    private static Map<String, Object> representative(List<Map<String, Object>> rows) {
+        return rows.stream()
+                .min(Comparator.comparing(r -> SqlUtil.toLong(r.get("item_id")), Comparator.nullsLast(Comparator.naturalOrder())))
+                .orElseThrow();
+    }
+
+    private Map<Long, List<ApInvoicePaymentRequest>> activeLinksByHeader(Long cid, Collection<Long> headerIds) {
+        if (headerIds.isEmpty()) {
             return Map.of();
         }
-        return linkRepo.findByCompanyIdAndItemIdInAndStatus(cid, itemIds, Constants.ENTITY_ACTIVE).stream()
-                .collect(Collectors.groupingBy(ApInvoicePaymentRequest::getItemId));
+        return linkRepo.findByCompanyIdAndApHeaderIdInAndStatus(cid, headerIds, Constants.ENTITY_ACTIVE).stream()
+                .filter(x -> x.getApHeaderId() != null)
+                .collect(Collectors.groupingBy(ApInvoicePaymentRequest::getApHeaderId));
+    }
+
+    private static BigDecimal nz(BigDecimal value) {
+        return value == null ? BigDecimal.ZERO : value;
+    }
+
+    /**
+     * Phần đã đề nghị nhưng chưa được thanh toán: tổng số tiền các liên kết mà chứng từ thanh toán của nó chưa được duyệt
+     * (chưa tạo, còn nháp / chờ duyệt, bị xoá / huỷ). Liên kết có phiếu chi đã duyệt thì số tiền đã nằm trong "đã trả" của
+     * hoá đơn nên không tính.
+     * <p>
+     * Trước đây ước tính bằng paidAmountAtLink (đã trả lúc liên kết) - sai khi hoá đơn được trả trực tiếp không qua đề
+     * nghị, và lệch khi chuyển sang thanh toán theo hoá đơn (paidAmountAtLink cũ lưu theo dòng).
+     */
+    private static BigDecimal pendingRequested(List<ApInvoicePaymentRequest> links, Set<Long> approvedPaymentIds) {
+        return links.stream()
+                .filter(x -> x.getApPaymentHeaderId() == null || !approvedPaymentIds.contains(x.getApPaymentHeaderId()))
+                .map(x -> x.getAmount() == null ? BigDecimal.ZERO : x.getAmount())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /** Chứng từ thanh toán (của các liên kết) còn hiệu lực, không bị huỷ và đã duyệt. */
+    private Set<Long> approvedPaymentIds(Long cid, Collection<List<ApInvoicePaymentRequest>> linkGroups) {
+        Set<Long> paymentIds = linkGroups.stream()
+                .flatMap(List::stream)
+                .map(ApInvoicePaymentRequest::getApPaymentHeaderId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (paymentIds.isEmpty()) {
+            return Set.of();
+        }
+        return apTransHeaderRepo.findAllById(paymentIds).stream()
+                .filter(h -> Objects.equals(h.getCompanyId(), cid))
+                .filter(h -> Objects.equals(h.getStatus(), Constants.ENTITY_ACTIVE))
+                .filter(h -> h.getCancelStatus() == null || Objects.equals(h.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL))
+                .filter(h -> Objects.equals(h.getTransStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v()))
+                .map(ApTransHeader::getId)
+                .collect(Collectors.toSet());
     }
 
     private static void deactivate(ApInvoicePaymentRequest link, String uid) {

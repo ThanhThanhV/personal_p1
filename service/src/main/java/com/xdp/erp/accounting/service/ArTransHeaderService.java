@@ -104,6 +104,8 @@ public class ArTransHeaderService {
 
     private final ArTransDetailsRepo arTransDetailsRepo;
     private final ClearingBalanceService clearingBalanceService;
+    // Công nợ theo hoá đơn (cấp header) - xem docs/thanh-toan-theo-hoa-don.md
+    private final HeaderClearingService headerClearingService;
 
     private final ApTransHeaderRepo apTransHeaderRepo;
 
@@ -259,6 +261,29 @@ public class ArTransHeaderService {
      **/
 
 
+    /**
+     * Công nợ theo hoá đơn (docs/thanh-toan-theo-hoa-don.md): hoá đơn chỉ 1 TK công nợ; dòng thu tiền / cấn trừ không
+     * được trả hoá đơn đang bị chứng từ khác giữ và không vượt số còn lại của hoá đơn. Chứng từ huỷ không kiểm tra
+     * thanh toán (nó tham chiếu dòng của chứng từ gốc đã đóng).
+     */
+    private void validateHeaderClearing(Long cid, String uid, Long currentHeaderId, CreateArTransHeaderDTO request) {
+        if (request.getItems() == null || request.getItems().isEmpty()) {
+            return;
+        }
+        headerClearingService.validateSinglePayableAccount(cid, uid, HeaderClearingService.Module.AR, request.getArDocType(),
+                request.getItems().stream()
+                        .filter(i -> i.getReferenceItemId() == null || Objects.equals(i.getReferenceItemId(), i.getId()))
+                        .map(ArTransDetailsDTO::getAccountId)
+                        .toList());
+        Integer cancelStatus = request.getCancelStatus();
+        if (cancelStatus == null || Objects.equals(cancelStatus, Constants.CANCEL_STATUS_NORMAL)) {
+            headerClearingService.validatePayments(cid, uid, currentHeaderId, request.getItems().stream()
+                    .filter(i -> i.getReferenceItemId() != null && !Objects.equals(i.getReferenceItemId(), i.getId()))
+                    .map(i -> new HeaderClearingService.PaymentRef(i.getReferenceItemId(), i.getBaseAmount(), i.getLocalAmount()))
+                    .toList());
+        }
+    }
+
     public ArTransHeaderDTO update(Long cid, String uid, Long id, CreateArTransHeaderDTO request) {
         erpMdModuleService.validateLeafAccounts(cid, uid, request.getItems().stream()
                 .map(ArTransDetailsDTO::getAccountId)
@@ -266,6 +291,11 @@ public class ArTransHeaderService {
                 .collect(Collectors.toSet()));
         ArTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(Constants.ValidationCode.data_not_found));
         var listItem = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdOrderByDescriptionAscRecordTypeAsc(cid, obj.getId());
+        // Hoá đơn đang được chứng từ này tham chiếu TRƯỚC khi sửa (dòng cũ có thể bị bỏ) - để tính lại công nợ header
+        var clearingBefore = headerClearingService.collectAffected(cid, HeaderClearingService.Module.AR, obj.getId());
+        if (!Objects.equals(obj.getTransStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+            validateHeaderClearing(cid, uid, obj.getId(), request);
+        }
 
         /**
          * update description in ApTransHeader
@@ -617,6 +647,7 @@ public class ArTransHeaderService {
 //
 //        }
 
+        headerClearingService.recalcForDocumentSafely(cid, uid, HeaderClearingService.Module.AR, obj.getId(), clearingBefore);
         return obj.toDTO();
     }
 
@@ -671,6 +702,7 @@ public class ArTransHeaderService {
             log.error("Error sync cancel fm {} ", e.getMessage());
         }
 
+        headerClearingService.recalcForDocumentSafely(cid, uid, HeaderClearingService.Module.AR, obj.getId());
         return obj.toDTO();
     }
 
@@ -870,6 +902,7 @@ public class ArTransHeaderService {
             throw new BusinessException(Constants.ValidationCode.a_transaction_must_include_at_least_one_customer_account_object);
         }
         validateTransactionRequest(cid, uid, request);
+        validateHeaderClearing(cid, uid, null, request);
         ArTransHeaderDTO arTransHeaderDTO = ArTransHeader.toDTOFromArTransHeader(cid, uid, request);
         var result = createSingleArTransHeader(cid, uid, arTransHeaderDTO, null);
         result.setPrintFormatNumber(result.getPrintFormatNumber());
@@ -1038,6 +1071,7 @@ public class ArTransHeaderService {
             sendRequest(cid, result.getId(), uid, Constants.TRANSACTION_HEADER_STATUS.waiting.v(), null, locale);
         }
 
+        headerClearingService.recalcForDocumentSafely(cid, uid, HeaderClearingService.Module.AR, result.getId());
         return result;
     }
 
@@ -1420,6 +1454,7 @@ public class ArTransHeaderService {
                 }
             }
         }
+        headerClearingService.recalcForDocumentSafely(cid, uid, HeaderClearingService.Module.AR, result.getId());
         return result;
     }
 
@@ -2305,8 +2340,10 @@ public class ArTransHeaderService {
             }
 
 
+            headerClearingService.recalcForDocumentSafely(cid, uid, HeaderClearingService.Module.AR, result.getId());
             return result.toDTO();
         }
+        headerClearingService.recalcForDocumentSafely(cid, uid, HeaderClearingService.Module.AR, arTransHeader.getId());
         return arTransHeader.toDTO();
 
     }
@@ -2346,7 +2383,10 @@ public class ArTransHeaderService {
         // Query header+details+invoice, lọc keyword/maxAmount được đẩy xuống DB trong 1 native
         // query duy nhất (xem ArTransHeaderRepo#listByCustomerIdAndType) thay vì load hết
         // header/detail rồi ghép trong Java.
-        var rows = repo.listByCustomerIdAndType(
+        // Thu tiền theo hoá đơn (docs/thanh-toan-theo-hoa-don.md): mỗi chứng từ còn công nợ mở 1 dòng, trạng thái và số
+        // còn lại lấy ở header (HeaderClearingService). Giữ nguyên contract ArDocDTO: itemId = dòng công nợ đại diện,
+        // baseAmount/localAmount = số còn lại của cả chứng từ (giữ dấu), original* = tổng công nợ.
+        var rows = repo.listOpenInvoicesByCustomer(
                 cid, customerIdsQuery, types, listAccountIds, currencyId, fromDate, toDate,
                 Constants.ENTITY_ACTIVE, Constants.BLOCK_STATUS_OPEN, Constants.CONTRA_STATUS_OPEN,
                 keywordParam, maxAmount
@@ -2380,8 +2420,14 @@ public class ArTransHeaderService {
             arDoc.setExchangeRateId(SqlUtil.toLong(row.get("exchange_rate_id")));
             arDoc.setTermId(SqlUtil.toLong(row.get("term_id")));
             arDoc.setSobId(SqlUtil.toLong(row.get("sob_id")));
-            arDoc.setBaseAmount(SqlUtil.toBigDecimal(row.get("base_amount")));
-            arDoc.setLocalAmount(SqlUtil.toBigDecimal(row.get("local_amount")));
+            var amounts = HeaderClearingService.signedAmounts(
+                    SqlUtil.toBigDecimal(row.get("signed_base")), SqlUtil.toBigDecimal(row.get("signed_local")),
+                    SqlUtil.toBigDecimal(row.get("payable_base_amount")), SqlUtil.toBigDecimal(row.get("payable_local_amount")),
+                    SqlUtil.toBigDecimal(row.get("cleared_base_amount")), SqlUtil.toBigDecimal(row.get("cleared_local_amount")));
+            arDoc.setOriginalBaseAmount(amounts[0]);
+            arDoc.setOriginalLocalAmount(amounts[1]);
+            arDoc.setBaseAmount(amounts[2]);
+            arDoc.setLocalAmount(amounts[3]);
             arDoc.setDescription((String) row.get("description"));
             arDoc.setArDocType(SqlUtil.toInteger(row.get("ar_doc_type")));
             arDoc.setClearingStatus(SqlUtil.toInteger(row.get("clearing_status")));
@@ -2409,20 +2455,6 @@ public class ArTransHeaderService {
 
             return arDoc;
         }).collect(Collectors.toList());
-
-        // Dòng đã thu tiền/cấn trừ một phần: trả số còn lại để màn thu tiền chọn tiếp phần chưa thu
-        var cleared = clearingBalanceService.clearedAmounts(cid,
-                result.stream().map(ArDocDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet()), null, null);
-        result.forEach(doc -> {
-            doc.setOriginalBaseAmount(doc.getBaseAmount());
-            doc.setOriginalLocalAmount(doc.getLocalAmount());
-            var clearedAmount = cleared.get(doc.getItemId());
-            if (clearedAmount != null) {
-                var remaining = ClearingBalanceService.remaining(doc.getBaseAmount(), doc.getLocalAmount(), clearedAmount);
-                doc.setBaseAmount(remaining[0]);
-                doc.setLocalAmount(remaining[1]);
-            }
-        });
 
         return result;
     }
@@ -2880,7 +2912,8 @@ public class ArTransHeaderService {
         List<ArTransDetails> closedDetails = !includePaidLate ? List.of()
                 : arTransDetailsRepo.getDetailArAgedTrial(cid, listAccountIds, Constants.CONTRA_STATUS_CLOSE, transHeaderIds)
                 .stream().filter(d -> d.getDueDate() != null).toList();
-        Map<Long, PaymentInfo> paymentByDetailId = loadPaymentInfo(cid, closedDetails.stream().map(ArTransDetails::getId).toList());
+        Map<Long, PaymentInfo> paymentByDetailId = sharePaymentByHeader(closedDetails,
+                loadPaymentInfo(cid, closedDetails.stream().map(ArTransDetails::getId).toList()));
         List<ArTransDetails> latePaidDetails = closedDetails.stream()
                 .filter(d -> {
                     PaymentInfo payment = paymentByDetailId.get(d.getId());
@@ -3006,6 +3039,39 @@ public class ArTransHeaderService {
      * Chứng từ AR / AP đã cấn trừ các dòng công nợ detailIds. Ngày thanh toán = ngày chứng từ, trống thì
      * ngày ghi sổ; dòng được nhiều chứng từ cấn trừ thì lấy ngày muộn nhất (ngày tất toán).
      */
+    /**
+     * Thu tiền theo hoá đơn (docs/thanh-toan-theo-hoa-don.md): phiếu thu chỉ tham chiếu dòng đại diện của hoá đơn nên
+     * các dòng công nợ khác của cùng hoá đơn không có chứng từ thu trỏ tới. Dùng chung thông tin thanh toán (ngày tất
+     * toán muộn nhất, số chứng từ) của hoá đơn cho mọi dòng đã đóng của nó.
+     */
+    private static Map<Long, PaymentInfo> sharePaymentByHeader(List<ArTransDetails> closedDetails,
+                                                               Map<Long, PaymentInfo> paymentByDetailId) {
+        Map<Long, PaymentInfo> byHeader = new HashMap<>();
+        for (ArTransDetails d : closedDetails) {
+            PaymentInfo info = paymentByDetailId.get(d.getId());
+            if (info != null && d.getArTransHeaderId() != null) {
+                byHeader.merge(d.getArTransHeaderId(), info, ArTransHeaderService::mergePayment);
+            }
+        }
+        Map<Long, PaymentInfo> result = new HashMap<>(paymentByDetailId);
+        for (ArTransDetails d : closedDetails) {
+            PaymentInfo info = d.getArTransHeaderId() == null ? null : byHeader.get(d.getArTransHeaderId());
+            if (info != null) {
+                result.put(d.getId(), info);
+            }
+        }
+        return result;
+    }
+
+    private static PaymentInfo mergePayment(PaymentInfo a, PaymentInfo b) {
+        Set<String> numbers = new LinkedHashSet<>(a.documentNumbers());
+        numbers.addAll(b.documentNumbers());
+        Instant latest = a.paymentDate() == null ? b.paymentDate()
+                : b.paymentDate() == null ? a.paymentDate()
+                : (b.paymentDate().isAfter(a.paymentDate()) ? b.paymentDate() : a.paymentDate());
+        return new PaymentInfo(latest, numbers);
+    }
+
     private Map<Long, PaymentInfo> loadPaymentInfo(Long cid, List<Long> detailIds) {
         Map<Long, PaymentInfo> result = new HashMap<>();
         for (int from = 0; from < detailIds.size(); from += AGED_QUERY_BATCH) {
@@ -7269,6 +7335,7 @@ public class ArTransHeaderService {
         log.info("---> AR.finishRequest() ---> form: {}", arTransHeader);
         repo.save(arTransHeader);
         treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.AR.v(), arTransHeader.getId(), arTransHeader.getTransStage());
+        headerClearingService.recalcForDocumentSafely(cid, uid, HeaderClearingService.Module.AR, arTransHeader.getId());
     }
 
     /**

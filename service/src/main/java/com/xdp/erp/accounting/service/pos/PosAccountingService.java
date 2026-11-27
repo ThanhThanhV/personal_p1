@@ -10,6 +10,7 @@ import com.xdp.erp.accounting.repo.InvoiceRepo;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.service.ArTransHeaderService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
+import com.xdp.erp.accounting.service.HeaderClearingService;
 import com.xdp.erp.accounting.share.dto.ArTransDetailShareDto;
 import com.xdp.erp.accounting.share.dto.ArTransHeaderShareDto;
 import com.xdp.erp.accounting.utils.Constants;
@@ -42,6 +43,8 @@ import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 public class PosAccountingService {
 
     private final ArTransHeaderService arTransHeaderService;
+    // Công nợ theo hoá đơn: header gốc bị đánh dấu huỷ sau khi duyệt chứng từ đảo -> tính lại
+    private final HeaderClearingService headerClearingService;
     private final ArTransHeaderRepo arTransHeaderRepo;
     private final ArTransDetailsRepo arTransDetailsRepo;
     private final ErpMdModuleService erpMdModuleService;
@@ -306,6 +309,7 @@ public class PosAccountingService {
             header.setCancelStatus(2);
             header.setUpdateBy(uid);
             arTransHeaderRepo.save(header);
+            headerClearingService.recalcForDocumentSafely(cid, uid, HeaderClearingService.Module.AR, header.getId());
         }
 
         log.info("---> PosAccountingService.reverseByBillId() ---> DONE billId={}, reversed={}, deleted={}", billId, approved.size(), nonApproved.size());

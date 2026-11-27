@@ -10,6 +10,8 @@ import com.xdp.erp.accounting.utils.Constants;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -49,6 +51,8 @@ public class ClearingStatusReconcileService {
     private final ArTransDetailsRepo arTransDetailsRepo;
 
     private final ApTransDetailsRepo apTransDetailsRepo;
+
+    private final HeaderClearingService headerClearingService;
 
     public ClearingStatusReconcileResultDTO reconcile(Long cid, String uid, Boolean dryRun) {
         boolean isDryRun = dryRun == null || dryRun;
@@ -138,6 +142,15 @@ public class ClearingStatusReconcileService {
         if (!isDryRun) {
             if (!arToSave.isEmpty()) arTransDetailsRepo.saveAll(arToSave);
             if (!apToSave.isEmpty()) apTransDetailsRepo.saveAll(apToSave);
+            // Thanh toán theo hoá đơn (docs/thanh-toan-theo-hoa-don.md): trạng thái theo dòng ở trên chỉ là quy tắc cũ;
+            // sau khi transaction này commit, tính lại header và đồng bộ trạng thái hoá đơn xuống các dòng công nợ.
+            // Chạy sau commit (không trong cùng transaction) để kết quả theo dòng ở trên không ghi đè lại.
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    headerClearingService.recalcAll(cid, uid);
+                }
+            });
         }
 
         return ClearingStatusReconcileResultDTO.builder()

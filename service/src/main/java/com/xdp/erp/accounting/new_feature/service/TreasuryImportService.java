@@ -23,6 +23,7 @@ import com.xdp.erp.accounting.request.importExel.ArTransImport;
 import com.xdp.erp.accounting.request.importExel.GlTransImport;
 import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
+import com.xdp.erp.accounting.service.HeaderClearingService;
 import com.xdp.erp.accounting.service.InvoiceService;
 import com.xdp.erp.accounting.service.SupportService;
 import com.xdp.erp.accounting.share.dto.*;
@@ -56,6 +57,8 @@ import static com.xdp.erp.accounting.utils.ErrorUtil.errorMessage;
 public class TreasuryImportService {
 
     private final RunningImportRepo runningImportRepo;
+    // Công nợ theo hoá đơn: import ghi thẳng bằng JDBC nên phải tính lại header sau khi insert
+    private final HeaderClearingService headerClearingService;
     private final TreasuryForecastRepo forecastRepo;
     private final TreasuryPaymentRepo treasuryPaymentRepo;
     private final TreasuryProfileRepo treasuryProfileRepo;
@@ -1521,6 +1524,8 @@ public class TreasuryImportService {
         List<ApTransDetails> apTransDetails = runningImportRepo.insertApTransDetails(cid, uid, savedDetails);
         List<CoElement> coElements = runningImportRepo.insertOrUpdateCoElement(cid, uid, savedCoElements);
         List<CoElementDetail> coElementDetails = runningImportRepo.insertOrUpdateCoElementDetail(cid, uid, savedCoElementDetails);
+        headerClearingService.recalcHeadersSafely(cid, uid, HeaderClearingService.Module.AP,
+                apTransHeaders.stream().map(ApTransHeader::getId).filter(Objects::nonNull).toList());
         return requests;
     }
 
@@ -1576,6 +1581,8 @@ public class TreasuryImportService {
         List<ArTransDetails> arTransDetails = runningImportRepo.insertArTransDetails(cid, uid, savedDetails);
         List<CoElement> coElements = runningImportRepo.insertOrUpdateCoElement(cid, uid, savedCoElements);
         List<CoElementDetail> coElementDetails = runningImportRepo.insertOrUpdateCoElementDetail(cid, uid, savedCoElementDetails);
+        headerClearingService.recalcHeadersSafely(cid, uid, HeaderClearingService.Module.AR,
+                arTransHeaders.stream().map(ArTransHeader::getId).filter(Objects::nonNull).toList());
         return requests;
     }
 
