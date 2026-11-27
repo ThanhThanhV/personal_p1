@@ -79,7 +79,9 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
                       AND atd.record_type = 2
                       AND atd.clearing_status = 1
                       AND atd.block_status = 1
-                      AND (atd.reference_item_id IS NULL OR atd.reference_item_id = atd.id)
+                      AND (atd.reference_item_id IS NULL OR atd.reference_item_id = atd.id
+                           OR (NOT EXISTS (SELECT 1 FROM {h-schema}ap_trans_details r WHERE r.id = atd.reference_item_id)
+                               AND NOT EXISTS (SELECT 1 FROM {h-schema}ar_trans_details r WHERE r.id = atd.reference_item_id)))
                       AND atd.account_id IN :accountIds
                       AND (0 IN :vendorIds OR atd.vendor_id IN :vendorIds)
                       AND (:currencyId = 0 OR ath.from_currency_id = :currencyId)
@@ -414,7 +416,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
                         ath.exchange_rate         AS exchange_rate,
                         ath.term_id               AS term_id,
                         ath.sob_id                AS sob_id,
-                        ath.payable_account_id    AS account_id,
+                        coalesce(ath.payable_account_id, rep.account_id) AS account_id,
                         rep.signed_base           AS signed_base,
                         rep.signed_local          AS signed_local,
                         ath.payable_base_amount   AS payable_base_amount,
@@ -432,6 +434,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
                     FROM {h-schema}ap_trans_header ath
                     JOIN LATERAL (
                         SELECT (array_agg(d.id ORDER BY d.id))[1]          AS item_id,
+                               (array_agg(d.account_id ORDER BY d.id))[1]  AS account_id,
                                (array_agg(d.due_date ORDER BY d.id))[1]    AS due_date,
                                (array_agg(d.invoice_id ORDER BY d.id))[1]  AS invoice_id,
                                (array_agg(d.description ORDER BY d.id))[1] AS description,
@@ -441,9 +444,11 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
                         WHERE d.ap_trans_header_id = ath.id
                           AND d.company_id = :cid
                           AND d.status = :status
-                          AND d.account_id = ath.payable_account_id
+                          AND d.account_id IN :accountIds
                           AND d.vendor_id = ath.vendor_id
-                          AND (d.reference_item_id IS NULL OR d.reference_item_id = d.id)
+                          AND (d.reference_item_id IS NULL OR d.reference_item_id = d.id
+                               OR (NOT EXISTS (SELECT 1 FROM {h-schema}ap_trans_details r WHERE r.id = d.reference_item_id)
+                                   AND NOT EXISTS (SELECT 1 FROM {h-schema}ar_trans_details r WHERE r.id = d.reference_item_id)))
                     ) rep ON rep.item_id IS NOT NULL
                     LEFT JOIN {h-schema}invoice inv ON inv.id = (
                         SELECT i.id FROM {h-schema}invoice i
@@ -457,7 +462,10 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
                       AND ath.is_payment_block = false
                       AND ath.clearing_status = :clearingStatusOpen
                       AND ath.block_status = :blockStatus
-                      AND ath.payable_account_id IN :accountIds
+                      -- Chứng từ có nhiều TK công nợ (dữ liệu cũ / phiếu chi) có payable_account_id null: vẫn hiện, dòng
+                      -- đại diện thuộc accountIds (rep ở trên); số còn lại là của cả chứng từ
+                      AND (ath.payable_account_id IN :accountIds OR ath.payable_account_id IS NULL)
+                      AND coalesce(ath.cancel_status, 0) NOT IN (1, 2)
                       AND (ath.from_currency_id = :currencyId OR :currencyId = 0)
                       AND (CAST(:fromDate AS timestamptz) IS NULL OR ath.posting_date >= CAST(:fromDate AS timestamptz))
                       AND (CAST(:toDate AS timestamptz) IS NULL OR ath.posting_date < CAST(:toDate AS timestamptz))

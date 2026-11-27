@@ -43,7 +43,10 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
     @Query("select d from ApTransDetails d " +
             "where d.companyId = :cid and d.apTransHeaderId in :headerIds and d.status = 1 " +
             "and d.accountId in :accountIds " +
-            "and (d.referenceItemId is null or d.referenceItemId = d.id)")
+            "and (d.referenceItemId is null or d.referenceItemId = d.id " +
+            // referenceItemId trỏ ra ngoài AP/AR (vd. dòng phiếu nhập kho SCM) vẫn là công nợ của chính chứng từ
+            "  or (not exists (select 1 from ApTransDetails r where r.id = d.referenceItemId) " +
+            "      and not exists (select 1 from ArTransDetails r2 where r2.id = d.referenceItemId)))")
     List<ApTransDetails> findPayableLines(@Param("cid") Long cid,
                                           @Param("headerIds") Collection<Long> headerIds,
                                           @Param("accountIds") Collection<Long> accountIds);

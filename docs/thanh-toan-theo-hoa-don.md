@@ -38,7 +38,7 @@ Tiền đề nghiệp vụ: **1 hóa đơn chỉ có 1 tài khoản công nợ**
 
 Số còn lại = `payable_* − cleared_*` (giữ dấu theo chiều công nợ khi trả về FE).
 
-**Dòng công nợ của header** (dùng để tính `payable_*`): các dòng có tài khoản công nợ (thuộc `listByReconAccountType` vendor/customer), cùng đối tượng với header, và **không tham chiếu chứng từ khác** (`referenceItemId` null hoặc bằng chính `id`). Không tính các dòng đang đi trả/cấn trừ cho hóa đơn khác.
+**Dòng công nợ của header** (dùng để tính `payable_*`): các dòng có tài khoản công nợ (thuộc `listByReconAccountType` vendor/customer), cùng đối tượng với header, và **không tham chiếu dòng AP/AR khác**: `referenceItemId` null, bằng chính `id`, hoặc trỏ ra ngoài AP/AR (hóa đơn tạo từ SCM có `referenceItemId` = dòng phiếu nhập/xuất kho bên SCM, vẫn là công nợ của chính hóa đơn). Không tính các dòng đang đi trả/cấn trừ cho hóa đơn khác (tham chiếu tới dòng `ap_trans_details`/`ar_trans_details` có thật).
 
 Lý do: không chỉ hóa đơn mới là khoản công nợ mở. Phiếu chi/thu cũng có thể mang công nợ mở:
 - **Dòng còn lại** do FE sinh khi số tiền chi nhỏ hơn tổng hóa đơn (xem 2.5).
@@ -272,3 +272,16 @@ Thay đổi chỉ về hiển thị (không sửa code, cần test và báo ngư
 | API `ap/ar-trans-details/list-by-clearing-status`, `ClearingStatusReconcileService` | Đọc trạng thái dòng – nay đồng bộ theo hóa đơn | Không cần sửa (đối soát đã gọi `recalcAll` sau commit) |
 | Sổ chi tiết công nợ, báo cáo thanh toán công nợ, sổ theo mặt hàng, bảng kê hóa đơn, GL, tách đối ứng, in phiếu | Chỉ truy vết / ít dòng thanh toán hơn | Không cần sửa (xem 3.2 bảng "Không cần sửa code") |
 | Các query còn lọc `block_status`/`clearing_status` dòng nhưng **không có nơi gọi** (`findAllBy…AndBlockStatusAndClearingStatus…`, `findByCompanyIdAndAccountId…AndClearingStatus`) | – | Không ảnh hưởng |
+
+### 6.4. Rà soát lần 3 – cách hiểu `reference_item_id` (lỗi PKT-202611-000041)
+
+Đã thống kê trên DB beta (`spp`, `sph`) và dev (`nspace`): `reference_item_id` của dòng AP/AR có thể là null, chính `id`, dòng AP/AR khác (thanh toán / cấn trừ / huỷ, kể cả chéo AP↔AR), hoặc **id ngoài AP/AR** (dòng nhập/xuất kho SCM, `treasury_details`, giao dịch POS, ...) – loại cuối rất phổ biến, cả trên hoá đơn, phiếu chi/thu và chứng từ huỷ. Không có dòng tham chiếu dòng khác của cùng chứng từ.
+
+| Lỗi | Sửa |
+|---|---|
+| Hoá đơn tạo từ SCM bị ghi 0 / không hiện trong `list-by-type` (coi tham chiếu SCM là "đang trả hoá đơn khác") | Dòng chỉ là dòng thanh toán khi `reference_item_id` trỏ tới dòng `ap_trans_details`/`ar_trans_details` có thật: `findPayableLines`, query danh sách AP/AR, `listInvoicesToPay`, `validateSinglePayableAccount` |
+| Duyệt huỷ hoá đơn SCM không đóng hoá đơn gốc (dòng chứng từ huỷ tham chiếu SCM nên không lần ra chứng từ gốc) | `collectAffected` lấy thêm chứng từ gốc theo `rootDocumentNumber` + kỳ (AP và AR), giống luồng duyệt huỷ |
+| Chứng từ có nhiều TK công nợ (dữ liệu cũ, phiếu chi/thu) có `payable_account_id` null nên bị ẩn khỏi danh sách | Danh sách chấp nhận `payable_account_id` null, dòng đại diện lấy trong `accountIds` |
+| Lưới an toàn | Danh sách loại chứng từ `cancel_status` 1/2; `compute` chỉ coi 1/2 là huỷ (3 – điều chỉnh vẫn là chứng từ thường) |
+
+Sau khi deploy bản sửa: gọi `POST /header-clearing/recalc-all` (không dùng `recalc-missing` – chứng từ bị ghi 0 không còn `payable_base_amount IS NULL`).

@@ -272,8 +272,7 @@ public class ArTransHeaderService {
         }
         headerClearingService.validateSinglePayableAccount(cid, uid, HeaderClearingService.Module.AR, request.getArDocType(),
                 request.getItems().stream()
-                        .filter(i -> i.getReferenceItemId() == null || Objects.equals(i.getReferenceItemId(), i.getId()))
-                        .map(ArTransDetailsDTO::getAccountId)
+                        .map(i -> new HeaderClearingService.LineRef(i.getId(), i.getAccountId(), i.getReferenceItemId()))
                         .toList());
         Integer cancelStatus = request.getCancelStatus();
         if (cancelStatus == null || Objects.equals(cancelStatus, Constants.CANCEL_STATUS_NORMAL)) {
