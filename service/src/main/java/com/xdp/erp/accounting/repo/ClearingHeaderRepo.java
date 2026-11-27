@@ -139,7 +139,9 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
                    cld.localAmount as localAmount,
                    cld.description as description,
                    clh.exchangeRateId as exchangeRateId,
-                   clh.fromCurrencyId as fromCurrencyId
+                   clh.fromCurrencyId as fromCurrencyId,
+                   clh.arDocType as arDocType,
+                   cld.referenceItemId as referenceItemId
             from ArTransHeader clh
             join ArTransDetails cld on cld.arTransHeaderId = clh.id
             where cld.companyId = :companyId
@@ -194,7 +196,9 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
                cld.localAmount as localAmount,
                cld.description as description,
                clh.exchangeRateId as exchangeRateId,
-               clh.fromCurrencyId as fromCurrencyId
+               clh.fromCurrencyId as fromCurrencyId,
+               clh.apDocType as apDocType,
+               cld.referenceItemId as referenceItemId
         from ApTransHeader clh
         join ApTransDetails cld on cld.apTransHeaderId = clh.id
         where cld.companyId = :companyId
