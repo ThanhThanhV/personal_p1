@@ -53,4 +53,24 @@ public class ClearingDocDTO {
     private Long fromCurrencyId;
 
     private Integer debitStatus;
+
+    // ===== Hyperlink "Số CT" (clearingHeaderId) và "Số CT gốc" (documentNumberHeader) =====
+
+    // Loại chứng từ của "Số CT": apDocType với màn nhà cung cấp, arDocType với màn khách hàng
+    private Integer apDocType;
+
+    private Integer arDocType;
+
+    // Dòng được tham chiếu (null / chính dòng = không tham chiếu)
+    private Long referenceItemId;
+
+    // Chứng từ gốc mà dòng tham chiếu tới; null khi không tham chiếu dòng AP/AR (vd. tham chiếu dòng nhập kho SCM)
+    private Long documentHeaderId;
+
+    // Phân hệ của chứng từ gốc: AP | AR (cấn trừ chéo có thể trỏ sang phân hệ khác)
+    private String documentHeaderModule;
+
+    private Integer documentHeaderApDocType;
+
+    private Integer documentHeaderArDocType;
 }
