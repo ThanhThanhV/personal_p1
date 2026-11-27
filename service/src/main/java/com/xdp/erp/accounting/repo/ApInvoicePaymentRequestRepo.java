@@ -10,6 +10,9 @@ public interface ApInvoicePaymentRequestRepo extends BaseRepo<ApInvoicePaymentRe
 
     List<ApInvoicePaymentRequest> findByCompanyIdAndItemIdInAndStatus(Long companyId, Collection<Long> itemIds, Integer status);
 
+    /** Liên kết đề nghị theo hoá đơn (mọi dòng của hoá đơn) - thanh toán theo hoá đơn. */
+    List<ApInvoicePaymentRequest> findByCompanyIdAndApHeaderIdInAndStatus(Long companyId, Collection<Long> apHeaderIds, Integer status);
+
     List<ApInvoicePaymentRequest> findByCompanyIdAndPaymentRequestIdAndStatus(Long companyId, Long paymentRequestId, Integer status);
 
     List<ApInvoicePaymentRequest> findByCompanyIdAndPaymentRequestIdInAndStatus(Long companyId, Collection<Long> paymentRequestIds, Integer status);

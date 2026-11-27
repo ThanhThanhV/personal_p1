@@ -203,6 +203,38 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
 
     private Integer valid;
     private String exchangeRateType;
+
+    // ===== Công nợ theo hoá đơn (quản lý thanh toán ở cấp header) =====
+    // Chỉ cập nhật qua HeaderClearingService (tính lại từ dữ liệu dòng), không nhận từ request/DTO.
+    // Xem docs/thanh-toan-theo-hoa-don.md.
+
+    /** Tài khoản công nợ (331x) của chứng từ; null nếu không có dòng công nợ hoặc có nhiều tài khoản. */
+    @Column(name = "payable_account_id")
+    private Long payableAccountId;
+
+    /** Tổng công nợ nguyên tệ (trị tuyệt đối, đã bù trừ dòng âm). */
+    @Column(name = "payable_base_amount")
+    private BigDecimal payableBaseAmount;
+
+    /** Tổng công nợ quy đổi (trị tuyệt đối, đã bù trừ dòng âm). */
+    @Column(name = "payable_local_amount")
+    private BigDecimal payableLocalAmount;
+
+    /** Số đã thanh toán / cấn trừ nguyên tệ (chứng từ đã duyệt, không bị huỷ). */
+    @Column(name = "cleared_base_amount")
+    private BigDecimal clearedBaseAmount;
+
+    /** Số đã thanh toán / cấn trừ quy đổi. */
+    @Column(name = "cleared_local_amount")
+    private BigDecimal clearedLocalAmount;
+
+    /** 1 mở / 0 đóng (Constants.CONTRA_STATUS_*); null nếu chứng từ không có công nợ mở. */
+    @Column(name = "clearing_status")
+    private Integer clearingStatus;
+
+    /** 1 mở / 0 khoá - đang có chứng từ nháp/chờ duyệt tham chiếu (Constants.BLOCK_STATUS_*). */
+    @Column(name = "block_status")
+    private Integer blockStatus;
     public static ApTransHeader of(Long cid, String uid, ApTransHeaderDTO request) {
         return ApTransHeader.builder()
                 .cashflowTypeId(request.getCashflowTypeId())
