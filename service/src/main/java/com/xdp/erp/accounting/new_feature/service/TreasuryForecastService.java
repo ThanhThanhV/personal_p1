@@ -991,7 +991,7 @@ public class TreasuryForecastService {
                 .productTypeId(profile.getProductTypeId())
                 .cashflowTypeId(profile.getCashflowTypeId())
                 .currencyId(profile.getCurrencyId())
-                //.transactionTypeId(profile.getTransactionTypeId())
+                .transactionTypeId(profile.getTransactionTypeId())
                 .cancelStatus(Constants.CANCEL_STATUS_NORMAL)
 
                 .exchangeRate(profile.getExchangeRate())

@@ -196,7 +196,9 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
     @Query(
             value = "select ap " +
                     "from ApTransHeader ap " +
+                    "join ApTransDetails atd on ap.id = atd.apTransHeaderId " +
                     "where (ap.companyId = :companyId) " +
+                    "and atd.accountId in :accountIds " +
                     "and (ap.vendorId in :vendorIds or (COALESCE(:vendorIds, '1') = '1') ) " +
                     "and (ap.transStage in :transStage or (COALESCE(:transStage, '1') = '1') ) " +
                     "and (ap.transactionTypeId in :transactionTypeIds or (COALESCE(:transactionTypeIds, '1') = '1') ) " +
@@ -251,7 +253,9 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             @Param("search") String search,
             @Param("apDocType") Integer apDocType,
             @Param("statusWork") Integer statusWork,
-            @Param("uid") String uid
+            @Param("uid") String uid,
+            @Param("accountIds") List<Long> accountIds
+
     );
 
     @Query(

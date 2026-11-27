@@ -28,6 +28,7 @@ public class ApTransHeaderFilterReq extends ApTransHeaderDTO {
     private BigDecimal toAmount;   // loc theo totalPaymentAmount
     private List<Long> transactionTypeIds;
     Set<Long> apTranHeaderIds;
+    private List<Long> accountIds;
 
     String exportType; // (pdf || excel)
 
