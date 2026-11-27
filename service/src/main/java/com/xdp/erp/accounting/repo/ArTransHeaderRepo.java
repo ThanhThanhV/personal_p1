@@ -121,7 +121,9 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
     @Query(
             value = "select ath " +
                     "from ArTransHeader ath " +
+                    "join ArTransDetails atd on ath.id = atd.arTransHeaderId " +
                     "where ath.companyId = :companyId " +
+                    "and atd.accountId in :accountIds " +
                     "and (ath.customerId in :customerIds or (COALESCE(:customerIds, '1') = '1') ) " +
                     "and (ath.transStage in :transStage or (COALESCE(:transStage, '1') = '1') ) " +
                     "and (ath.transactionTypeId in :transactionTypeIds or (COALESCE(:transactionTypeIds, '1') = '1') ) " +
@@ -171,7 +173,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             @Param("search") String search,
             @Param("arDocType") Integer arDocType,
             @Param("statusWork") Integer statusWork,
-            @Param("uid") String uid
+            @Param("uid") String uid,
+            @Param("accountIds") List<Long> accountIds
 
     );
 

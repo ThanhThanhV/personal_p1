@@ -605,7 +605,8 @@ public class ApTransHeaderService {
                 search,
                 req.getApDocType(),
                 statusWork,
-                uid
+                uid,
+                listAccountIds
         );
 
         var listApTransIds = new ArrayList<Long>();
