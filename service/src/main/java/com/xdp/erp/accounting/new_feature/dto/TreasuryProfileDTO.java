@@ -80,6 +80,9 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     // Loai giao dich
     private Long transactionTypeId;
 
+    // config lai suat co anh huong toi ky thanh toan da thanh toan khong
+    Boolean allowInterestEffect;
+
     // --------------Thong tin thanh toan-----------
     // Chu ky tra goc
     private Integer principalRepaymentCycle;

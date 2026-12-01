@@ -37,6 +37,8 @@ import org.springframework.web.multipart.MultipartFile;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.*;
 import java.util.function.Function;
 import java.util.regex.Pattern;
@@ -80,6 +82,8 @@ public class TreasuryProfileService {
 
     @Transactional
     public TreasuryProfileDTO update(Long cid, String uid, TreasuryProfileDTO headerDTO) {
+        // Chạy lại dự phóng nếu có lãi suất mới
+        Instant earliestEffectiveDate = getEarliestNewInterestEffectiveDate(headerDTO);
         TreasuryProfile header = getHeader(headerDTO.getId(), cid);
         // validate
         validateUpdateRequest(cid, uid, headerDTO, header.getAmount());
@@ -109,10 +113,16 @@ public class TreasuryProfileService {
         TreasuryProfileDTO result = TreasuryProfile.toDTO(header);
         result.setTreasuryInterests(TreasuryInterest.toDTOList(interestResult.getInterests()));
         // Chạy lại dự phóng nếu có thay đổi lãi suất
-        if (!changes.isEmpty() && headerDTO.getUseForecast()
+        if (!changes.isEmpty()
+                && headerDTO.getUseForecast()
                 && changes.stream().anyMatch(change -> "INTEREST".equals(change.getEntity()))
                 && header.getTotalDisbursedAmountFcy().compareTo(BigDecimal.ZERO) > 0) {
-            treasuryForecastService.reGenerate(cid, uid, header.getId());
+
+            if (Boolean.TRUE.equals(header.getAllowInterestEffect()) && earliestEffectiveDate != null) {
+                treasuryForecastService.recalculatePaidInterestForecasts(cid, uid, header.getId(), earliestEffectiveDate);
+            } else {
+                treasuryForecastService.reGenerate(cid, uid, header.getId());
+            }
         }
         return result;
     }
@@ -569,24 +579,23 @@ public class TreasuryProfileService {
         return header;
     }
 
+
+
     private InterestProcessResult processInterest(
             Long cid,
             String uid,
             TreasuryProfileDTO headerDTO
     ) {
-        // Load dữ liệu hiện tại
+        // 1. Load dữ liệu hiện tại
         List<TreasuryInterest> oldInterests = treasuryInterestRepo
-                        .findByTreasuryProfileIdOrderByEffectiveDateAsc(
-                                headerDTO.getId()
-                        );
+                .findByTreasuryProfileIdOrderByEffectiveDateAsc(headerDTO.getId());
 
         List<TreasuryInterestDTO> newInterests = Optional.ofNullable(headerDTO.getTreasuryInterests())
                 .orElse(Collections.emptyList());
 
-        // Detect change trước khi update entity
+        // 2. Detect change trước khi update entity
         List<TreasuryHistoryChangeDTO> changes = detectInterestChanges(oldInterests, newInterests);
 
-        // Không có thay đổi -> không save
         if (changes.isEmpty()) {
             return InterestProcessResult.builder()
                     .interests(oldInterests)
@@ -594,74 +603,71 @@ public class TreasuryProfileService {
                     .build();
         }
 
-        // Map old interest theo ID
-        Map<Long, TreasuryInterest> oldInterestMap =
-                oldInterests.stream()
-                        .filter(i -> i.getId() != null)
-                        .collect(Collectors.toMap(
-                                TreasuryInterest::getId,
-                                Function.identity()
-                        ));
+        // 3. Map cấu hình cũ theo ID
+        Map<Long, TreasuryInterest> oldInterestMap = oldInterests.stream()
+                .filter(i -> i.getId() != null)
+                .collect(Collectors.toMap(
+                        TreasuryInterest::getId,
+                        Function.identity()
+                ));
 
-        // UPDATE / ADD
         List<TreasuryInterest> detailsListSave = new ArrayList<>();
-
         Set<Long> requestIds = new HashSet<>();
 
+        // 4. UPDATE / ADD
         for (TreasuryInterestDTO interestDTO : newInterests) {
-
             Long id = interestDTO.getId();
-
             TreasuryInterest interest;
 
-            // UPDATE
-            if (id != null && oldInterestMap.containsKey(id)) {
-
-                requestIds.add(id);
-
+            if (id != null) {
+                // UPDATE
                 interest = oldInterestMap.get(id);
 
+                if (interest == null) {
+                    throw new BusinessException(Constants.ValidationCode.interest_config_not_found);
+                }
+
+                requestIds.add(id);
                 interest.updateFromDTO(cid, uid, interestDTO);
 
             } else {
-
-                // ADD
+                // ADD: bản ghi mới bắt buộc không có ID
                 interest = TreasuryInterest.of(cid, uid, interestDTO);
-
-                interest.setTreasuryProfileId(
-                        headerDTO.getId()
-                );
+                interest.setTreasuryProfileId(headerDTO.getId());
             }
 
             detailsListSave.add(interest);
         }
 
-        // REMOVE
+        // 5. REMOVE: ACTIVE bị loại khỏi request chuyển thành INACTIVE
         for (TreasuryInterest oldInterest : oldInterests) {
-
             Long id = oldInterest.getId();
 
-            if (id != null
-                    && "ACTIVE".equals(oldInterest.getState())
-                    && !requestIds.contains(id)) {
-
+            if (id != null && "ACTIVE".equals(oldInterest.getState()) && !requestIds.contains(id)) {
                 oldInterest.setState("INACTIVE");
-
                 detailsListSave.add(oldInterest);
             }
         }
 
-        // SAVE
-        List<TreasuryInterest> saved =
-                treasuryInterestRepo.saveAll(
-                        detailsListSave
-                );
+        // 6. Tạo danh sách cấu hình sau khi áp dụng request
+        List<TreasuryInterest> resultingInterests = new ArrayList<>(oldInterests);
+
+        // Bổ sung các cấu hình mới chưa có ID
+        detailsListSave.stream().filter(i -> i.getId() == null).forEach(resultingInterests::add);
+
+        // 7. Validate timeline trước khi lưu
+        validateInterestTimeline(resultingInterests, headerDTO.getEffectiveDate());
+
+        // 8. SAVE
+        List<TreasuryInterest> saved = treasuryInterestRepo.saveAll(detailsListSave);
 
         return InterestProcessResult.builder()
                 .interests(saved)
                 .changes(changes)
                 .build();
     }
+
+
 
     private List<TreasuryHistoryChangeDTO> detectInterestChanges(
             List<TreasuryInterest> oldInterests,
@@ -1410,4 +1416,84 @@ public class TreasuryProfileService {
             erpContractBalanceRepo.save(balance);
         }
     }
+
+    private Instant getEarliestNewInterestEffectiveDate(TreasuryProfileDTO headerDTO) {
+        return Optional.ofNullable(headerDTO.getTreasuryInterests())
+                .orElse(Collections.emptyList())
+                .stream()
+                .filter(interest -> interest.getId() == null)
+                .map(TreasuryInterestDTO::getEffectiveDate)
+                .filter(Objects::nonNull)
+                .min(Comparator.naturalOrder())
+                .orElse(null);
+    }
+
+
+
+    private void validateInterestTimeline(
+            List<TreasuryInterest> interests,
+            Instant contractEffectiveDate
+    ) {
+        ZoneId zoneId = ZoneId.systemDefault();
+
+        // Chỉ xét các cấu hình ACTIVE
+        List<TreasuryInterest> activeInterests = interests.stream()
+                .filter(i -> "ACTIVE".equals(i.getState()))
+                .toList();
+
+        if (activeInterests.isEmpty() || contractEffectiveDate == null) {
+            throw new BusinessException(Constants.ValidationCode.interest_config_not_found);
+        }
+
+        // 1. Tất cả cấu hình phải có ngày hiệu lực
+        // và ngày hiệu lực phải là ngày đầu tháng
+        for (TreasuryInterest interest : interests) {
+            if (interest.getEffectiveDate() == null) {
+                throw new BusinessException(Constants.ValidationCode.invalid_interest_config);
+            }
+
+            LocalDate effectiveDate = interest.getEffectiveDate()
+                    .atZone(zoneId)
+                    .toLocalDate();
+
+            if (effectiveDate.getDayOfMonth() != 1) {
+                throw new BusinessException(Constants.ValidationCode.invalid_interest_config);
+            }
+        }
+
+        // 2. Không được có hai cấu hình ACTIVE trùng ngày hiệu lực
+        Set<LocalDate> activeEffectiveDates = new HashSet<>();
+
+        for (TreasuryInterest interest : activeInterests) {
+            LocalDate effectiveDate = interest.getEffectiveDate()
+                    .atZone(zoneId)
+                    .toLocalDate();
+
+            if (!activeEffectiveDates.add(effectiveDate)) {
+                throw new BusinessException(Constants.ValidationCode.invalid_interest_config);
+            }
+        }
+
+        // 3. Phải có ít nhất một cấu hình ACTIVE
+        // áp dụng được từ tháng hiệu lực hợp đồng
+        LocalDate contractStart = contractEffectiveDate
+                .atZone(zoneId)
+                .toLocalDate()
+                .withDayOfMonth(1);
+
+        boolean hasContractInterest = activeInterests.stream()
+                .anyMatch(interest -> {
+                    LocalDate effectiveDate = interest.getEffectiveDate()
+                            .atZone(zoneId)
+                            .toLocalDate();
+
+                    return !effectiveDate.isAfter(contractStart);
+                });
+
+        if (!hasContractInterest) {
+            throw new BusinessException(Constants.ValidationCode.invalid_interest_config);
+        }
+    }
+
+
 }
