@@ -34,6 +34,64 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
                                                  @Param("includeHeaderId") Long includeHeaderId,
                                                  @Param("excludeHeaderId") Long excludeHeaderId);
 
+    // ===== Công nợ theo hoá đơn (HeaderClearingService) =====
+
+    /**
+     * Dòng công nợ của các chứng từ: dòng hiệu lực, tài khoản thuộc accountIds (TK công nợ), không tham chiếu
+     * chứng từ khác (referenceItemId null hoặc tự tham chiếu). Lọc đối tượng = đối tượng header ở service.
+     */
+    @Query("select d from ApTransDetails d " +
+            "where d.companyId = :cid and d.apTransHeaderId in :headerIds and d.status = 1 " +
+            "and d.accountId in :accountIds " +
+            "and (d.referenceItemId is null or d.referenceItemId = d.id " +
+            // referenceItemId trỏ ra ngoài AP/AR (vd. dòng phiếu nhập kho SCM) vẫn là công nợ của chính chứng từ
+            "  or (not exists (select 1 from ApTransDetails r where r.id = d.referenceItemId) " +
+            "      and not exists (select 1 from ArTransDetails r2 where r2.id = d.referenceItemId)))")
+    List<ApTransDetails> findPayableLines(@Param("cid") Long cid,
+                                          @Param("headerIds") Collection<Long> headerIds,
+                                          @Param("accountIds") Collection<Long> accountIds);
+
+    /**
+     * Dòng gốc (trong rootIds) đang bị khoá: có dòng AP hiệu lực tham chiếu tới, thuộc chứng từ thường (không phải
+     * chứng từ huỷ / bị huỷ) đang nháp hoặc chờ duyệt.
+     */
+    @Query("select distinct d.referenceItemId from ApTransDetails d join ApTransHeader h on h.id = d.apTransHeaderId " +
+            "where d.companyId = :cid and d.status = 1 and h.status = 1 " +
+            "and d.referenceItemId in :rootIds and d.referenceItemId <> d.id " +
+            "and coalesce(h.cancelStatus, 0) = 0 " +
+            "and (h.transStage is null or h.transStage in (1, 2)) " +
+            "and (:excludeHeaderId is null or h.id <> :excludeHeaderId)")
+    List<Long> findPendingReferenceIds(@Param("cid") Long cid, @Param("rootIds") Collection<Long> rootIds,
+                                       @Param("excludeHeaderId") Long excludeHeaderId);
+
+    /** Các dòng gốc (dòng của chứng từ khác) mà chứng từ headerId đang tham chiếu tới. */
+    @Query("select distinct d.referenceItemId from ApTransDetails d " +
+            "where d.companyId = :cid and d.apTransHeaderId = :headerId " +
+            "and d.referenceItemId is not null and d.referenceItemId <> d.id")
+    List<Long> findReferencedItemIds(@Param("cid") Long cid, @Param("headerId") Long headerId);
+
+    /** Các dòng gốc (dòng của chứng từ khác) mà các chứng từ headerIds đang tham chiếu tới. */
+    @Query("select distinct d.referenceItemId from ApTransDetails d " +
+            "where d.companyId = :cid and d.apTransHeaderId in :headerIds " +
+            "and d.referenceItemId is not null and d.referenceItemId <> d.id")
+    List<Long> findReferencedItemIdsByHeaderIds(@Param("cid") Long cid, @Param("headerIds") Collection<Long> headerIds);
+
+    /** Header AP của các dòng (ids có thể lẫn id dòng AR - tự bị loại). */
+    @Query("select distinct d.apTransHeaderId from ApTransDetails d where d.companyId = :cid and d.id in :ids")
+    List<Long> findHeaderIdsByItemIds(@Param("cid") Long cid, @Param("ids") Collection<Long> ids);
+
+    /** [id dòng, id header AP] của các dòng (ids có thể lẫn id dòng AR - tự bị loại). */
+    @Query("select d.id, d.apTransHeaderId from ApTransDetails d where d.companyId = :cid and d.id in :ids")
+    List<Object[]> findItemHeaderPairs(@Param("cid") Long cid, @Param("ids") Collection<Long> ids);
+
+    /**
+     * Khoá ghi (SELECT ... FOR UPDATE, theo thứ tự id) các dòng của chứng từ - chống 2 phiếu cùng lúc trả 1 hoá đơn.
+     * Khoá DÒNG (không khoá header) để cùng thứ tự với các luồng duyệt: chúng cập nhật dòng gốc trước rồi mới tới header.
+     */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select d from ApTransDetails d where d.companyId = :cid and d.apTransHeaderId in :headerIds order by d.id")
+    List<ApTransDetails> lockByHeaderIds(@Param("cid") Long cid, @Param("headerIds") Collection<Long> headerIds);
+
 
     // Tìm các dòng GlTransDetails LỆCH DẤU THUẦN TÚY so với dòng ApTransDetails nguồn (cùng
     // account+recordType, cùng header document_number+period): abs(gl) = abs(ap) nhưng trái dấu.

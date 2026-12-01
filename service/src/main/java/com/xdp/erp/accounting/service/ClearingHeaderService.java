@@ -638,6 +638,8 @@ public class ClearingHeaderService {
             clearingDocDTO.setLocalAmount(toBigDecimal(clearingTrans.get("localAmount")));
             clearingDocDTO.setDescription(toStr(clearingTrans.get("description")));
             clearingDocDTO.setFromCurrencyId(SqlUtil.toLong(clearingTrans.get("fromCurrencyId")));
+            clearingDocDTO.setArDocType(toInteger(clearingTrans.get("arDocType")));
+            clearingDocDTO.setReferenceItemId(SqlUtil.toLong(clearingTrans.get("referenceItemId")));
 
             // Lọc theo trạng thái đến hạn chỉ áp dụng cho khoản còn mở
             if (debitStatus == null
@@ -646,6 +648,7 @@ public class ClearingHeaderService {
                 result.add(clearingDocDTO);
             }
         }
+        fillDocumentHeaderLinks(cid, result);
 
         // Số còn lại sau các lần thu tiền/cấn trừ một phần
         var cleared = clearingBalanceService.clearedAmounts(cid,
@@ -746,6 +749,8 @@ if (fromDate == null) {
             clearingDocDTO.setLocalAmount(toBigDecimal(clearingTrans.get("localAmount")));
             clearingDocDTO.setDescription(toStr(clearingTrans.get("description")));
             clearingDocDTO.setFromCurrencyId(SqlUtil.toLong(clearingTrans.get("fromCurrencyId")));
+            clearingDocDTO.setApDocType(toInteger(clearingTrans.get("apDocType")));
+            clearingDocDTO.setReferenceItemId(SqlUtil.toLong(clearingTrans.get("referenceItemId")));
 
             // Lọc theo trạng thái đến hạn chỉ áp dụng cho khoản còn mở
             if (debitStatus == null
@@ -754,6 +759,7 @@ if (fromDate == null) {
                 result.add(clearingDocDTO);
             }
         }
+        fillDocumentHeaderLinks(cid, result);
 
         // Số còn lại sau các lần thanh toán/cấn trừ một phần
         var cleared = clearingBalanceService.clearedAmounts(cid,
@@ -764,6 +770,76 @@ if (fromDate == null) {
             doc.setRemainingLocalAmount(remaining[1]);
         });
 
+        return result;
+    }
+
+    private static final int LINK_QUERY_BATCH = 1000;
+
+    /**
+     * Hyperlink "Số CT gốc": chứng từ gốc = header của dòng AP/AR mà dòng tham chiếu tới (referenceItemId khác chính
+     * nó). Tra theo dòng tham chiếu chứ không theo chuỗi documentNumberHeader (trùng số giữa AP/AR, giữa các kỳ); cấn
+     * trừ chéo có thể trỏ sang phân hệ khác nên trả kèm documentHeaderModule. Tham chiếu ra ngoài AP/AR (vd. dòng nhập
+     * kho SCM) thì để trống.
+     */
+    private void fillDocumentHeaderLinks(Long cid, List<ClearingDocDTO> docs) {
+        List<Long> refIds = docs.stream()
+                .filter(d -> d.getReferenceItemId() != null && !Objects.equals(d.getReferenceItemId(), d.getClearingDetailsId()))
+                .map(ClearingDocDTO::getReferenceItemId)
+                .distinct()
+                .toList();
+        if (refIds.isEmpty()) {
+            return;
+        }
+        Map<Long, Long> apHeaderByItem = new HashMap<>();
+        Map<Long, Long> arHeaderByItem = new HashMap<>();
+        for (int from = 0; from < refIds.size(); from += LINK_QUERY_BATCH) {
+            List<Long> batch = refIds.subList(from, Math.min(from + LINK_QUERY_BATCH, refIds.size()));
+            putPairs(apHeaderByItem, apTransDetailsRepo.findItemHeaderPairs(cid, batch));
+            putPairs(arHeaderByItem, arTransDetailsRepo.findItemHeaderPairs(cid, batch));
+        }
+        Map<Long, ApTransHeader> apHeaders = loadByIds(new ArrayList<>(new HashSet<>(apHeaderByItem.values())),
+                ids -> apTransHeaderRepo.findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, ids), ApTransHeader::getId);
+        Map<Long, ArTransHeader> arHeaders = loadByIds(new ArrayList<>(new HashSet<>(arHeaderByItem.values())),
+                ids -> arTransHeaderRepo.findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, ids), ArTransHeader::getId);
+
+        for (ClearingDocDTO doc : docs) {
+            Long ref = doc.getReferenceItemId();
+            if (ref == null || Objects.equals(ref, doc.getClearingDetailsId())) {
+                continue;
+            }
+            ApTransHeader ap = apHeaders.get(apHeaderByItem.get(ref));
+            if (ap != null) {
+                doc.setDocumentHeaderId(ap.getId());
+                doc.setDocumentHeaderModule("AP");
+                doc.setDocumentHeaderApDocType(ap.getApDocType());
+                continue;
+            }
+            ArTransHeader ar = arHeaders.get(arHeaderByItem.get(ref));
+            if (ar != null) {
+                doc.setDocumentHeaderId(ar.getId());
+                doc.setDocumentHeaderModule("AR");
+                doc.setDocumentHeaderArDocType(ar.getArDocType());
+            }
+        }
+    }
+
+    private static void putPairs(Map<Long, Long> target, List<Object[]> pairs) {
+        for (Object[] pair : pairs) {
+            Long itemId = SqlUtil.toLong(pair[0]);
+            Long headerId = SqlUtil.toLong(pair[1]);
+            if (itemId != null && headerId != null) {
+                target.put(itemId, headerId);
+            }
+        }
+    }
+
+    private static <T> Map<Long, T> loadByIds(List<Long> ids, Function<List<Long>, List<T>> loader, Function<T, Long> idOf) {
+        Map<Long, T> result = new HashMap<>();
+        for (int from = 0; from < ids.size(); from += LINK_QUERY_BATCH) {
+            for (T item : loader.apply(ids.subList(from, Math.min(from + LINK_QUERY_BATCH, ids.size())))) {
+                result.put(idOf.apply(item), item);
+            }
+        }
         return result;
     }
 
