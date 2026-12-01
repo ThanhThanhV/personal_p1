@@ -634,6 +634,95 @@ public class TreasuryForecastService {
                 .build();
     }
 
+    @Transactional
+    public void recalculatePaidInterestForecasts(
+            Long cid,
+            String uid,
+            Long treasuryProfileId,
+            Instant earliestEffectiveDate) {
+
+        // Lấy hồ sơ vay đang active.
+        TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(treasuryProfileId, Constants.ENTITY_ACTIVE)
+                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_not_found));
+
+        // Lấy cấu hình lãi suất ACTIVE.
+        List<TreasuryInterest> interests = treasuryInterestRepo.findByTreasuryProfileIdAndStateOrderByEffectiveDateAsc(
+                        treasuryProfileId, "ACTIVE");
+
+        if (CollectionUtils.isEmpty(interests)) {
+            throw new BusinessException(Constants.ValidationCode.interest_config_not_found);
+        }
+
+        // Lấy forecast hiện tại.
+        List<TreasuryForecast> forecasts = treasuryForecastRepo
+                .findByTreasuryProfileIdOrderByPaymentDateAsc(treasuryProfileId);
+
+        if (CollectionUtils.isEmpty(forecasts)) {
+            throw new BusinessException(Constants.ValidationCode.forecast_not_found);
+        }
+
+        // Chỉ lấy các kỳ có khoảng tính lãi bị ảnh hưởng bởi lãi suất mới.
+        List<TreasuryForecast> affectedForecasts = forecasts.stream()
+                .filter(f -> f.getPeriodFrom() != null && f.getPeriodTo() != null)
+                .filter(f -> f.getPeriodTo().isAfter(earliestEffectiveDate))
+                .toList();
+
+        if (affectedForecasts.isEmpty()) {
+            return;
+        }
+
+        List<Instant> principalDates = generatePrincipalDates(profile);
+
+        for (TreasuryForecast forecast : affectedForecasts) {
+
+            BigDecimal openingPrincipal = Optional
+                    .ofNullable(forecast.getOpeningPrincipalBalance())
+                    .orElse(BigDecimal.ZERO);
+
+            BigDecimal interestDue = calculator.calculateInterestDue(
+                    profile,
+                    forecast.getPeriodFrom(),
+                    forecast.getPeriodTo(),
+                    interests,
+                    principalDates,
+                    openingPrincipal,
+                    profile.getBaseDays()
+            );
+
+            String detail = calculator.buildInterestCalculationDetail(
+                    profile,
+                    forecast.getPeriodFrom(),
+                    forecast.getPeriodTo(),
+                    interests,
+                    principalDates,
+                    openingPrincipal,
+                    profile.getBaseDays()
+            );
+
+            interestDue = round(interestDue);
+            BigDecimal principalDue = Optional.ofNullable(forecast.getPrincipalDue()).orElse(BigDecimal.ZERO);
+            BigDecimal feeDue = Optional.ofNullable(forecast.getFeeDue()).orElse(BigDecimal.ZERO);
+            BigDecimal paidAmount = Optional.ofNullable(forecast.getPaidAmount()).orElse(BigDecimal.ZERO);
+            BigDecimal totalDue = round(principalDue.add(interestDue).add(feeDue));
+
+            // Chỉ cập nhật giá trị tiền lãi và các giá trị tổng hợp.
+            forecast.setInterestDue(interestDue);
+            forecast.setInterestCalculationDetail(detail);
+            forecast.setTotalDue(totalDue);
+            forecast.setRemainingAmount(round(totalDue.subtract(paidAmount)));
+        }
+
+        treasuryForecastRepo.saveAll(affectedForecasts);
+
+        // Cập nhật tổng lãi theo toàn bộ forecast sau khi tính lại.
+        BigDecimal totalInterest = forecasts.stream()
+                .map(TreasuryForecast::getInterestDue)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        updateProfile(profile, round(totalInterest));
+    }
+
     public void updateDueForecast(Long treasuryProfileId) {
 
         Instant now = Instant.now();
