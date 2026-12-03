@@ -6,8 +6,6 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
-import java.math.BigDecimal;
-import java.time.Instant;
 
 
 @Entity
@@ -24,65 +22,16 @@ public class TreasuryRepaymentHistory extends XDPBasePersistModel<Long> {
     @GeneratedValue(generator = "id")
     private Long id;
 
-    /**
-     * Hợp đồng / hồ sơ khoản vay
-     */
     private Long profileId;
-
-    /**
-     * ID lịch sử thay đổi hợp đồng/lãi suất (nếu có)
-     */
     private Long profileHistoryId;
+    private Long forecastId;
 
-    /**
-     * Bản ghi trả nợ cũ
-     */
-    private Long oldRepaymentId;
+    private Long oldTransactionId;
+    private Long cancelTransactionId;
+    private Long newTransactionId;
 
-    /**
-     * Bản ghi trả nợ mới thay thế bản ghi cũ
-     */
-    private Long newRepaymentId;
+    private Long oldHeaderId;
+    private Long cancelHeaderId;
 
-    /**
-     * Số thứ tự kỳ trả nợ
-     */
-    private Integer periodNo;
-
-    /**
-     * Ngày đến hạn cũ và mới
-     */
-    private Instant oldDueDate;
-
-    private Instant newDueDate;
-
-    /**
-     * Tổng số tiền
-     */
-    private BigDecimal oldTotalAmount;
-
-    private BigDecimal newTotalAmount;
-
-    /**
-     *  Gốc / lãi
-     */
-    private String type;
-
-    /**
-     * Thông tin chứng từ GL
-     */
-    private String oldDocumentNumber;
-
-    private String reversalDocumentNumber;
-
-    private String newDocumentNumber;
-
-    /**
-     * Lý do thay đổi
-     */
-    private String reason;
-
-    private String createdBy;
-
-    private Instant createdDate;
+    private Long version;
 }

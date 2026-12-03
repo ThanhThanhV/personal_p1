@@ -82,7 +82,7 @@ public class TreasuryTransactionService {
     @Transactional
     public TreasuryTransactionDTO create(Long cid, String uid, TreasuryTransactionDTO dto) {
         // lay thong tin HSV
-        TreasuryProfile profile = profileRepo.findByIdAndStatus(dto.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
+        TreasuryProfile profile = profileRepo.findByIdAndCompanyIdAndStatus(dto.getTreasuryProfileId(), cid, Constants.ENTITY_ACTIVE)
                 .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_obj_not_found));
         // validate input data
         validateCreateRequest(dto, profile);
@@ -132,7 +132,7 @@ public class TreasuryTransactionService {
     @Transactional
     public TreasuryTransactionDTO update(Long cid, String uid, TreasuryTransactionDTO dto) {
         // validate
-        validateUpdateRequest(dto);
+        validateUpdateRequest(dto, cid);
         TreasuryTransaction header = getById(dto.getId());
         // update new data
         header = updateHeader(cid, uid, header, dto);
@@ -177,8 +177,10 @@ public class TreasuryTransactionService {
         TreasuryTransaction form = transactionRepo.findByCompanyIdAndId(cid, id).
                 orElseThrow(() -> new EntityNotFoundException(TreasuryProfile.class, id));
         if (Objects.equals(state, Constants.WORKFLOW_STATUS.reject.v())) {
-            String rootType = "TREASURY_TRANSACTION";
-            workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "treasury_transaction", rootType);
+            if (Objects.equals(form.getTreasuryTransactionState(), Constants.WORKFLOW_STATUS.waiting.v())){
+                String rootType = "TREASURY_TRANSACTION";
+                workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "treasury_transaction", rootType);
+            }
             form.setTreasuryTransactionState(state);
             transactionRepo.save(form);
             return form;
@@ -220,7 +222,7 @@ public class TreasuryTransactionService {
                     rootTransaction.setCancelFromId(form.getId());
                     rootTransaction.setUpdateBy(uid);
                     rootTransaction.setModifiedDate(Instant.now());
-                    rootTransaction.setTreasuryTransactionState(Constants.WORKFLOW_STATUS.draft.v());
+                    rootTransaction.setTreasuryTransactionState(Constants.WORKFLOW_STATUS.reject.v());
                     transactionRepo.save(rootTransaction);
                 });
             }
@@ -310,14 +312,14 @@ public class TreasuryTransactionService {
                     Constants.TREASURY_TRANSACTION_TYPE.penalty.v()));
         }
 
-        List<TreasuryTransaction> transactions = transactionRepo
-                        .findByTreasuryTransactionStateAndTreasuryProfileIdInAndCompanyIdAndStateInAndTypeInOrderByPeriodFromAsc(
-                                Constants.WORKFLOW_STATUS.approved.v(),
-                                request.getProfileIds(),
-                                cid,
-                                request.getStates(),
-                                request.getTypes()
-                        );
+        List<TreasuryTransaction> transactions = transactionRepo.findTransactionsForProcessing(
+                        cid,
+                        Constants.WORKFLOW_STATUS.approved.v(),
+                        request.getProfileIds(),
+                        request.getStates(),
+                        request.getTypes(),
+                        List.of(Constants.CANCEL_STATUS_NORMAL)
+                );
 
         if (transactions.isEmpty()) {
             return Collections.emptyList();
@@ -521,13 +523,13 @@ public class TreasuryTransactionService {
         return transactionRepo.search(filter, cid, uid, pageable);
     }
 
-    private void validateUpdateRequest(TreasuryTransactionDTO dto) {
+    private void validateUpdateRequest(TreasuryTransactionDTO dto, Long cid) {
 
         if (dto == null) {
             throw new BusinessException(Constants.ValidationCode.treasury_transaction_is_required);
         }
 
-        TreasuryProfile profile = profileRepo.findByIdAndStatus(dto.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
+        TreasuryProfile profile = profileRepo.findByIdAndCompanyIdAndStatus(dto.getTreasuryProfileId(), cid, Constants.ENTITY_ACTIVE)
                 .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_obj_not_found));
 
         if (profile.getUseForecast()){
@@ -751,8 +753,8 @@ public class TreasuryTransactionService {
         return workflowConfig;
     }
 
-    private TreasuryProfile getActiveProfile(Long treasuryProfileId) {
-        return profileRepo.findByIdAndStatus(treasuryProfileId, Constants.ENTITY_ACTIVE)
+    private TreasuryProfile getActiveProfile(Long treasuryProfileId, Long cid) {
+        return profileRepo.findByIdAndCompanyIdAndStatus(treasuryProfileId, cid, Constants.ENTITY_ACTIVE)
                 .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_obj_not_found));
     }
 
@@ -930,7 +932,7 @@ public class TreasuryTransactionService {
             Long referenceId,
             Integer transDocType) {
 
-        TreasuryProfile profile = getActiveProfile(treasuryProfileId);
+        TreasuryProfile profile = getActiveProfile(treasuryProfileId, cid);
         List<Long> transactionIds = getTransactionIds(dtos);
         List<TreasuryTransaction> transactions = getTransactions(transactionIds, cid);
         //Map<Long, TreasuryTransaction> transactionMap = toTransactionMap(transactions);
@@ -1006,7 +1008,7 @@ public class TreasuryTransactionService {
         contractIds.add(profileRepo.findContractIdById(treasuryProfile.getId()));
         contractCreditGuard.lockAll(cid, contractIds);
         // build param phục vụ update tong tien HSV, trang thai Giao dich
-        TreasuryProfile profile = getActiveProfile(treasuryProfile.getId());
+        TreasuryProfile profile = getActiveProfile(treasuryProfile.getId(), cid);
         List<Long> transactionIds = getTransactionIdsByPayment(histories);
         List<TreasuryTransaction> transactions = getTransactions(transactionIds, cid);
         Map<Long, TreasuryTransaction> transactionMap = toTransactionMap(transactions);

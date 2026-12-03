@@ -119,6 +119,8 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
 
     Optional<TreasuryProfile> findByIdAndStatus(Long id, Integer status);
 
+    Optional<TreasuryProfile> findByIdAndCompanyIdAndStatus(Long id, Long companyId, Integer status);
+
     /** HSV còn hiệu lực gắn hợp đồng — cùng điều kiện với sumDisbursedLcyByContract để hai số luôn khớp. */
     List<TreasuryProfile> findByCompanyIdAndContractIdAndStatusOrderByEffectiveDateAscIdAsc(
             Long companyId, Long contractId, Integer status);

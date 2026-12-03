@@ -53,7 +53,6 @@ public class TreasuryForecastService {
     private final ErpMdModuleService erpMdModuleService;
     private final TreasuryTransactionService treasuryTransactionService;
 
-    private final CommonErrorLogRepo commonErrorLogRepo;
     private final TreasuryProfileRepo treasuryProfileRepo;
     private final TreasuryInterestRepo treasuryInterestRepo;
     private final TreasuryForecastRepo treasuryForecastRepo;
@@ -90,7 +89,7 @@ public class TreasuryForecastService {
             }
 
             TreasuryProfile profile = treasuryProfileRepo
-                    .findByIdAndStatus(forecast.getTreasuryProfileId(), Constants.STATUS_ACTIVE)
+                    .findByIdAndCompanyIdAndStatus(forecast.getTreasuryProfileId(), cid, Constants.STATUS_ACTIVE)
                     .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_not_found));
 
             // refresh current period compound before create transaction
@@ -182,7 +181,7 @@ public class TreasuryForecastService {
             throw new BusinessException(Constants.ValidationCode.treasury_profile_forecast_already_exists);
         }
         // Lấy hồ sơ vay
-        TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(treasuryProfileId, Constants.STATUS_ACTIVE)
+        TreasuryProfile profile = treasuryProfileRepo.findByIdAndCompanyIdAndStatus(treasuryProfileId, cid, Constants.STATUS_ACTIVE)
                 .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_not_found));
         // Lấy toàn bộ cấu hình lãi suất đang active,
         // sắp xếp theo ngày hiệu lực tăng dần để calculator xử lý các đoạn lãi suất.
@@ -333,7 +332,7 @@ public class TreasuryForecastService {
     @Transactional
     public TreasuryRepaymentScheduleGenerateResponse reGenerate(Long cid, String uid, Long treasuryProfileId) {
         // Lấy hồ sơ vay đang active.
-        TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(treasuryProfileId, Constants.ENTITY_ACTIVE)
+        TreasuryProfile profile = treasuryProfileRepo.findByIdAndCompanyIdAndStatus(treasuryProfileId, cid, Constants.ENTITY_ACTIVE)
                 .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_not_found));
         // Lấy toàn bộ cấu hình lãi suất đang active, sắp xếp theo ngày hiệu lực tăng dần.
         List<TreasuryInterest> interests = treasuryInterestRepo
@@ -634,95 +633,6 @@ public class TreasuryForecastService {
                 .build();
     }
 
-    @Transactional
-    public void recalculatePaidInterestForecasts(
-            Long cid,
-            String uid,
-            Long treasuryProfileId,
-            Instant earliestEffectiveDate) {
-
-        // Lấy hồ sơ vay đang active.
-        TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(treasuryProfileId, Constants.ENTITY_ACTIVE)
-                .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_not_found));
-
-        // Lấy cấu hình lãi suất ACTIVE.
-        List<TreasuryInterest> interests = treasuryInterestRepo.findByTreasuryProfileIdAndStateOrderByEffectiveDateAsc(
-                        treasuryProfileId, "ACTIVE");
-
-        if (CollectionUtils.isEmpty(interests)) {
-            throw new BusinessException(Constants.ValidationCode.interest_config_not_found);
-        }
-
-        // Lấy forecast hiện tại.
-        List<TreasuryForecast> forecasts = treasuryForecastRepo
-                .findByTreasuryProfileIdOrderByPaymentDateAsc(treasuryProfileId);
-
-        if (CollectionUtils.isEmpty(forecasts)) {
-            throw new BusinessException(Constants.ValidationCode.forecast_not_found);
-        }
-
-        // Chỉ lấy các kỳ có khoảng tính lãi bị ảnh hưởng bởi lãi suất mới.
-        List<TreasuryForecast> affectedForecasts = forecasts.stream()
-                .filter(f -> f.getPeriodFrom() != null && f.getPeriodTo() != null)
-                .filter(f -> f.getPeriodTo().isAfter(earliestEffectiveDate))
-                .toList();
-
-        if (affectedForecasts.isEmpty()) {
-            return;
-        }
-
-        List<Instant> principalDates = generatePrincipalDates(profile);
-
-        for (TreasuryForecast forecast : affectedForecasts) {
-
-            BigDecimal openingPrincipal = Optional
-                    .ofNullable(forecast.getOpeningPrincipalBalance())
-                    .orElse(BigDecimal.ZERO);
-
-            BigDecimal interestDue = calculator.calculateInterestDue(
-                    profile,
-                    forecast.getPeriodFrom(),
-                    forecast.getPeriodTo(),
-                    interests,
-                    principalDates,
-                    openingPrincipal,
-                    profile.getBaseDays()
-            );
-
-            String detail = calculator.buildInterestCalculationDetail(
-                    profile,
-                    forecast.getPeriodFrom(),
-                    forecast.getPeriodTo(),
-                    interests,
-                    principalDates,
-                    openingPrincipal,
-                    profile.getBaseDays()
-            );
-
-            interestDue = round(interestDue);
-            BigDecimal principalDue = Optional.ofNullable(forecast.getPrincipalDue()).orElse(BigDecimal.ZERO);
-            BigDecimal feeDue = Optional.ofNullable(forecast.getFeeDue()).orElse(BigDecimal.ZERO);
-            BigDecimal paidAmount = Optional.ofNullable(forecast.getPaidAmount()).orElse(BigDecimal.ZERO);
-            BigDecimal totalDue = round(principalDue.add(interestDue).add(feeDue));
-
-            // Chỉ cập nhật giá trị tiền lãi và các giá trị tổng hợp.
-            forecast.setInterestDue(interestDue);
-            forecast.setInterestCalculationDetail(detail);
-            forecast.setTotalDue(totalDue);
-            forecast.setRemainingAmount(round(totalDue.subtract(paidAmount)));
-        }
-
-        treasuryForecastRepo.saveAll(affectedForecasts);
-
-        // Cập nhật tổng lãi theo toàn bộ forecast sau khi tính lại.
-        BigDecimal totalInterest = forecasts.stream()
-                .map(TreasuryForecast::getInterestDue)
-                .filter(Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        updateProfile(profile, round(totalInterest));
-    }
-
     public void updateDueForecast(Long treasuryProfileId) {
 
         Instant now = Instant.now();
@@ -839,7 +749,7 @@ public class TreasuryForecastService {
         };
     }
 
-    private List<Instant> generatePrincipalDates(TreasuryProfile profile) {
+    public List<Instant> generatePrincipalDates(TreasuryProfile profile) {
 
         List<Instant> dates = new ArrayList<>();
 
@@ -963,7 +873,7 @@ public class TreasuryForecastService {
 
         // Create transaction detail
         if (hasPrincipal) {
-            List<TreasuryTransactionDetail> principalDetails = createTreasuryDetail(principal);
+            List<TreasuryTransactionDetail> principalDetails = createTreasuryDetail(principal, cid);
             principalDetails = treasuryTransactionDetailRepo.saveAll(principalDetails);
             TreasuryTransactionDTO principalDTO = TreasuryTransaction.toDTO(principal);
             principalDTO.setTreasuryTransactionDetailDTOS(TreasuryTransactionDetail.toListDTO(principalDetails));
@@ -971,7 +881,7 @@ public class TreasuryForecastService {
         }
 
         if (hasInterest) {
-            List<TreasuryTransactionDetail> interestDetails = createTreasuryDetail(interest);
+            List<TreasuryTransactionDetail> interestDetails = createTreasuryDetail(interest, cid);
             interestDetails = treasuryTransactionDetailRepo.saveAll(interestDetails);
             TreasuryTransactionDTO interestDTO = TreasuryTransaction.toDTO(interest);
             interestDTO.setTreasuryTransactionDetailDTOS(TreasuryTransactionDetail.toListDTO(interestDetails));
@@ -981,9 +891,32 @@ public class TreasuryForecastService {
         return result;
     }
 
-    private List<TreasuryTransactionDetail> createTreasuryDetail(TreasuryTransaction header) {
-        TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(
+    public TreasuryTransactionDTO createTreasuryTransactionByUpdateInterest(Long cid,
+                                                                                   String uid,
+                                                                                   TreasuryForecast forecast,
+                                                                                   TreasuryProfile profile){
+
+        TreasuryTransactionDTO result = null;
+
+        TreasuryTransaction interest = createTransactionByType(cid, uid, forecast, profile, Constants.TREASURY_TRANSACTION_TYPE.interest.v());
+        boolean hasInterest = interest.getTotalDue() != null && interest.getTotalDue().compareTo(BigDecimal.ZERO) > 0;
+
+        if (hasInterest) {
+            interest = treasuryTransactionRepo.save(interest);
+            List<TreasuryTransactionDetail> interestDetails = createTreasuryDetail(interest, cid);
+            interestDetails = treasuryTransactionDetailRepo.saveAll(interestDetails);
+            TreasuryTransactionDTO interestDTO = TreasuryTransaction.toDTO(interest);
+            interestDTO.setTreasuryTransactionDetailDTOS(TreasuryTransactionDetail.toListDTO(interestDetails));
+            result = interestDTO;
+        }
+
+        return result;
+    }
+
+    private List<TreasuryTransactionDetail> createTreasuryDetail(TreasuryTransaction header, Long cid) {
+        TreasuryProfile profile = treasuryProfileRepo.findByIdAndCompanyIdAndStatus(
                         header.getTreasuryProfileId(),
+                        cid,
                         Constants.STATUS_ACTIVE
                 ).orElseThrow(() -> new BusinessException(Constants.ValidationCode.profile_not_found));
 
@@ -1004,10 +937,10 @@ public class TreasuryForecastService {
         }
 
         int index = Constants.TREASURY_TRANSACTION_TYPE.interest.v().equalsIgnoreCase(header.getType()) ? 1 : 0;
-        // accountRefType = 2 -> account dùng cho debit detail
-        // accountRefType = 1 -> account dùng cho credit detail
-        Long debitAccountId = getAccountId(items, 2, index);
-        Long creditAccountId = getAccountId(items, 1, index);
+        // accountRefType = 2 -> account dùng cho credit detail
+        // accountRefType = 1 -> account dùng cho debit detail
+        Long debitAccountId = getAccountId(items, 1, index);
+        Long creditAccountId = getAccountId(items, 2, index);
 
         return buildTreasuryTransactionDetails(header, debitAccountId, creditAccountId);
     }

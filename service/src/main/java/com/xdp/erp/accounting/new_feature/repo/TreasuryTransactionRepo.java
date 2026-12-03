@@ -30,8 +30,24 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
 
     Optional<TreasuryTransaction> findByCompanyIdAndForecastId(Long companyId, Long forecastId);
 
-    List<TreasuryTransaction> findByTreasuryTransactionStateAndTreasuryProfileIdInAndCompanyIdAndStateInAndTypeInOrderByPeriodFromAsc(
-            Integer state, List<Long> treasuryProfileIds, Long companyId, List<String> states, List<String> types);
+    @Query("""
+        SELECT t
+        FROM TreasuryTransaction t
+        WHERE t.companyId = :companyId
+          AND t.treasuryTransactionState = :transactionState
+          AND t.treasuryProfileId IN :treasuryProfileIds
+          AND t.state IN :states
+          AND t.type IN :types
+          AND t.cancelStatus IN :cancelStatuses
+        ORDER BY t.periodFrom ASC
+        """)
+    List<TreasuryTransaction> findTransactionsForProcessing(
+            @Param("companyId") Long companyId,
+            @Param("transactionState") Integer transactionState,
+            @Param("treasuryProfileIds") List<Long> treasuryProfileIds,
+            @Param("states") List<String> states,
+            @Param("types") List<String> types,
+            @Param("cancelStatuses") List<Integer> cancelStatuses);
 
     Optional<List<TreasuryTransaction>> findByIdInAndCompanyId(List<Long> ids, Long companyId);
 

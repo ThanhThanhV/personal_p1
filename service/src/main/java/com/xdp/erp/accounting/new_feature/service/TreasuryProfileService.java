@@ -54,6 +54,7 @@ public class TreasuryProfileService {
     private final WorkflowService workflowService;
     private final TreasuryTransactionService treasuryTransactionService;
     private final TreasuryForecastService treasuryForecastService;
+    private final TreasuryInterestService treasuryInterestService;
     //private final ErpMdModuleService erpMdModuleService;
 
     private final TreasuryInterestRepo treasuryInterestRepo;
@@ -108,7 +109,7 @@ public class TreasuryProfileService {
         // Build Snapshot SAU UPDATE phuc vu Save History
         TreasuryProfileHistorySnapshot snapshot = buildSnapshot(header, interestResult.getInterests());
         // Save History
-        saveHistory(header.getId(), cid, uid, snapshot, changes);
+        TreasuryProfileHistory history = saveHistory(header.getId(), cid, uid, snapshot, changes);
         // build response
         TreasuryProfileDTO result = TreasuryProfile.toDTO(header);
         result.setTreasuryInterests(TreasuryInterest.toDTOList(interestResult.getInterests()));
@@ -119,7 +120,8 @@ public class TreasuryProfileService {
                 && header.getTotalDisbursedAmountFcy().compareTo(BigDecimal.ZERO) > 0) {
 
             if (Boolean.TRUE.equals(header.getAllowInterestEffect()) && earliestEffectiveDate != null) {
-                treasuryForecastService.recalculatePaidInterestForecasts(cid, uid, header.getId(), earliestEffectiveDate);
+                treasuryInterestService.recalculatePaidInterestForecasts(cid, uid, header.getId(),
+                        earliestEffectiveDate, history.getId(), history.getVersion());
             } else {
                 treasuryForecastService.reGenerate(cid, uid, header.getId());
             }
@@ -905,7 +907,7 @@ public class TreasuryProfileService {
                 .build();
     }
 
-    private void saveHistory(
+    private TreasuryProfileHistory saveHistory(
             Long profileId,
             Long cid,
             String uid,
@@ -915,7 +917,7 @@ public class TreasuryProfileService {
 
         // Không thay đổi -> không tạo history
         if (changes == null || changes.isEmpty()) {
-            return;
+            return null;
         }
 
         Long version = treasuryProfileHistoryRepo.findTopByTreasuryProfileIdOrderByVersionDesc(profileId)
@@ -946,7 +948,7 @@ public class TreasuryProfileService {
         history.setCreateDate(Instant.now());
         history.setCompanyId(cid);
 
-        treasuryProfileHistoryRepo.save(history);
+        return treasuryProfileHistoryRepo.save(history);
     }
 
     private String toJson(Object data) {
