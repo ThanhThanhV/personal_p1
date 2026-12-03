@@ -90,7 +90,16 @@ public class TreasuryHeaderService {
     @Transactional
     public TreasuryHeaderDTO create(Long cid, String uid, TreasuryHeaderDTO request) {
         // create header
-        validateCreateRequest(request);
+        validateCreateRequest(request, cid);
+        // Gắn tag hủy giao dịch NGAY LÚC TẠO MỚI, nhưng CHƯA đụng vào giao dịch gốc - giao dịch gốc chỉ
+        // chính thức bị đánh dấu CANCEL khi giao dịch hủy này được DUYỆT (xem finishRequest()), vì lúc
+        // tạo còn draft, có thể bị từ chối.
+        TreasuryHeader rootTransaction = resolveRootTreasuryHeaderForCancel(cid, request);
+        if (rootTransaction != null) {
+            request.setCancelStatus(Constants.CANCEL_STATUS_OPEN);
+            request.setRootDocumentNumber(rootTransaction.getDocumentNumber());
+            request.setCancelFromId(rootTransaction.getId());
+        }
         TreasuryHeader header = createHeader(cid, uid, request);
         applyPostingType(request.getTreasuryDetails(), header.getPostingType());
         applyPostingType(request.getTreasuryVendorDetails(), header.getPostingType());
@@ -123,7 +132,7 @@ public class TreasuryHeaderService {
 
     @Transactional
     public TreasuryHeaderDTO update(Long cid, String uid, TreasuryHeaderDTO headerDTO) {
-        validateUpdateRequest(headerDTO);
+        validateUpdateRequest(headerDTO, cid);
         TreasuryHeader oldHeader = getHeader(headerDTO.getId());
         // Update header
         TreasuryHeader newHeader = updateHeader(cid, uid, oldHeader, headerDTO);
@@ -236,7 +245,7 @@ public class TreasuryHeaderService {
             TreasuryHeader form = treasuryHeaderRepo.findByCompanyIdAndId(cid, rootId).orElseThrow(() -> new EntityNotFoundException(TreasuryHeader.class, rootId));
             form.setTransactionStage(state);
             // Lay thong tin HSV
-            TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(form.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
+            TreasuryProfile profile = treasuryProfileRepo.findByIdAndCompanyIdAndStatus(form.getTreasuryProfileId(), cid, Constants.ENTITY_ACTIVE)
                     .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_not_found));
             // Update HSV, du bao, transaction
             treasuryTransactionService.updatePaidAmountByHeaderId(cid, uid, form.getId(), profile,
@@ -265,6 +274,22 @@ public class TreasuryHeaderService {
             // Neu HSV dung du bao thi gen lai du bao hoac tao moi du bao
             if (profile.getUseForecast()){
                 processForecast(cid, uid, form.getTreasuryProfileId());
+            }
+
+            // Giao dịch hủy (cancelStatus = OPEN) chỉ chính thức đánh dấu giao dịch GỐC là CANCEL khi bản
+            // thân nó được DUYỆT - nếu bị từ chối giữa chừng thì giao dịch gốc vẫn giữ nguyên trạng thái.
+            // Mirror TreasuryHeaderService#finishRequest / ApTransHeaderService/ArTransHeaderService#changeStage().
+            if (Objects.equals(state, Constants.WORKFLOW_STATUS.approved.v())
+                    && Objects.equals(form.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)
+                    && form.getCancelFromId() != null) {
+                treasuryHeaderRepo.findByCompanyIdAndId(cid, form.getCancelFromId()).ifPresent(rootTreasuryHeader -> {
+                    rootTreasuryHeader.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                    rootTreasuryHeader.setCancelFromId(form.getId());
+                    rootTreasuryHeader.setUpdateBy(uid);
+                    rootTreasuryHeader.setModifiedDate(Instant.now());
+                    rootTreasuryHeader.setTransactionStage(Constants.WORKFLOW_STATUS.reject.v());
+                    treasuryHeaderRepo.save(rootTreasuryHeader);
+                });
             }
             // Duyệt thành công thì xóa log gây lỗi trước đó
             commonErrorLogService.afterSuccess(cid, rootId, logType);
@@ -1030,7 +1055,7 @@ public class TreasuryHeaderService {
         return template;
     }
 
-    private void validateCreateRequest(TreasuryHeaderDTO createRequest) {
+    private void validateCreateRequest(TreasuryHeaderDTO createRequest, Long cid) {
         if (createRequest == null) {
             throw new BusinessException(Constants.ValidationCode.treasury_header_is_required);
         }
@@ -1047,16 +1072,23 @@ public class TreasuryHeaderService {
             throw new BusinessException(Constants.ValidationCode.treasury_transaction_dto_is_required);
         }
 
-        TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(createRequest.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
+        TreasuryProfile profile = treasuryProfileRepo.findByIdAndCompanyIdAndStatus(createRequest.getTreasuryProfileId(), cid, Constants.ENTITY_ACTIVE)
                 .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_not_found));
 
         createRequest.setCashflowTypeId(profile.getCashflowTypeId());
         createRequest.setExchangeRate(profile.getExchangeRate());
         createRequest.setExchangeRateTypeId(profile.getExchangeRateTypeId());
         createRequest.setExchangeRateType(profile.getExchangeRateType());
+
+        // effect interest khi huy thi payment khi tao chi duoc 1 transacion
+        if (Boolean.TRUE.equals(profile.getAllowInterestEffect())
+                && createRequest.getTransDocType() == 1
+                && createRequest.getTreasuryTransactionDTOS().size() != 1) {
+            throw new BusinessException(Constants.ValidationCode.one_transaction_only);
+        }
     }
 
-    private void validateUpdateRequest(TreasuryHeaderDTO updateRequest) {
+    private void validateUpdateRequest(TreasuryHeaderDTO updateRequest, Long cid) {
         if (updateRequest == null) {
             throw new BusinessException(Constants.ValidationCode.treasury_header_is_required);
         }
@@ -1069,10 +1101,16 @@ public class TreasuryHeaderService {
             throw new BusinessException(Constants.ValidationCode.treasury_transaction_dtos_is_required);
         }
 
-        TreasuryProfile profile = treasuryProfileRepo.findByIdAndStatus(updateRequest.getTreasuryProfileId(), Constants.ENTITY_ACTIVE)
+        TreasuryProfile profile = treasuryProfileRepo.findByIdAndCompanyIdAndStatus(updateRequest.getTreasuryProfileId(), cid, Constants.ENTITY_ACTIVE)
                 .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_not_found));
 
         updateRequest.setCashflowTypeId(profile.getCashflowTypeId());
+
+        if (Boolean.TRUE.equals(profile.getAllowInterestEffect())
+                && updateRequest.getTransDocType() == 1
+                && updateRequest.getTreasuryTransactionDTOS().size() != 1) {
+            throw new BusinessException(Constants.ValidationCode.one_transaction_only);
+        }
     }
 
     private TreasuryHeader createHeader(Long cid, String uid, TreasuryHeaderDTO headerDTO) {
@@ -1616,6 +1654,13 @@ public class TreasuryHeaderService {
                 apTransHeaderService.validateTransactionRequest(cid, uid, createApTransHeaderDTO);
             }
         }
+    }
+
+    private TreasuryHeader resolveRootTreasuryHeaderForCancel(Long cid, TreasuryHeaderDTO dto) {
+        if (dto.getCancelFromId() == null) {
+            return null;
+        }
+        return treasuryHeaderRepo.findByCompanyIdAndId(cid, dto.getCancelFromId()).orElse(null);
     }
 
 }

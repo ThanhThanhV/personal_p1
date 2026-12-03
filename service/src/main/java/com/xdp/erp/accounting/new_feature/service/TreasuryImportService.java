@@ -2580,7 +2580,7 @@ public class TreasuryImportService {
             Long referenceId,
             Integer transDocType) {
 
-        TreasuryProfile profile = getActiveProfile(treasuryProfileId);
+        TreasuryProfile profile = getActiveProfile(treasuryProfileId, cid);
         List<Long> transactionIds = getTransactionIds(dtos);
         List<TreasuryTransaction> transactions = getTransactions(transactionIds, cid);
         //Map<Long, TreasuryTransaction> transactionMap = toTransactionMap(transactions);
@@ -2602,8 +2602,8 @@ public class TreasuryImportService {
 
     }
 
-    private TreasuryProfile getActiveProfile(Long treasuryProfileId) {
-        return treasuryProfileRepo.findByIdAndStatus(treasuryProfileId, Constants.ENTITY_ACTIVE)
+    private TreasuryProfile getActiveProfile(Long treasuryProfileId, Long cid) {
+        return treasuryProfileRepo.findByIdAndCompanyIdAndStatus(treasuryProfileId, cid, Constants.ENTITY_ACTIVE)
                 .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_obj_not_found));
     }
 

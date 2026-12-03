@@ -80,6 +80,9 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
     // Loai giao dich
     private Long transactionTypeId;
 
+    // config lai suat co anh huong toi ky thanh toan da thanh toan khong
+    Boolean allowInterestEffect;
+
     // --------------Thong tin thanh toan-----------
     // Chu ky tra goc
     private Integer principalRepaymentCycle;
@@ -238,6 +241,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .limitAmount(dto.getLimitAmount())
                 .balance(dto.getBalance())
                 .useForecast(dto.getUseForecast())
+                .allowInterestEffect(dto.getAllowInterestEffect())
 
                 .companyId(cid)
                 .createBy(uid)
@@ -386,6 +390,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .limitAmount(entity.getLimitAmount())
                 .balance(entity.getBalance())
                 .useForecast(entity.getUseForecast())
+                .allowInterestEffect(entity.getAllowInterestEffect())
 
                 .status(entity.getStatus())
                 .createBy(entity.getCreateBy())
@@ -467,8 +472,8 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
         this.setLimitAmount(dto.getLimitAmount());
         this.setBalance(dto.getBalance());
         this.setUseForecast(dto.getUseForecast());
+        this.setAllowInterestEffect(dto.getAllowInterestEffect());
 
-        this.setCompanyId(cid);
         this.setUpdateBy(uid);
         this.setModifiedDate(Instant.now());
     }

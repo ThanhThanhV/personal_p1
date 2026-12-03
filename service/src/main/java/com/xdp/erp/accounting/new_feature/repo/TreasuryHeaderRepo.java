@@ -153,6 +153,8 @@ public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
 
     Optional<TreasuryHeader> findByCompanyIdAndId(Long cid, Long id);
 
+    List<TreasuryHeader> findByCompanyIdAndIdIn(Long cid, List<Long> ids);
+
     @Query("select h from TreasuryHeader h " +
             "where h.companyId = :cid and h.transactionStage != :transactionStage and h.status = :status and h.cancelFromId = :cancelFromId")
     TreasuryHeader getByCancelFromIdAndTransactionStage(

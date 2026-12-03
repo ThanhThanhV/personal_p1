@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.dto.ApInvoicePaymentRequestCheckDTO;
 import com.xdp.erp.accounting.dto.ApInvoiceToPayDTO;
 import com.xdp.erp.accounting.dto.ApVendorInvoicesToPayDTO;
 import com.xdp.erp.accounting.dto.PaymentRequestPaymentStatusDTO;
@@ -12,6 +13,7 @@ import com.xdp.erp.accounting.repo.ApTransDetailsRepo;
 import com.xdp.erp.accounting.repo.ApTransHeaderRepo;
 import com.xdp.erp.accounting.request.ApInvoicePaymentRequestLinkRequest;
 import com.xdp.erp.accounting.request.ApInvoicesToPayRequest;
+import com.xdp.erp.accounting.share.dto.VendorDTO;
 import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.SqlUtil;
@@ -29,6 +31,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -137,9 +140,103 @@ public class ApInvoicesToPayService {
 
     /**
      * Kiểm tra trước khi tạo đề nghị bên eoffice: hoá đơn còn mở, số tiền không vượt số còn có thể đề nghị.
+     * Nhận được hoá đơn của nhiều NCC / loại tiền (kiểm tra một lần cho tất cả các nhóm trước khi tạo từng đề nghị).
+     * <p>
+     * Không ném lỗi nghiệp vụ theo dòng: trả kết quả đạt / không đạt kèm lỗi của từng dòng, nhóm theo NCC + loại tiền
+     * (mỗi nhóm là một đề nghị sẽ tạo) để màn hiện popup xem trước. Dòng không xác định được hoá đơn nằm ở nhóm cuối
+     * có vendorId null.
      */
-    public void checkPaymentRequest(Long cid, ApInvoicePaymentRequestLinkRequest request) {
-        validateItems(cid, request, null);
+    public ApInvoicePaymentRequestCheckDTO checkPaymentRequest(Long cid, String uid, ApInvoicePaymentRequestLinkRequest request) {
+        Evaluation evaluation = evaluate(cid, request, null);
+        var items = request.getItems();
+
+        record GroupKey(Long vendorId, Long currencyId) {
+        }
+        GroupKey unresolvedKey = new GroupKey(null, null);
+        Map<Integer, GroupKey> keyByIndex = new HashMap<>();
+        Map<Integer, ApInvoicePaymentRequestCheckDTO.Line> lineByIndex = new HashMap<>();
+
+        for (HeaderCheck check : evaluation.headers()) {
+            Long currencyId = check.header() == null ? null : check.header().getFromCurrencyId();
+            for (int i : check.itemIndexes()) {
+                var item = items.get(i);
+                ApTransDetails detail = evaluation.detailById().get(item.getItemId());
+                List<String> errors = new ArrayList<>(check.errors());
+                errors.addAll(evaluation.lineErrors().getOrDefault(i, List.of()));
+                keyByIndex.put(i, new GroupKey(detail.getVendorId(), currencyId));
+                lineByIndex.put(i, ApInvoicePaymentRequestCheckDTO.Line.builder()
+                        .itemId(item.getItemId())
+                        .apHeaderId(check.headerId())
+                        .documentNumber(check.label())
+                        .description(detail.getDescription())
+                        .amount(item.getAmount())
+                        .invoiceAvailableAmount(check.available())
+                        .valid(errors.isEmpty())
+                        .errors(errors)
+                        .build());
+            }
+        }
+        for (int i : evaluation.unresolved()) {
+            var item = items.get(i);
+            keyByIndex.put(i, unresolvedKey);
+            lineByIndex.put(i, ApInvoicePaymentRequestCheckDTO.Line.builder()
+                    .itemId(item.getItemId())
+                    .amount(item.getAmount())
+                    .valid(false)
+                    .errors(evaluation.lineErrors().getOrDefault(i, List.of()))
+                    .build());
+        }
+
+        // Giữ thứ tự dòng như request
+        Map<GroupKey, List<ApInvoicePaymentRequestCheckDTO.Line>> linesByGroup = new LinkedHashMap<>();
+        for (int i = 0; i < items.size(); i++) {
+            linesByGroup.computeIfAbsent(keyByIndex.get(i), k -> new ArrayList<>()).add(lineByIndex.get(i));
+        }
+
+        Set<Long> vendorIds = linesByGroup.keySet().stream()
+                .map(GroupKey::vendorId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        var vendorById = vendorIds.isEmpty() ? Map.<Long, VendorDTO>of()
+                : erpMdModuleService.findByVendorIds(cid, uid, vendorIds).stream()
+                .filter(v -> v.getId() != null)
+                .collect(Collectors.toMap(v -> v.getId(), Function.identity(), (a, b) -> a));
+
+        List<ApInvoicePaymentRequestCheckDTO.Group> groups = new ArrayList<>();
+        linesByGroup.forEach((key, lines) -> {
+            var vendor = key.vendorId() == null ? null : vendorById.get(key.vendorId());
+            groups.add(ApInvoicePaymentRequestCheckDTO.Group.builder()
+                    .vendorId(key.vendorId())
+                    .vendorCode(vendor == null ? null : vendor.getVendorCode())
+                    .vendorName(vendor == null ? null : vendor.getVendorName())
+                    .currencyId(key.currencyId())
+                    .valid(lines.stream().allMatch(ApInvoicePaymentRequestCheckDTO.Line::isValid))
+                    .itemCount(lines.size())
+                    .amount(sumAmount(lines))
+                    .items(lines)
+                    .build());
+        });
+        // Sắp theo mã NCC như danh sách; nhóm dòng không xác định được hoá đơn để cuối
+        groups.sort(Comparator.comparing((ApInvoicePaymentRequestCheckDTO.Group g) -> g.getVendorId() == null)
+                .thenComparing(ApInvoicePaymentRequestCheckDTO.Group::getVendorCode, Comparator.nullsLast(Comparator.naturalOrder())));
+
+        int validCount = (int) lineByIndex.values().stream().filter(ApInvoicePaymentRequestCheckDTO.Line::isValid).count();
+        return ApInvoicePaymentRequestCheckDTO.builder()
+                .valid(validCount == items.size())
+                .totalCount(items.size())
+                .validCount(validCount)
+                .invalidCount(items.size() - validCount)
+                .totalAmount(sumAmount(lineByIndex.values()))
+                .requestCount((int) groups.stream().filter(g -> g.getVendorId() != null).count())
+                .groups(groups)
+                .build();
+    }
+
+    private static BigDecimal sumAmount(Collection<ApInvoicePaymentRequestCheckDTO.Line> lines) {
+        return lines.stream()
+                .map(ApInvoicePaymentRequestCheckDTO.Line::getAmount)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     /**
@@ -159,6 +256,15 @@ public class ApInvoicesToPayService {
         Map<Long, Long> currencyByHeaderId = new HashMap<>();
         validated.detailById().values().forEach(d -> currencyByHeaderId.computeIfAbsent(d.getApTransHeaderId(),
                 headerId -> apTransHeaderRepo.findByCompanyIdAndId(cid, headerId).map(h -> h.getFromCurrencyId()).orElse(null)));
+
+        // Màn hoá đơn cần thanh toán cho chọn nhiều NCC rồi gom nhóm, mỗi nhóm một đề nghị bên eoffice:
+        // một đề nghị chỉ được gắn hoá đơn của một NCC, một loại tiền
+        if (validated.detailById().values().stream().map(ApTransDetails::getVendorId).distinct().count() > 1) {
+            throw new BusinessException("Một đề nghị thanh toán chỉ gồm hoá đơn của một nhà cung cấp");
+        }
+        if (currencyByHeaderId.values().stream().distinct().count() > 1) {
+            throw new BusinessException("Một đề nghị thanh toán chỉ gồm hoá đơn cùng loại tiền");
+        }
 
         // Thay liên kết cũ của cùng đề nghị (gọi lại khi lưu lại đề nghị)
         List<ApInvoicePaymentRequest> old = linkRepo.findByCompanyIdAndPaymentRequestIdAndStatus(cid, request.getPaymentRequestId(), Constants.ENTITY_ACTIVE);
@@ -333,74 +439,132 @@ public class ApInvoicesToPayService {
     }
 
     /**
+     * Kết quả kiểm tra một hoá đơn (header) gồm các dòng được chọn.
+     *
+     * @param itemIndexes vị trí các dòng của hoá đơn trong request.items
+     * @param available   số còn có thể đề nghị của hoá đơn; null nếu hoá đơn không đề nghị được
+     * @param errors      lỗi chung của hoá đơn, áp cho mọi dòng của nó
+     */
+    private record HeaderCheck(Long headerId, ApTransHeader header, String label, List<Integer> itemIndexes,
+                               BigDecimal available, List<String> errors) {
+    }
+
+    /**
+     * @param lineErrors lỗi riêng từng dòng theo vị trí trong request.items (thiếu id, không tồn tại, bị lặp, số tiền <= 0)
+     * @param unresolved vị trí các dòng không xác định được hoá đơn (thiếu id, không tồn tại, bị lặp)
+     */
+    private record Evaluation(Map<Long, ApTransDetails> detailById, Map<Long, BigDecimal[]> cleared,
+                              List<HeaderCheck> headers, Map<Integer, List<String>> lineErrors,
+                              List<Integer> unresolved) {
+    }
+
+    /**
+     * Kiểm tra từng dòng / từng hoá đơn, không ném lỗi nghiệp vụ (trừ khi request rỗng) để trả được kết quả theo dòng.
+     *
      * @param replacingRequestId đề nghị đang được lưu lại: liên kết cũ của nó không tính vào số đã đề nghị
      */
-    private ValidatedItems validateItems(Long cid, ApInvoicePaymentRequestLinkRequest request, Long replacingRequestId) {
+    private Evaluation evaluate(Long cid, ApInvoicePaymentRequestLinkRequest request, Long replacingRequestId) {
         if (request == null || request.getItems() == null || request.getItems().isEmpty()) {
             throw new BusinessException("Chưa có hoá đơn nào để đề nghị thanh toán");
         }
-        Set<Long> itemIds = request.getItems().stream()
+        var items = request.getItems();
+        Set<Long> itemIds = items.stream()
                 .map(ApInvoicePaymentRequestLinkRequest.Item::getItemId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
-        Map<Long, ApTransDetails> detailById = apTransDetailsRepo.findByCompanyIdAndIdIn(cid, itemIds).stream()
+        Map<Long, ApTransDetails> detailById = itemIds.isEmpty() ? Map.of()
+                : apTransDetailsRepo.findByCompanyIdAndIdIn(cid, itemIds).stream()
                 .collect(Collectors.toMap(ApTransDetails::getId, Function.identity()));
-        if (itemIds.size() != request.getItems().size() || detailById.size() != itemIds.size()) {
-            throw new BusinessException("Có hoá đơn không tồn tại hoặc bị lặp trong danh sách");
+
+        Map<Integer, List<String>> lineErrors = new HashMap<>();
+        List<Integer> unresolved = new ArrayList<>();
+        // Thanh toán theo hoá đơn: số còn lại, đã đề nghị, trạng thái tính theo hoá đơn (header) của dòng được chọn
+        Map<Long, List<Integer>> indexesByHeader = new LinkedHashMap<>();
+        Set<Long> seen = new HashSet<>();
+        for (int i = 0; i < items.size(); i++) {
+            Long itemId = items.get(i).getItemId();
+            ApTransDetails detail = itemId == null ? null : detailById.get(itemId);
+            String error = itemId == null ? "thiếu id dòng hoá đơn"
+                    : detail == null ? "dòng hoá đơn không tồn tại"
+                    : !seen.add(itemId) ? "dòng hoá đơn bị lặp trong danh sách"
+                    : null;
+            if (error != null) {
+                lineErrors.computeIfAbsent(i, k -> new ArrayList<>()).add(error);
+                unresolved.add(i);
+                continue;
+            }
+            indexesByHeader.computeIfAbsent(detail.getApTransHeaderId(), k -> new ArrayList<>()).add(i);
         }
 
-        // Thanh toán theo hoá đơn: số còn lại, đã đề nghị, trạng thái tính theo hoá đơn (header) của dòng được chọn
-        Map<Long, List<ApInvoicePaymentRequestLinkRequest.Item>> itemsByHeader = request.getItems().stream()
-                .collect(Collectors.groupingBy(i -> detailById.get(i.getItemId()).getApTransHeaderId(), LinkedHashMap::new, Collectors.toList()));
-        Map<Long, ApTransHeader> headers = apTransHeaderRepo.findAllById(itemsByHeader.keySet()).stream()
+        Map<Long, ApTransHeader> headers = indexesByHeader.isEmpty() ? Map.of()
+                : apTransHeaderRepo.findAllById(indexesByHeader.keySet()).stream()
                 .collect(Collectors.toMap(ApTransHeader::getId, Function.identity()));
-        var linksByHeader = activeLinksByHeader(cid, itemsByHeader.keySet());
-        Set<Long> approvedPayments = approvedPaymentIds(cid, linksByHeader.values());
+        var linksByHeader = indexesByHeader.isEmpty() ? Map.<Long, List<ApInvoicePaymentRequest>>of()
+                : activeLinksByHeader(cid, indexesByHeader.keySet());
+        Set<Long> approvedPayments = linksByHeader.isEmpty() ? Set.of() : approvedPaymentIds(cid, linksByHeader.values());
         Map<Long, BigDecimal[]> cleared = new HashMap<>();
 
-        List<String> errors = new ArrayList<>();
-        for (var entry : itemsByHeader.entrySet()) {
-            ApTransHeader header = headers.get(entry.getKey());
-            ApTransDetails anyDetail = detailById.get(entry.getValue().getFirst().getItemId());
-            String label = StringUtils.defaultIfBlank(anyDetail.getDocumentNumberHeader(), String.valueOf(entry.getKey()));
+        List<HeaderCheck> checks = new ArrayList<>();
+        for (var entry : indexesByHeader.entrySet()) {
+            Long headerId = entry.getKey();
+            List<Integer> indexes = entry.getValue();
+            ApTransHeader header = headers.get(headerId);
+            ApTransDetails anyDetail = detailById.get(items.get(indexes.getFirst()).getItemId());
+            String label = StringUtils.defaultIfBlank(anyDetail.getDocumentNumberHeader(), String.valueOf(headerId));
+            List<String> errors = new ArrayList<>();
+            BigDecimal available = null;
             if (header == null || header.getPayableBaseAmount() == null) {
-                errors.add(label + ": hoá đơn chưa được tính công nợ (chạy /header-clearing/recalc)");
-                continue;
-            }
-            if (!Objects.equals(header.getClearingStatus(), Constants.CONTRA_STATUS_OPEN)) {
-                errors.add(label + ": hoá đơn đã thanh toán xong");
-                continue;
-            }
-            BigDecimal amount = BigDecimal.ZERO;
-            boolean invalidAmount = false;
-            for (var item : entry.getValue()) {
-                if (item.getAmount() == null || item.getAmount().signum() <= 0) {
-                    invalidAmount = true;
-                } else {
-                    amount = amount.add(item.getAmount());
+                errors.add("hoá đơn chưa được tính công nợ (chạy /header-clearing/recalc)");
+            } else if (!Objects.equals(header.getClearingStatus(), Constants.CONTRA_STATUS_OPEN)) {
+                errors.add("hoá đơn đã thanh toán xong");
+            } else {
+                BigDecimal amount = BigDecimal.ZERO;
+                for (int i : indexes) {
+                    BigDecimal itemAmount = items.get(i).getAmount();
+                    if (itemAmount == null || itemAmount.signum() <= 0) {
+                        lineErrors.computeIfAbsent(i, k -> new ArrayList<>()).add("số tiền đề nghị phải lớn hơn 0");
+                    } else {
+                        amount = amount.add(itemAmount);
+                    }
+                }
+                BigDecimal paid = nz(header.getClearedBaseAmount());
+                BigDecimal[] headerCleared = {paid, nz(header.getClearedLocalAmount())};
+                indexes.forEach(i -> cleared.put(items.get(i).getItemId(), headerCleared));
+                BigDecimal remaining = nz(header.getPayableBaseAmount()).subtract(paid).max(BigDecimal.ZERO);
+                List<ApInvoicePaymentRequest> otherLinks = linksByHeader.getOrDefault(headerId, List.of()).stream()
+                        .filter(x -> !Objects.equals(x.getPaymentRequestId(), replacingRequestId))
+                        .toList();
+                available = remaining.subtract(pendingRequested(otherLinks, approvedPayments)).max(BigDecimal.ZERO);
+                if (amount.compareTo(available) > 0) {
+                    errors.add("số tiền đề nghị " + amount.stripTrailingZeros().toPlainString()
+                            + " vượt số còn có thể đề nghị " + available.stripTrailingZeros().toPlainString());
                 }
             }
-            if (invalidAmount) {
-                errors.add(label + ": số tiền đề nghị phải lớn hơn 0");
-                continue;
-            }
-            BigDecimal paid = nz(header.getClearedBaseAmount());
-            BigDecimal[] headerCleared = {paid, nz(header.getClearedLocalAmount())};
-            entry.getValue().forEach(i -> cleared.put(i.getItemId(), headerCleared));
-            BigDecimal remaining = nz(header.getPayableBaseAmount()).subtract(paid).max(BigDecimal.ZERO);
-            List<ApInvoicePaymentRequest> otherLinks = linksByHeader.getOrDefault(entry.getKey(), List.of()).stream()
-                    .filter(x -> !Objects.equals(x.getPaymentRequestId(), replacingRequestId))
-                    .toList();
-            BigDecimal available = remaining.subtract(pendingRequested(otherLinks, approvedPayments)).max(BigDecimal.ZERO);
-            if (amount.compareTo(available) > 0) {
-                errors.add(label + ": số tiền đề nghị " + amount.stripTrailingZeros().toPlainString()
-                        + " vượt số còn có thể đề nghị " + available.stripTrailingZeros().toPlainString());
-            }
+            checks.add(new HeaderCheck(headerId, header, label, indexes, available, errors));
+        }
+        return new Evaluation(detailById, cleared, checks, lineErrors, unresolved);
+    }
+
+    /**
+     * Như {@link #evaluate} nhưng ném lỗi nghiệp vụ nếu có dòng không hợp lệ (dùng khi lưu liên kết).
+     */
+    private ValidatedItems validateItems(Long cid, ApInvoicePaymentRequestLinkRequest request, Long replacingRequestId) {
+        Evaluation evaluation = evaluate(cid, request, replacingRequestId);
+        if (!evaluation.unresolved().isEmpty()) {
+            throw new BusinessException("Có hoá đơn không tồn tại hoặc bị lặp trong danh sách");
+        }
+        List<String> errors = new ArrayList<>();
+        for (HeaderCheck check : evaluation.headers()) {
+            check.errors().forEach(e -> errors.add(check.label() + ": " + e));
+            check.itemIndexes().stream()
+                    .flatMap(i -> evaluation.lineErrors().getOrDefault(i, List.of()).stream())
+                    .distinct()
+                    .forEach(e -> errors.add(check.label() + ": " + e));
         }
         if (!errors.isEmpty()) {
             throw new BusinessException(String.join("; ", errors));
         }
-        return new ValidatedItems(detailById, cleared);
+        return new ValidatedItems(evaluation.detailById(), evaluation.cleared());
     }
 
     /** Tổng công nợ và số đã trả của một hoá đơn: [nguyên tệ, quy đổi]. */

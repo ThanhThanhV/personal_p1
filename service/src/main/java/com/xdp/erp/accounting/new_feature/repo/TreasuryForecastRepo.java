@@ -79,9 +79,9 @@ public interface TreasuryForecastRepo extends BaseRepo<TreasuryForecast, Long> {
         from TreasuryForecast tf
         left join TreasuryProfile tp on tf.treasuryProfileId = tp.id
         left join TreasuryTransaction principal
-        on tf.id = principal.forecastId and principal.type = 'PRINCIPAL' and principal.cancelStatus IN (0, 2)
+        on tf.id = principal.forecastId and principal.type = 'PRINCIPAL' and principal.cancelStatus IN (0)
         left join TreasuryTransaction interest
-        on tf.id = interest.forecastId and interest.type = 'INTEREST' and interest.cancelStatus IN (0, 2)
+        on tf.id = interest.forecastId and interest.type = 'INTEREST' and interest.cancelStatus IN (0)
         where tf.companyId = :cid
         and (tf.treasuryProfileId IN :treasuryProfileIds or 0 in :treasuryProfileIds)
         and (tf.state IN :states)

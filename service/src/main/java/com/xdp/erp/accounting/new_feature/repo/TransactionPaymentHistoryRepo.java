@@ -12,4 +12,6 @@ public interface TransactionPaymentHistoryRepo extends BaseRepo<TransactionPayme
     void deleteByTreasuryHeaderIdAndState(Long treasuryHeaderId, String state);
 
     List<TransactionPaymentHistory> findByTreasuryHeaderIdAndCompanyId(Long treasuryHeaderId, Long companyId);
+
+    List<TransactionPaymentHistory> findByTreasuryTransactionIdAndCompanyId(Long treasuryTransactionId, Long companyId);
 }
