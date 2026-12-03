@@ -132,7 +132,7 @@ public class FinancialStatementReportService {
         }
 
         List<FinancialStatementRowDTO> rows = computeRows(
-                cid, uid, cfg, fromPeriod, toPeriod, prevFromPeriod, prevToPeriod, allPeriods, true, sobId);
+                cid, uid, cfg, cfg, fromPeriod, toPeriod, prevFromPeriod, prevToPeriod, allPeriods, true);
         log.info("[BCTHTC] Completed reportCode={}: configMs={}, periodsMs={}, computeMs={}, totalMs={}",
                 reportCode, elapsedMillis(started, configLoaded), elapsedMillis(configLoaded, periodsLoaded),
                 elapsedMillis(periodsLoaded, System.nanoTime()), elapsedMillis(started, System.nanoTime()));
@@ -291,7 +291,7 @@ public class FinancialStatementReportService {
         List<FinancialStatementRowDTO> rows = getReportV2(cid, uid, reportCode,
                 reportRequest.getFromPeriodId(), reportRequest.getToPeriodId(),
                 reportRequest.getPrevFromPeriodId(), reportRequest.getPrevToPeriodId(),
-                reportRequest.getSobId());
+                reportRequest.getSobId(), reportRequest.getPrevSobId());
 
         List<FinancialStatementRowDTO> visibleRows = filterVisibleRows(rows);
 
@@ -481,9 +481,18 @@ public class FinancialStatementReportService {
             Long fromPeriodId,     Long toPeriodId,
             Long prevFromPeriodId, Long prevToPeriodId,
             Long sobId) {
+        return getReportV2(cid, uid, reportCode, fromPeriodId, toPeriodId, prevFromPeriodId, prevToPeriodId, sobId, null);
+    }
 
-        ReportConfig cfg = loadConfig(cid, uid, reportCode, sobId);
-        if (cfg == null) return Collections.emptyList();
+    public List<FinancialStatementRowDTO> getReportV2(
+            Long cid, String uid,
+            String reportCode,
+            Long fromPeriodId,     Long toPeriodId,
+            Long prevFromPeriodId, Long prevToPeriodId,
+            Long sobId,            Long prevSobId) {
+
+        ReportStructure structure = loadReportStructure(cid, reportCode);
+        if (structure == null) return Collections.emptyList();
 
         List<PeriodDTO> allPeriods = erpMdModuleService.getAllPeriodDTO(cid, uid);
 
@@ -492,7 +501,27 @@ public class FinancialStatementReportService {
         PeriodDTO prevFromPeriod = (prevFromPeriodId != null && prevToPeriodId != null) ? findPeriodById(allPeriods, prevFromPeriodId, "prevFromPeriodId") : null;
         PeriodDTO prevToPeriod   = (prevFromPeriodId != null && prevToPeriodId != null) ? findPeriodById(allPeriods, prevToPeriodId,   "prevToPeriodId")   : null;
 
-        return computeRows(cid, uid, cfg, fromPeriod, toPeriod, prevFromPeriod, prevToPeriod, allPeriods, false, sobId);
+        AccountMapping curMapping = resolveAccountMapping(cid, uid, sobId, structure.allLines());
+        Long effectivePrevSobId = prevSobId != null ? prevSobId : sobId;
+        AccountMapping prevMapping;
+        if (prevFromPeriod == null || prevToPeriod == null) {
+            prevMapping = AccountMapping.empty();
+        } else if (Objects.equals(effectivePrevSobId, sobId)) {
+            prevMapping = curMapping;
+        } else {
+            prevMapping = resolveAccountMapping(cid, uid, effectivePrevSobId, structure.allLines());
+        }
+
+        if (curMapping.accountIdList().isEmpty() && prevMapping.accountIdList().isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        ReportConfig curCfg = buildReportConfig(structure, curMapping);
+        ReportConfig prevCfg = Objects.equals(prevMapping, curMapping)
+                ? curCfg
+                : buildReportConfig(structure, prevMapping);
+
+        return computeRows(cid, uid, curCfg, prevCfg, fromPeriod, toPeriod, prevFromPeriod, prevToPeriod, allPeriods, false);
     }
 
     // =========================================================================
@@ -501,12 +530,12 @@ public class FinancialStatementReportService {
 
     private List<FinancialStatementRowDTO> computeRows(
             Long cid, String uid,
-            ReportConfig cfg,
+            ReportConfig curCfg,
+            ReportConfig prevCfg,
             PeriodDTO fromPeriod,     PeriodDTO toPeriod,
             PeriodDTO prevFromPeriod, PeriodDTO prevToPeriod,
             List<PeriodDTO> allPeriods,
-            boolean isBalanceSheet,
-            Long sobId) {
+            boolean isBalanceSheet) {
 
         final boolean hasCurrent = fromPeriod != null && toPeriod != null;
         final boolean hasPrev    = prevFromPeriod != null && prevToPeriod != null;
@@ -516,13 +545,13 @@ public class FinancialStatementReportService {
         if (isBalanceSheet) {
             if (hasCurrent && hasPrev) {
                 List<FinancialStatementYearData> years = financialStatementParallelExecutor.runPair(
-                        () -> computeFinancialStatementYear(cid, uid, fromPeriod, toPeriod, cfg, allPeriods),
-                        () -> computeFinancialStatementYear(cid, uid, prevFromPeriod, prevToPeriod, cfg, allPeriods));
+                        () -> computeFinancialStatementYear(cid, uid, fromPeriod, toPeriod, curCfg, allPeriods),
+                        () -> computeFinancialStatementYear(cid, uid, prevFromPeriod, prevToPeriod, prevCfg, allPeriods));
                 currentYear = years.get(0);
                 previousYear = years.get(1);
             } else {
-                if (hasCurrent) currentYear = computeFinancialStatementYear(cid, uid, fromPeriod, toPeriod, cfg, allPeriods);
-                if (hasPrev) previousYear = computeFinancialStatementYear(cid, uid, prevFromPeriod, prevToPeriod, cfg, allPeriods);
+                if (hasCurrent) currentYear = computeFinancialStatementYear(cid, uid, fromPeriod, toPeriod, curCfg, allPeriods);
+                if (hasPrev) previousYear = computeFinancialStatementYear(cid, uid, prevFromPeriod, prevToPeriod, prevCfg, allPeriods);
             }
         }
 
@@ -531,7 +560,7 @@ public class FinancialStatementReportService {
         // opening, document eligibility and signed amount rules without changing that report's API.
         Map<Long, BigDecimal> currentOpeningMap = currentYear.opening();
         Map<Long, BigDecimal> currentClosingMap = currentYear.closing();
-        if (hasCurrent && !isBalanceSheet) {
+        if (hasCurrent && !isBalanceSheet && !curCfg.accountIdList().isEmpty()) {
             List<Long> currentPeriodIds = erpMdModuleService
                     .getBetweenPeriod(cid, uid, fromPeriod.getStartDate(), DateTimeUtils.getEndOfDate(toPeriod.getEndDate())).stream()
                     .sorted(Comparator.comparing(PeriodDTO::getStartDate))
@@ -539,9 +568,9 @@ public class FinancialStatementReportService {
                     .collect(Collectors.toList());
             List<OffsettingAccountBalanceSummaryDTO> currentSummaries =
                     historyQueryService.getBalanceByPeriodRange(
-                            cid, uid, cfg.accountIdList, currentPeriodIds);
+                            cid, uid, curCfg.accountIdList, currentPeriodIds);
             for (OffsettingAccountBalanceSummaryDTO s : currentSummaries) {
-                char nature = resolveNature(s.getAccountId(), cfg.idToCodeMap);
+                char nature = resolveNature(s.getAccountId(), curCfg.idToCodeMap);
                 currentOpeningMap.put(s.getAccountId(),
                         displayBalance(nature, s.getOpeningDebitBalance(), s.getOpeningCreditBalance()));
                 currentClosingMap.put(s.getAccountId(),
@@ -552,7 +581,7 @@ public class FinancialStatementReportService {
         // Previous period range: opening của prevFromPeriod, closing của prevToPeriod
         Map<Long, BigDecimal> prevOpeningMap = previousYear.opening();
         Map<Long, BigDecimal> prevClosingMap = previousYear.closing();
-        if (hasPrev && !isBalanceSheet) {
+        if (hasPrev && !isBalanceSheet && !prevCfg.accountIdList().isEmpty()) {
             List<Long> prevPeriodIds = erpMdModuleService
                     .getBetweenPeriod(cid, uid, prevFromPeriod.getStartDate(), DateTimeUtils.getEndOfDate(prevToPeriod.getEndDate())).stream()
                     .sorted(Comparator.comparing(PeriodDTO::getStartDate))
@@ -560,9 +589,9 @@ public class FinancialStatementReportService {
                     .collect(Collectors.toList());
             List<OffsettingAccountBalanceSummaryDTO> prevSummaries =
                     historyQueryService.getBalanceByPeriodRange(
-                            cid, uid, cfg.accountIdList, prevPeriodIds);
+                            cid, uid, prevCfg.accountIdList, prevPeriodIds);
             for (OffsettingAccountBalanceSummaryDTO s : prevSummaries) {
-                char nature = resolveNature(s.getAccountId(), cfg.idToCodeMap);
+                char nature = resolveNature(s.getAccountId(), prevCfg.idToCodeMap);
                 prevOpeningMap.put(s.getAccountId(),
                         displayBalance(nature, s.getOpeningDebitBalance(), s.getOpeningCreditBalance()));
                 prevClosingMap.put(s.getAccountId(),
@@ -572,14 +601,14 @@ public class FinancialStatementReportService {
 
         // Transaction details
         ReportDetailsIndex currentDetails = new ReportDetailsIndex(isBalanceSheet
-                ? currentYear.formulaDetails() : hasCurrent
+                ? currentYear.formulaDetails() : (hasCurrent && !curCfg.accountIdList().isEmpty())
                 ? filterValidHeaders(cid, offsettingItemRepo.findForReportDetailInAccount(
-                        cid, fromPeriod.getStartDate(), DateTimeUtils.getEndOfDate(toPeriod.getEndDate()), cfg.accountIdList))
+                        cid, fromPeriod.getStartDate(), DateTimeUtils.getEndOfDate(toPeriod.getEndDate()), curCfg.accountIdList))
                 : Collections.emptyList());
         ReportDetailsIndex prevDetails = new ReportDetailsIndex(isBalanceSheet
-                ? previousYear.formulaDetails() : hasPrev
+                ? previousYear.formulaDetails() : (hasPrev && !prevCfg.accountIdList().isEmpty())
                 ? filterValidHeaders(cid, offsettingItemRepo.findForReportDetailInAccount(
-                        cid, prevFromPeriod.getStartDate(), DateTimeUtils.getEndOfDate(prevToPeriod.getEndDate()), cfg.accountIdList))
+                        cid, prevFromPeriod.getStartDate(), DateTimeUtils.getEndOfDate(prevToPeriod.getEndDate()), prevCfg.accountIdList))
                 : Collections.emptyList());
 
         final Map<Long, BigDecimal> finalCurrentOpeningMap = currentOpeningMap;
@@ -591,7 +620,7 @@ public class FinancialStatementReportService {
         Map<String, FinancialStatementRowDTO> resultMap = new LinkedHashMap<>();
 
         // Pass 1: CHI_TIET
-        for (TaxReportItem item : cfg.items) {
+        for (TaxReportItem item : curCfg.items) {
             FinancialStatementRowDTO row = FinancialStatementRowDTO.builder()
                     .itemCode(item.getItemCode())
                     .itemName(item.getItemName())
@@ -604,15 +633,15 @@ public class FinancialStatementReportService {
                     .build();
 
             if (CHI_TIET.equals(item.getItemType())) {
-                TaxReportFormula formula = cfg.formulaByItemId.get(item.getId());
+                TaxReportFormula formula = curCfg.formulaByItemId.get(item.getId());
 
-                BigDecimal cur = hasCurrent
-                        ? evalFormula(formula, cfg.linesByFormulaId, finalCurrentOpeningMap, finalCurrentClosingMap, currentDetails, cfg.codeToIdMap)
+                BigDecimal cur = (hasCurrent && !curCfg.accountIdList().isEmpty())
+                        ? evalFormula(formula, curCfg.linesByFormulaId, finalCurrentOpeningMap, finalCurrentClosingMap, currentDetails, curCfg.codeToIdMap)
                         : BigDecimal.ZERO;
-                BigDecimal prev = hasPrev
-                        ? evalFormula(formula, cfg.linesByFormulaId, finalPrevOpeningMap, finalPrevClosingMap, finalPrevDetails, cfg.codeToIdMap)
+                BigDecimal prev = (hasPrev && !prevCfg.accountIdList().isEmpty())
+                        ? evalFormula(formula, prevCfg.linesByFormulaId, finalPrevOpeningMap, finalPrevClosingMap, finalPrevDetails, prevCfg.codeToIdMap)
                         : (isBalanceSheet
-                                ? evalFormula(formula, cfg.linesByFormulaId, finalCurrentOpeningMap, finalCurrentOpeningMap, finalPrevDetails, cfg.codeToIdMap)
+                                ? evalFormula(formula, curCfg.linesByFormulaId, finalCurrentOpeningMap, finalCurrentOpeningMap, finalPrevDetails, curCfg.codeToIdMap)
                                 : BigDecimal.ZERO);
 
                 row.setCurrentYearAmount(cur);
@@ -631,12 +660,12 @@ public class FinancialStatementReportService {
         }
 
         // Pass 2: TONG_HOP — topological sort để 1 pass duy nhất, đúng thứ tự phụ thuộc
-        for (TaxReportItem item : topoSortTonghop(cfg)) {
-            TaxReportFormula formula = cfg.formulaByItemId.get(item.getId());
+        for (TaxReportItem item : topoSortTonghop(curCfg)) {
+            TaxReportFormula formula = curCfg.formulaByItemId.get(item.getId());
             FinancialStatementRowDTO row = resultMap.get(rowKey(item));
             if (row == null) continue;
-            row.setCurrentYearAmount(sumRefItems(formula, cfg.linesByFormulaId, resultMap, r -> r.getCurrentYearAmount()));
-            row.setPreviousYearAmount(sumRefItems(formula, cfg.linesByFormulaId, resultMap, r -> r.getPreviousYearAmount()));
+            row.setCurrentYearAmount(sumRefItems(formula, curCfg.linesByFormulaId, resultMap, r -> r.getCurrentYearAmount()));
+            row.setPreviousYearAmount(sumRefItems(formula, curCfg.linesByFormulaId, resultMap, r -> r.getPreviousYearAmount()));
         }
 
         return new ArrayList<>(resultMap.values());
@@ -647,6 +676,14 @@ public class FinancialStatementReportService {
     // =========================================================================
 
     private ReportConfig loadConfig(Long cid, String uid, String reportCode, Long sobId) {
+        ReportStructure structure = loadReportStructure(cid, reportCode);
+        if (structure == null) return null;
+        AccountMapping mapping = resolveAccountMapping(cid, uid, sobId, structure.allLines());
+        if (mapping.accountIdList().isEmpty()) return null;
+        return buildReportConfig(structure, mapping);
+    }
+
+    private ReportStructure loadReportStructure(Long cid, String reportCode) {
         List<TaxReportItem> items = taxReportItemRepo
                 .findByReportCodeAndCompanyIdOrderBySortOrderAsc(reportCode, cid);
         if (CollectionUtils.isEmpty(items)) return null;
@@ -662,7 +699,15 @@ public class FinancialStatementReportService {
                 .filter(f -> COL_AMOUNT.equals(f.getColumnType()))
                 .collect(Collectors.toMap(TaxReportFormula::getItemId, f -> f, (a, b) -> a));
 
+        return new ReportStructure(items, formulaByItemId, linesByFormulaId, lines);
+    }
+
+    private AccountMapping resolveAccountMapping(
+            Long cid, String uid, Long sobId, List<TaxReportFormulaLine> lines) {
         List<ErpAccountDTO> allAccounts = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
+        if (CollectionUtils.isEmpty(allAccounts)) {
+            return AccountMapping.empty();
+        }
         Map<String, Long> codeToIdMap = allAccounts.stream()
                 .filter(a -> a.getAccountCode() != null)
                 .collect(Collectors.toMap(a -> a.getAccountCode().trim(), ErpAccountDTO::getId, (a, b) -> a));
@@ -679,11 +724,33 @@ public class FinancialStatementReportService {
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
-        if (allAccountIds.isEmpty()) return null;
-
-        return new ReportConfig(items, formulaByItemId, linesByFormulaId, codeToIdMap, idToCodeMap,
-                new ArrayList<>(allAccountIds));
+        return new AccountMapping(codeToIdMap, idToCodeMap, new ArrayList<>(allAccountIds));
     }
+
+    private ReportConfig buildReportConfig(ReportStructure structure, AccountMapping mapping) {
+        return new ReportConfig(
+                structure.items(),
+                structure.formulaByItemId(),
+                structure.linesByFormulaId(),
+                mapping.codeToIdMap(),
+                mapping.idToCodeMap(),
+                mapping.accountIdList());
+    }
+
+    private record AccountMapping(
+            Map<String, Long> codeToIdMap,
+            Map<Long, String> idToCodeMap,
+            List<Long> accountIdList) {
+        private static AccountMapping empty() {
+            return new AccountMapping(Collections.emptyMap(), Collections.emptyMap(), Collections.emptyList());
+        }
+    }
+
+    private record ReportStructure(
+            List<TaxReportItem> items,
+            Map<Long, TaxReportFormula> formulaByItemId,
+            Map<Long, List<TaxReportFormulaLine>> linesByFormulaId,
+            List<TaxReportFormulaLine> allLines) {}
 
     private record ReportConfig(
             List<TaxReportItem> items,

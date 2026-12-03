@@ -176,14 +176,15 @@ public class TaxReportConfigApi {
             @Parameter(description = "Đến kỳ — năm nay")   @RequestParam(required = false) Long toPeriodId,
             @Parameter(description = "Từ kỳ — năm trước")  @RequestParam(required = false) Long prevFromPeriodId,
             @Parameter(description = "Đến kỳ — năm trước") @RequestParam(required = false) Long prevToPeriodId,
-            @Parameter(description = "Sob") @RequestParam(required = false) Long sobId) {
+            @Parameter(description = "Sob") @RequestParam(required = false) Long sobId,
+            @Parameter(description = "Sob — năm trước") @RequestParam(required = false) Long prevSobId) {
         try {
             return ResponseUtils.handlerSuccess(
                     financialStatementReportService.getReportV2(
                             cid, uid, reportCode,
                             fromPeriodId, toPeriodId,
                             prevFromPeriodId, prevToPeriodId,
-                            sobId));
+                            sobId, prevSobId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

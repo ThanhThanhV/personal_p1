@@ -24,4 +24,7 @@ public class FinancialStatementReportRequest extends ReportRequest {
 
     // Sob
     Long sobId;
+
+    // Sob (nam truoc) - dung cho income-statement
+    Long prevSobId;
 }
