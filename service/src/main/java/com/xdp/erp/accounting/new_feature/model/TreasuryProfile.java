@@ -474,7 +474,6 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
         this.setUseForecast(dto.getUseForecast());
         this.setAllowInterestEffect(dto.getAllowInterestEffect());
 
-        this.setCompanyId(cid);
         this.setUpdateBy(uid);
         this.setModifiedDate(Instant.now());
     }

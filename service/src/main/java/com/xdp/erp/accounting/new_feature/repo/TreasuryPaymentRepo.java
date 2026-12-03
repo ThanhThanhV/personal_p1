@@ -5,6 +5,7 @@ import com.xdp.erp.accounting.new_feature.model.TreasuryPayment;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -106,7 +107,7 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
 
 
     Optional<TreasuryPayment> findByCompanyIdAndId(Long cid, Long id);
-    Optional<TreasuryPayment> findByCompanyIdAndReferenceTransactionId(Long companyId, Long referenceTransactionId);
+    //Optional<TreasuryPayment> findByCompanyIdAndReferenceTransactionId(Long companyId, Long referenceTransactionId);
 
     List<TreasuryPayment> findByCompanyIdAndReferenceTransactionIdIn(Long companyId, java.util.Collection<Long> referenceTransactionIds);
 

@@ -54,6 +54,7 @@ public class TreasuryProfileService {
     private final WorkflowService workflowService;
     private final TreasuryTransactionService treasuryTransactionService;
     private final TreasuryForecastService treasuryForecastService;
+    private final TreasuryInterestService treasuryInterestService;
     //private final ErpMdModuleService erpMdModuleService;
 
     private final TreasuryInterestRepo treasuryInterestRepo;
@@ -82,9 +83,13 @@ public class TreasuryProfileService {
 
     @Transactional
     public TreasuryProfileDTO update(Long cid, String uid, TreasuryProfileDTO headerDTO) {
-        // Chạy lại dự phóng nếu có lãi suất mới
-        Instant earliestEffectiveDate = getEarliestNewInterestEffectiveDate(headerDTO);
         TreasuryProfile header = getHeader(headerDTO.getId(), cid);
+        // Xác định tháng đầu tiên mà lịch lãi ACTIVE thay đổi
+        // Phải thực hiện trước processInterest() vì processInterest sẽ cập nhật entity cũ.
+        Instant earliestEffectiveDate = getEarliestAffectedInterestEffectiveDate(
+                headerDTO,
+                header.getId()
+        );
         // validate
         validateUpdateRequest(cid, uid, headerDTO, header.getAmount());
         // changes data old -> new
@@ -108,7 +113,7 @@ public class TreasuryProfileService {
         // Build Snapshot SAU UPDATE phuc vu Save History
         TreasuryProfileHistorySnapshot snapshot = buildSnapshot(header, interestResult.getInterests());
         // Save History
-        saveHistory(header.getId(), cid, uid, snapshot, changes);
+        TreasuryProfileHistory history = saveHistory(header.getId(), cid, uid, snapshot, changes);
         // build response
         TreasuryProfileDTO result = TreasuryProfile.toDTO(header);
         result.setTreasuryInterests(TreasuryInterest.toDTOList(interestResult.getInterests()));
@@ -119,7 +124,8 @@ public class TreasuryProfileService {
                 && header.getTotalDisbursedAmountFcy().compareTo(BigDecimal.ZERO) > 0) {
 
             if (Boolean.TRUE.equals(header.getAllowInterestEffect()) && earliestEffectiveDate != null) {
-                treasuryForecastService.recalculatePaidInterestForecasts(cid, uid, header.getId(), earliestEffectiveDate);
+                treasuryInterestService.recalculatePaidInterestForecasts(cid, uid, header.getId(),
+                        earliestEffectiveDate, history.getId(), history.getVersion());
             } else {
                 treasuryForecastService.reGenerate(cid, uid, header.getId());
             }
@@ -905,7 +911,7 @@ public class TreasuryProfileService {
                 .build();
     }
 
-    private void saveHistory(
+    private TreasuryProfileHistory saveHistory(
             Long profileId,
             Long cid,
             String uid,
@@ -915,7 +921,7 @@ public class TreasuryProfileService {
 
         // Không thay đổi -> không tạo history
         if (changes == null || changes.isEmpty()) {
-            return;
+            return null;
         }
 
         Long version = treasuryProfileHistoryRepo.findTopByTreasuryProfileIdOrderByVersionDesc(profileId)
@@ -946,7 +952,7 @@ public class TreasuryProfileService {
         history.setCreateDate(Instant.now());
         history.setCompanyId(cid);
 
-        treasuryProfileHistoryRepo.save(history);
+        return treasuryProfileHistoryRepo.save(history);
     }
 
     private String toJson(Object data) {
@@ -1417,18 +1423,168 @@ public class TreasuryProfileService {
         }
     }
 
-    private Instant getEarliestNewInterestEffectiveDate(TreasuryProfileDTO headerDTO) {
-        return Optional.ofNullable(headerDTO.getTreasuryInterests())
-                .orElse(Collections.emptyList())
-                .stream()
-                .filter(interest -> interest.getId() == null)
-                .map(TreasuryInterestDTO::getEffectiveDate)
-                .filter(Objects::nonNull)
-                .min(Comparator.naturalOrder())
+
+    private Instant getEarliestAffectedInterestEffectiveDate(
+            TreasuryProfileDTO headerDTO,
+            Long treasuryProfileId
+    ) {
+        // 1. Lấy cấu hình lãi suất hiện tại trong DB
+        List<TreasuryInterest> oldInterests =
+                treasuryInterestRepo.findByTreasuryProfileIdOrderByEffectiveDateAsc(
+                        treasuryProfileId
+                );
+
+        // 2. Lấy cấu hình lãi suất gửi lên
+        List<TreasuryInterestDTO> newInterestDTOs =
+                Optional.ofNullable(headerDTO.getTreasuryInterests())
+                        .orElse(Collections.emptyList());
+
+        // 3. Chỉ xét các cấu hình ACTIVE
+        List<InterestRateConfig> oldConfigs = oldInterests.stream()
+                .filter(i -> "ACTIVE".equals(i.getState()))
+                .filter(i -> i.getEffectiveDate() != null)
+                .map(this::toInterestRateConfig)
+                .toList();
+
+        List<InterestRateConfig> newConfigs = newInterestDTOs.stream()
+                .filter(i -> "ACTIVE".equals(i.getState()))
+                .filter(i -> i.getEffectiveDate() != null)
+                .map(this::toInterestRateConfig)
+                .toList();
+
+        // 4. Tập hợp tất cả các mốc ngày hiệu lực của lịch cũ và lịch mới
+        // Chỉ cần so sánh tại các mốc này vì giữa hai mốc,
+        // cấu hình lãi suất áp dụng không thay đổi.
+        SortedSet<Instant> effectiveDates = new TreeSet<>();
+
+        oldConfigs.stream()
+                .map(InterestRateConfig::effectiveDate)
+                .forEach(effectiveDates::add);
+
+        newConfigs.stream()
+                .map(InterestRateConfig::effectiveDate)
+                .forEach(effectiveDates::add);
+
+        // 5. Tìm mốc đầu tiên mà cấu hình lãi suất áp dụng khác nhau
+        for (Instant effectiveDate : effectiveDates) {
+
+            InterestRateConfig oldConfig =
+                    findApplicableInterestConfig(oldConfigs, effectiveDate);
+
+            InterestRateConfig newConfig =
+                    findApplicableInterestConfig(newConfigs, effectiveDate);
+
+            if (!sameInterestRateConfig(oldConfig, newConfig)) {
+                return effectiveDate;
+            }
+        }
+
+        // Lịch lãi trước và sau không có khác biệt
+        return null;
+    }
+
+    /**
+     * Tìm cấu hình lãi suất ACTIVE có ngày hiệu lực gần nhất
+     * nhưng không vượt quá ngày cần kiểm tra.
+     */
+    private InterestRateConfig findApplicableInterestConfig(
+            List<InterestRateConfig> configs,
+            Instant targetDate
+    ) {
+        return configs.stream()
+                .filter(config -> !config.effectiveDate().isAfter(targetDate))
+                .max(Comparator.comparing(InterestRateConfig::effectiveDate))
                 .orElse(null);
     }
 
+    /**
+     * So sánh hai cấu hình lãi suất.
+     * Không so sánh effectiveDate vì ngày hiệu lực đã được dùng
+     * để xác định cấu hình nào đang được áp dụng tại từng mốc.
+     */
+    private boolean sameInterestRateConfig(
+            InterestRateConfig oldConfig,
+            InterestRateConfig newConfig
+    ) {
+        if (oldConfig == null || newConfig == null) {
+            return oldConfig == newConfig;
+        }
 
+        List<Object> oldValues = oldConfig.values();
+        List<Object> newValues = newConfig.values();
+
+        if (oldValues.size() != newValues.size()) {
+            return false;
+        }
+
+        for (int i = 0; i < oldValues.size(); i++) {
+            if (!sameInterestValue(oldValues.get(i), newValues.get(i))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * So sánh giá trị, xử lý BigDecimal bằng compareTo
+     * để tránh khác biệt do scale (8.0 và 8.00).
+     */
+    private boolean sameInterestValue(Object oldValue, Object newValue) {
+        if (oldValue instanceof BigDecimal oldDecimal
+                && newValue instanceof BigDecimal newDecimal) {
+            return oldDecimal.compareTo(newDecimal) == 0;
+        }
+
+        return Objects.equals(oldValue, newValue);
+    }
+
+    /**
+     * Chuyển entity sang cấu hình dùng để so sánh.
+     */
+    private InterestRateConfig toInterestRateConfig(TreasuryInterest interest) {
+        return new InterestRateConfig(
+                interest.getEffectiveDate(),
+                Arrays.asList(
+                        interest.getInterestType(),
+                        interest.getInterestRate(),
+                        interest.getOverdueInterestRate(),
+                        interest.getInterestCalculationMethod(),
+                        interest.getReferenceRate(),
+                        interest.getMarginRate(),
+                        interest.getOverdueMultiplier(),
+                        interest.getDayCountConvention(),
+                        interest.getPrincipalBasis(),
+                        interest.getCompoundFrequency()
+                )
+        );
+    }
+
+    //Chuyển DTO sang cấu hình dùng để so sánh
+    private InterestRateConfig toInterestRateConfig(TreasuryInterestDTO interest) {
+        return new InterestRateConfig(
+                interest.getEffectiveDate(),
+                Arrays.asList(
+                        interest.getInterestType(),
+                        interest.getInterestRate(),
+                        interest.getOverdueInterestRate(),
+                        interest.getInterestCalculationMethod(),
+                        interest.getReferenceRate(),
+                        interest.getMarginRate(),
+                        interest.getOverdueMultiplier(),
+                        interest.getDayCountConvention(),
+                        interest.getPrincipalBasis(),
+                        interest.getCompoundFrequency()
+                )
+        );
+    }
+
+    //Cấu hình lãi suất tại một mốc thời gian
+    private record InterestRateConfig(
+            Instant effectiveDate,
+            List<Object> values
+    ) {
+    }
 
     private void validateInterestTimeline(
             List<TreasuryInterest> interests,
