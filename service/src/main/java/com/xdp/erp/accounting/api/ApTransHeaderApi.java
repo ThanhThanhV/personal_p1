@@ -517,16 +517,18 @@ public class ApTransHeaderApi {
     @PostMapping("/invoices-to-pay/payment-request-links/check")
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Kiểm tra trước khi tạo đề nghị thanh toán"
-            , description = "Hoá đơn còn mở và số tiền không vượt số còn có thể đề nghị; gọi trước khi tạo đề nghị bên eoffice"
+            , description = "Hoá đơn còn mở và số tiền không vượt số còn có thể đề nghị; gọi trước khi tạo đề nghị bên eoffice. "
+            + "Nhận được hoá đơn của nhiều nhà cung cấp. Trả kết quả đạt / không đạt và lỗi của từng dòng, nhóm theo "
+            + "nhà cung cấp + loại tiền (mỗi nhóm là một đề nghị sẽ tạo) để hiện popup xem trước; valid = true khi mọi dòng đạt"
             , tags = {"ApTransHeader"}
     )
     protected ResponseEntity<?> checkPaymentRequest(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
             , @RequestBody ApInvoicePaymentRequestLinkRequest request
     ) {
         try {
-            invoicesToPayService.checkPaymentRequest(cid, request);
-            return ResponseUtils.handlerSuccess(true);
+            return ResponseUtils.handlerSuccess(invoicesToPayService.checkPaymentRequest(cid, uid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
