@@ -22,6 +22,8 @@ public class ProfileSnapshot {
 
     private String name;
 
+    private String profileType;
+
     private Long cashflowTypeId;
 
     private String contractCode;

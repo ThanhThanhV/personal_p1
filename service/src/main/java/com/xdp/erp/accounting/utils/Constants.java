@@ -895,14 +895,6 @@ public class Constants extends com.xdp.lib.utils.Constants {
         public Integer v(){return value;}
     }
 
-    public enum PROFILE_TYPE {
-        LENDING(1L)  // LENDING
-        ,BORROWING(2L); // BORROWING
-        Long value;
-        PROFILE_TYPE(Long v) { this.value = v; }
-        public Long v(){return value;}
-    }
-
     public enum WORKFLOW_STATUS {
         draft(1)
         , waiting (2)
@@ -1047,6 +1039,25 @@ public class Constants extends com.xdp.lib.utils.Constants {
         String value;
         FIELD_TYPE(String v) { this.value = v; }
         public String v(){return value;}
+    }
+
+    public enum PROFILE_TYPE {
+        LOAN("LOAN"), // vay
+        DEPOSIT("DEPOSIT"), // tien gui
+        CAPITAL_CONTRIBUTION("CAPITAL_CONTRIBUTION"), // gop von
+        CAPITAL_CONTRIBUTION_RECEIVED("CAPITAL_CONTRIBUTION_RECEIVED"); // nhan von gop
+        private final String value;
+        PROFILE_TYPE(String v) {this.value = v;}
+        public String v() {return value;}
+    }
+
+    public enum INVESTMENT_TYPE {
+        SUBSIDIARY("SUBSIDIARY"),                       // Công ty con
+        JOINT_VENTURE_ASSOCIATE("JOINT_VENTURE_ASSOCIATE"), // Liên doanh, liên kết
+        OTHER_INVESTMENT("OTHER_INVESTMENT");           // Đầu tư khác
+        private final String value;
+        INVESTMENT_TYPE(String v) {this.value = v;}
+        public String v() {return value;}
     }
 
 }

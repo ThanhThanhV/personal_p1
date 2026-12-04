@@ -423,14 +423,20 @@ public class TreasuryTransactionService {
                     .createBy(uid)
                     .build();
 
-            if (profile.getTreasuryType() == 1){ // treasuryType = 1(cho vay) -> gd thu
-                transaction.setCustomerId(profile.getBorrowerId());
-                transaction.setBankAccount(profile.getBorrowerBankAccount());
-                transaction.setBank(profile.getBorrowerBank());
-            }else { // treasuryType = 0(vay) -> gd chi
-                transaction.setVendorId(profile.getLenderId());
-                transaction.setBankAccount(profile.getLenderBankAccount());
-                transaction.setBank(profile.getLenderBank());
+            if (profile.getProfileType().equals(Constants.PROFILE_TYPE.LOAN.v())
+                    || profile.getProfileType().equals(Constants.PROFILE_TYPE.DEPOSIT.v())) {
+                if (profile.getTreasuryType() == 1){ // treasuryType = 1(cho vay) -> gd thu
+                    transaction.setCustomerId(profile.getBorrowerId());
+                    transaction.setBankAccount(profile.getBorrowerBankAccount());
+                    transaction.setBank(profile.getBorrowerBank());
+                }else { // treasuryType = 0(vay) -> gd chi
+                    transaction.setVendorId(profile.getLenderId());
+                    transaction.setBankAccount(profile.getLenderBankAccount());
+                    transaction.setBank(profile.getLenderBank());
+                }
+            }else {
+                transaction.setCustomerId(profile.getCustomerId());
+                transaction.setVendorId(profile.getVendorId());
             }
 
             transactionRepo.save(transaction);
