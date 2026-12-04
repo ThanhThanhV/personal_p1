@@ -860,6 +860,7 @@ public class TreasuryProfileService {
                 // -------------- Thông tin chung --------------
                 .code(profile.getCode())
                 .name(profile.getName())
+                .profileType(profile.getProfileType())
                 .cashflowTypeId(profile.getCashflowTypeId())
                 .contractCode(profile.getContractCode())
                 .productTypeId(profile.getProductTypeId())
