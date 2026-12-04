@@ -31,6 +31,9 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
     private String code;
     // Tên hồ sơ vay/tiền gửi
     private String name;
+    // Loại hồ sơ: LOAN, DEPOSIT, CAPITAL_CONTRIBUTION, CAPITAL_CONTRIBUTION_RECEIVED
+    @Column(name = "profile_type", length = 50)
+    private String profileType;
     // Loại dòng tiền
     private Long cashflowTypeId;
     // Mã hợp đồng vay/tiền gửi
@@ -175,6 +178,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .id(dto.getId())
                 .code(dto.getCode())
                 .name(dto.getName())
+                .profileType(dto.getProfileType())
                 .cashflowTypeId(dto.getCashflowTypeId())
                 .contractCode(dto.getContractCode())
                 .contractId(dto.getContractId())
@@ -253,6 +257,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
         return TreasuryProfile.builder()
                 .code(dto.getCode())
                 .name(dto.getName())
+                .profileType(dto.getProfileType())
                 .cashflowTypeId(dto.getCashflowTypeId())
                 .contractCode(dto.getContractCode())
                 .productTypeId(dto.getProductTypeId())
@@ -324,6 +329,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .id(entity.getId())
                 .code(entity.getCode())
                 .name(entity.getName())
+                .profileType(entity.getProfileType())
                 .cashflowTypeId(entity.getCashflowTypeId())
                 .contractCode(entity.getContractCode())
                 .contractId(entity.getContractId())
@@ -404,6 +410,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
     public void updateFromDTO(Long cid, String uid, TreasuryProfileDTO dto) {
 
         this.setName(dto.getName());
+        this.setProfileType(dto.getProfileType());
         this.setCashflowTypeId(dto.getCashflowTypeId());
         this.setContractCode(dto.getContractCode());
         this.setContractId(dto.getContractId());
