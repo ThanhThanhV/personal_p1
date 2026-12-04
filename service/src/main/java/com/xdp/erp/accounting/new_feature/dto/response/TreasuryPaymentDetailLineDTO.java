@@ -18,6 +18,10 @@ public class TreasuryPaymentDetailLineDTO {
     private String treasuryProfileCode;
     private String treasuryProfileName;
 
+    // Chứng từ TreasuryPayment tương ứng
+    private Long treasuryPaymentId;
+    private Integer treasuryType;
+
     // Số chứng từ - rỗng ở 3 dòng tổng hợp (đầu kỳ/phát sinh/cuối kỳ)
     private String documentNumber;
     // Ngày hạch toán - null ở 3 dòng tổng hợp

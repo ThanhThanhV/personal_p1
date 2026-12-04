@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -248,7 +249,10 @@ public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
             " and (th.periodId in :periodIds or 0 in :periodIds) " +
             " and (td.accountId in :accountIds or 0 in :accountIds) " +
             " and th.status = 1" +
-            " and th.transactionStage = 3"
+            " and th.transactionStage = 3" +
+            " and not (th.transDocType = 3 and th.disbursementVendorId is not null and td.vendorId = th.disbursementVendorId " +
+            " and exists (select 1 from TreasuryDetails td2 where td2.treasuryHeaderId = th.id and td2.status = 1 " +
+            " and (td2.accountId in :accountIds or 0 in :accountIds) and (td2.vendorId is null or td2.vendorId <> th.disbursementVendorId)))"
     )
     List<com.xdp.erp.accounting.new_feature.dto.TreasuryUpdateAccountHistoryDTO> listByTreasuryUpdateHistory(
             @Param("companyId") Long companyId,
@@ -262,7 +266,8 @@ public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
     @Query("""
         select new com.xdp.erp.accounting.new_feature.dto.TreasuryPaymentDetailRawDTO(
             th.id, th.treasuryProfileId, tp.code, tp.name, tp.treasuryType, tp.borrowerId, tp.lenderId,
-            th.documentNumber, th.postingDate, th.periodId, td.accountId, td.recordType, td.localAmount, td.description
+            th.documentNumber, th.postingDate, th.periodId, td.accountId, td.recordType, td.localAmount, td.description,
+            tp.contractId, th.vendorId, th.disbursementVendorId, th.customerId, td.vendorId
         )
         from TreasuryHeader th
         join TreasuryProfile tp on tp.id = th.treasuryProfileId
@@ -274,6 +279,18 @@ public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
         and td.accountId in :cashAccountIds
         and th.postingDate >= :fromDate
         and th.postingDate <= :toDate
+        and not (
+            th.transDocType = 3
+            and th.disbursementVendorId is not null
+            and td.vendorId = th.disbursementVendorId
+            and exists (
+                select 1 from TreasuryDetails td2
+                where td2.treasuryHeaderId = th.id
+                and td2.status = 1
+                and td2.accountId in :cashAccountIds
+                and (td2.vendorId is null or td2.vendorId <> th.disbursementVendorId)
+            )
+        )
         order by tp.code asc, th.postingDate asc, th.documentNumber asc
         """)
     List<com.xdp.erp.accounting.new_feature.dto.TreasuryPaymentDetailRawDTO> listPaymentDetailLines(
@@ -298,4 +315,19 @@ public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
     );
 
     List<TreasuryHeader> findByCompanyIdAndCashflowTypeIdAndStatus(Long companyId, Long cashflowTypeId, Integer status);
+
+    @Query("""
+        select th.treasuryProfileId, coalesce(th.disbursementVendorId, th.vendorId), th.customerId
+        from TreasuryHeader th
+        where th.companyId = :companyId
+        and th.status = 1
+        and th.transactionStage = 3
+        and th.treasuryProfileId in :profileIds
+        and (th.disbursementVendorId is not null or th.vendorId is not null or th.customerId is not null)
+        order by th.postingDate desc, th.id desc
+        """)
+    List<Object[]> findFallbackPartnerByProfileIds(
+            @Param("companyId") Long companyId,
+            @Param("profileIds") Collection<Long> profileIds
+    );
 }
