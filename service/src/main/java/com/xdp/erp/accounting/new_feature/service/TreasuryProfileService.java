@@ -315,7 +315,50 @@ public class TreasuryProfileService {
     }
 
     private void validateUpdateRequest(Long cid, String uid, TreasuryProfileDTO headerDTO, BigDecimal oldProfileAmount) {
+        if (isCapitalContributionProfile(headerDTO)) {
+            validateCapitalContributionUpdateRequest(headerDTO);
+            return;
+        }
+        validateLoanDepositUpdateRequest(cid, uid, headerDTO, oldProfileAmount);
+    }
 
+    private void validateCreateRequest(Long cid, String uid, TreasuryProfileDTO headerDTO) {
+        if (isCapitalContributionProfile(headerDTO)) {
+            validateCapitalContributionCreateRequest(headerDTO);
+            return;
+        }
+        validateLoanDepositCreateRequest(cid, uid, headerDTO);
+    }
+
+    private boolean isCapitalContributionProfile(TreasuryProfileDTO headerDTO) {
+        return headerDTO != null
+                && ("CAPITAL_CONTRIBUTION".equals(headerDTO.getProfileType())
+                || "CAPITAL_CONTRIBUTION_RECEIVED".equals(headerDTO.getProfileType()));
+    }
+
+    // Validation dành riêng cho hồ sơ vay/tiền gửi.
+    private void validateLoanDepositCreateRequest(Long cid, String uid, TreasuryProfileDTO headerDTO) {
+        if (headerDTO == null) {
+            throw new BusinessException(Constants.ValidationCode.treasury_profile_header_is_required);
+        }
+
+        validateLoanDepositCommonFields(headerDTO);
+
+        // Validate hạn mức hợp đồng
+        validateErpContract(cid, uid, headerDTO, BigDecimal.ZERO);
+
+        if (headerDTO.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BusinessException(Constants.ValidationCode.profile_amount_invalid);
+        }
+    }
+
+    // Validation dành riêng cho cập nhật hồ sơ vay/tiền gửi.
+    private void validateLoanDepositUpdateRequest(
+            Long cid,
+            String uid,
+            TreasuryProfileDTO headerDTO,
+            BigDecimal oldProfileAmount
+    ) {
         if (headerDTO == null) {
             throw new BusinessException(Constants.ValidationCode.treasury_profile_header_is_required);
         }
@@ -324,61 +367,39 @@ public class TreasuryProfileService {
             throw new BusinessException(Constants.ValidationCode.treasury_profile_header_id_is_required);
         }
 
-        // Validate kỳ thanh toán
-        switch (headerDTO.getTermUnit()) {
-            case "DAY":
-            case "MONTH":
-            case "YEAR":
-                break;
-            default: throw new BusinessException(Constants.ValidationCode.unsupported_term_unit);
-        }
-
-        // Validate neu dung du bao
-        if (headerDTO.getUseForecast()){
-            // Validate lãi suất
-            validateTreasuryInterests(headerDTO);
-            // validate thong tin thanh toan
-            validatePaymentInfo(headerDTO);
-        }
+        validateLoanDepositCommonFields(headerDTO);
 
         if (headerDTO.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
             throw new BusinessException(Constants.ValidationCode.profile_amount_invalid);
         }
 
-        // Validate han muc hop dong
         validateErpContract(cid, uid, headerDTO, oldProfileAmount);
-
     }
 
-    private void validateCreateRequest(Long cid, String uid, TreasuryProfileDTO headerDTO) {
-        if (headerDTO == null) {
-            throw new BusinessException(Constants.ValidationCode.treasury_profile_header_is_required);
-        }
-
+    private void validateLoanDepositCommonFields(TreasuryProfileDTO headerDTO) {
         // Validate kỳ thanh toán
         switch (headerDTO.getTermUnit()) {
             case "DAY":
             case "MONTH":
             case "YEAR":
                 break;
-            default: throw new BusinessException(Constants.ValidationCode.unsupported_term_unit);
+            default:
+                throw new BusinessException(Constants.ValidationCode.unsupported_term_unit);
         }
 
-        // Validate neu dung du bao
-        if (headerDTO.getUseForecast()){
-            // Validate lãi suất
+        // Validate lãi suất và thông tin thanh toán khi sử dụng dự báo.
+        if (headerDTO.getUseForecast()) {
             validateTreasuryInterests(headerDTO);
-            // valdate thong tin thanh toan
             validatePaymentInfo(headerDTO);
         }
-        // Validate hạn mưc hợp đồng
-        /*applyCreditSnapshot(headerDTO, contractCreditGuard.assertCanCreateProfile(
-                cid, uid, headerDTO.getContractId(), lcyOf(headerDTO.getAmount(), headerDTO.getExchangeRate())));*/
-        validateErpContract(cid, uid, headerDTO, BigDecimal.ZERO);
+    }
 
-        if (headerDTO.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new BusinessException(Constants.ValidationCode.profile_amount_invalid);
-        }
+    // TODO: Bổ sung validate riêng cho hồ sơ góp vốn.
+    private void validateCapitalContributionCreateRequest(TreasuryProfileDTO headerDTO) {
+    }
+
+    // TODO: Bổ sung validate riêng cho hồ sơ nhận vốn góp.
+    private void validateCapitalContributionUpdateRequest(TreasuryProfileDTO headerDTO) {
     }
 
     private void validateErpContract(
@@ -989,6 +1010,7 @@ public class TreasuryProfileService {
             List<TreasuryHistoryChangeDTO> changes
     ) {
         addChange(changes, "PROFILE", header.getId(), "name", header.getName(), dto.getName());
+        addChange(changes, "PROFILE", header.getId(), "profileType", header.getProfileType(), dto.getProfileType());
         addChange(changes, "PROFILE", header.getId(), "cashflowTypeId", header.getCashflowTypeId(), dto.getCashflowTypeId());
         addChange(changes, "PROFILE", header.getId(), "contractCode", header.getContractCode(), dto.getContractCode());
         addChange(changes, "PROFILE", header.getId(), "productTypeId", header.getProductTypeId(), dto.getProductTypeId());
