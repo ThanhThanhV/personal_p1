@@ -31,6 +31,8 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
     private String code;
     // Tên hồ sơ vay/tiền gửi
     private String name;
+    // Loại hồ sơ: LOAN, DEPOSIT, CAPITAL_CONTRIBUTION, CAPITAL_CONTRIBUTION_RECEIVED
+    private String profileType;
     // Loại dòng tiền
     private Long cashflowTypeId;
     // Mã hợp đồng vay/tiền gửi
@@ -79,6 +81,16 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
 
     // Loai giao dich
     private Long transactionTypeId;
+
+    // Don vi nhan gop von/ ben gop von
+    private Long customerId;
+    private Long vendorId;
+    // Hình thức đầu tư
+    private String investmentType;
+    // Tỷ lệ sở hữu cam kết (%)
+    private BigDecimal committedOwnershipPercentage;
+    // Hạn góp đủ vốn
+    private Instant capitalContributionDeadline;
 
     // config lai suat co anh huong toi ky thanh toan da thanh toan khong
     Boolean allowInterestEffect;
@@ -175,6 +187,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .id(dto.getId())
                 .code(dto.getCode())
                 .name(dto.getName())
+                .profileType(dto.getProfileType())
                 .cashflowTypeId(dto.getCashflowTypeId())
                 .contractCode(dto.getContractCode())
                 .contractId(dto.getContractId())
@@ -242,6 +255,11 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .balance(dto.getBalance())
                 .useForecast(dto.getUseForecast())
                 .allowInterestEffect(dto.getAllowInterestEffect())
+                .customerId(dto.getCustomerId())
+                .vendorId(dto.getVendorId())
+                .investmentType(dto.getInvestmentType())
+                .committedOwnershipPercentage(dto.getCommittedOwnershipPercentage())
+                .capitalContributionDeadline(dto.getCapitalContributionDeadline())
 
                 .companyId(cid)
                 .createBy(uid)
@@ -253,6 +271,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
         return TreasuryProfile.builder()
                 .code(dto.getCode())
                 .name(dto.getName())
+                .profileType(dto.getProfileType())
                 .cashflowTypeId(dto.getCashflowTypeId())
                 .contractCode(dto.getContractCode())
                 .productTypeId(dto.getProductTypeId())
@@ -324,6 +343,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .id(entity.getId())
                 .code(entity.getCode())
                 .name(entity.getName())
+                .profileType(entity.getProfileType())
                 .cashflowTypeId(entity.getCashflowTypeId())
                 .contractCode(entity.getContractCode())
                 .contractId(entity.getContractId())
@@ -391,6 +411,11 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
                 .balance(entity.getBalance())
                 .useForecast(entity.getUseForecast())
                 .allowInterestEffect(entity.getAllowInterestEffect())
+                .customerId(entity.getCustomerId())
+                .vendorId(entity.getVendorId())
+                .investmentType(entity.getInvestmentType())
+                .committedOwnershipPercentage(entity.getCommittedOwnershipPercentage())
+                .capitalContributionDeadline(entity.getCapitalContributionDeadline())
 
                 .status(entity.getStatus())
                 .createBy(entity.getCreateBy())
@@ -404,6 +429,7 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
     public void updateFromDTO(Long cid, String uid, TreasuryProfileDTO dto) {
 
         this.setName(dto.getName());
+        this.setProfileType(dto.getProfileType());
         this.setCashflowTypeId(dto.getCashflowTypeId());
         this.setContractCode(dto.getContractCode());
         this.setContractId(dto.getContractId());
@@ -473,6 +499,11 @@ public class TreasuryProfile extends XDPBasePersistModel<Long> {
         this.setBalance(dto.getBalance());
         this.setUseForecast(dto.getUseForecast());
         this.setAllowInterestEffect(dto.getAllowInterestEffect());
+        this.setCustomerId(dto.getCustomerId());
+        this.setVendorId(dto.getVendorId());
+        this.setInvestmentType(dto.getInvestmentType());
+        this.setCommittedOwnershipPercentage(dto.getCommittedOwnershipPercentage());
+        this.setCapitalContributionDeadline(dto.getCapitalContributionDeadline());
 
         this.setUpdateBy(uid);
         this.setModifiedDate(Instant.now());

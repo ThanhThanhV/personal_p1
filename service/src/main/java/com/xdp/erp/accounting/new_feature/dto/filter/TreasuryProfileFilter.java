@@ -28,6 +28,7 @@ public class TreasuryProfileFilter {
     private Long cid;
     private String uid;
     private String keyword;
+    private List<String> profileTypes;
 
     public void normalize() {
 
@@ -41,6 +42,10 @@ public class TreasuryProfileFilter {
 
         if(treasuryProfileStates != null && treasuryProfileStates.isEmpty()){
             treasuryProfileStates = null;
+        }
+
+        if(profileTypes != null && profileTypes.isEmpty()){
+            profileTypes = null;
         }
     }
 
