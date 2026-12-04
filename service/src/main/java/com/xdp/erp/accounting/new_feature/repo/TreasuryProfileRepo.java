@@ -65,7 +65,13 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
                         lp.limitAmount as limitAmount,
                         lp.balance as balance,
                         lp.createDate as createDate,
-                        lp.modifiedDate as modifiedDate
+                        lp.modifiedDate as modifiedDate,
+                        lp.profileType as profileType,
+                        lp.customerId as customerId,
+                        lp.vendorId as vendorId,
+                        lp.investmentType as investmentType,
+                        lp.committedOwnershipPercentage as committedOwnershipPercentage,
+                        lp.capitalContributionDeadline as capitalContributionDeadline
             from TreasuryProfile lp
             where lp.status = 1
             and lp.companyId = :#{#filter.cid}
@@ -108,6 +114,11 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
                 or lower(lp.description) like lower(concat('%', :#{#filter.keyword}, '%'))
                 or lower(lp.name) like lower(concat('%', :#{#filter.keyword}, '%'))
                 or lower(lp.documentNumber) like lower(concat('%', :#{#filter.keyword}, '%'))
+            )
+            
+            and (
+                :#{#filter.profileTypes == null} = true
+                or lp.profileType IN :#{#filter.profileTypes}
             )
 
             order by lp.createDate desc

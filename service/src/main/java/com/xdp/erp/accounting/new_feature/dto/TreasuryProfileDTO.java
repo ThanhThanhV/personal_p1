@@ -26,6 +26,8 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     private String code;
     // Tên hồ sơ vay/tiền gửi
     private String name;
+    // Loại hồ sơ: LOAN, DEPOSIT, CAPITAL_CONTRIBUTION, CAPITAL_CONTRIBUTION_RECEIVED
+    private String profileType;
     // Loại dòng tiền
     @NotNull
     private Long cashflowTypeId;
@@ -50,7 +52,7 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
     private String termUnit;
     // Loại tiền
     private Long currencyId;
-    // Ngày giải ngân
+    // Ngày giải ngân / Ngay gop von
     @NotNull
     private Instant disbursementDate;
     // Loại tỷ giá
@@ -79,6 +81,16 @@ public class TreasuryProfileDTO extends XDPBaseDTO {
 
     // Loai giao dich
     private Long transactionTypeId;
+
+    // Don vi nhan gop von/ ben gop von
+    private Long customerId;
+    private Long vendorId;
+    // Hình thức đầu tư
+    private String investmentType;
+    // Tỷ lệ sở hữu cam kết (%)
+    private BigDecimal committedOwnershipPercentage;
+    // Hạn góp đủ vốn
+    private Instant capitalContributionDeadline;
 
     // config lai suat co anh huong toi ky thanh toan da thanh toan khong
     Boolean allowInterestEffect;
