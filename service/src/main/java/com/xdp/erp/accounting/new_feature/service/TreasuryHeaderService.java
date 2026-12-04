@@ -86,6 +86,7 @@ public class TreasuryHeaderService {
     private final TransactionPaymentHistoryRepo transactionPaymentHistoryRepo;
     private final ErpReferenceRepo erpReferenceRepo;
     private final TreasuryPaymentRepo treasuryPaymentRepo;
+    private final ErpContractRepo erpContractRepo;
 
     @Transactional
     public TreasuryHeaderDTO create(Long cid, String uid, TreasuryHeaderDTO request) {
@@ -567,7 +568,7 @@ public class TreasuryHeaderService {
      * toán vay/tiền gửi (Số dư đầu kỳ/cuối kỳ). Gom theo accountId trước khi upsert để 1 chứng từ có
      * nhiều dòng trên cùng 1 TK tiền chỉ tạo/cập nhật đúng 1 lần thay vì lặp theo từng dòng.
      */
-    private void updateAccountTreasuryHistory(Long cid, String uid, TreasuryHeader form, List<TreasuryDetails> details) {
+    void updateAccountTreasuryHistory(Long cid, String uid, TreasuryHeader form, List<TreasuryDetails> details) {
         if (form.getTreasuryProfileId() == null) {
             return;
         }
@@ -581,11 +582,18 @@ public class TreasuryHeaderService {
             return;
         }
 
+        List<TreasuryDetails> cashDetails = details.stream()
+                .filter(d -> cashAccountIds.contains(d.getAccountId()))
+                .toList();
+        boolean dropDisbVendor = Objects.equals(form.getTransDocType(), 3)
+                && form.getDisbursementVendorId() != null
+                && cashDetails.stream().anyMatch(d -> !Objects.equals(d.getVendorId(), form.getDisbursementVendorId()));
+
         // accountId -> {debitDelta, creditDelta}, cả hai không âm - đúng contract của
         // AccountTreasuryHistoryService#upsert (tự quy ước dấu khi lưu).
         Map<Long, BigDecimal[]> deltaByAccount = new HashMap<>();
-        for (TreasuryDetails detail : details) {
-            if (!cashAccountIds.contains(detail.getAccountId())) {
+        for (TreasuryDetails detail : cashDetails) {
+            if (dropDisbVendor && Objects.equals(detail.getVendorId(), form.getDisbursementVendorId())) {
                 continue;
             }
             BigDecimal[] delta = deltaByAccount.computeIfAbsent(detail.getAccountId(), k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
@@ -654,7 +662,8 @@ public class TreasuryHeaderService {
                 profileInfoById.put(profile.getId(), new TreasuryPaymentDetailRawDTO(
                         null, profile.getId(), profile.getCode(), profile.getName(),
                         profile.getTreasuryType(), profile.getBorrowerId(), profile.getLenderId(),
-                        null, null, null, null, null, null, null));
+                        null, null, null, null, null, null, null,
+                        profile.getContractId(), null, null, null, null));
             }
         }
 
@@ -672,20 +681,38 @@ public class TreasuryHeaderService {
                         .collect(Collectors.groupingBy(TreasuryCounterAccountRawDTO::getTreasuryHeaderId,
                                 Collectors.mapping(TreasuryCounterAccountRawDTO::getAccountId, Collectors.toList())));
 
+        Map<Long, TreasuryPayment> paymentByHeaderId = headerIds.isEmpty()
+                ? Collections.emptyMap()
+                : treasuryPaymentRepo.findByCompanyIdAndReferenceTransactionIdIn(cid, headerIds).stream()
+                        .filter(p -> Objects.equals(p.getStatus(), Constants.ENTITY_ACTIVE)
+                                && Constants.CLASS_NAME.TREASURY_HEADER.v().equals(p.getReferenceTransaction())
+                                && p.getReferenceTransactionId() != null)
+                        .collect(Collectors.toMap(
+                                TreasuryPayment::getReferenceTransactionId,
+                                Function.identity(),
+                                (a, b) -> a));
+
         Set<Long> allAccountIds = new HashSet<>(cashAccountIds);
         counterAccountIdsByHeader.values().forEach(allAccountIds::addAll);
         Map<Long, String> accountCodeById = erpMdModuleService.listAccountByIds(cid, uid, allAccountIds).stream()
                 .collect(Collectors.toMap(ErpAccountDTO::getId, ErpAccountDTO::getAccountCode, (a, b) -> a));
 
+        List<TreasuryPaymentDetailRawDTO> profilesWithLines = profileInfoById.values().stream()
+                .filter(p -> linesByProfile.containsKey(p.getTreasuryProfileId()))
+                .toList();
+        Map<Long, AccountTreasuryHistoryService.PartnerRef> profilePartnerById =
+                resolveProfilePartners(cid, profilesWithLines);
+
         Set<Long> vendorIds = new HashSet<>();
         Set<Long> customerIds = new HashSet<>();
-        for (TreasuryPaymentDetailRawDTO info : profileInfoById.values()) {
-            if (info.getTreasuryType() != null && info.getTreasuryType() == 1) {
-                if (info.getBorrowerId() != null) customerIds.add(info.getBorrowerId());
-            } else if (info.getLenderId() != null) {
-                vendorIds.add(info.getLenderId());
-            }
+        for (TreasuryPaymentDetailRawDTO row : rawLines) {
+            AccountTreasuryHistoryService.PartnerRef partner =
+                    resolveLinePartner(row, profilePartnerById.get(row.getTreasuryProfileId()));
+            if (partner == null) continue;
+            if (partner.vendorId() != null) vendorIds.add(partner.vendorId());
+            if (partner.customerId() != null) customerIds.add(partner.customerId());
         }
+
         Map<Long, VendorDTO> vendorById = vendorIds.isEmpty()
                 ? Collections.emptyMap()
                 : erpMdModuleService.findByVendorIds(cid, uid, vendorIds).stream()
@@ -701,7 +728,8 @@ public class TreasuryHeaderService {
 
         List<TreasuryPaymentDetailLineDTO> result = new ArrayList<>();
         for (TreasuryPaymentDetailRawDTO info : orderedProfiles) {
-            result.addAll(buildPaymentDetailProfileLines(cid, uid, request.getFromDate(), info, linesByProfile, counterAccountIdsByHeader,
+            result.addAll(buildPaymentDetailProfileLines(cid, uid, request.getFromDate(), info, linesByProfile,
+                    counterAccountIdsByHeader, paymentByHeaderId, profilePartnerById,
                     accountCodeById, vendorById, customerById, cashAccountIds));
         }
 
@@ -732,28 +760,15 @@ public class TreasuryHeaderService {
             TreasuryPaymentDetailRawDTO info,
             Map<Long, List<TreasuryPaymentDetailRawDTO>> linesByProfile,
             Map<Long, List<Long>> counterAccountIdsByHeader,
+            Map<Long, TreasuryPayment> paymentByHeaderId,
+            Map<Long, AccountTreasuryHistoryService.PartnerRef> profilePartnerById,
             Map<Long, String> accountCodeById,
             Map<Long, VendorDTO> vendorById,
             Map<Long, CustomerDTO> customerById,
             List<Long> cashAccountIds
     ) {
         Long profileId = info.getTreasuryProfileId();
-
-        String objectCode = "";
-        String objectName = "";
-        if (info.getTreasuryType() != null && info.getTreasuryType() == 1) {
-            CustomerDTO customer = info.getBorrowerId() == null ? null : customerById.get(info.getBorrowerId());
-            if (customer != null) {
-                objectCode = customer.getAccountCode();
-                objectName = customer.getAccountName();
-            }
-        } else {
-            VendorDTO vendor = info.getLenderId() == null ? null : vendorById.get(info.getLenderId());
-            if (vendor != null) {
-                objectCode = vendor.getVendorCode();
-                objectName = vendor.getVendorName();
-            }
-        }
+        AccountTreasuryHistoryService.PartnerRef profilePartner = profilePartnerById.get(profileId);
 
         // Cộng dồn Nợ/Có đầu kỳ theo TỪNG TK tiền rồi mới phân loại (signum), KHÔNG net hết các TK lại
         // với nhau rồi mới phân loại 1 lần - mirror đúng ArTransHeaderService#trialBalanceDetailReportV2
@@ -790,14 +805,19 @@ public class TreasuryHeaderService {
                     .distinct()
                     .collect(Collectors.joining("/"));
 
+            String[] rowObject = resolveObjectInfo(resolveLinePartner(row, profilePartner), vendorById, customerById);
+            TreasuryPayment payment = paymentByHeaderId.get(row.getTreasuryHeaderId());
+
             lines.add(TreasuryPaymentDetailLineDTO.builder()
                     .treasuryProfileId(profileId)
                     .treasuryProfileCode(info.getTreasuryProfileCode())
                     .treasuryProfileName(info.getTreasuryProfileName())
+                    .treasuryPaymentId(payment != null ? payment.getId() : null)
+                    .treasuryType(payment != null ? payment.getTreasuryType() : null)
                     .documentNumber(row.getDocumentNumber())
                     .postingDate(row.getPostingDate())
-                    .objectCode(objectCode)
-                    .objectName(objectName)
+                    .objectCode(rowObject[0])
+                    .objectName(rowObject[1])
                     .description(row.getDescription())
                     .accountCode(accountCodeById.getOrDefault(row.getAccountId(), ""))
                     .counterAccountCode(counterAccountCode)
@@ -827,6 +847,94 @@ public class TreasuryHeaderService {
         result.add(paymentDetailPeriodLine(profileId, profileCode, profileName,
                 ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v(), closingDebit, closingCredit));
         return result;
+    }
+
+    private Map<Long, AccountTreasuryHistoryService.PartnerRef> resolveProfilePartners(
+            Long cid, Collection<TreasuryPaymentDetailRawDTO> profiles
+    ) {
+        Map<Long, AccountTreasuryHistoryService.PartnerRef> partnerByProfileId = new HashMap<>();
+        Set<Long> contractIds = new HashSet<>();
+        List<TreasuryPaymentDetailRawDTO> unresolved = new ArrayList<>();
+
+        for (TreasuryPaymentDetailRawDTO info : profiles) {
+            Long profileId = info.getTreasuryProfileId();
+            boolean isDeposit = Objects.equals(info.getTreasuryType(), 1);
+            Long id = isDeposit ? info.getBorrowerId() : info.getLenderId();
+            if (id != null) {
+                partnerByProfileId.put(profileId, new AccountTreasuryHistoryService.PartnerRef(isDeposit ? null : id, isDeposit ? id : null));
+                continue;
+            }
+            unresolved.add(info);
+            if (info.getContractId() != null) {
+                contractIds.add(info.getContractId());
+            }
+        }
+
+        if (unresolved.isEmpty()) {
+            return partnerByProfileId;
+        }
+
+        Map<Long, ErpContract> contractById = contractIds.isEmpty()
+                ? Collections.emptyMap()
+                : erpContractRepo.findAllById(contractIds).stream()
+                        .filter(c -> cid.equals(c.getCompanyId()))
+                        .collect(Collectors.toMap(ErpContract::getId, Function.identity(), (a, b) -> a));
+
+        Set<Long> stillUnresolvedIds = new HashSet<>();
+        for (TreasuryPaymentDetailRawDTO info : unresolved) {
+            ErpContract contract = info.getContractId() == null ? null : contractById.get(info.getContractId());
+            if (contract != null && contract.getObjectId() != null) {
+                AccountTreasuryHistoryService.PartnerRef partner = "CUSTOMER".equalsIgnoreCase(contract.getObjectType())
+                        ? new AccountTreasuryHistoryService.PartnerRef(null, contract.getObjectId())
+                        : new AccountTreasuryHistoryService.PartnerRef(contract.getObjectId(), null);
+                partnerByProfileId.put(info.getTreasuryProfileId(), partner);
+            } else {
+                stillUnresolvedIds.add(info.getTreasuryProfileId());
+            }
+        }
+
+        if (!stillUnresolvedIds.isEmpty()) {
+            for (Object[] row : treasuryHeaderRepo.findFallbackPartnerByProfileIds(cid, stillUnresolvedIds)) {
+                if (row[1] == null && row[2] == null) continue;
+                partnerByProfileId.putIfAbsent((Long) row[0], row[1] != null
+                        ? new AccountTreasuryHistoryService.PartnerRef((Long) row[1], null)
+                        : new AccountTreasuryHistoryService.PartnerRef(null, (Long) row[2]));
+            }
+        }
+
+        return partnerByProfileId;
+    }
+
+    private AccountTreasuryHistoryService.PartnerRef resolveLinePartner(
+            TreasuryPaymentDetailRawDTO row,
+            AccountTreasuryHistoryService.PartnerRef profilePartner
+    ) {
+        Long vendorId = ObjectUtils.firstNonNull(
+                row.getDetailVendorId(), row.getHeaderVendorId(), row.getDisbursementVendorId());
+        if (vendorId != null) {
+            return new AccountTreasuryHistoryService.PartnerRef(vendorId, null);
+        }
+        return row.getHeaderCustomerId() != null
+                ? new AccountTreasuryHistoryService.PartnerRef(null, row.getHeaderCustomerId())
+                : profilePartner;
+    }
+
+    private String[] resolveObjectInfo(
+            AccountTreasuryHistoryService.PartnerRef partner,
+            Map<Long, VendorDTO> vendorById,
+            Map<Long, CustomerDTO> customerById
+    ) {
+        if (partner == null) {
+            return new String[]{"", ""};
+        }
+        if (partner.customerId() != null) {
+            CustomerDTO c = customerById.get(partner.customerId());
+            return c == null ? new String[]{"", ""}
+                    : new String[]{Objects.toString(c.getAccountCode(), ""), Objects.toString(c.getAccountName(), "")};
+        }
+        VendorDTO v = partner.vendorId() == null ? null : vendorById.get(partner.vendorId());
+        return v == null ? new String[]{"", ""}
+                : new String[]{Objects.toString(v.getVendorCode(), ""), Objects.toString(v.getVendorName(), "")};
     }
 
     private TreasuryPaymentDetailLineDTO paymentDetailPeriodLine(

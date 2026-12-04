@@ -33,4 +33,11 @@ public class TreasuryPaymentDetailRawDTO {
     private Integer recordType; // 1: nợ, 2: có
     private BigDecimal localAmount;
     private String description;
+
+    // Thông tin bổ sung phục vụ xác định đối tượng theo phiếu
+    private Long contractId;
+    private Long headerVendorId;
+    private Long disbursementVendorId;
+    private Long headerCustomerId;
+    private Long detailVendorId;
 }
