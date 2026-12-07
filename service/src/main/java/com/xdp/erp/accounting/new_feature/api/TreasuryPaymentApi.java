@@ -42,9 +42,9 @@ public class TreasuryPaymentApi {
     @PostMapping("/from-advance-request")
     @Operation(summary = "Sinh chứng từ dòng tiền nháp từ đề nghị tạm ứng / hoàn ứng nội bộ eoffice đã duyệt",
             description = "Body: { rootId }. Chuyển khoản -> Giấy báo nợ / có, tiền mặt -> Phiếu chi / thu. "
-                    + "Tạm ứng (ADVANCE_INTERNAL): AP Thanh toán cho NCC của nhân viên (vendor.uidStaff), cấu hình MD mã ADVANCE_INTERNAL. "
+                    + "Tạm ứng (ADVANCE_INTERNAL): AP Thanh toán cho NCC của nhân viên (vendor.employeeId), cấu hình MD mã ADVANCE_INTERNAL. "
                     + "Hoàn ứng (RETURN_INTERNAL): tạm ứng - đã dùng < 0 -> AP Thanh toán phần chi thêm; > 0 -> AR Thu tiền khách hàng "
-                    + "(khách hàng có customer.uidStaff của nhân viên); cấu hình MD mã RETURN_INTERNAL, tách theo đối tượng chức năng.")
+                    + "(khách hàng có customer.employeeId của nhân viên); cấu hình MD mã RETURN_INTERNAL, tách theo đối tượng chức năng.")
     public ResponseEntity<?> createFromAdvanceRequest(
             @RequestHeader(name = "cid") Long cid,
             @RequestHeader(name = "uid") String uid,

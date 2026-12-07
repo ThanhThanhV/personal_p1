@@ -22,7 +22,7 @@ public class EofficeAdvancePaymentDTO {
     /** 5 mới, 2 chờ duyệt, 1 đã duyệt, 3 từ chối, 4 huỷ */
     private Integer status;
     private String purpose;
-    /** Người yêu cầu: id nhân viên HCM; requesterInfo là thông tin nhân viên (có userMappingId) */
+    /** Người yêu cầu: id nhân viên HCM; requesterInfo là thông tin nhân viên */
     private String requester;
     private Map<String, Object> requesterInfo;
     /** Hoàn ứng (RETURN_INTERNAL): id đề nghị tạm ứng gốc */

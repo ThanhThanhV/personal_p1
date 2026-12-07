@@ -36,8 +36,8 @@ import java.util.*;
  * Sinh chứng từ dòng tiền (nháp) từ đề nghị nội bộ eoffice (advance_payment) đã duyệt.
  * <p>
  * Nhân viên chịu công nợ: người hưởng lợi "Trong công ty" (involve.type EMPLOYEE); "Ngoài công ty" (TEXT) thì lấy người
- * yêu cầu; hoàn ứng lấy theo đề nghị tạm ứng gốc. id nhân viên HCM -> uid tài khoản (userMappingId) -> NCC có
- * vendor.uidStaff = uid đó; khách hàng (khi cần thu) = khách hàng có customer.uidStaff = uid đó.
+ * yêu cầu; hoàn ứng lấy theo đề nghị tạm ứng gốc. id nhân viên HCM -> NCC có vendor.employeeId = id đó;
+ * khách hàng (khi cần thu) = khách hàng có customer.employeeId = id đó.
  * Hình thức thanh toán (involve.info.transferBank): banking = chuyển khoản -> Giấy báo nợ / có,
  * cash = tiền mặt -> Phiếu chi / thu.
  * <ul>
@@ -91,7 +91,7 @@ public class AdvanceRequestAccountingService {
 
     /** Dữ liệu chung của một đề nghị dùng khi lập chứng từ. */
     private record Context(Long cid, String uid, Long requestId, String type, String code, String name,
-                           EofficeAdvancePaymentDTO.Beneficiary involve, boolean transfer, Employee employee, String staffUid,
+                           EofficeAdvancePaymentDTO.Beneficiary involve, boolean transfer, Employee employee, Long employeeId,
                            Long currencyId, BigDecimal exchangeRate, Long periodId, Instant now) {
         int paymentMethod() {
             return transfer ? PAYMENT_METHOD_TRANSFER : PAYMENT_METHOD_CASH;
@@ -305,7 +305,7 @@ public class AdvanceRequestAccountingService {
             throw new BusinessException("Tài khoản tạm ứng " + StringUtils.defaultString(advanceAccount.getAccountCode())
                     + " (bên Nợ của cấu hình loại giao dịch) chưa được khai báo là tài khoản đối chiếu nhà cung cấp");
         }
-        VendorDTO vendor = resolveEmployeeVendor(ctx.cid(), ctx.uid(), ctx.employee(), ctx.staffUid());
+        VendorDTO vendor = resolveEmployeeVendor(ctx.cid(), ctx.uid(), ctx.employee(), ctx.employeeId());
         Long vendorId = vendor.getId();
 
         // Số tiền quy đổi làm tròn từng dòng như AP lưu; dòng Có = tổng các dòng Nợ đã làm tròn để luôn cân
@@ -384,10 +384,10 @@ public class AdvanceRequestAccountingService {
      * hình, phải là TK đối chiếu khách hàng); vỏ Phiếu thu / Giấy báo có.
      */
     private Map<String, Object> createArReceipt(Context ctx, AutoFieldDetailDTO config, BigDecimal amount, String description) {
-        Long customerId = erpMdModuleService.findCustomerIdByUidStaff(ctx.cid(), ctx.uid(), ctx.staffUid());
+        Long customerId = erpMdModuleService.findCustomerIdByEmployeeId(ctx.cid(), ctx.uid(), ctx.employeeId());
         if (customerId == null) {
             throw new BusinessException(ctx.employee().label()
-                    + " chưa được khai báo khách hàng (uidStaff) bên danh mục khách hàng / Đối tác");
+                    + " chưa được khai báo khách hàng (nhân viên) bên danh mục khách hàng / Đối tác");
         }
         var accounts = erpMdModuleService.processGetTransCoaBySobIdAndTransactionTypeId(ctx.cid(), ctx.uid(), config.getSobId(), config.getTransactionTypeId());
         var moneyAccount = account(accounts, Constants.TRANSACTION_RECORD_TYPE_DEBIT, "bên Nợ (tài khoản tiền)");
@@ -511,7 +511,7 @@ public class AdvanceRequestAccountingService {
         } else {
             throw new BusinessException("Đề nghị " + code + " chưa chọn hình thức thanh toán (chuyển khoản / tiền mặt)");
         }
-        String staffUid = resolveStaffUid(cid, uid, employee, code);
+        Long employeeId = resolveEmployeeId(employee, code);
         // NCC chỉ bắt buộc ở nhánh chi (AP); nhánh thu hoàn ứng chỉ cần khách hàng của nhân viên
 
         String currencyCode = StringUtils.defaultIfBlank(involve.getCurrencyType(), "VND");
@@ -525,7 +525,7 @@ public class AdvanceRequestAccountingService {
         if (period == null || period.getId() == null) {
             throw new BusinessException("Không tìm thấy kỳ kế toán cho ngày hiện tại");
         }
-        return new Context(cid, uid, requestId, request.getType(), code, request.getName(), involve, transfer, employee, staffUid,
+        return new Context(cid, uid, requestId, request.getType(), code, request.getName(), involve, transfer, employee, employeeId,
                 currency.getId(), exchangeRate, period.getId(), now);
     }
 
@@ -542,31 +542,25 @@ public class AdvanceRequestAccountingService {
         return new Employee(StringUtils.trimToNull(request.getRequester()), request.getRequesterInfo(), true);
     }
 
-    /** id nhân viên HCM -> uid tài khoản (userMappingId, lấy từ thông tin nhân viên eoffice trả về, thiếu thì hỏi MD). */
-    private String resolveStaffUid(Long cid, String uid, Employee employee, String code) {
-        String staffUid = employee.info() == null ? null
-                : StringUtils.trimToNull(Objects.toString(employee.info().get("userMappingId"), null));
-        if (staffUid == null) {
-            Long employeeId;
-            try {
-                employeeId = Long.valueOf(StringUtils.trimToEmpty(employee.id()));
-            } catch (NumberFormatException e) {
-                throw new BusinessException((employee.requester() ? "Người yêu cầu" : "Người thụ hưởng")
-                        + " của đề nghị " + code + " không phải nhân viên");
+    /** id nhân viên HCM (eoffice lưu dạng chuỗi); người hưởng lợi nhập tay (không phải số) thì không phải nhân viên. */
+    private static Long resolveEmployeeId(Employee employee, String code) {
+        try {
+            long id = Long.parseLong(StringUtils.trimToEmpty(employee.id()));
+            if (id > 0) {
+                return id;
             }
-            staffUid = erpMdModuleService.getEmployeeUserMappingId(cid, uid, employeeId);
+        } catch (NumberFormatException ignored) {
+            // rơi xuống báo lỗi
         }
-        if (staffUid == null) {
-            throw new BusinessException(employee.label() + " chưa được gắn tài khoản người dùng");
-        }
-        return staffUid;
+        throw new BusinessException((employee.requester() ? "Người yêu cầu" : "Người thụ hưởng")
+                + " của đề nghị " + code + " không phải nhân viên");
     }
 
-    /** NCC có uidStaff = uid tài khoản của nhân viên. */
-    private VendorDTO resolveEmployeeVendor(Long cid, String uid, Employee employee, String staffUid) {
-        VendorDTO vendor = erpMdModuleService.findVendorByUidStaff(cid, uid, staffUid);
+    /** NCC có employeeId = id nhân viên. */
+    private VendorDTO resolveEmployeeVendor(Long cid, String uid, Employee employee, Long employeeId) {
+        VendorDTO vendor = erpMdModuleService.findVendorByEmployeeId(cid, uid, employeeId);
         if (vendor == null || vendor.getId() == null) {
-            throw new BusinessException(employee.label() + " chưa được khai báo nhà cung cấp (uidStaff) bên danh mục NCC");
+            throw new BusinessException(employee.label() + " chưa được khai báo nhà cung cấp (nhân viên) bên danh mục NCC / Đối tác");
         }
         return vendor;
     }

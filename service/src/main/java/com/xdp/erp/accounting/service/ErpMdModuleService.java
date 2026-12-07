@@ -1355,15 +1355,15 @@ public class ErpMdModuleService {
         return mapToSCMVendor(result);
     }
 
-    /** NCC gắn với nhân viên (vendor.uidStaff = uid tài khoản nhân viên); null nếu chưa khai báo. */
-    public VendorDTO findVendorByUidStaff(Long cid, String uid, String uidStaff) {
+    /** NCC gắn với nhân viên (vendor.employeeId = id nhân viên HCM); null nếu chưa khai báo. */
+    public VendorDTO findVendorByEmployeeId(Long cid, String uid, Long employeeId) {
         RestTemplate restTemplate = new RestTemplate();
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
         headers.set("key", ErpMDServiceKey);
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/scm/vendor/by-uid-staff")
-                .queryParam("uidStaff", uidStaff);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/scm/vendor/by-employee")
+                .queryParam("employeeId", employeeId);
         var responseType = new ParameterizedTypeReference<BaseResponse<Map<String, Object>>>() {
         };
         var response = restTemplate.exchange(builder.encode().build().toUri(), HttpMethod.GET, new HttpEntity<>(headers), responseType);
@@ -1371,47 +1371,21 @@ public class ErpMdModuleService {
         return body == null || body.getData() == null ? null : mapToSCMVendor(body.getData());
     }
 
-    /** Id khách hàng gắn với nhân viên (customer.uidStaff = uid tài khoản nhân viên); null nếu chưa khai báo. */
-    public Long findCustomerIdByUidStaff(Long cid, String uid, String uidStaff) {
+    /** Id khách hàng gắn với nhân viên (customer.employeeId = id nhân viên HCM); null nếu chưa khai báo. */
+    public Long findCustomerIdByEmployeeId(Long cid, String uid, Long employeeId) {
         RestTemplate restTemplate = new RestTemplate();
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
         headers.set("key", ErpMDServiceKey);
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/crm-customer/by-uid-staff")
-                .queryParam("uidStaff", uidStaff);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/crm-customer/by-employee")
+                .queryParam("employeeId", employeeId);
         var responseType = new ParameterizedTypeReference<BaseResponse<Map<String, Object>>>() {
         };
         var response = restTemplate.exchange(builder.encode().build().toUri(), HttpMethod.GET, new HttpEntity<>(headers), responseType);
         var body = response.getBody();
         Object id = body == null || body.getData() == null ? null : body.getData().get("id");
         return id == null ? null : Long.valueOf(id.toString());
-    }
-
-    /** uid tài khoản người dùng (userMappingId) của nhân viên HCM; null nếu không tìm thấy / chưa gắn tài khoản. */
-    public String getEmployeeUserMappingId(Long cid, String uid, Long employeeId) {
-        RestTemplate restTemplate = new RestTemplate();
-        final HttpHeaders headers = new HttpHeaders();
-        headers.set("uid", uid);
-        headers.set("cid", String.valueOf(cid));
-        headers.set("key", ErpMDServiceKey);
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        Map<String, Object> payload = new HashMap<>();
-        payload.put("ids", List.of(employeeId));
-        var responseType = new ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>>() {
-        };
-        var response = restTemplate.exchange(ErpMDServiceURL + "/hcm_employee/getByIds", HttpMethod.POST,
-                new HttpEntity<>(payload, headers), responseType);
-        var body = response.getBody();
-        if (body == null || body.getData() == null) {
-            return null;
-        }
-        return body.getData().stream()
-                .filter(x -> x != null && x.get("userMappingId") != null)
-                .map(x -> x.get("userMappingId").toString())
-                .filter(s -> !s.isBlank())
-                .findFirst()
-                .orElse(null);
     }
 
     public VendorDTO saveVendor(Long cid, String uid, VendorDTO vendor) {
