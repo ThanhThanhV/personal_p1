@@ -117,6 +117,12 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
     // Trạng thái dữ liệu mở rộng
     private String state;
 
+    // Chứng từ nguồn bên ngoài sinh ra phiếu này (vd ADVANCE_INTERNAL = đề nghị tạm ứng nội bộ eoffice)
+    private String sourceType;
+
+    // Id chứng từ nguồn bên ngoài (vd id advance_payment của eoffice)
+    private Long sourceId;
+
     public static TreasuryPayment of (Long cid, String uid, TreasuryPaymentDTO request) {
         return TreasuryPayment.builder()
                 .id(request.getId())
