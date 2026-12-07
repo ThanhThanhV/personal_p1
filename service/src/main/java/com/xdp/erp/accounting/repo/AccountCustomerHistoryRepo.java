@@ -30,6 +30,22 @@ public interface AccountCustomerHistoryRepo extends BaseRepo<AccountCustomerHist
                                          ,@Param("customerIds") List<Long> customerIds
     );
 
+    /**
+     * Projection nhẹ chỉ lấy 4 cột (accountId, customerId, periodId, endBalance) cho các kỳ trước fromPeriod,
+     * tránh hydrate toàn bộ entity AccountCustomerHistory khi quét nhiều kỳ lịch sử.
+     */
+    @Query(value = "select ah.accountId, ah.customerId, ah.periodId, ah.endBalance " +
+            "from AccountCustomerHistory ah " +
+            "where ah.companyId = :companyId " +
+            "and (ah.periodId in :periodIds or 0 in :periodIds) " +
+            "and (ah.accountId in :accountIds or 0 in :accountIds) " +
+            "and (ah.customerId in :customerIds or 0 in :customerIds) " +
+            "and ah.status = 1")
+    List<Object[]> listPastEndBalances(@Param("companyId") Long cid,
+                                       @Param("periodIds") List<Long> periodIds,
+                                       @Param("accountIds") List<Long> accountIds,
+                                       @Param("customerIds") List<Long> customerIds);
+
     List<AccountCustomerHistory> findByCompanyIdAndAccountIdInAndPeriodIdAndCustomerIdInAndStatus(Long cid, List<Long> accountId, Long periodId, List<Long> customerIds, Integer status);
     List<AccountCustomerHistory> findByCompanyIdAndAccountIdInAndPeriodIdInAndCustomerIdInAndStatus(Long cid, List<Long> accountId, List<Long> periodIds, List<Long> customerIds, Integer status);
 

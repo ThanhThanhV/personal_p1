@@ -78,6 +78,30 @@ public class AccountCustomerHistoryApi {
         }
     }
 
+    @PostMapping("/debt-reconciliation")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Customer Debt Reconciliation Report"
+            , description = "Báo cáo Biên bản đối chiếu công nợ khách hàng"
+            , tags = { "AccountCustomerHistory" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity listDebtReconciliation(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid") Long cid
+            , @Parameter(description = "Id of User") @RequestHeader(name = "uid") String uid
+            , @RequestBody TrialBalanceReport2Request request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.listDebtReconciliation(
+                    cid, uid, request.getCustomerIds(),
+                    request.getAccountIds(),
+                    request.getFromDate(),
+                    request.getToDate()));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @PostMapping("/re-update-account-customer-history")
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Re Update Account Customer History"

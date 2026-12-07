@@ -3,8 +3,10 @@ package com.xdp.erp.accounting.service;
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.dto.ARTrialBalanceReportDTO;
+import com.xdp.erp.accounting.dto.ArDebtReconciliationDTO;
 import com.xdp.erp.accounting.dto.AccountCustomerHistoryDTO;
 import com.xdp.erp.accounting.dto.ArUpdateAccountHistoryDTO;
+import com.xdp.erp.accounting.dto.CustomerDTO;
 import com.xdp.erp.accounting.dto.HistoryReconcileChangeDTO;
 import com.xdp.erp.accounting.dto.HistoryReconcileResultDTO;
 import com.xdp.erp.accounting.dto.trialBalance.ApSignedAmountDTO;
@@ -22,6 +24,7 @@ import com.xdp.erp.accounting.utils.Constants;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.GlSignedAmountResolver;
+import com.xdp.erp.accounting.utils.VietnameseCurrencyWordsUtils;
 
 
 
@@ -1293,6 +1296,399 @@ public class AccountCustomerHistoryService {
         }
 
         return result;
+    }
+
+    private static final int IN_CLAUSE_BATCH_SIZE = 5000;
+
+    private record PastBalance(Long customerId, Long periodId, BigDecimal endBalance) {
+    }
+
+    /**
+     * Số liệu Biên bản đối chiếu công nợ khách hàng theo đúng khoảng ngày [fromDate, toDate]:
+     * cộng gộp theo từng khách hàng trên các tài khoản công nợ phải thu được chọn (hoặc toàn bộ TK reconAccountType = 2),
+     * đồng thời điều chỉnh số dư đầu kỳ nếu fromDate nằm giữa kỳ kế toán và cắt phát sinh đúng tại toDate.
+     */
+    @Transactional(readOnly = true)
+    public List<ArDebtReconciliationDTO> listDebtReconciliation(
+            Long cid, String uid, String customerIds, String accountIds, Instant fromDate, Instant toDate) {
+        if (fromDate == null || toDate == null) {
+            return Collections.emptyList();
+        }
+        Instant fromDateNormalized = DateTimeUtils.normalizeFromDate(fromDate);
+        Instant toDateExclusive = toDate.atZone(DateTimeUtils.DEFAULT_ZONE)
+                .toLocalDate().plusDays(1).atStartOfDay(DateTimeUtils.DEFAULT_ZONE).toInstant();
+        if (!fromDateNormalized.isBefore(toDateExclusive)) {
+            return Collections.emptyList();
+        }
+
+        List<Long> requestedCustomerIds = parseIdList(customerIds);
+        boolean wildcardCustomer = requestedCustomerIds.isEmpty() || requestedCustomerIds.contains(0L);
+        List<Long> listAccountIds = resolveReconciliationAccountIds(cid, uid, parseIdList(accountIds));
+        if (listAccountIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        List<PeriodDTO> allPeriods = erpMdModuleService.getAllPeriodDTO(cid, uid);
+        if (allPeriods == null) {
+            allPeriods = Collections.emptyList();
+        }
+        Map<Long, PeriodDTO> periodById = allPeriods.stream()
+                .filter(p -> p.getId() != null)
+                .collect(Collectors.toMap(PeriodDTO::getId, Function.identity(), (a, b) -> a));
+
+        PeriodDTO fromPeriod = allPeriods.stream()
+                .filter(p -> p.getId() != null && p.getStartDate() != null && p.getEndDate() != null
+                        && !fromDateNormalized.isBefore(p.getStartDate())
+                        && !fromDateNormalized.isAfter(DateTimeUtils.getEndOfDate(p.getEndDate())))
+                .min(Comparator.comparing(PeriodDTO::getStartDate))
+                .orElse(null);
+
+        List<PeriodDTO> periodsBeforeFrom = allPeriods.stream()
+                .filter(p -> p.getId() != null && p.getStartDate() != null && p.getEndDate() != null
+                        && (fromPeriod != null
+                                ? p.getStartDate().isBefore(fromPeriod.getStartDate())
+                                : DateTimeUtils.getEndOfDate(p.getEndDate()).isBefore(fromDateNormalized)))
+                .toList();
+
+        List<Long> customerFilterParam = wildcardCustomer ? List.of(0L) : requestedCustomerIds;
+
+        Map<String, AccountCustomerHistory> lineFromMap = fromPeriod == null
+                ? Collections.emptyMap()
+                : repo.listTrialBalance(cid, List.of(fromPeriod.getId()), listAccountIds, customerFilterParam).stream()
+                        .collect(Collectors.toMap(
+                                h -> genKeyAccount(h.getAccountId(), h.getCustomerId()),
+                                Function.identity(), (a, b) -> a));
+
+        Map<String, PastBalance> nearestBeforeMap = new HashMap<>();
+        if (!periodsBeforeFrom.isEmpty()) {
+            List<Long> pastCustomerParam = customerFilterParam;
+            if (!wildcardCustomer) {
+                List<Long> missingCustomerIds = new ArrayList<>();
+                for (Long cusId : requestedCustomerIds) {
+                    boolean missingAnyAccount = false;
+                    for (Long accId : listAccountIds) {
+                        if (!lineFromMap.containsKey(genKeyAccount(accId, cusId))) {
+                            missingAnyAccount = true;
+                            break;
+                        }
+                    }
+                    if (missingAnyAccount) {
+                        missingCustomerIds.add(cusId);
+                    }
+                }
+                pastCustomerParam = missingCustomerIds;
+            }
+            if (!pastCustomerParam.isEmpty()) {
+                List<Long> beforePeriodIds = periodsBeforeFrom.stream().map(PeriodDTO::getId).toList();
+                for (Object[] row : repo.listPastEndBalances(cid, beforePeriodIds, listAccountIds, pastCustomerParam)) {
+                    Long accId = (Long) row[0];
+                    Long cusId = (Long) row[1];
+                    Long periodId = (Long) row[2];
+                    BigDecimal endBalance = (BigDecimal) row[3];
+                    PeriodDTO p = periodById.get(periodId);
+                    if (p == null || p.getStartDate() == null) {
+                        continue;
+                    }
+                    String key = genKeyAccount(accId, cusId);
+                    PastBalance prev = nearestBeforeMap.get(key);
+                    PeriodDTO prevPeriod = prev == null ? null : periodById.get(prev.periodId());
+                    if (prevPeriod == null || prevPeriod.getStartDate() == null
+                            || p.getStartDate().isAfter(prevPeriod.getStartDate())) {
+                        nearestBeforeMap.put(key, new PastBalance(cusId, periodId, endBalance));
+                    }
+                }
+            }
+        }
+
+        // Bất biến AccountCustomerHistory: mọi bút toán ghi sổ trong kỳ P đều tạo/cập nhật dòng history cho kỳ P,
+        // nên nếu KH/TK chỉ có dòng ở kỳ cũ hơn thì giữa kỳ cũ đó và fromPeriod không có phát sinh trung gian
+        // (pastHist.endBalance đã là số dư đầu kỳ đúng tại fromPeriod.startDate). Không kéo lùi openingAnchor về kỳ cũ.
+        Instant openingAnchor = null;
+        if (fromPeriod != null) {
+            openingAnchor = fromPeriod.getStartDate();
+        } else if (!periodsBeforeFrom.isEmpty()) {
+            PeriodDTO latestBefore = periodsBeforeFrom.stream()
+                    .max(Comparator.comparing(PeriodDTO::getStartDate))
+                    .orElse(null);
+            if (latestBefore != null && latestBefore.getEndDate() != null) {
+                openingAnchor = latestBefore.getEndDate().atZone(DateTimeUtils.DEFAULT_ZONE)
+                        .toLocalDate().plusDays(1).atStartOfDay(DateTimeUtils.DEFAULT_ZONE).toInstant();
+            }
+        }
+        Instant queryStart = openingAnchor == null
+                ? Instant.EPOCH
+                : (openingAnchor.isBefore(fromDateNormalized) ? openingAnchor : fromDateNormalized);
+
+        List<Long> betweenFiscalYearIds = allPeriods.stream()
+                .filter(p -> p.getFiscalYearId() != null && p.getStartDate() != null && p.getEndDate() != null
+                        && !p.getStartDate().isAfter(toDateExclusive)
+                        && !DateTimeUtils.getEndOfDate(p.getEndDate()).isBefore(queryStart))
+                .map(PeriodDTO::getFiscalYearId)
+                .distinct()
+                .collect(Collectors.toList());
+        if (betweenFiscalYearIds.isEmpty()) {
+            betweenFiscalYearIds = List.of(0L);
+        }
+
+        List<OffSettingItemReportAr> listReport = offsettingItemRepo.getListReportArByCustomers(
+                cid, new HashSet<>(customerFilterParam), new HashSet<>(listAccountIds),
+                betweenFiscalYearIds, queryStart, toDateExclusive);
+
+        Map<Long, Long> arCustomerByDetailId = Collections.emptyMap();
+        Map<Long, GlTransDetails> glTransDetailsMap = Collections.emptyMap();
+        Map<String, BigDecimal> arSignedAmountMap = Collections.emptyMap();
+        Map<Long, Map<Integer, GlTransDetails>> mapRefItemIdAndRecordType = Collections.emptyMap();
+
+        if (!listReport.isEmpty()) {
+            Set<Long> arHeaderIds = new LinkedHashSet<>();
+            Set<Long> referenceItemIds = new LinkedHashSet<>();
+            for (OffSettingItemReportAr item : listReport) {
+                if (item.getTransHeaderId() != null) arHeaderIds.add(item.getTransHeaderId());
+                if (item.getReferenceCreditId() != null) referenceItemIds.add(item.getReferenceCreditId());
+                if (item.getReferenceDebitId() != null) referenceItemIds.add(item.getReferenceDebitId());
+            }
+            if (!arHeaderIds.isEmpty()) {
+                Map<Long, Long> customerByDetailId = new HashMap<>();
+                Map<String, BigDecimal> signedAmountMap = new HashMap<>();
+                for (List<Long> headerChunk : partitionIds(arHeaderIds, IN_CLAUSE_BATCH_SIZE)) {
+                    for (Object[] row : arTransDetailsRepo.getReconciliationDetailsByHeaderIds(
+                            cid, listAccountIds, headerChunk)) {
+                        Long detailId = (Long) row[0];
+                        Long detailCustomerId = (Long) row[1];
+                        String docNumber = (String) row[2];
+                        Long detailAccountId = (Long) row[3];
+                        Integer recordType = (Integer) row[4];
+                        BigDecimal localAmount = (BigDecimal) row[5];
+                        Integer status = (Integer) row[6];
+                        if (detailId != null && detailCustomerId != null) {
+                            customerByDetailId.putIfAbsent(detailId, detailCustomerId);
+                        }
+                        if (Integer.valueOf(Constants.ENTITY_ACTIVE).equals(status) && localAmount != null) {
+                            String signedKey = docNumber + "|" + detailAccountId + "|" + recordType;
+                            signedAmountMap.putIfAbsent(signedKey, localAmount);
+                        }
+                    }
+                }
+                arCustomerByDetailId = customerByDetailId;
+                arSignedAmountMap = signedAmountMap;
+            }
+            if (!referenceItemIds.isEmpty()) {
+                List<GlTransDetails> glDetails = new ArrayList<>();
+                for (List<Long> refChunk : partitionIds(referenceItemIds, IN_CLAUSE_BATCH_SIZE)) {
+                    Set<Long> chunkSet = new HashSet<>(refChunk);
+                    glDetails.addAll(glTransDetailsRepo
+                            .findAllByCompanyIdAndStatusAndReferenceItemIdInOrIdIn(
+                                    cid, Constants.ENTITY_ACTIVE, chunkSet, chunkSet));
+                }
+                glTransDetailsMap = glDetails.stream()
+                        .collect(Collectors.toMap(GlTransDetails::getId, Function.identity(), (a, b) -> a));
+                mapRefItemIdAndRecordType = GlSignedAmountResolver.buildRefItemIdRecordTypeMap(glDetails);
+            }
+        }
+
+        Map<String, List<OffSettingItemReportAr>> itemsByAcctCustomer = new HashMap<>();
+        Set<Long> activeCustomerIds = new LinkedHashSet<>();
+        if (!wildcardCustomer) {
+            activeCustomerIds.addAll(requestedCustomerIds);
+        } else {
+            lineFromMap.values().forEach(h -> {
+                if (h.getCustomerId() != null) activeCustomerIds.add(h.getCustomerId());
+            });
+            nearestBeforeMap.values().forEach(h -> {
+                if (h.customerId() != null) activeCustomerIds.add(h.customerId());
+            });
+        }
+        for (OffSettingItemReportAr item : listReport) {
+            if (item.getAccountId() == null || item.getCustomerId() == null) {
+                continue;
+            }
+            if (!wildcardCustomer && !activeCustomerIds.contains(item.getCustomerId())) {
+                continue;
+            }
+            activeCustomerIds.add(item.getCustomerId());
+            itemsByAcctCustomer.computeIfAbsent(
+                    genKeyAccount(item.getAccountId(), item.getCustomerId()),
+                    k -> new ArrayList<>()).add(item);
+        }
+
+        if (activeCustomerIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        List<CustomerDTO> allCustomers = erpMdModuleService.listCustomer(cid, uid);
+        Map<Long, CustomerDTO> customerMap = (allCustomers == null ? Collections.<CustomerDTO>emptyList() : allCustomers)
+                .stream()
+                .filter(c -> c.getId() != null)
+                .collect(Collectors.toMap(CustomerDTO::getId, Function.identity(), (a, b) -> a));
+
+        List<ArDebtReconciliationDTO> result = new ArrayList<>();
+        for (Long customerId : activeCustomerIds) {
+            BigDecimal totalOpen = BigDecimal.ZERO;
+            BigDecimal totalDebit = BigDecimal.ZERO;
+            BigDecimal totalCredit = BigDecimal.ZERO;
+
+            for (Long accountId : listAccountIds) {
+                String key = genKeyAccount(accountId, customerId);
+                AccountCustomerHistory openHist = lineFromMap.get(key);
+                PastBalance pastHist = nearestBeforeMap.get(key);
+
+                Instant effectiveAnchor = null;
+                BigDecimal acctOpen;
+                if (openHist != null) {
+                    acctOpen = safeAmount(openHist.getOpenDebitBalance()).add(safeAmount(openHist.getOpenCreditBalance()));
+                    if (fromPeriod != null) {
+                        effectiveAnchor = fromPeriod.getStartDate();
+                    }
+                } else if (pastHist != null) {
+                    acctOpen = safeAmount(pastHist.endBalance());
+                    PeriodDTO pastPeriod = periodById.get(pastHist.periodId());
+                    if (pastPeriod != null && pastPeriod.getEndDate() != null) {
+                        effectiveAnchor = pastPeriod.getEndDate().atZone(DateTimeUtils.DEFAULT_ZONE)
+                                .toLocalDate().plusDays(1).atStartOfDay(DateTimeUtils.DEFAULT_ZONE).toInstant();
+                    }
+                } else {
+                    acctOpen = BigDecimal.ZERO;
+                }
+                BigDecimal acctDebit = BigDecimal.ZERO;
+                BigDecimal acctCredit = BigDecimal.ZERO;
+
+                List<OffSettingItemReportAr> items = itemsByAcctCustomer.getOrDefault(key, Collections.emptyList());
+                for (OffSettingItemReportAr item : items) {
+                    if (effectiveAnchor != null && item.getPostingDate() != null
+                            && item.getPostingDate().isBefore(effectiveAnchor)) {
+                        continue;
+                    }
+                    Long refDebitId = item.getReferenceDebitId();
+                    Long idTransArDebit = refDebitId != null && glTransDetailsMap.containsKey(refDebitId)
+                            ? glTransDetailsMap.get(refDebitId).getReferenceItemId() : null;
+                    Long customerDebit = idTransArDebit != null ? arCustomerByDetailId.get(idTransArDebit) : null;
+
+                    Long refCreditId = item.getReferenceCreditId();
+                    Long idTransArCredit = refCreditId != null && glTransDetailsMap.containsKey(refCreditId)
+                            ? glTransDetailsMap.get(refCreditId).getReferenceItemId() : null;
+                    Long customerCredit = idTransArCredit != null ? arCustomerByDetailId.get(idTransArCredit) : null;
+
+                    if (!Boolean.TRUE.equals(isReportTrialBalance(item, accountId, customerDebit, customerCredit))) {
+                        continue;
+                    }
+
+                    BigDecimal itemDebit = BigDecimal.ZERO;
+                    BigDecimal itemCredit = BigDecimal.ZERO;
+                    Long debitAcct = item.getDebitAcct();
+                    Long creditAcct = item.getCreditAcct();
+                    BigDecimal localAmount = item.getLocalAmount();
+
+                    if (!Objects.equals(debitAcct, creditAcct)) {
+                        if (Objects.equals(creditAcct, accountId)) {
+                            itemCredit = signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    item.getDocumentNumber(), accountId, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
+                                    item.getReferenceCreditId(), localAmount);
+                        } else if (Objects.equals(debitAcct, accountId)) {
+                            itemDebit = signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    item.getDocumentNumber(), accountId, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
+                                    item.getReferenceDebitId(), localAmount);
+                        }
+                    } else {
+                        if (customerCredit != null && Objects.equals(creditAcct, accountId)
+                                && Objects.equals(customerCredit, item.getCustomerId())) {
+                            itemCredit = signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    item.getDocumentNumber(), accountId, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
+                                    item.getReferenceCreditId(), localAmount);
+                        } else if (customerDebit != null && Objects.equals(debitAcct, accountId)
+                                && Objects.equals(customerDebit, item.getCustomerId())) {
+                            itemDebit = signedArAmount(arSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
+                                    item.getDocumentNumber(), accountId, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
+                                    item.getReferenceDebitId(), localAmount);
+                        }
+                    }
+
+                    if (item.getPostingDate() != null && item.getPostingDate().isBefore(fromDateNormalized)) {
+                        acctOpen = acctOpen.add(itemDebit).subtract(itemCredit);
+                    } else {
+                        acctDebit = acctDebit.add(itemDebit);
+                        acctCredit = acctCredit.add(itemCredit);
+                    }
+                }
+
+                totalOpen = totalOpen.add(acctOpen);
+                totalDebit = totalDebit.add(acctDebit);
+                totalCredit = totalCredit.add(acctCredit);
+            }
+
+            BigDecimal totalClose = totalOpen.add(totalDebit).subtract(totalCredit);
+            if (totalOpen.compareTo(BigDecimal.ZERO) == 0
+                    && totalDebit.compareTo(BigDecimal.ZERO) == 0
+                    && totalCredit.compareTo(BigDecimal.ZERO) == 0
+                    && totalClose.compareTo(BigDecimal.ZERO) == 0) {
+                continue;
+            }
+
+            CustomerDTO cus = customerMap.get(customerId);
+            String address = cus == null ? ""
+                    : (cus.getAccountAddress() != null && !cus.getAccountAddress().isBlank()
+                            ? cus.getAccountAddress()
+                            : (cus.getAddress1() != null ? cus.getAddress1() : ""));
+
+            result.add(ArDebtReconciliationDTO.builder()
+                    .customerId(customerId)
+                    .customerCode(cus != null ? cus.getAccountCode() : "")
+                    .customerName(cus != null ? cus.getAccountName() : "")
+                    .taxCode(cus != null ? cus.getTaxCode() : "")
+                    .address(address)
+                    .openAmount(totalOpen)
+                    .debitAmount(totalDebit)
+                    .creditAmount(totalCredit)
+                    .closeAmount(totalClose)
+                    .amountInWords(VietnameseCurrencyWordsUtils.toVietnameseWords(totalClose))
+                    .build());
+        }
+
+        result.sort(Comparator
+                .comparing(ArDebtReconciliationDTO::getCustomerCode, Comparator.nullsLast(String::compareToIgnoreCase))
+                .thenComparing(ArDebtReconciliationDTO::getCustomerName, Comparator.nullsLast(String::compareToIgnoreCase)));
+        return result;
+    }
+
+    private static List<List<Long>> partitionIds(Collection<Long> ids, int batchSize) {
+        List<Long> list = new ArrayList<>(ids);
+        List<List<Long>> chunks = new ArrayList<>((list.size() + batchSize - 1) / batchSize);
+        for (int i = 0; i < list.size(); i += batchSize) {
+            chunks.add(list.subList(i, Math.min(i + batchSize, list.size())));
+        }
+        return chunks;
+    }
+
+    private List<Long> parseIdList(String csv) {
+        if (csv == null || csv.isBlank()) {
+            return Collections.emptyList();
+        }
+        List<Long> ids = new ArrayList<>();
+        for (String token : csv.split(",")) {
+            String trimmed = token.trim();
+            if (!trimmed.isEmpty()) {
+                ids.add(Long.parseLong(trimmed));
+            }
+        }
+        return ids;
+    }
+
+    private List<Long> resolveReconciliationAccountIds(Long cid, String uid, List<Long> requested) {
+        if (!requested.isEmpty() && !requested.contains(0L)) {
+            return requested.stream().distinct().toList();
+        }
+        List<ErpAccountDTO> allAccounts = erpMdModuleService.getAllAccountByCid(cid, uid);
+        if (allAccounts == null) {
+            return Collections.emptyList();
+        }
+        return allAccounts.stream()
+                .filter(a -> a.getId() != null && Objects.equals(2, a.getReconAccountType()))
+                .map(ErpAccountDTO::getId)
+                .distinct()
+                .toList();
+    }
+
+    private static BigDecimal safeAmount(BigDecimal value) {
+        return value != null ? value : BigDecimal.ZERO;
     }
 
     /**

@@ -284,6 +284,21 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
             @Param("accountIds") List<Long> accountIds,
             @Param("docDate") List<Instant> docDate);
 
+    /**
+     * Gộp 2 query getByReport + getSignedAmountsByReport thành 1 query nhẹ theo đúng danh sách
+     * arTransHeaderId đã phát sinh (thay vì quét toàn bộ chứng từ theo docDate), trả về đúng
+     * các cột scalar cần cho Biên bản đối chiếu công nợ khách hàng:
+     * [0]=id, [1]=customerId, [2]=documentNumber, [3]=accountId, [4]=recordType, [5]=localAmount, [6]=status.
+     */
+    @Query("select ap.id, ap.customerId, ah.documentNumber, ap.accountId, ap.recordType, ap.localAmount, ap.status " +
+            "from ArTransDetails ap inner join ArTransHeader ah on ap.arTransHeaderId = ah.id " +
+            "where ap.companyId = :cid and ah.status = 1 and ah.transStage = 3 " +
+            "and ah.id in :headerIds and ap.accountId in :accountIds")
+    List<Object[]> getReconciliationDetailsByHeaderIds(
+            @Param("cid") Long cid,
+            @Param("accountIds") Collection<Long> accountIds,
+            @Param("headerIds") Collection<Long> headerIds);
+
     @Query("select ad from ArTransDetails ad inner join ArTransHeader a on " +
             "a.id = ad.arTransHeaderId where a.companyId = :cid and " +
             "ad.companyId = :cid and " +
