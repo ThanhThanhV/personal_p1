@@ -352,6 +352,34 @@ public class TreasuryProfileService {
         if (headerDTO.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
             throw new BusinessException(Constants.ValidationCode.profile_amount_invalid);
         }
+
+        if (headerDTO.getContractCode() == null || headerDTO.getContractCode().isEmpty()){
+            throw new BusinessException(Constants.ValidationCode.contract_name_invalid);
+        }
+
+        if (headerDTO.getContractId() == null){
+            throw new BusinessException(Constants.ValidationCode.contract_id_invalid);
+        }
+
+        if (headerDTO.getEffectiveDate() == null) {
+            throw new BusinessException(Constants.ValidationCode.effective_date_invalid);
+        }
+
+        if (headerDTO.getTerm() == null){
+            throw new BusinessException(Constants.ValidationCode.term_invalid);
+        }
+
+        if (headerDTO.getTermUnit() == null){
+            throw new BusinessException(Constants.ValidationCode.term_unit_invalid);
+        }
+
+        if (headerDTO.getMaturityDate() == null){
+            throw new BusinessException(Constants.ValidationCode.maturity_date_invalid);
+        }
+
+        if (headerDTO.getUseForecast() == null) {
+            throw new BusinessException(Constants.ValidationCode.use_forecast_invalid);
+        }
     }
 
     // Validation dành riêng cho cập nhật hồ sơ vay/tiền gửi.
@@ -581,7 +609,10 @@ public class TreasuryProfileService {
 
         BigDecimal newAmount = Optional.ofNullable(header.getAmount()).orElse(BigDecimal.ZERO);
         BigDecimal amountDifference = newAmount.subtract(oldAmount);
-        header.setBalance(currentBalance.subtract(amountDifference));
+        if (headerDTO.getProfileType().equals(Constants.PROFILE_TYPE.LOAN.v())
+                ||headerDTO.getProfileType().equals(Constants.PROFILE_TYPE.DEPOSIT.v())){
+            header.setBalance(currentBalance.subtract(amountDifference));
+        }
 
         treasuryProfileRepo.save(header);
     }
@@ -596,8 +627,11 @@ public class TreasuryProfileService {
         TreasuryProfile header = TreasuryProfile.of(cid, uid, headerDTO);
         header.setType("TREASURY_PROFILE");
         header.setTreasuryProfileState(Constants.TRANSACTION_HEADER_STATUS.draft.v());
-        header.setCode(sequenceService.nextTreasuryProfileCode(cid, SequenceCode.TREASURY_PROFILE));
-        header.setBalance(headerDTO.getBalance().subtract(headerDTO.getAmount()));
+        header.setCode(sequenceService.nextTreasuryProfileCode(cid, getProfilePrefix(headerDTO.getProfileType())));
+        if (headerDTO.getProfileType().equals(Constants.PROFILE_TYPE.LOAN.v())
+                ||headerDTO.getProfileType().equals(Constants.PROFILE_TYPE.DEPOSIT.v())){
+            header.setBalance(headerDTO.getBalance().subtract(headerDTO.getAmount()));
+        }
         header = treasuryProfileRepo.save(header);
         headerDTO.setId(header.getId());
         if (!headerDTO.getUseForecast() && headerDTO.getTreasuryType() == null){
@@ -606,7 +640,19 @@ public class TreasuryProfileService {
         return header;
     }
 
-
+    private String getProfilePrefix(String profileType){
+        if (Constants.PROFILE_TYPE.LOAN.v().equals(profileType)){ // vay
+            return SequenceCode.TREASURY_PROFILE_LOAN;
+        }else if (Constants.PROFILE_TYPE.DEPOSIT.v().equals(profileType)){ // tien gui
+            return SequenceCode.TREASURY_PROFILE_DEPOSIT;
+        }else if (Constants.PROFILE_TYPE.CAPITAL_CONTRIBUTION.v().equals(profileType)){ // gop von
+            return SequenceCode.TREASURY_PROFILE_CAPITAL_CONTRIBUTION;
+        }else if (Constants.PROFILE_TYPE.CAPITAL_CONTRIBUTION_RECEIVED.v().equals(profileType)){ // nhan von
+            return SequenceCode.TREASURY_PROFILE_CAPITAL_CONTRIBUTION_RECEIVED;
+        }else {
+            throw new BusinessException("Invalid profile type");
+        }
+    }
 
     private InterestProcessResult processInterest(
             Long cid,

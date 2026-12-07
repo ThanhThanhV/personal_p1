@@ -100,6 +100,8 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
         JOIN TreasuryProfile p ON t.treasuryProfileId = p.id
         WHERE t.status = 1
         AND t.companyId = :cid
+        
+        AND (p.profileType IS NULL OR p.profileType IN ('LOAN', 'DEPOSIT'))
 
         AND (
             coalesce(:#{#filter.keyword}, '#') = '#'
