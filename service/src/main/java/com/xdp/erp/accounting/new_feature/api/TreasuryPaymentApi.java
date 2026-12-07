@@ -6,6 +6,7 @@ import com.xdp.erp.accounting.new_feature.dto.request.CreateArTransHeaderPayment
 import com.xdp.erp.accounting.new_feature.dto.request.CreateGlTransHeaderPayment;
 import com.xdp.erp.accounting.new_feature.dto.request.CreateTreasuryHeaderPayment;
 import com.xdp.erp.accounting.new_feature.model.TreasuryPayment;
+import com.xdp.erp.accounting.new_feature.service.AdvanceRequestAccountingService;
 import com.xdp.erp.accounting.new_feature.service.TreasuryHeaderService;
 import com.xdp.erp.accounting.new_feature.service.TreasuryPaymentService;
 import com.xdp.erp.accounting.request.CreateApTransHeader;
@@ -36,6 +37,27 @@ import static com.xdp.erp.accounting.utils.SqlUtil.processSearchString;
 @Tag(name = "Treasury Payment", description = "Treasury Payment Api")
 public class TreasuryPaymentApi {
     private final TreasuryPaymentService treasuryPaymentService;
+    private final AdvanceRequestAccountingService advanceRequestAccountingService;
+
+    @PostMapping("/from-advance-request")
+    @Operation(summary = "Sinh chứng từ dòng tiền nháp từ đề nghị tạm ứng / hoàn ứng nội bộ eoffice đã duyệt",
+            description = "Body: { rootId }. Chuyển khoản -> Giấy báo nợ / có, tiền mặt -> Phiếu chi / thu. "
+                    + "Tạm ứng (ADVANCE_INTERNAL): AP Thanh toán cho NCC của nhân viên (vendor.uidStaff), cấu hình MD mã ADVANCE_INTERNAL. "
+                    + "Hoàn ứng (RETURN_INTERNAL): tạm ứng - đã dùng < 0 -> AP Thanh toán phần chi thêm; > 0 -> AR Thu tiền khách hàng "
+                    + "(khách hàng có customer.uidStaff của nhân viên); cấu hình MD mã RETURN_INTERNAL, tách theo đối tượng chức năng.")
+    public ResponseEntity<?> createFromAdvanceRequest(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @RequestBody Map<String, Object> body
+    ) {
+        try {
+            Object id = body == null ? null : body.get("rootId");
+            Long advanceRequestId = id == null || id.toString().isBlank() ? null : Long.valueOf(id.toString().trim());
+            return ResponseUtils.handlerSuccess(advanceRequestAccountingService.createFromAdvanceRequest(cid, uid, advanceRequestId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 
     @PostMapping("/create")
     public ResponseEntity<?> create(

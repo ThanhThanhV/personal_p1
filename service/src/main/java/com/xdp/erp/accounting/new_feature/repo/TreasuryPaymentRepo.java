@@ -116,6 +116,8 @@ public interface TreasuryPaymentRepo extends BaseRepo<TreasuryPayment, Long> {
 
     List<TreasuryPayment> findByCompanyIdAndStatus(Long companyId, Integer status);
 
+    Optional<TreasuryPayment> findFirstByCompanyIdAndSourceTypeAndSourceId(Long companyId, String sourceType, Long sourceId);
+
     @Query("SELECT tp FROM TreasuryPayment tp WHERE tp.companyId = :companyId " +
            "AND tp.transactionStage = 3 " +
            "AND (tp.state IS NULL OR UPPER(tp.state) NOT IN ('CANCELLED', 'REJECTED')) " +
