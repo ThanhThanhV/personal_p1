@@ -367,7 +367,17 @@ public class Constants extends com.xdp.lib.utils.Constants {
         total_disbursement_vendor_not_equals("2253", "total_disbursement_vendor_not_equals", "total-disbursement-vendor-not-equals"),
         contract_name_invalid("2254", "contract_name_invalid", "contract-name-invalid"),
         invalid_interest_config("2255", "invalid_interest_config", "invalid-interest-config"),
-        one_transaction_only("2256", "one_transaction_only", "one-transaction-only");
+        one_transaction_only("2256", "one_transaction_only", "one-transaction-only"),
+        contract_code_invalid("2257", "contract_code_invalid", "contract-code-invalid"),
+        contract_id_invalid("2258", "contract_id_invalid", "contract-id-invalid"),
+        effective_date_invalid("2259", "effective_date_invalid", "effective-date-invalid"),
+        term_invalid("2260", "term_invalid", "term-invalid"),
+        term_unit_invalid("2261", "term_unit", "term-unit"),
+        maturity_date_invalid("2262", "maturity_date_invalid", "maturity-date-invalid"),
+        use_forecast_invalid("2263", "use_forecast_invalid", "use-forecast-invalid");
+
+
+
 
 
         final String code;
