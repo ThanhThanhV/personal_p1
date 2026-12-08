@@ -17,6 +17,7 @@ public class ListTrialBalanceReq {
 
     private String accountIds;
     private String vendorIds;
+    private Long sobId;
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy/MM/dd")
     private Instant fromDate;
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy/MM/dd")

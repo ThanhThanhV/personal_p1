@@ -15,6 +15,7 @@ import java.util.List;
 public class TrialBalanceReport2Request {
     private String accountIds;
     private String customerIds;
+    private Long sobId;
     private Instant fromDate;
     private Instant toDate;
 

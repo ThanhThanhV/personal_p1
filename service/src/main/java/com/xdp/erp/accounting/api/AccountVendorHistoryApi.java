@@ -50,7 +50,7 @@ public class AccountVendorHistoryApi {
             , @RequestBody ListTrialBalanceReq request
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.listTrialBalanceV2(cid, uid, request.getVendorIds(), request.getAccountIds(), request.getFromDate(), request.getToDate()));
+            return ResponseUtils.handlerSuccess(service.listTrialBalanceV2(cid, uid, request.getVendorIds(), request.getAccountIds(), request.getFromDate(), request.getToDate(), request.getSobId()));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

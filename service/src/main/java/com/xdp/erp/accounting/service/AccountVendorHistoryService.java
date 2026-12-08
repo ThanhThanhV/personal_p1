@@ -577,6 +577,10 @@ public class AccountVendorHistoryService {
     }
 
     public List<APTrialBalanceReportDTO> listTrialBalanceV2(Long cid, String uid, String vendorIds, String accountIds, Instant fromDate, Instant toDate) {
+        return listTrialBalanceV2(cid, uid, vendorIds, accountIds, fromDate, toDate, null);
+    }
+
+    public List<APTrialBalanceReportDTO> listTrialBalanceV2(Long cid, String uid, String vendorIds, String accountIds, Instant fromDate, Instant toDate, Long sobId) {
         List<APTrialBalanceReportDTO> result = new ArrayList<>();
         Instant toDateFilter = DateTimeUtils.getLastDayOfMonth(toDate);
         var listVendorIds = new ArrayList<Long>();
@@ -585,11 +589,52 @@ public class AccountVendorHistoryService {
         var listPeriodIds = new ArrayList<Long>();
         var listBetweenPeriodIds = new ArrayList<Long>();
         var listBetweenFiscalYearIds = new ArrayList<Long>();
-        for (String vendor : vendorIds.split(",")) {
-            listVendorIds.add(Long.parseLong(vendor));
+        if (vendorIds != null && !vendorIds.isBlank()) {
+            for (String vendor : vendorIds.split(",")) {
+                String trimmed = vendor.trim();
+                if (!trimmed.isEmpty()) {
+                    listVendorIds.add(Long.parseLong(trimmed));
+                }
+            }
         }
-        for (String account : accountIds.split(",")) {
-            listAccountIds.add(Long.parseLong(account));
+        if (listVendorIds.isEmpty()) {
+            listVendorIds.add(0L);
+        }
+        if (accountIds != null && !accountIds.isBlank()) {
+            for (String account : accountIds.split(",")) {
+                String trimmed = account.trim();
+                if (!trimmed.isEmpty()) {
+                    listAccountIds.add(Long.parseLong(trimmed));
+                }
+            }
+        }
+
+        // Lọc danh sách tài khoản theo Sổ kế toán (sobId) giống báo cáo GL: mỗi SOB ứng với 1 hệ thống tài khoản riêng
+        if (sobId != null) {
+            List<ErpAccountDTO> sobAccounts = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
+            if (sobAccounts == null || sobAccounts.isEmpty()) {
+                throw new BusinessException(Constants.ValidationCode.invalid_account_id);
+            }
+            Set<Long> sobAccountIdSet = sobAccounts.stream()
+                    .map(ErpAccountDTO::getId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toCollection(LinkedHashSet::new));
+            boolean wildcardAccount = listAccountIds.isEmpty() || listAccountIds.contains(0L);
+            if (wildcardAccount) {
+                listAccountIds = sobAccounts.stream()
+                        .filter(a -> a.getId() != null && Objects.equals(3, a.getReconAccountType()))
+                        .map(ErpAccountDTO::getId)
+                        .distinct()
+                        .collect(Collectors.toCollection(ArrayList::new));
+            } else {
+                listAccountIds = listAccountIds.stream()
+                        .filter(sobAccountIdSet::contains)
+                        .distinct()
+                        .collect(Collectors.toCollection(ArrayList::new));
+            }
+        }
+        if (listAccountIds.isEmpty()) {
+            throw new BusinessException(Constants.ValidationCode.invalid_account_id);
         }
 
         var fromPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
@@ -763,7 +808,7 @@ public class AccountVendorHistoryService {
                 if (offSettingItemReportAps != null) {
 //                    boolean checkExistVendor = false;
                     for (OffSettingItemReportAp offSettingItemReportAp : offSettingItemReportAps) {
-                        if (offSettingItemReportAp.getVendorId().equals(vendorLine)) {
+                        if (Objects.equals(offSettingItemReportAp.getVendorId(), vendorLine)) {
 
                             Long idTransApDebit = glTransDetailsMap.containsKey(offSettingItemReportAp.getReferenceDebitId()) ? glTransDetailsMap.get(offSettingItemReportAp.getReferenceDebitId()).getReferenceItemId() : null;
                             Long vendorDebit = idTransApDebit != null && apTransDetailsMap.containsKey(idTransApDebit) ? apTransDetailsMap.get(idTransApDebit).getVendorId() : null;
@@ -781,23 +826,23 @@ public class AccountVendorHistoryService {
                                 // chứng từ "hạch toán âm" phải TRỪ khỏi creditAmount/debitAmount, nếu không
                                 // closeCreditAmount/closeDebitAmount sẽ lệch khỏi số dư thực tế. Xem
                                 // signedApAmount().
-                                if (!debitAcct.equals(creditAcct)) {
-                                    if (creditAcct.equals(accountLine)) {
+                                if (!Objects.equals(debitAcct, creditAcct)) {
+                                    if (Objects.equals(creditAcct, accountLine)) {
                                         creditAmount = creditAmount.add(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
                                                 offSettingItemReportAp.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
                                                 offSettingItemReportAp.getReferenceCreditId(), localAmount));
-                                    } else if (debitAcct.equals(accountLine)) {
+                                    } else if (Objects.equals(debitAcct, accountLine)) {
                                         debitAmount = debitAmount.add(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
                                                 offSettingItemReportAp.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
                                                 offSettingItemReportAp.getReferenceDebitId(), localAmount));
                                     }
                                 } else {
-                                    if (vendorCredit != null && offSettingItemReportAp.getCreditAcct().equals(accountLine) && vendorCredit.equals(offSettingItemReportAp.getVendorId())) {
+                                    if (vendorCredit != null && Objects.equals(creditAcct, accountLine) && vendorCredit.equals(offSettingItemReportAp.getVendorId())) {
 
                                         creditAmount = creditAmount.add(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
                                                 offSettingItemReportAp.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_CREDIT,
                                                 offSettingItemReportAp.getReferenceCreditId(), offSettingItemReportAp.getLocalAmount()));
-                                    } else if (vendorDebit != null && offSettingItemReportAp.getDebitAcct().equals(accountLine) && vendorDebit.equals(offSettingItemReportAp.getVendorId())) {
+                                    } else if (vendorDebit != null && Objects.equals(debitAcct, accountLine) && vendorDebit.equals(offSettingItemReportAp.getVendorId())) {
                                         debitAmount = debitAmount.add(signedApAmount(apSignedAmountMap, mapRefItemIdAndRecordType, glTransDetailsMap,
                                                 offSettingItemReportAp.getDocumentNumber(), accountLine, Constants.TRANSACTION_RECORD_TYPE_DEBIT,
                                                 offSettingItemReportAp.getReferenceDebitId(), offSettingItemReportAp.getLocalAmount()));
@@ -956,10 +1001,10 @@ public class AccountVendorHistoryService {
     private Boolean isReportTrialBalance(OffSettingItemReportAp item, Long accountLine, Long vendorDebit, Long vendorCredit) {
         Long debitAcc = item.getDebitAcct();
         Long creditAcc = item.getCreditAcct();
-        if (!debitAcc.equals(creditAcc)) {
-            return debitAcc.equals(accountLine) || creditAcc.equals(accountLine);
+        if (!Objects.equals(debitAcc, creditAcc)) {
+            return Objects.equals(debitAcc, accountLine) || Objects.equals(creditAcc, accountLine);
         }
-        if (debitAcc.equals(accountLine)) {
+        if (Objects.equals(debitAcc, accountLine)) {
             if (vendorDebit != null && vendorCredit != null) {
                 return !vendorDebit.equals(vendorCredit);
             }

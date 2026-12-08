@@ -72,7 +72,8 @@ public class AccountCustomerHistoryApi {
                     cid, uid, request.getCustomerIds(),
                     request.getAccountIds(),
                     normalizeFromDate(request.getFromDate()),
-                    normalizeToDateExclusive(request.getToDate())));
+                    normalizeToDateExclusive(request.getToDate()),
+                    request.getSobId()));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

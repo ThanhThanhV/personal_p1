@@ -23,6 +23,8 @@ public class ReportRequest {
 
     Long accountIdOffset;
 
+    Long sobId;
+
     Set<Long> accountIds;
 
     // Danh sách tài khoản đối ứng dùng để lọc báo cáo sổ chi tiết công nợ — xem

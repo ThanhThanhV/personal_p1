@@ -77,7 +77,8 @@ public class ARAccountCustomerHistoryService {
                 customerIds,
                 accountIds,
                 reportRequest.getFromDate(),
-                reportRequest.getToDate()
+                reportRequest.getToDate(),
+                reportRequest.getSobId()
         );
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
@@ -392,7 +393,8 @@ public class ARAccountCustomerHistoryService {
                 customerIds,
                 accountIds,
                 reportRequest.getFromDate(),
-                reportRequest.getToDate()
+                reportRequest.getToDate(),
+                reportRequest.getSobId()
         );
 
         if (ObjectUtils.isEmpty(reportDTOs)) {

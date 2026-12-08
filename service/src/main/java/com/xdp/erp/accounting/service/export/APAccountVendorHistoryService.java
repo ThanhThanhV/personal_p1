@@ -79,7 +79,8 @@ public class APAccountVendorHistoryService {
                 vendorIds,
                 accountIds,
                 reportRequest.getFromDate(),
-                reportRequest.getToDate()
+                reportRequest.getToDate(),
+                reportRequest.getSobId()
         );
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
@@ -288,7 +289,7 @@ public class APAccountVendorHistoryService {
         Instant toDate = req.getToDate();
 
         List<APTrialBalanceReportDTO> reportDTOs = accountVendorHistoryService.listTrialBalanceV2(
-                cid, uid, vendorIdsStr, accountIdsStr, fromDate, toDate
+                cid, uid, vendorIdsStr, accountIdsStr, fromDate, toDate, req.getSobId()
         );
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
