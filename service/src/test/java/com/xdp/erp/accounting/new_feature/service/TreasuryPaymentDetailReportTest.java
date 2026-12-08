@@ -9,7 +9,6 @@ import com.xdp.erp.accounting.new_feature.model.ErpContract;
 import com.xdp.erp.accounting.new_feature.model.TreasuryDetails;
 import com.xdp.erp.accounting.new_feature.model.TreasuryHeader;
 import com.xdp.erp.accounting.new_feature.model.TreasuryPayment;
-import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
 import com.xdp.erp.accounting.new_feature.repo.*;
 import com.xdp.erp.accounting.repo.CoElementDetailRepo;
 import com.xdp.erp.accounting.repo.CoElementRepo;
@@ -288,30 +287,97 @@ class TreasuryPaymentDetailReportTest {
     }
 
     @Test
-    void silentPeriodProfile_keepsOldOpeningRowContract() {
+    void profileWithoutInPeriodVouchers_isExcludedFromReport() {
         Long profileId = 690151370004224L;
-        Long lenderId = 666880288261632L;
-
         when(treasuryHeaderRepo.listPaymentDetailLines(eq(CID), anyList(), anyList(), eq(FROM_DATE), eq(TO_DATE)))
                 .thenReturn(Collections.emptyList());
-        when(accountTreasuryHistoryService.listProfileIdsWithHistoryUpTo(eq(CID), eq(UID), anyList(), eq(TO_DATE)))
-                .thenReturn(Set.of(profileId));
 
-        TreasuryProfile profile = TreasuryProfile.builder()
-                .id(profileId).companyId(CID).code("HSV000007").name("Vay ngắn hạn")
-                .treasuryType(0).lenderId(lenderId).build();
-        when(treasuryProfileRepo.findAllById(Set.of(profileId))).thenReturn(List.of(profile));
-        when(accountTreasuryHistoryService.getOpeningBalance(CID, UID, profileId, CASH_ACC_ID, FROM_DATE))
-                .thenReturn(new BigDecimal[]{new BigDecimal("1050000000"), BigDecimal.ZERO});
+        assertTrue(treasuryHeaderService.paymentDetailReport(CID, UID, baseRequest(Set.of())).isEmpty());
+        assertTrue(treasuryHeaderService.paymentDetailReport(CID, UID, baseRequest(Set.of(profileId))).isEmpty());
+        verifyNoInteractions(accountTreasuryHistoryService, treasuryProfileRepo);
+    }
 
-        List<TreasuryPaymentDetailLineDTO> lines = treasuryHeaderService.paymentDetailReport(CID, UID, baseRequest(Set.of()));
+    @Test
+    void filterByAccountIds_restrictsVoucherLinesAndOpeningBalance() {
+        Long bankAccId = 1120L;
+        ErpAccountDTO cashAcc = new ErpAccountDTO();
+        cashAcc.setId(CASH_ACC_ID);
+        cashAcc.setAccountCode("111");
+        ErpAccountDTO bankAcc = new ErpAccountDTO();
+        bankAcc.setId(bankAccId);
+        bankAcc.setAccountCode("112");
+        when(erpMdModuleService.listAccountIds(CID, UID, String.valueOf(Constants.ACCOUNT_TYPE_CASH)))
+                .thenReturn(List.of(cashAcc, bankAcc));
 
-        assertEquals(3, lines.size());
-        TreasuryPaymentDetailLineDTO opening = lines.get(0);
-        assertEquals("HSV000007", opening.getTreasuryProfileCode());
-        assertNull(opening.getObjectCode());
-        assertNull(opening.getObjectName());
-        assertEquals(new BigDecimal("1050000000"), opening.getDebitAmount());
+        Long profileId = 706159994955264L;
+        Long headerId = 706160658138624L;
+        Long vendorId = 700050390770688L;
+        List<TreasuryPaymentDetailRawDTO> raw = List.of(
+                new TreasuryPaymentDetailRawDTO(headerId, profileId, "HSV000024", "HD 001", 0, null, null,
+                        "PKT-202611-00000854", Instant.parse("2026-11-17T09:33:21Z"), 100L, CASH_ACC_ID,
+                        Constants.TRANSACTION_RECORD_TYPE_DEBIT, new BigDecimal("500000000"), "giải ngân",
+                        null, vendorId, vendorId, null, vendorId)
+        );
+        when(treasuryHeaderRepo.listPaymentDetailLines(eq(CID), anyList(), eq(List.of(CASH_ACC_ID)), eq(FROM_DATE), eq(TO_DATE)))
+                .thenReturn(raw);
+        when(treasuryHeaderRepo.listCounterAccounts(List.of(headerId), List.of(CASH_ACC_ID, bankAccId)))
+                .thenReturn(List.of(new TreasuryCounterAccountRawDTO(headerId, LOAN_ACC_ID)));
+        when(treasuryPaymentRepo.findByCompanyIdAndReferenceTransactionIdIn(CID, List.of(headerId)))
+                .thenReturn(Collections.emptyList());
+        when(erpMdModuleService.findByVendorIds(eq(CID), eq(UID), anySet()))
+                .thenReturn(List.of(vendor(vendorId, "V01", "Ngân hàng A")));
+
+        TreasuryPaymentDetailReportRequest req = baseRequest(Set.of());
+        req.setAccountIds(Set.of(CASH_ACC_ID));
+        List<TreasuryPaymentDetailLineDTO> lines = treasuryHeaderService.paymentDetailReport(CID, UID, req);
+
+        assertEquals(4, lines.size());
+        assertEquals("111", lines.get(1).getAccountCode());
+        assertEquals("3411", lines.get(1).getCounterAccountCode());
+        verify(accountTreasuryHistoryService).getOpeningBalance(CID, UID, profileId, CASH_ACC_ID, FROM_DATE);
+        verify(accountTreasuryHistoryService, never()).getOpeningBalance(CID, UID, profileId, bankAccId, FROM_DATE);
+
+        TreasuryPaymentDetailReportRequest unmatchedReq = baseRequest(Set.of());
+        unmatchedReq.setAccountIds(Set.of(999999L));
+        assertTrue(treasuryHeaderService.paymentDetailReport(CID, UID, unmatchedReq).isEmpty());
+    }
+
+    @Test
+    void filterByOffsetAccountIds_keepsOnlyMatchingCounterAccountVouchers() {
+        Long profile1Id = 706122935862784L;
+        Long profile2Id = 708883929447168L;
+        Long header1Id = 706140348659200L;
+        Long header2Id = 708960175226880L;
+        Long vendorId = 700050390770688L;
+
+        List<TreasuryPaymentDetailRawDTO> raw = List.of(
+                new TreasuryPaymentDetailRawDTO(header1Id, profile1Id, "HSV000023", "HD 01", 0, null, null,
+                        "PKT-202611-00000850", Instant.parse("2026-11-17T08:09:42Z"), 100L, CASH_ACC_ID,
+                        Constants.TRANSACTION_RECORD_TYPE_DEBIT, new BigDecimal("200000000"), "Giải ngân",
+                        null, vendorId, null, null, vendorId),
+                new TreasuryPaymentDetailRawDTO(header2Id, profile2Id, "HSV000027", "HD 02", 0, null, null,
+                        "PKT-202611-00000890", Instant.parse("2026-11-25T07:25:51Z"), 100L, CASH_ACC_ID,
+                        Constants.TRANSACTION_RECORD_TYPE_CREDIT, new BigDecimal("50000000"), "Thanh toán gốc",
+                        null, vendorId, null, null, vendorId)
+        );
+        when(treasuryHeaderRepo.listPaymentDetailLines(eq(CID), anyList(), anyList(), eq(FROM_DATE), eq(TO_DATE)))
+                .thenReturn(raw);
+        when(treasuryHeaderRepo.listCounterAccounts(List.of(header1Id, header2Id), List.of(CASH_ACC_ID)))
+                .thenReturn(List.of(
+                        new TreasuryCounterAccountRawDTO(header1Id, LOAN_ACC_ID),
+                        new TreasuryCounterAccountRawDTO(header2Id, AP_ACC_ID)));
+        when(treasuryPaymentRepo.findByCompanyIdAndReferenceTransactionIdIn(CID, List.of(header1Id)))
+                .thenReturn(Collections.emptyList());
+        when(erpMdModuleService.findByVendorIds(eq(CID), eq(UID), anySet()))
+                .thenReturn(List.of(vendor(vendorId, "V01", "Ngân hàng A")));
+
+        TreasuryPaymentDetailReportRequest req = baseRequest(Set.of());
+        req.setOffsetAccountIds(Set.of(LOAN_ACC_ID));
+        List<TreasuryPaymentDetailLineDTO> lines = treasuryHeaderService.paymentDetailReport(CID, UID, req);
+
+        assertEquals(4, lines.size());
+        assertEquals("HSV000023", lines.get(1).getTreasuryProfileCode());
+        assertEquals("3411", lines.get(1).getCounterAccountCode());
     }
 
     @Test
