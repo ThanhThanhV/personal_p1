@@ -248,6 +248,18 @@ public class TreasuryProfileService {
             return form;
         }
 
+        } else if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.draft.v())
+                && Constants.TRANSACTION_HEADER_STATUS.approved.v().equals(form.getTreasuryProfileState())
+                && (Constants.PROFILE_TYPE.CAPITAL_CONTRIBUTION.v().equals(form.getProfileType())
+                || Constants.PROFILE_TYPE.CAPITAL_CONTRIBUTION_RECEIVED.v().equals(form.getProfileType()))) {
+            // Hủy hồ sơ góp vốn/nhận góp vốn đã duyệt: đảo các phiếu thanh toán (nếu có)
+            // trước khi chuyển trạng thái hồ sơ sang reject.
+            treasuryInterestService.cancelPaymentsForDisbursement(cid, uid, form.getId());
+            form.setTreasuryProfileState(Constants.TRANSACTION_HEADER_STATUS.reject.v());
+            treasuryProfileRepo.save(form);
+            return form;
+        }
+
         startProcess(cid, uid, form);
         form.setTreasuryProfileState(state);
         treasuryProfileRepo.save(form);
