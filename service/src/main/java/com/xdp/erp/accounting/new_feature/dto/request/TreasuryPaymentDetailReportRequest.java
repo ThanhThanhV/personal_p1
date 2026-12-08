@@ -20,5 +20,11 @@ public class TreasuryPaymentDetailReportRequest extends ReportRequest {
         if (treasuryProfileIds == null) {
             treasuryProfileIds = Set.of();
         }
+        if (getAccountIds() == null) {
+            setAccountIds(Set.of());
+        }
+        if (getOffsetAccountIds() == null) {
+            setOffsetAccountIds(Set.of());
+        }
     }
 }

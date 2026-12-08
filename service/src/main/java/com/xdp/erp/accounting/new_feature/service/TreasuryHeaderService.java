@@ -622,9 +622,16 @@ public class TreasuryHeaderService {
         validatePaymentDetailReportRequest(request);
         request.normalized();
 
-        List<Long> cashAccountIds = getCashAccountIds(cid, uid);
-        if (cashAccountIds.isEmpty()) {
+        List<Long> allCashAccountIds = getCashAccountIds(cid, uid);
+        if (allCashAccountIds.isEmpty()) {
             throw new BusinessException(Constants.ValidationCode.treasury_payment_detail_report_no_cash_account_found);
+        }
+
+        List<Long> cashAccountIds = request.getAccountIds().isEmpty()
+                ? allCashAccountIds
+                : allCashAccountIds.stream().filter(request.getAccountIds()::contains).toList();
+        if (cashAccountIds.isEmpty()) {
+            return Collections.emptyList();
         }
 
         List<Long> requestedProfileIds = request.getTreasuryProfileIds().isEmpty()
@@ -633,75 +640,48 @@ public class TreasuryHeaderService {
 
         List<TreasuryPaymentDetailRawDTO> rawLines = treasuryHeaderRepo.listPaymentDetailLines(
                 cid, requestedProfileIds, cashAccountIds, request.getFromDate(), request.getToDate());
-
-        Map<Long, TreasuryPaymentDetailRawDTO> profileInfoById = new LinkedHashMap<>();
-        for (TreasuryPaymentDetailRawDTO row : rawLines) {
-            profileInfoById.putIfAbsent(row.getTreasuryProfileId(), row);
-        }
-
-        Set<Long> explicitProfileIds = request.getTreasuryProfileIds();
-        Set<Long> missingProfileIds = new LinkedHashSet<>();
-        if (!explicitProfileIds.isEmpty()) {
-            for (Long id : explicitProfileIds) {
-                if (!profileInfoById.containsKey(id)) {
-                    missingProfileIds.add(id);
-                }
-            }
-        } else {
-            for (Long id : accountTreasuryHistoryService.listProfileIdsWithHistoryUpTo(cid, uid, cashAccountIds, request.getToDate())) {
-                if (!profileInfoById.containsKey(id)) {
-                    missingProfileIds.add(id);
-                }
-            }
-        }
-        if (!missingProfileIds.isEmpty()) {
-            for (TreasuryProfile profile : treasuryProfileRepo.findAllById(missingProfileIds)) {
-                if (!cid.equals(profile.getCompanyId())) {
-                    continue;
-                }
-                profileInfoById.put(profile.getId(), new TreasuryPaymentDetailRawDTO(
-                        null, profile.getId(), profile.getCode(), profile.getName(),
-                        profile.getTreasuryType(), profile.getBorrowerId(), profile.getLenderId(),
-                        null, null, null, null, null, null, null,
-                        profile.getContractId(), null, null, null, null));
-            }
-        }
-
-        if (profileInfoById.isEmpty()) {
+        if (rawLines.isEmpty()) {
             return Collections.emptyList();
+        }
+
+        List<Long> headerIds = rawLines.stream().map(TreasuryPaymentDetailRawDTO::getTreasuryHeaderId).distinct().toList();
+        Map<Long, List<Long>> counterAccountIdsByHeader = treasuryHeaderRepo.listCounterAccounts(headerIds, allCashAccountIds).stream()
+                .collect(Collectors.groupingBy(TreasuryCounterAccountRawDTO::getTreasuryHeaderId,
+                        Collectors.mapping(TreasuryCounterAccountRawDTO::getAccountId, Collectors.toList())));
+
+        Set<Long> offsetAccountIds = request.getOffsetAccountIds();
+        if (!offsetAccountIds.isEmpty()) {
+            rawLines = rawLines.stream()
+                    .filter(row -> !Collections.disjoint(
+                            counterAccountIdsByHeader.getOrDefault(row.getTreasuryHeaderId(), Collections.emptyList()),
+                            offsetAccountIds))
+                    .toList();
+            if (rawLines.isEmpty()) {
+                return Collections.emptyList();
+            }
+            headerIds = rawLines.stream().map(TreasuryPaymentDetailRawDTO::getTreasuryHeaderId).distinct().toList();
         }
 
         Map<Long, List<TreasuryPaymentDetailRawDTO>> linesByProfile = rawLines.stream()
                 .collect(Collectors.groupingBy(TreasuryPaymentDetailRawDTO::getTreasuryProfileId, LinkedHashMap::new, Collectors.toList()));
+        List<TreasuryPaymentDetailRawDTO> orderedProfiles = linesByProfile.values().stream().map(List::getFirst).toList();
 
-        List<Long> headerIds = rawLines.stream().map(TreasuryPaymentDetailRawDTO::getTreasuryHeaderId).distinct().toList();
-        Map<Long, List<Long>> counterAccountIdsByHeader = headerIds.isEmpty()
-                ? Collections.emptyMap()
-                : treasuryHeaderRepo.listCounterAccounts(headerIds, cashAccountIds).stream()
-                        .collect(Collectors.groupingBy(TreasuryCounterAccountRawDTO::getTreasuryHeaderId,
-                                Collectors.mapping(TreasuryCounterAccountRawDTO::getAccountId, Collectors.toList())));
-
-        Map<Long, TreasuryPayment> paymentByHeaderId = headerIds.isEmpty()
-                ? Collections.emptyMap()
-                : treasuryPaymentRepo.findByCompanyIdAndReferenceTransactionIdIn(cid, headerIds).stream()
-                        .filter(p -> Objects.equals(p.getStatus(), Constants.ENTITY_ACTIVE)
-                                && Constants.CLASS_NAME.TREASURY_HEADER.v().equals(p.getReferenceTransaction())
-                                && p.getReferenceTransactionId() != null)
-                        .collect(Collectors.toMap(
-                                TreasuryPayment::getReferenceTransactionId,
-                                Function.identity(),
-                                (a, b) -> a));
+        Map<Long, TreasuryPayment> paymentByHeaderId = treasuryPaymentRepo.findByCompanyIdAndReferenceTransactionIdIn(cid, headerIds).stream()
+                .filter(p -> Objects.equals(p.getStatus(), Constants.ENTITY_ACTIVE)
+                        && Constants.CLASS_NAME.TREASURY_HEADER.v().equals(p.getReferenceTransaction())
+                        && p.getReferenceTransactionId() != null)
+                .collect(Collectors.toMap(
+                        TreasuryPayment::getReferenceTransactionId,
+                        Function.identity(),
+                        (a, b) -> a));
 
         Set<Long> allAccountIds = new HashSet<>(cashAccountIds);
-        counterAccountIdsByHeader.values().forEach(allAccountIds::addAll);
+        headerIds.forEach(hid -> allAccountIds.addAll(counterAccountIdsByHeader.getOrDefault(hid, Collections.emptyList())));
         Map<Long, String> accountCodeById = erpMdModuleService.listAccountByIds(cid, uid, allAccountIds).stream()
                 .collect(Collectors.toMap(ErpAccountDTO::getId, ErpAccountDTO::getAccountCode, (a, b) -> a));
 
-        List<TreasuryPaymentDetailRawDTO> profilesWithLines = profileInfoById.values().stream()
-                .filter(p -> linesByProfile.containsKey(p.getTreasuryProfileId()))
-                .toList();
         Map<Long, AccountTreasuryHistoryService.PartnerRef> profilePartnerById =
-                resolveProfilePartners(cid, profilesWithLines);
+                resolveProfilePartners(cid, orderedProfiles);
 
         Set<Long> vendorIds = new HashSet<>();
         Set<Long> customerIds = new HashSet<>();
@@ -721,10 +701,6 @@ public class TreasuryHeaderService {
                 ? Collections.emptyMap()
                 : erpMdModuleService.listCustomerByIds(cid, uid, customerIds).stream()
                         .collect(Collectors.toMap(CustomerDTO::getId, c -> c, (a, b) -> a));
-
-        List<TreasuryPaymentDetailRawDTO> orderedProfiles = profileInfoById.values().stream()
-                .sorted(Comparator.comparing(TreasuryPaymentDetailRawDTO::getTreasuryProfileCode, Comparator.nullsLast(String::compareTo)))
-                .toList();
 
         List<TreasuryPaymentDetailLineDTO> result = new ArrayList<>();
         for (TreasuryPaymentDetailRawDTO info : orderedProfiles) {
