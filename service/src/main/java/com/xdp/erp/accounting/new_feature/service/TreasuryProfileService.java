@@ -246,8 +246,6 @@ public class TreasuryProfileService {
             form.setTreasuryProfileState(Constants.TRANSACTION_HEADER_STATUS.reject.v());
             treasuryProfileRepo.save(form);
             return form;
-        }
-
         } else if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.draft.v())
                 && Constants.TRANSACTION_HEADER_STATUS.approved.v().equals(form.getTreasuryProfileState())
                 && (Constants.PROFILE_TYPE.CAPITAL_CONTRIBUTION.v().equals(form.getProfileType())
