@@ -275,6 +275,24 @@ public class TreasuryInterestService {
         treasuryRepaymentHistoryRepo.saveAll(histories);
     }
 
+    public void cancelPaymentsForDisbursement(Long cid, String uid, Long treasuryProfileId) {
+        TreasuryTransaction disbursement = treasuryTransactionRepo
+                .findByTreasuryProfileIdAndCompanyIdAndType(
+                        treasuryProfileId,
+                        cid,
+                        Constants.TREASURY_TRANSACTION_TYPE.disbursement.v())
+                .orElse(null);
+
+        if (disbursement == null) {
+            return;
+        }
+
+        // Dùng lại luồng hủy thanh toán hiện có:
+        // - Header đã duyệt: tạo chứng từ đảo và finishRequest để đảo GL.
+        // - Header nháp/chờ duyệt: từ chối header, không phát sinh GL đảo.
+        processCancelPaymentForTransaction(cid, uid, disbursement.getId());
+    }
+
     private Map<Long, Long> processCancelPaymentForTransaction(
             Long cid,
             String uid,
