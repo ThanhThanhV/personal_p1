@@ -123,6 +123,15 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
     // Id chứng từ nguồn bên ngoài (vd id advance_payment của eoffice)
     private Long sourceId;
 
+    // Trạng thái hủy chứng từ: 0 = bình thường, 1 = chứng từ hủy, 2 = chứng từ bị hủy
+    private Integer cancelStatus;
+
+    // Id phiếu treasury liên kết hủy (2 chiều giữa phiếu bị hủy và phiếu hủy)
+    private Long cancelFromId;
+
+    // Số chứng từ gốc bị hủy
+    private String rootDocumentNumber;
+
     public static TreasuryPayment of (Long cid, String uid, TreasuryPaymentDTO request) {
         return TreasuryPayment.builder()
                 .id(request.getId())
@@ -159,6 +168,9 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
                 .referenceTransaction(request.getReferenceTransaction())
                 .customerId(request.getCustomerId())
                 .vendorId(request.getVendorId())
+                .cancelStatus(request.getCancelStatus())
+                .cancelFromId(request.getCancelFromId())
+                .rootDocumentNumber(request.getRootDocumentNumber())
                 .build();
     }
 
@@ -193,6 +205,9 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
                 .typeCreate(dto.getTypeCreate())
                 .referenceTransactionId(dto.getReferenceTransactionId())
                 .referenceTransaction(dto.getReferenceTransaction())
+                .cancelStatus(dto.getCancelStatus())
+                .cancelFromId(dto.getCancelFromId())
+                .rootDocumentNumber(dto.getRootDocumentNumber())
                 .build();
     }
 
@@ -226,6 +241,9 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
                 .transactionStage(entity.getTransactionStage())
                 .vendorId(entity.getVendorId())
                 .customerId(entity.getCustomerId())
+                .cancelStatus(entity.getCancelStatus())
+                .cancelFromId(entity.getCancelFromId())
+                .rootDocumentNumber(entity.getRootDocumentNumber())
                 .build();
     }
 
@@ -261,6 +279,15 @@ public class TreasuryPayment extends XDPBasePersistModel<Long> {
         this.setReferenceTransaction(dto.getReferenceTransaction());
         this.setCustomerId(dto.getCustomerId());
         this.setVendorId(dto.getVendorId());
+        if (dto.getCancelStatus() != null) {
+            this.setCancelStatus(dto.getCancelStatus());
+        }
+        if (dto.getCancelFromId() != null) {
+            this.setCancelFromId(dto.getCancelFromId());
+        }
+        if (dto.getRootDocumentNumber() != null) {
+            this.setRootDocumentNumber(dto.getRootDocumentNumber());
+        }
     }
 
     public static TreasuryPaymentDTO toTreasuryHeaderDTO(ApTransHeaderDTO request) {

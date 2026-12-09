@@ -1986,6 +1986,27 @@ public class ApTransHeaderService {
         return create(cid, uid, toCancelRequest(cid, root, postingType));
     }
 
+    /**
+     * Kiểm tra chứng từ AP có đủ điều kiện hủy hay không (null = hợp lệ) — dùng cho Treasury.
+     */
+    public Constants.ValidationCode checkCancelById(Long cid, Long id) {
+        ApTransHeader root = id == null ? null : repo.findByCompanyIdAndId(cid, id).orElse(null);
+        return checkCancel(cid, root);
+    }
+
+    /**
+     * Tạo chứng từ hủy nháp trong transaction hiện tại — dùng cho TreasuryPaymentCancelService.
+     */
+    @Transactional
+    public ApTransHeaderDTO createCancelDraft(Long cid, String uid, Long id, Integer postingType) {
+        ApTransHeader root = repo.findByCompanyIdAndId(cid, id).orElse(null);
+        Constants.ValidationCode reason = checkCancel(cid, root);
+        if (reason != null) {
+            throw new BusinessException(reason);
+        }
+        return create(cid, uid, toCancelRequest(cid, root, postingType));
+    }
+
     // null = được phép huỷ, ngược lại là lý do không huỷ được
     private Constants.ValidationCode checkCancel(Long cid, ApTransHeader root) {
         if (root == null || !Objects.equals(root.getStatus(), Constants.ENTITY_ACTIVE)) {
@@ -2961,6 +2982,7 @@ public class ApTransHeaderService {
                 }
 //                erpInvService.poPosting(cid, uid, poPostingDTOS); //temporarily disable, open after deploy erp-inv
 
+                Integer initialCancelStatus = apTransHeader.getCancelStatus();
                 for (var apDetails : listApDetails) {
                     var accountVendor = listAccountVendor.stream().filter(x -> Objects.equals(x.getId(), apDetails.getAccountId())).findFirst().orElse(null);
                     //Save account vendor history
@@ -3090,6 +3112,9 @@ public class ApTransHeaderService {
                      * End process clearing status when cancel transaction
                      **/
                 }
+                treasuryPaymentService.markCanceledByRootDocument(
+                        cid, uid, apTransHeader.getId(), null,
+                        apTransHeader.getRootDocumentNumber(), apTransHeader.getPeriodId(), initialCancelStatus);
 
                 if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.vendorInvoicePo.v())) {
                     List<PoIrHisDTO> poIrHisDTOList = new ArrayList<>();
@@ -7769,6 +7794,7 @@ public class ApTransHeaderService {
                 }
                 accountHistoryLockService.acquireAll(historyLockKeys);
 
+                Integer initialCancelStatus = apTransHeader.getCancelStatus();
                 for (var apDetails : listApDetails) {
                     boolean isVendorAccount = vendorAccountIds.contains(apDetails.getAccountId());
                     //Save account vendor history
@@ -7898,6 +7924,9 @@ public class ApTransHeaderService {
                      * End process clearing status when cancel transaction
                      **/
                 }
+                treasuryPaymentService.markCanceledByRootDocument(
+                        cid, uid, apTransHeader.getId(), null,
+                        apTransHeader.getRootDocumentNumber(), apTransHeader.getPeriodId(), initialCancelStatus);
 
                 if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.vendorInvoicePo.v())) {
                     List<PoIrHisDTO> poIrHisDTOList = new ArrayList<>();

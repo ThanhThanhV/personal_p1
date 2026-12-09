@@ -1859,6 +1859,27 @@ public class ArTransHeaderService {
         return create(cid, uid, toCancelRequest(cid, root, postingType));
     }
 
+    /**
+     * Kiểm tra chứng từ AR có đủ điều kiện hủy hay không (null = hợp lệ) — dùng cho Treasury.
+     */
+    public Constants.ValidationCode checkCancelById(Long cid, Long id) {
+        ArTransHeader root = id == null ? null : repo.findByCompanyIdAndId(cid, id).orElse(null);
+        return checkCancel(cid, root);
+    }
+
+    /**
+     * Tạo chứng từ hủy nháp trong transaction hiện tại — dùng cho TreasuryPaymentCancelService.
+     */
+    @Transactional
+    public ArTransHeaderDTO createCancelDraft(Long cid, String uid, Long id, Integer postingType) {
+        ArTransHeader root = repo.findByCompanyIdAndId(cid, id).orElse(null);
+        Constants.ValidationCode reason = checkCancel(cid, root);
+        if (reason != null) {
+            throw new BusinessException(reason);
+        }
+        return create(cid, uid, toCancelRequest(cid, root, postingType));
+    }
+
     // null = được phép huỷ, ngược lại là lý do không huỷ được
     private Constants.ValidationCode checkCancel(Long cid, ArTransHeader root) {
         if (root == null || !Objects.equals(root.getStatus(), Constants.ENTITY_ACTIVE)) {
@@ -2135,6 +2156,7 @@ public class ArTransHeaderService {
                     }
                 }
 
+                Integer initialCancelStatus = arTransHeader.getCancelStatus();
                 for (var arDetails : listArDetails) {
 
                     var accountCustomer = listAccountCustomer.stream().filter(x -> x.getId().equals(arDetails.getAccountId())).findFirst().orElse(null);
@@ -2265,6 +2287,9 @@ public class ArTransHeaderService {
                      * End process clearing status when cancel transaction
                      **/
                 }
+                treasuryPaymentService.markCanceledByRootDocument(
+                        cid, uid, arTransHeader.getId(), arTransHeader.getDocumentNumber(),
+                        arTransHeader.getRootDocumentNumber(), arTransHeader.getPeriodId(), initialCancelStatus);
 
             } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
                 var listArDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE);
@@ -7138,6 +7163,7 @@ public class ArTransHeaderService {
                 }
                 accountHistoryLockService.acquireAll(historyLockKeys);
 
+                Integer initialCancelStatus = arTransHeader.getCancelStatus();
                 for (var arDetails : listArDetails) {
 
                     boolean isCustomerAccount = customerAccountIds.contains(arDetails.getAccountId());
@@ -7268,6 +7294,9 @@ public class ArTransHeaderService {
                      * End process clearing status when cancel transaction
                      **/
                 }
+                treasuryPaymentService.markCanceledByRootDocument(
+                        cid, uid, arTransHeader.getId(), arTransHeader.getDocumentNumber(),
+                        arTransHeader.getRootDocumentNumber(), arTransHeader.getPeriodId(), initialCancelStatus);
 
             } catch (Exception e) {
                 log.error("Error while creating integrated transaction request: {}", e.getMessage(), e);
