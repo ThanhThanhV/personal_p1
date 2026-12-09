@@ -29,6 +29,8 @@ public class TreasuryProfileFilter {
     private String uid;
     private String keyword;
     private List<String> profileTypes;
+    private List<Long> customerIds;
+    private List<Long> vendorIds;
 
     public void normalize() {
 
@@ -46,6 +48,14 @@ public class TreasuryProfileFilter {
 
         if(profileTypes != null && profileTypes.isEmpty()){
             profileTypes = null;
+        }
+
+        if (customerIds != null && customerIds.isEmpty()) {
+            customerIds = null;
+        }
+
+        if (vendorIds != null && vendorIds.isEmpty()) {
+            vendorIds = null;
         }
     }
 

@@ -4,6 +4,9 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.XDPBasePersistModel;
 import com.xdp.erp.accounting.dto.TaskCountResponse;
+import com.xdp.erp.accounting.dto.CustomerDTO;
+import com.xdp.erp.accounting.share.dto.VendorDTO;
+import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.new_feature.constant.SequenceCode;
 import com.xdp.erp.accounting.new_feature.dto.*;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryProfileFilter;
@@ -55,7 +58,7 @@ public class TreasuryProfileService {
     private final TreasuryTransactionService treasuryTransactionService;
     private final TreasuryForecastService treasuryForecastService;
     private final TreasuryInterestService treasuryInterestService;
-    //private final ErpMdModuleService erpMdModuleService;
+    private final ErpMdModuleService erpMdModuleService;
 
     private final TreasuryInterestRepo treasuryInterestRepo;
     private final TreasuryProfileHistoryRepo treasuryProfileHistoryRepo;
@@ -65,7 +68,6 @@ public class TreasuryProfileService {
     private final ErpContractRepo erpContractRepo;
 
     private final ObjectMapper objectMapper;
-
 
     @Transactional
     public TreasuryProfileDTO create(Long cid, String uid, TreasuryProfileDTO headerDTO) {
@@ -133,9 +135,53 @@ public class TreasuryProfileService {
         return result;
     }
 
-    public Page<Map<String, Object>> search(TreasuryProfileFilter filter, Pageable pageable){
+    public Page<Map<String, Object>> search(TreasuryProfileFilter filter, Pageable pageable) {
         filter.normalize();
-        return treasuryProfileRepo.search(filter, pageable);
+        return normalizedOutput(treasuryProfileRepo.search(filter, pageable), filter);
+    }
+
+    private Page<Map<String, Object>> normalizedOutput(
+            Page<Map<String, Object>> page,
+            TreasuryProfileFilter filter
+    ) {
+        if (page.isEmpty()) {
+            return page;
+        }
+
+        Set<Long> customerIds = page.getContent().stream()
+                .map(row -> toLong(row.get("customerId")))
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Set<Long> vendorIds = page.getContent().stream()
+                .map(row -> toLong(row.get("vendorId")))
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Map<Long, CustomerDTO> customers = customerIds.isEmpty()
+                ? Collections.emptyMap()
+                : erpMdModuleService.listCustomerByIds(filter.getCid(), filter.getUid(), customerIds)
+                .stream()
+                .collect(Collectors.toMap(CustomerDTO::getId, Function.identity(), (a, b) -> a));
+
+        Map<Long, VendorDTO> vendors = vendorIds.isEmpty()
+                ? Collections.emptyMap()
+                : erpMdModuleService.findByVendorIds(filter.getCid(), filter.getUid(), vendorIds)
+                .stream()
+                .collect(Collectors.toMap(VendorDTO::getId, Function.identity(), (a, b) -> a));
+
+        return page.map(row -> {
+            Map<String, Object> result = new LinkedHashMap<>(row);
+            CustomerDTO customer = customers.get(toLong(result.get("customerId")));
+            VendorDTO vendor = vendors.get(toLong(result.get("vendorId")));
+
+            result.put("customerName", customer == null ? null : customer.getAccountName());
+            result.put("vendorName", vendor == null ? null : vendor.getVendorName());
+            return result;
+        });
+    }
+
+    private Long toLong(Object value) {
+        return value == null ? null : Long.valueOf(value.toString());
     }
 
     public Page<TreasuryProfileReportDTO> summary(TreasuryProfileReportRequest filter, Long cid, Pageable pageable){
