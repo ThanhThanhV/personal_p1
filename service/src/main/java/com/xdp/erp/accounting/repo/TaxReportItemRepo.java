@@ -14,6 +14,8 @@ public interface TaxReportItemRepo extends BaseRepo<TaxReportItem, Long> {
 
     List<TaxReportItem> findByReportCodeAndCompanyIdOrderBySortOrderAsc(String reportCode, Long companyId);
 
+    List<TaxReportItem> findByReportCodeAndCompanyIdAndTabCodeOrderBySortOrderAsc(String reportCode, Long companyId, String tabCode);
+
     @Modifying(clearAutomatically = true)
     @Query("DELETE FROM TaxReportItem t WHERE t.reportCode = :reportCode AND t.companyId = :companyId")
     void deleteByReportCodeAndCompanyId(@Param("reportCode") String reportCode, @Param("companyId") Long companyId);

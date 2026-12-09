@@ -58,4 +58,7 @@ public class TaxReportItem extends XDPBasePersistModel<Long> {
 
     @Column
     private String tabCode;
+
+    @Column(name = "content", columnDefinition = "TEXT")
+    private String content;
 }

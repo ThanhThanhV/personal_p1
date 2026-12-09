@@ -64,7 +64,8 @@ public class TaxReportConfigService {
         for (TaxConfigItemDTO itemDTO : request.getItems()) {
             TaxReportItem item = TaxReportItem.builder()
                     .reportCode(reportCode)
-                    .itemCode(itemDTO.getItemCode() != null ? itemDTO.getItemCode().trim() : null)
+                    .itemCode(itemDTO.getItemCode() != null && !itemDTO.getItemCode().isBlank()
+                            ? itemDTO.getItemCode().trim() : null)
                     .itemName(itemDTO.getItemName() != null ? itemDTO.getItemName().trim() : null)
                     .itemType(itemDTO.getItemType())
                     .sortOrder(itemDTO.getSortOrder())
@@ -74,6 +75,7 @@ public class TaxReportConfigService {
                     .formulaModified(itemDTO.getFormulaModified())
                     .disclosure(itemDTO.getDisclosure())
                     .tabCode(itemDTO.getTabCode())
+                    .content(itemDTO.getContent())
                     .createBy(uid)
                     .companyId(cid)
                     .updateBy(uid)
@@ -189,6 +191,7 @@ public class TaxReportConfigService {
                             .formulaModified(item.getFormulaModified())
                             .disclosure(item.getDisclosure())
                             .tabCode(item.getTabCode())
+                            .content(item.getContent())
                             .formulas(formulaDTOs)
                             .build();
                 })
@@ -214,13 +217,14 @@ public class TaxReportConfigService {
                 throw new BusinessException(Constants.ValidationCode.item_name_is_required);
 
             // itemCode có thể null — chỉ check trùng khi có giá trị
-            if (!ObjectUtils.isEmpty(item.getItemCode())) {
+            if (item.getItemCode() != null && !item.getItemCode().isBlank()) {
+                item.setItemCode(item.getItemCode().trim());
                 String currentTab = (item.getTabCode() == null || item.getTabCode().trim().isEmpty())
                         ? "DEFAULT_TAB"
                         : item.getTabCode().trim();
 
                 Set<String> seenCodesInTab = tabToSeenCodes.computeIfAbsent(currentTab, k -> new HashSet<>());
-                if (!seenCodesInTab.add(String.valueOf(item.getItemCode()))) {
+                if (!seenCodesInTab.add(item.getItemCode())) {
                     String groupName = "DEFAULT_TAB".equals(currentTab)
                             ? "nhóm không có mã tab"
                             : "mã tab [" + currentTab + "]";
@@ -234,11 +238,16 @@ public class TaxReportConfigService {
         // Tập hợp itemCode hợp lệ (chỉ lấy non-null) — dùng để validate refItemCode
         Set<String> validItemCodes = items.stream()
                 .filter(i -> i.getItemCode() != null)
-                .map(i -> String.valueOf(i.getItemCode()))
+                .map(i -> String.valueOf(i.getItemCode()).trim())
                 .collect(Collectors.toSet());
 
         for (TaxConfigItemDTO item : items) {
             if (CollectionUtils.isEmpty(item.getFormulas())) continue;
+
+            boolean hasTab = item.getTabCode() != null && !item.getTabCode().trim().isEmpty();
+            Set<String> scopedValidItemCodes = hasTab
+                    ? tabToSeenCodes.getOrDefault(item.getTabCode().trim(), Collections.emptySet())
+                    : validItemCodes;
 
             // Dùng itemName để hiển thị trong error message khi itemCode null
             String itemLabel = !ObjectUtils.isEmpty(item.getItemCode())
@@ -252,7 +261,7 @@ public class TaxReportConfigService {
                     if (TONG_HOP.equals(item.getItemType())) {
                         if (line.getRefItemCode() == null || line.getRefItemCode().isBlank())
                             throw new BusinessException(errorMessage("ref-item-code-required", itemLabel));
-                        if (!validItemCodes.contains(line.getRefItemCode()))
+                        if (!scopedValidItemCodes.contains(line.getRefItemCode().trim()))
                             throw new BusinessException(errorMessage("ref-item-code-not-found", itemLabel, line.getRefItemCode()));
                         if (line.getOperation() == null || line.getOperation().isBlank())
                             throw new BusinessException(errorMessage("operation-required", itemLabel));

@@ -38,6 +38,8 @@ public class TaxConfigItemDTO {
 
     private String tabCode;
 
+    private String content;
+
 
     /**
      * Tối đa 3 phần tử: BEGINNING_BALANCE, INCURRED_PAYABLE, INCURRED_PAID
