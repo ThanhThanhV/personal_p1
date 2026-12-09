@@ -14,6 +14,7 @@ import com.xdp.erp.accounting.new_feature.repo.*;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.utils.Constants;
+import com.xdp.erp.accounting.share.api.ErpMdShareApi;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.lib.dto.RequestContext;
@@ -65,6 +66,7 @@ public class TreasuryProfileService {
     private final ErpContractRepo erpContractRepo;
 
     private final ObjectMapper objectMapper;
+    private final ErpMdShareApi erpMdShareApi;
 
 
     @Transactional
@@ -135,7 +137,43 @@ public class TreasuryProfileService {
 
     public Page<Map<String, Object>> search(TreasuryProfileFilter filter, Pageable pageable){
         filter.normalize();
-        return treasuryProfileRepo.search(filter, pageable);
+        Page<Map<String, Object>> page = treasuryProfileRepo.search(filter, pageable);
+        if (page.isEmpty()) {
+            return page;
+        }
+
+        Set<Long> customerIds = page.getContent().stream()
+                .map(row -> row.get("customerId"))
+                .filter(Objects::nonNull)
+                .map(value -> Long.valueOf(value.toString()))
+                .collect(Collectors.toSet());
+        Set<Long> vendorIds = page.getContent().stream()
+                .map(row -> row.get("vendorId"))
+                .filter(Objects::nonNull)
+                .map(value -> Long.valueOf(value.toString()))
+                .collect(Collectors.toSet());
+
+        Map<Long, Map<String, Object>> customers = customerIds.isEmpty()
+                ? Collections.emptyMap()
+                : erpMdShareApi.getCategory(filter.getCid(), filter.getUid(), "crm_customer", customerIds, null);
+        Map<Long, Map<String, Object>> vendors = vendorIds.isEmpty()
+                ? Collections.emptyMap()
+                : erpMdShareApi.getCategory(filter.getCid(), filter.getUid(), "vendor", vendorIds, null);
+
+        return page.map(row -> {
+            Long customerId = toLong(row.get("customerId"));
+            Long vendorId = toLong(row.get("vendorId"));
+            Map<String, Object> customer = customerId == null ? null : customers.get(customerId);
+            Map<String, Object> vendor = vendorId == null ? null : vendors.get(vendorId);
+
+            row.put("customerName", customer == null ? null : customer.get("account_name"));
+            row.put("vendorName", vendor == null ? null : vendor.get("name_vi_pri"));
+            return row;
+        });
+    }
+
+    private Long toLong(Object value) {
+        return value == null ? null : Long.valueOf(value.toString());
     }
 
     public Page<TreasuryProfileReportDTO> summary(TreasuryProfileReportRequest filter, Long cid, Pageable pageable){
