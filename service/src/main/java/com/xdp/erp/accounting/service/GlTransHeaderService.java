@@ -422,6 +422,14 @@ public class GlTransHeaderService {
     // REQUIRES_NEW: one item's failure must never affect another item's already-committed cancel document.
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public GlTransHeader cancelSingle(Long cid, String uid, Long id, Integer postingType) {
+        return createCancelDraft(cid, uid, id, postingType);
+    }
+
+    /**
+     * Tạo chứng từ hủy nháp trong transaction hiện tại (dùng cho cả cancelSingle và TreasuryPaymentCancelService).
+     */
+    @Transactional
+    public GlTransHeader createCancelDraft(Long cid, String uid, Long id, Integer postingType) {
         GlTransHeader root = repo.findByCompanyIdAndId(cid, id).orElse(null);
         Constants.ValidationCode reason = checkCancelMulti(cid, root);
         if (reason != null) {
@@ -429,6 +437,14 @@ public class GlTransHeaderService {
         }
         // chỉ tạo nháp, không duyệt / gửi workflow
         return cancel(cid, uid, id, postingType, Constants.TRANSACTION_HEADER_STATUS.draft.v());
+    }
+
+    /**
+     * Kiểm tra chứng từ GL có đủ điều kiện hủy hay không (null = hợp lệ).
+     */
+    public Constants.ValidationCode checkCancelById(Long cid, Long id) {
+        GlTransHeader root = id == null ? null : repo.findByCompanyIdAndId(cid, id).orElse(null);
+        return checkCancelMulti(cid, root);
     }
 
     // Điều kiện huỷ hàng loạt: các điều kiện của checkCancel + chứng từ đã duyệt, chưa bị huỷ và phát sinh từ
@@ -499,6 +515,7 @@ public class GlTransHeaderService {
         obj.setCancelStatus(CANCELED);
         obj.setCancelFromId(glth.getId());
         repo.save(obj);
+        treasuryPaymentService.markCanceled(cid, uid, Constants.CLASS_NAME.GL.v(), obj.getId(), glth.getId());
 
         // Rollback realtime OffsettingAccountHistory:
         // 1. Chứng từ bị hủy (obj → cancelStatus = CANCELED = 2)
@@ -2582,6 +2599,7 @@ public class GlTransHeaderService {
                         //update cancelto
                         th.setCancelFromId(transactionHeader.getId());
                         repo.save(th);
+                        treasuryPaymentService.markCanceled(cid, uid, Constants.CLASS_NAME.GL.v(), th.getId(), transactionHeader.getId());
                         if (th.getFuncType().equals(Constants.FUNC_TYPE.carry_forward.v())) {
                             CarryForward carry = carryForwardRepo.findByCompanyIdAndIdAndStatus(cid, th.getFuncId(), Constants.ENTITY_ACTIVE).orElse(null);
                             if (carry != null) {
@@ -4816,6 +4834,16 @@ public class GlTransHeaderService {
                 form.setApprovedDate(Instant.now());
 
                 form.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+
+                if (Objects.equals(form.getCancelStatus(), CANCEL) && form.getCancelFromId() != null) {
+                    repo.findByCompanyIdAndId(cid, form.getCancelFromId()).ifPresent(rootGl -> {
+                        rootGl.setCancelStatus(CANCELED);
+                        rootGl.setCancelFromId(form.getId());
+                        rootGl.setUpdateBy(uid);
+                        repo.save(rootGl);
+                    });
+                    treasuryPaymentService.markCanceled(cid, uid, Constants.CLASS_NAME.GL.v(), form.getCancelFromId(), form.getId());
+                }
 
                 var period = erpMdModuleService.getPeriod(cid, uid, form.getPeriodId());
                 form.setFiscalYearId(period.getFiscalYearId());

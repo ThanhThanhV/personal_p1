@@ -1,6 +1,8 @@
 package com.xdp.erp.accounting.new_feature.service;
 
 import com.xdp.erp.accounting.dto.TaskCountResponse;
+import com.xdp.erp.accounting.model.ApTransDetails;
+import com.xdp.erp.accounting.model.ArTransDetails;
 import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.erp.accounting.new_feature.dto.TreasuryPaymentDTO;
 import com.xdp.erp.accounting.new_feature.dto.request.CreateApTransHeaderPayment;
@@ -8,6 +10,7 @@ import com.xdp.erp.accounting.new_feature.dto.request.CreateArTransHeaderPayment
 import com.xdp.erp.accounting.new_feature.dto.request.CreateGlTransHeaderPayment;
 import com.xdp.erp.accounting.new_feature.dto.request.CreateTreasuryHeaderPayment;
 import com.xdp.erp.accounting.new_feature.model.TreasuryPayment;
+import com.xdp.erp.accounting.new_feature.repo.TransactionPaymentHistoryRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryDetailsRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryHeaderRepo;
 import com.xdp.erp.accounting.new_feature.repo.TreasuryPaymentRepo;
@@ -31,6 +34,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -53,6 +57,7 @@ public class TreasuryPaymentService {
     private final GlTransDetailsRepo glTransDetailsRepo;
     private final TreasuryHeaderRepo treasuryHeaderRepo;
     private final TreasuryDetailsRepo treasuryDetailsRepo;
+    private final TransactionPaymentHistoryRepo transactionPaymentHistoryRepo;
     private final BankTransactionLinker bankTransactionLinker;
 
 
@@ -63,6 +68,19 @@ public class TreasuryPaymentService {
     public TreasuryPaymentDTO create(Long cid, String uid, TreasuryPaymentDTO request) {
         validateCreateRequest(request);
         TreasuryPayment header = createHeader(cid, uid, request);
+        if (Objects.equals(header.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)
+                && header.getCancelFromId() != null
+                && Constants.CLASS_NAME.GL.v().equals(header.getReferenceTransaction())) {
+            treasuryPaymentRepo.findByCompanyIdAndId(cid, header.getCancelFromId()).ifPresent(rootPayment -> {
+                if (Objects.equals(rootPayment.getCancelStatus(), Constants.CANCEL_STATUS_CANCEL)
+                        && rootPayment.getCancelFromId() == null) {
+                    rootPayment.setCancelFromId(header.getId());
+                    rootPayment.setUpdateBy(uid);
+                    rootPayment.setModifiedDate(Instant.now());
+                    treasuryPaymentRepo.save(rootPayment);
+                }
+            });
+        }
         TreasuryPaymentDTO result = TreasuryPayment.toDTO(header);
         if (request.getBankTransactionId() != null) {
             bankTransactionLinker.link(cid, request.getBankTransactionId(), header.getId(), header.getTreasuryType());
@@ -117,23 +135,45 @@ public class TreasuryPaymentService {
         }
 
         if(header.getReferenceTransaction() != null && header.getReferenceTransactionId() != null) {
+            Long refId = header.getReferenceTransactionId();
+            boolean isCancelDoc = Objects.equals(header.getCancelStatus(), Constants.CANCEL_STATUS_OPEN);
             Constants.CLASS_NAME refType = Constants.CLASS_NAME.valueOf(header.getReferenceTransaction());
             switch (refType) {
                 case Constants.CLASS_NAME.AP:
-                    apTransHeaderRepo.deleteById((header.getReferenceTransactionId()));
-                    apTransDetailsRepo.deleteByApTransHeaderId(header.getReferenceTransactionId());
+                    if (isCancelDoc) {
+                        reopenBlockedReferences(cid, uid, apTransDetailsRepo
+                                .findAllByCompanyIdAndApTransHeaderIdAndStatus(cid, refId, Constants.ENTITY_ACTIVE)
+                                .stream()
+                                .filter(d -> d.getReferenceItemId() != null && !Objects.equals(d.getReferenceItemId(), d.getId()))
+                                .map(ApTransDetails::getReferenceItemId)
+                                .toList());
+                    }
+                    apTransHeaderRepo.deleteById(refId);
+                    apTransDetailsRepo.deleteByApTransHeaderId(refId);
                     break;
                 case Constants.CLASS_NAME.AR:
-                    arTransHeaderRepo.deleteById((header.getReferenceTransactionId()));
-                    arTransDetailsRepo.deleteByArTransHeaderId(header.getReferenceTransactionId());
+                    if (isCancelDoc) {
+                        reopenBlockedReferences(cid, uid, arTransDetailsRepo
+                                .findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, refId, Constants.ENTITY_ACTIVE)
+                                .stream()
+                                .filter(d -> d.getReferenceItemId() != null && !Objects.equals(d.getReferenceItemId(), d.getId()))
+                                .map(ArTransDetails::getReferenceItemId)
+                                .toList());
+                    }
+                    arTransHeaderRepo.deleteById(refId);
+                    arTransDetailsRepo.deleteByArTransHeaderId(refId);
                     break;
                 case Constants.CLASS_NAME.GL:
-                    glTransHeaderRepo.deleteById((header.getReferenceTransactionId()));
-                    glTransDetailsRepo.deleteByGlTransHeaderId(header.getReferenceTransactionId());
+                    if (isCancelDoc) {
+                        revertGlCancelLink(cid, uid, refId, header);
+                    }
+                    glTransHeaderRepo.deleteById(refId);
+                    glTransDetailsRepo.deleteByGlTransHeaderId(refId);
                     break;
                 case Constants.CLASS_NAME.TREASURY_HEADER:
-                    treasuryHeaderRepo.deleteById((header.getReferenceTransactionId()));
-                    treasuryDetailsRepo.deleteByTreasuryHeaderId(header.getReferenceTransactionId());
+                    transactionPaymentHistoryRepo.deleteByTreasuryHeaderIdAndState(refId, "DRAFT");
+                    treasuryHeaderRepo.deleteById(refId);
+                    treasuryDetailsRepo.deleteByTreasuryHeaderId(refId);
                     break;
                 default:
                     throw new BusinessException("Loại giao dịch tham chiếu không hợp lệ");
@@ -324,6 +364,9 @@ public class TreasuryPaymentService {
         header.setType("TREASURY_HEADER");
         header.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         header.setStatus(Constants.ENTITY_ACTIVE);
+        if (header.getCancelStatus() == null) {
+            header.setCancelStatus(Constants.CANCEL_STATUS_NORMAL);
+        }
         return treasuryPaymentRepo.save(header);
     }
     private TreasuryPayment getHeader(Long id) {
@@ -379,5 +422,128 @@ public class TreasuryPaymentService {
             );
         }
         treasuryPaymentRepo.save(treasuryPayment);
+    }
+
+    /**
+     * Đồng bộ trạng thái bị hủy từ chứng từ hủy AP/AR đã duyệt về phiếu dòng tiền gốc và chứng từ AP/AR gốc
+     * gắn với phiếu dòng tiền đó (bổ sung cho trường hợp chứng từ gốc không đi qua nhánh đối trừ chi tiết).
+     */
+    @Transactional
+    public void markCanceledByRootDocument(
+            Long cid, String uid, Long cancelRefId, String cancelDocumentNumber,
+            String rootDocumentNumber, Long periodId, Integer cancelStatus) {
+        if (cid == null || !Objects.equals(cancelStatus, Constants.CANCEL_STATUS_OPEN)
+                || org.apache.commons.lang3.StringUtils.isBlank(rootDocumentNumber) || periodId == null) {
+            return;
+        }
+        for (var apRoot : apTransHeaderRepo.findByCompanyIdAndDocumentNumberAndPeriodId(cid, rootDocumentNumber, periodId)) {
+            if (Objects.equals(apRoot.getId(), cancelRefId)) {
+                continue;
+            }
+            if (markCanceledInternal(cid, uid, Constants.CLASS_NAME.AP.v(), apRoot.getId(), cancelRefId)
+                    && !Objects.equals(apRoot.getCancelStatus(), Constants.CANCEL_STATUS_CANCEL)) {
+                apRoot.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                if (cancelDocumentNumber != null) {
+                    apRoot.setRootDocumentNumber(cancelDocumentNumber);
+                }
+                apRoot.setUpdateBy(uid);
+                apTransHeaderRepo.save(apRoot);
+            }
+        }
+        for (var arRoot : arTransHeaderRepo.findByCompanyIdAndDocumentNumberAndPeriodId(cid, rootDocumentNumber, periodId)) {
+            if (Objects.equals(arRoot.getId(), cancelRefId)) {
+                continue;
+            }
+            if (markCanceledInternal(cid, uid, Constants.CLASS_NAME.AR.v(), arRoot.getId(), cancelRefId)
+                    && !Objects.equals(arRoot.getCancelStatus(), Constants.CANCEL_STATUS_CANCEL)) {
+                arRoot.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                if (cancelDocumentNumber != null) {
+                    arRoot.setRootDocumentNumber(cancelDocumentNumber);
+                }
+                arRoot.setUpdateBy(uid);
+                arTransHeaderRepo.save(arRoot);
+            }
+        }
+    }
+
+    /**
+     * Đồng bộ trạng thái bị hủy (CANCEL_STATUS_CANCEL) về phiếu thu/chi/giấy báo nợ/có gốc
+     * khi chứng từ hủy tương ứng ở phân hệ AP/AR/GL/TREASURY_HEADER hoàn tất hủy/được duyệt.
+     */
+    @Transactional
+    public void markCanceled(Long cid, String uid, String referenceTransaction, Long rootRefId, Long cancelRefId) {
+        markCanceledInternal(cid, uid, referenceTransaction, rootRefId, cancelRefId);
+    }
+
+    private boolean markCanceledInternal(Long cid, String uid, String referenceTransaction, Long rootRefId, Long cancelRefId) {
+        if (cid == null || referenceTransaction == null || rootRefId == null || Objects.equals(rootRefId, cancelRefId)) {
+            return false;
+        }
+        TreasuryPayment rootPayment = treasuryPaymentRepo
+                .findByCompanyIdAndReferenceTransactionAndReferenceTransactionId(cid, referenceTransaction, rootRefId)
+                .orElse(null);
+        if (rootPayment == null) {
+            return false;
+        }
+        rootPayment.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+        rootPayment.setUpdateBy(uid);
+        rootPayment.setModifiedDate(Instant.now());
+
+        if (cancelRefId != null) {
+            treasuryPaymentRepo
+                    .findByCompanyIdAndReferenceTransactionAndReferenceTransactionId(cid, referenceTransaction, cancelRefId)
+                    .ifPresent(cancelPayment -> {
+                        rootPayment.setCancelFromId(cancelPayment.getId());
+                        if (cancelPayment.getCancelFromId() == null) {
+                            cancelPayment.setCancelFromId(rootPayment.getId());
+                            cancelPayment.setUpdateBy(uid);
+                            cancelPayment.setModifiedDate(Instant.now());
+                            treasuryPaymentRepo.save(cancelPayment);
+                        }
+                    });
+        }
+        treasuryPaymentRepo.save(rootPayment);
+        return true;
+    }
+
+    private void reopenBlockedReferences(Long cid, String uid, List<Long> referenceItemIds) {
+        for (Long referenceItemId : referenceItemIds) {
+            apTransDetailsRepo.findByCompanyIdAndId(cid, referenceItemId).ifPresent(ref -> {
+                ref.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                ref.setUpdateBy(uid);
+                apTransDetailsRepo.save(ref);
+            });
+            arTransDetailsRepo.findByCompanyIdAndId(cid, referenceItemId).ifPresent(ref -> {
+                ref.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                ref.setUpdateBy(uid);
+                arTransDetailsRepo.save(ref);
+            });
+        }
+    }
+
+    private void revertGlCancelLink(Long cid, String uid, Long cancelGlId, TreasuryPayment cancelPayment) {
+        glTransHeaderRepo.findByCompanyIdAndId(cid, cancelGlId).ifPresent(cancelGl -> {
+            if (cancelGl.getCancelFromId() != null) {
+                glTransHeaderRepo.findByCompanyIdAndId(cid, cancelGl.getCancelFromId()).ifPresent(rootGl -> {
+                    if (Objects.equals(rootGl.getCancelFromId(), cancelGlId)) {
+                        rootGl.setCancelStatus(Constants.CANCEL_STATUS_NORMAL);
+                        rootGl.setCancelFromId(null);
+                        rootGl.setUpdateBy(uid);
+                        glTransHeaderRepo.save(rootGl);
+                    }
+                });
+            }
+        });
+        if (cancelPayment.getCancelFromId() != null) {
+            treasuryPaymentRepo.findByCompanyIdAndId(cid, cancelPayment.getCancelFromId()).ifPresent(rootTp -> {
+                if (Objects.equals(rootTp.getCancelFromId(), cancelPayment.getId())) {
+                    rootTp.setCancelStatus(Constants.CANCEL_STATUS_NORMAL);
+                    rootTp.setCancelFromId(null);
+                    rootTp.setUpdateBy(uid);
+                    rootTp.setModifiedDate(Instant.now());
+                    treasuryPaymentRepo.save(rootTp);
+                }
+            });
+        }
     }
 }

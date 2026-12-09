@@ -73,6 +73,9 @@ public class TreasuryPaymentDTO extends XDPBaseDTO {
     private BigDecimal localAmount; // so tien quy doi\
     // Giao dich ngan hang lien ket (bidv_balance_transaction), chi co tac dung khi tao moi
     private Long bankTransactionId;
+    private Integer cancelStatus;
+    private Long cancelFromId;
+    private String rootDocumentNumber;
     private Map<String, Object> workflowConfig;
 
     public void buildConfigWorkflow() {

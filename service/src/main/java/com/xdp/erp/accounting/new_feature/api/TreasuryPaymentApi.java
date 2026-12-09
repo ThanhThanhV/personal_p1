@@ -7,9 +7,10 @@ import com.xdp.erp.accounting.new_feature.dto.request.CreateGlTransHeaderPayment
 import com.xdp.erp.accounting.new_feature.dto.request.CreateTreasuryHeaderPayment;
 import com.xdp.erp.accounting.new_feature.model.TreasuryPayment;
 import com.xdp.erp.accounting.new_feature.service.AdvanceRequestAccountingService;
-import com.xdp.erp.accounting.new_feature.service.TreasuryHeaderService;
+import com.xdp.erp.accounting.new_feature.service.TreasuryPaymentCancelService;
 import com.xdp.erp.accounting.new_feature.service.TreasuryPaymentService;
-import com.xdp.erp.accounting.request.CreateApTransHeader;
+import com.xdp.erp.accounting.request.CancelMultiTransHeaderRequest;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
@@ -25,6 +26,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -37,6 +39,7 @@ import static com.xdp.erp.accounting.utils.SqlUtil.processSearchString;
 @Tag(name = "Treasury Payment", description = "Treasury Payment Api")
 public class TreasuryPaymentApi {
     private final TreasuryPaymentService treasuryPaymentService;
+    private final TreasuryPaymentCancelService treasuryPaymentCancelService;
     private final AdvanceRequestAccountingService advanceRequestAccountingService;
 
     @PostMapping("/from-advance-request")
@@ -82,6 +85,61 @@ public class TreasuryPaymentApi {
         try {
             TreasuryPaymentDTO result = treasuryPaymentService.update(cid, uid, headerDTO);
             return ResponseUtils.handlerSuccess(result);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/check-cancel")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Kiểm tra phiếu thu/chi/giấy báo có đủ điều kiện hủy hay không")
+    public ResponseEntity<?> checkCancel(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @RequestParam(value = "id") Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(treasuryPaymentCancelService.checkCancel(cid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/cancelable-documents")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Danh sách phiếu thu/chi/giấy báo có thể hủy hàng loạt")
+    public ResponseEntity<?> listCancelableDocuments(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @RequestParam(value = "treasuryType", defaultValue = "-1") Integer treasuryType,
+            @RequestParam(value = "startDate", required = false) String startDate,
+            @RequestParam(value = "endDate", required = false) String endDate,
+            Pageable pageable
+    ) {
+        try {
+            Instant fromDateInstant = DateTimeUtils.convertStringToInstant(startDate);
+            Instant toDateInstant = DateTimeUtils.convertStringToInstant(endDate);
+            return ResponseUtils.handlerSuccess(treasuryPaymentCancelService.listCancelableDocuments(
+                    cid,
+                    treasuryType,
+                    DateTimeUtils.normalizeFromDate(fromDateInstant),
+                    DateTimeUtils.normalizeToDateExclusive(toDateInstant),
+                    pageable));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/cancel-multi")
+    @ActionMapping(action = Permission.CANCEL)
+    @Operation(summary = "Hủy hàng loạt phiếu thu/chi/giấy báo")
+    public ResponseEntity<?> cancelMulti(
+            @RequestHeader(name = "cid") Long cid,
+            @RequestHeader(name = "uid") String uid,
+            @RequestBody CancelMultiTransHeaderRequest request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(treasuryPaymentCancelService.cancelMulti(cid, uid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

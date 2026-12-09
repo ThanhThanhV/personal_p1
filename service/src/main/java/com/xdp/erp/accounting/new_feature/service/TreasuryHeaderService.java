@@ -269,6 +269,8 @@ public class TreasuryHeaderService {
                     rootHeader.setModifiedDate(Instant.now());
                     treasuryHeaderRepo.save(rootHeader);
                 });
+                treasuryPaymentService.markCanceled(
+                        cid, uid, Constants.CLASS_NAME.TREASURY_HEADER.v(), form.getCancelFromId(), form.getId());
             }
 
             treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.TREASURY_HEADER.v(), form.getId(), form.getTransactionStage());
@@ -1244,6 +1246,64 @@ public class TreasuryHeaderService {
             throw new BusinessException(Constants.ValidationCode.cancellation_record_already_exists);
         }
         return "success";
+    }
+
+    /**
+     * Kiểm tra chứng từ TreasuryHeader có đủ điều kiện hủy hay không (null = hợp lệ).
+     */
+    public Constants.ValidationCode checkCancelById(Long cid, Long id) {
+        TreasuryHeader root = id == null ? null : treasuryHeaderRepo.findByCompanyIdAndId(cid, id).orElse(null);
+        if (root == null || !Objects.equals(root.getStatus(), Constants.ENTITY_ACTIVE)) {
+            return Constants.ValidationCode.treasury_header_not_found;
+        }
+        if (!Objects.equals(root.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+            return Constants.ValidationCode.cancel_document_not_approved;
+        }
+        if (root.getCancelStatus() != null && !Objects.equals(root.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)) {
+            return Constants.ValidationCode.cancel_document_invalid_cancel_status;
+        }
+        TreasuryHeader canceled = treasuryHeaderRepo.getByCancelFromIdAndTransactionStage(
+                cid, Constants.ENTITY_ACTIVE, id, Constants.TRANSACTION_HEADER_STATUS.reject.v());
+        if (canceled != null) {
+            return Constants.ValidationCode.cancellation_record_already_exists;
+        }
+        return null;
+    }
+
+    /**
+     * Tạo chứng từ hủy nháp trong transaction hiện tại (dùng cho TreasuryPaymentCancelService).
+     */
+    @Transactional
+    public TreasuryHeaderDTO createCancelDraft(Long cid, String uid, Long id, Integer postingType) {
+        Constants.ValidationCode reason = checkCancelById(cid, id);
+        if (reason != null) {
+            throw new BusinessException(reason);
+        }
+        TreasuryHeaderDTO cancelDto = getDetail(cid, uid, id);
+        String rootDocumentNumber = cancelDto.getDocumentNumber();
+        cancelDto.setId(null);
+        cancelDto.setDocumentNumber(null);
+        cancelDto.setWorkflowConfig(null);
+        cancelDto.setCancelFromId(id);
+        cancelDto.setRootDocumentNumber(rootDocumentNumber);
+        cancelDto.setCancelStatus(Constants.CANCEL_STATUS_OPEN);
+        cancelDto.setPostingType(postingType);
+        cancelDto.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+        cancelDto.setTreasuryVendorDetails(Collections.emptyList());
+        if (cancelDto.getTreasuryDetails() != null) {
+            for (TreasuryDetailsDTO detail : cancelDto.getTreasuryDetails()) {
+                detail.setId(null);
+                detail.setTreasuryHeaderId(null);
+                if (detail.getSegments() != null) {
+                    for (GlTransDetailsSegmentDTO seg : detail.getSegments()) {
+                        seg.setId(null);
+                        seg.setGlTransHeaderId(null);
+                        seg.setTransDetailId(null);
+                    }
+                }
+            }
+        }
+        return create(cid, uid, cancelDto);
     }
 
     private List<TreasuryDetails> createDetails(Long cid, String uid, TreasuryHeader header, TreasuryHeaderDTO dto) {
