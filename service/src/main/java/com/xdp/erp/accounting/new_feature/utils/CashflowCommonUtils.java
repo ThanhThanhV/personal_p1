@@ -9,11 +9,13 @@ import com.xdp.erp.accounting.new_feature.dto.CashflowForecastItemDTO;
 import com.xdp.erp.accounting.new_feature.model.CashflowForecastHeader;
 import com.xdp.erp.accounting.new_feature.model.TreasuryPayment;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
+import com.xdp.lib.utils.MessageContext;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.text.MessageFormat;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -133,15 +135,45 @@ public final class CashflowCommonUtils {
         return String.format("M_%02d_%d", month, year);
     }
 
+    /** Tên cột tháng theo ngôn ngữ request (vi/en/lo), VD: "Tháng 05/2026" / "Month 05/2026". */
     public static String formatPeriodName(int month, int year) {
-        return String.format("Tháng %02d/%d", month, year);
+        return localized("cashflow.report.period.month", "Tháng {0}", String.format("%02d/%d", month, year));
     }
 
+    /** Tên cột lũy kế theo ngôn ngữ request, VD: "Lũy kế đến 31/03/2026" / "Accumulated to 31/03/2026". */
     public static String formatCumulativePeriodName(YearMonth prevYm) {
         if (prevYm == null) {
-            return "Lũy kế";
+            return localized("cashflow.report.period.cumulative", "Lũy kế");
         }
-        return String.format("Lũy kế đến %02d/%02d/%d", prevYm.lengthOfMonth(), prevYm.getMonthValue(), prevYm.getYear());
+        String date = String.format("%02d/%02d/%d", prevYm.lengthOfMonth(), prevYm.getMonthValue(), prevYm.getYear());
+        return localized("cashflow.report.period.cumulative-to", "Lũy kế đến {0}", date);
+    }
+
+    /** Tên cột tổng cộng theo ngôn ngữ request. */
+    public static String formatTotalPeriodName() {
+        return localized("cashflow.report.period.total", "Tổng cộng");
+    }
+
+    /** Text cố định của báo cáo theo ngôn ngữ request; ngoài request/thiếu key thì trả về câu tiếng Việt mặc định. */
+    public static String localizedText(String key, String fallback) {
+        return localized(key, fallback);
+    }
+
+    /**
+     * Lấy message theo locale hiện tại (Accept-Language). Tham số truyền dạng chuỗi đã format sẵn
+     * để MessageFormat không chèn dấu phân cách hàng nghìn vào năm (2026 -> 2,026).
+     * Ngoài request (job, unit test) hoặc thiếu key thì dùng câu tiếng Việt mặc định.
+     */
+    private static String localized(String key, String fallbackPattern, String... args) {
+        try {
+            String msg = MessageContext.getMessage(key, args);
+            if (StringUtils.hasText(msg) && !key.equals(msg)) {
+                return msg;
+            }
+        } catch (Exception ex) {
+            log.debug("Resolve message {} error: {}", key, ex.getMessage());
+        }
+        return MessageFormat.format(fallbackPattern, (Object[]) args);
     }
 
     public static YearMonth parseYearMonthSafely(String periodStr) {

@@ -341,7 +341,7 @@ public class CashflowReportService {
         // 3. Cột Tổng cộng
         list.add(CashflowReportPeriodDTO.builder()
                 .periodKey("TOTAL")
-                .periodName("Tổng cộng")
+                .periodName(CashflowCommonUtils.formatTotalPeriodName())
                 .month(null)
                 .year(null)
                 .isCumulative(true)
@@ -386,7 +386,7 @@ public class CashflowReportService {
         // 4. Cột Tổng cộng (thay thế cho cột Năm tài chính)
         list.add(CashflowReportPeriodDTO.builder()
                 .periodKey("TOTAL")
-                .periodName("Tổng cộng")
+                .periodName(CashflowCommonUtils.formatTotalPeriodName())
                 .month(null)
                 .year(null)
                 .isCumulative(true)
@@ -541,22 +541,22 @@ public class CashflowReportService {
         // 1. SỐ DƯ TIỀN ĐẦU KỲ
         rows.add(CashflowReportMatrixRow.builder()
                 .rowKey("OPENING_BALANCE")
-                .displayName("SỐ DƯ TIỀN ĐẦU KỲ")
+                .displayName(CashflowCommonUtils.localizedText("cashflow.report.row.opening-balance", "SỐ DƯ TIỀN ĐẦU KỲ"))
                 .nature("opening_balance")
                 .level(1)
                 .isBold(true)
                 .isGroup(withBreakdown)
                 .build());
         if (withBreakdown) {
-            rows.add(CashflowReportMatrixRow.builder().rowKey("OPENING_CASH").displayName("1.1. Tiền mặt").nature("opening_balance").level(2).isBold(false).isGroup(false).build());
-            rows.add(CashflowReportMatrixRow.builder().rowKey("OPENING_BANK").displayName("1.2. Tiền gửi ngân hàng").nature("opening_balance").level(2).isBold(false).isGroup(false).build());
-            rows.add(CashflowReportMatrixRow.builder().rowKey("OPENING_DEPOSIT").displayName("1.3. Kỳ phiếu / TGTK dưới 1 tháng").nature("opening_balance").level(2).isBold(false).isGroup(false).build());
+            rows.add(CashflowReportMatrixRow.builder().rowKey("OPENING_CASH").displayName("1.1. " + cashText()).nature("opening_balance").level(2).isBold(false).isGroup(false).build());
+            rows.add(CashflowReportMatrixRow.builder().rowKey("OPENING_BANK").displayName("1.2. " + bankText()).nature("opening_balance").level(2).isBold(false).isGroup(false).build());
+            rows.add(CashflowReportMatrixRow.builder().rowKey("OPENING_DEPOSIT").displayName("1.3. " + depositText()).nature("opening_balance").level(2).isBold(false).isGroup(false).build());
         }
 
         // 2. DÒNG TIỀN THU (Parent row)
         CashflowReportMatrixRow inflowTotalRow = CashflowReportMatrixRow.builder()
                 .rowKey("INFLOW_TOTAL")
-                .displayName("DÒNG TIỀN THU")
+                .displayName(CashflowCommonUtils.localizedText("cashflow.report.row.inflow", "DÒNG TIỀN THU"))
                 .nature("inflow")
                 .level(1)
                 .isBold(true)
@@ -573,7 +573,7 @@ public class CashflowReportService {
         // 3. DÒNG TIỀN CHI (Parent row)
         CashflowReportMatrixRow outflowTotalRow = CashflowReportMatrixRow.builder()
                 .rowKey("OUTFLOW_TOTAL")
-                .displayName("DÒNG TIỀN CHI")
+                .displayName(CashflowCommonUtils.localizedText("cashflow.report.row.outflow", "DÒNG TIỀN CHI"))
                 .nature("outflow")
                 .level(1)
                 .isBold(true)
@@ -590,7 +590,7 @@ public class CashflowReportService {
         // 4. DÒNG TIỀN TRONG KỲ (Net Cashflow)
         rows.add(CashflowReportMatrixRow.builder()
                 .rowKey("NET_CASHFLOW")
-                .displayName("DÒNG TIỀN TRONG KỲ")
+                .displayName(CashflowCommonUtils.localizedText("cashflow.report.row.net-cashflow", "DÒNG TIỀN TRONG KỲ"))
                 .nature("net_cashflow")
                 .level(1)
                 .isBold(true)
@@ -600,19 +600,39 @@ public class CashflowReportService {
         // 5. SỐ DƯ CUỐI KỲ (Hàng tổng kết cuối bảng)
         rows.add(CashflowReportMatrixRow.builder()
                 .rowKey("CLOSING_BALANCE")
-                .displayName("SỐ DƯ CUỐI KỲ")
+                .displayName(CashflowCommonUtils.localizedText("cashflow.report.row.closing-balance", "SỐ DƯ CUỐI KỲ"))
                 .nature("closing_balance")
                 .level(1)
                 .isBold(true)
                 .isGroup(withBreakdown)
                 .build());
         if (withBreakdown) {
-            rows.add(CashflowReportMatrixRow.builder().rowKey("CLOSING_CASH").displayName("5.1. Tiền mặt").nature("closing_balance").level(2).isBold(false).isGroup(false).build());
-            rows.add(CashflowReportMatrixRow.builder().rowKey("CLOSING_BANK").displayName("5.2. Tiền gửi ngân hàng").nature("closing_balance").level(2).isBold(false).isGroup(false).build());
-            rows.add(CashflowReportMatrixRow.builder().rowKey("CLOSING_DEPOSIT").displayName("5.3. Kỳ phiếu / TGTK dưới 1 tháng").nature("closing_balance").level(2).isBold(false).isGroup(false).build());
+            rows.add(CashflowReportMatrixRow.builder().rowKey("CLOSING_CASH").displayName("5.1. " + cashText()).nature("closing_balance").level(2).isBold(false).isGroup(false).build());
+            rows.add(CashflowReportMatrixRow.builder().rowKey("CLOSING_BANK").displayName("5.2. " + bankText()).nature("closing_balance").level(2).isBold(false).isGroup(false).build());
+            rows.add(CashflowReportMatrixRow.builder().rowKey("CLOSING_DEPOSIT").displayName("5.3. " + depositText()).nature("closing_balance").level(2).isBold(false).isGroup(false).build());
         }
 
         return rows;
+    }
+
+    private static String cashText() {
+        return CashflowCommonUtils.localizedText("cashflow.report.row.cash", "Tiền mặt");
+    }
+
+    private static String bankText() {
+        return CashflowCommonUtils.localizedText("cashflow.report.row.bank", "Tiền gửi ngân hàng");
+    }
+
+    private static String depositText() {
+        return CashflowCommonUtils.localizedText("cashflow.report.row.deposit", "Kỳ phiếu / TGTK dưới 1 tháng");
+    }
+
+    /** Khóa nhóm dùng để cộng tổng nhóm con: theo tên nhóm gốc, không theo displayName (đã dịch). */
+    private static String groupLookupKey(CashflowReportMatrixRow row) {
+        if (StringUtils.hasText(row.getCashflowTypeGroupName())) {
+            return row.getCashflowTypeGroupName().trim();
+        }
+        return StringUtils.hasText(row.getDisplayName()) ? row.getDisplayName().trim() : null;
     }
 
     private void appendNatureGroupedRows(List<CashflowReportMatrixRow> rows,
@@ -637,7 +657,9 @@ public class CashflowReportService {
                 String groupKey = rowKeyPrefix + groupName.replaceAll("[^a-zA-Z0-9_]", "_").toUpperCase();
                 rows.add(CashflowReportMatrixRow.builder()
                         .rowKey(groupKey)
-                        .displayName(groupName)
+                        .displayName("Khác".equals(groupName)
+                                ? CashflowCommonUtils.localizedText("cashflow.report.row.other-group", "Khác")
+                                : groupName)
                         .nature(nature)
                         .level(2)
                         .isBold(true)
@@ -752,9 +774,9 @@ public class CashflowReportService {
         // Điền vào các nhóm con của inflow
         for (CashflowReportMatrixRow row : rows) {
             if (Boolean.TRUE.equals(row.getIsGroup()) && "inflow".equalsIgnoreCase(row.getNature())
-                    && !"INFLOW_TOTAL".equals(row.getRowKey()) && StringUtils.hasText(row.getDisplayName())) {
-                BigDecimal f = subGroupInflowF.getOrDefault(row.getDisplayName().trim(), BigDecimal.ZERO);
-                BigDecimal a = subGroupInflowA.getOrDefault(row.getDisplayName().trim(), BigDecimal.ZERO);
+                    && !"INFLOW_TOTAL".equals(row.getRowKey()) && StringUtils.hasText(groupLookupKey(row))) {
+                BigDecimal f = subGroupInflowF.getOrDefault(groupLookupKey(row), BigDecimal.ZERO);
+                BigDecimal a = subGroupInflowA.getOrDefault(groupLookupKey(row), BigDecimal.ZERO);
                 row.getValues().put(pKey, CashflowPeriodAmountDTO.of(f, a));
             }
         }
@@ -762,9 +784,9 @@ public class CashflowReportService {
         // Điền vào các nhóm con của outflow
         for (CashflowReportMatrixRow row : rows) {
             if (Boolean.TRUE.equals(row.getIsGroup()) && "outflow".equalsIgnoreCase(row.getNature())
-                    && !"OUTFLOW_TOTAL".equals(row.getRowKey()) && StringUtils.hasText(row.getDisplayName())) {
-                BigDecimal f = subGroupOutflowF.getOrDefault(row.getDisplayName().trim(), BigDecimal.ZERO);
-                BigDecimal a = subGroupOutflowA.getOrDefault(row.getDisplayName().trim(), BigDecimal.ZERO);
+                    && !"OUTFLOW_TOTAL".equals(row.getRowKey()) && StringUtils.hasText(groupLookupKey(row))) {
+                BigDecimal f = subGroupOutflowF.getOrDefault(groupLookupKey(row), BigDecimal.ZERO);
+                BigDecimal a = subGroupOutflowA.getOrDefault(groupLookupKey(row), BigDecimal.ZERO);
                 row.getValues().put(pKey, CashflowPeriodAmountDTO.of(f, a));
             }
         }
