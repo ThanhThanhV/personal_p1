@@ -121,6 +121,16 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
                 or lp.profileType IN :#{#filter.profileTypes}
             )
 
+            and (
+                :#{#filter.customerIds == null} = true
+                or lp.customerId IN :#{#filter.customerIds}
+            )
+
+            and (
+                :#{#filter.vendorIds == null} = true
+                or lp.vendorId IN :#{#filter.vendorIds}
+            )
+
             order by lp.createDate desc
 
             """)
