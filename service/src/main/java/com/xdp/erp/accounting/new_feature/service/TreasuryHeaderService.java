@@ -218,18 +218,34 @@ public class TreasuryHeaderService {
     @Transactional
     public TreasuryHeader sendRequest(Long cid, Long id, String uid, Integer state, TreasuryHeaderDTO req, Set<String> include) {
         log.info("Send request include {}", include);
-        TreasuryHeader form = treasuryHeaderRepo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
+        TreasuryHeader form = treasuryHeaderRepo.findByCompanyIdAndIdForUpdate(cid, id)
+                .orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
+
+        Integer currentStage = form.getTransactionStage();
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
-            workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "treasury_header", form.getType());
+            // Phiếu DRAFT chưa có workflow nên không gọi cancelRequest.
+            // Phiếu WAITING mới cần thu hồi workflow trước khi chuyển REJECT.
+            if (Objects.equals(currentStage, Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
+                workflowService.cancelRequest(
+                        RequestContext.of(cid, uid), form.getId(), "treasury_header", form.getType());
+            } else if (!Objects.equals(currentStage, Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
+                throw new BusinessException(Constants.ValidationCode.invalid_workflow);
+            }
+
             form.setTransactionStage(state);
-            treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.TREASURY_HEADER.v(), form.getId(), Constants.TRANSACTION_HEADER_STATUS.reject.v());
-            treasuryHeaderRepo.save(form);
-            return form;
+            treasuryPaymentService.changeState(
+                    cid, uid, Constants.CLASS_NAME.TREASURY_HEADER.v(), form.getId(), state);
+            return treasuryHeaderRepo.save(form);
         }
+
+        if (!Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.waiting.v())
+                || !Objects.equals(currentStage, Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
+            throw new BusinessException(Constants.ValidationCode.invalid_workflow);
+        }
+
         startProcess(cid, uid, form, req.getLocale());
         form.setTransactionStage(state);
-        treasuryHeaderRepo.save(form);
-        return form;
+        return treasuryHeaderRepo.save(form);
     }
 
     @Transactional
