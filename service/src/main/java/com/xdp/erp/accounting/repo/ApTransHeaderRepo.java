@@ -4,6 +4,8 @@ import com.xdp.erp.accounting.dto.ApUpdateAccountHistoryDTO;
 import com.xdp.erp.accounting.dto.TaskCountResponse;
 import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.lib.repo.BaseRepo;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -27,6 +29,13 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
 //    List<ApTransHeader> findAllByCompanyIdAndStatusAndProcessInstanceId(Long cid, Integer status, Long id);
 
     Optional<ApTransHeader> findByCompanyIdAndId(long cid, Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select h from ApTransHeader h where h.companyId = :cid and h.id = :id")
+    Optional<ApTransHeader> findByCompanyIdAndIdForUpdate(
+            @Param("cid") Long cid,
+            @Param("id") Long id
+    );
 
     /** Id chứng từ hiệu lực theo lô (keyset theo id), dùng cho HeaderClearingService.recalcAll. */
     @Query("select h.id from ApTransHeader h where h.companyId = :cid and h.status = 1 and h.id > :afterId order by h.id")
