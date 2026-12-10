@@ -242,62 +242,61 @@ public class TreasuryHeaderService {
             if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
                 throw new BusinessException(Constants.ValidationCode.invalid_workflow);
             }
-            // update trang thai phe duyet
-            TreasuryHeader form = treasuryHeaderRepo.findByCompanyIdAndId(cid, rootId).orElseThrow(() -> new EntityNotFoundException(TreasuryHeader.class, rootId));
+
+            TreasuryHeader form = treasuryHeaderRepo.findByCompanyIdAndId(cid, rootId)
+                    .orElseThrow(() -> new EntityNotFoundException(TreasuryHeader.class, rootId));
+
+            boolean approved = Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v());
+            boolean rejected = Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v());
+            if (!approved && !rejected) {
+                throw new BusinessException(Constants.ValidationCode.invalid_workflow);
+            }
+
+            boolean approving = approved
+                    && !Objects.equals(form.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v());
             form.setTransactionStage(state);
-            // Lay thong tin HSV
-            TreasuryProfile profile = treasuryProfileRepo.findByIdAndCompanyIdAndStatus(form.getTreasuryProfileId(), cid, Constants.ENTITY_ACTIVE)
-                    .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_not_found));
-            // Update HSV, du bao, transaction
-            treasuryTransactionService.updatePaidAmountByHeaderId(cid, uid, form.getId(), profile,
-                    Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v()));
-            List<TreasuryDetails> details = getDetails(form.getId());
-            // sync GL, AP, AR
-            syncErp(cid, uid, form, details);
 
-            if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+            if (approving) {
+                TreasuryProfile profile = treasuryProfileRepo
+                        .findByIdAndCompanyIdAndStatus(
+                                form.getTreasuryProfileId(), cid, Constants.ENTITY_ACTIVE)
+                        .orElseThrow(() -> new BusinessException(Constants.ValidationCode.treasury_profile_not_found));
+
+                // Chỉ cập nhật payment history, transaction, hồ sơ và forecast khi phiếu thực sự được duyệt.
+                // REJECT không được ghi nhận thanh toán hoặc phát sinh đồng bộ GL/AP.
+                treasuryTransactionService.updatePaidAmountByHeaderId(
+                        cid, uid, form.getId(), profile, true);
+
+                List<TreasuryDetails> details = getDetails(form.getId());
+                syncErp(cid, uid, form, details);
                 updateAccountTreasuryHistory(cid, uid, form, details);
+
+                // Phiếu hủy chỉ đánh dấu phiếu gốc sau khi phiếu hủy được duyệt thành công.
+                if (Objects.equals(form.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)
+                        && form.getCancelFromId() != null) {
+                    treasuryHeaderRepo.findByCompanyIdAndId(cid, form.getCancelFromId()).ifPresent(rootHeader -> {
+                        rootHeader.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                        rootHeader.setCancelFromId(form.getId());
+                        rootHeader.setUpdateBy(uid);
+                        rootHeader.setModifiedDate(Instant.now());
+                        treasuryHeaderRepo.save(rootHeader);
+                    });
+                    treasuryPaymentService.markCanceled(
+                            cid, uid, Constants.CLASS_NAME.TREASURY_HEADER.v(), form.getCancelFromId(), form.getId());
+                }
+
+                if (profile.getUseForecast()) {
+                    processForecast(cid, uid, form.getTreasuryProfileId());
+                }
             }
 
-            if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v())
-                    && Objects.equals(form.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)
-                    && form.getCancelFromId() != null) {
-                treasuryHeaderRepo.findByCompanyIdAndId(cid, form.getCancelFromId()).ifPresent(rootHeader -> {
-                    rootHeader.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
-                    rootHeader.setCancelFromId(form.getId());
-                    rootHeader.setUpdateBy(uid);
-                    rootHeader.setModifiedDate(Instant.now());
-                    treasuryHeaderRepo.save(rootHeader);
-                });
-                treasuryPaymentService.markCanceled(
-                        cid, uid, Constants.CLASS_NAME.TREASURY_HEADER.v(), form.getCancelFromId(), form.getId());
-            }
+            // Cập nhật trạng thái liên kết cho cả APPROVED và REJECT; thao tác này không tự tạo GL/AP.
+            treasuryPaymentService.changeState(
+                    cid, uid, Constants.CLASS_NAME.TREASURY_HEADER.v(), form.getId(), state);
+            treasuryHeaderRepo.save(form);
 
-            treasuryPaymentService.changeState(cid, uid, Constants.CLASS_NAME.TREASURY_HEADER.v(), form.getId(), form.getTransactionStage());
-            // Neu HSV dung du bao thi gen lai du bao hoac tao moi du bao
-            if (profile.getUseForecast()){
-                processForecast(cid, uid, form.getTreasuryProfileId());
-            }
-
-            // Giao dịch hủy (cancelStatus = OPEN) chỉ chính thức đánh dấu giao dịch GỐC là CANCEL khi bản
-            // thân nó được DUYỆT - nếu bị từ chối giữa chừng thì giao dịch gốc vẫn giữ nguyên trạng thái.
-            // Mirror TreasuryHeaderService#finishRequest / ApTransHeaderService/ArTransHeaderService#changeStage().
-            if (Objects.equals(state, Constants.WORKFLOW_STATUS.approved.v())
-                    && Objects.equals(form.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)
-                    && form.getCancelFromId() != null) {
-                treasuryHeaderRepo.findByCompanyIdAndId(cid, form.getCancelFromId()).ifPresent(rootTreasuryHeader -> {
-                    rootTreasuryHeader.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
-                    rootTreasuryHeader.setCancelFromId(form.getId());
-                    rootTreasuryHeader.setUpdateBy(uid);
-                    rootTreasuryHeader.setModifiedDate(Instant.now());
-                    rootTreasuryHeader.setTransactionStage(Constants.WORKFLOW_STATUS.reject.v());
-                    treasuryHeaderRepo.save(rootTreasuryHeader);
-                });
-            }
-            // Duyệt thành công thì xóa log gây lỗi trước đó
             commonErrorLogService.afterSuccess(cid, rootId, logType);
-        } catch (Exception e){
-            // Create err log
+        } catch (Exception e) {
             commonErrorLogService.createLog(cid, uid, logType, rootId, e);
             if (e instanceof BusinessException) {
                 throw (BusinessException) e;
