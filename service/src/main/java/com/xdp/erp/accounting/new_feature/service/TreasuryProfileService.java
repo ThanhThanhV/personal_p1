@@ -506,6 +506,9 @@ public class TreasuryProfileService {
             throw new BusinessException(Constants.ValidationCode.contract_not_found);
         }
 
+        // LOAN/DEPOSIT lấy đối tượng trực tiếp từ hợp đồng, không dùng customerId/vendorId từ request.
+        syncContractObject(headerDTO, contract);
+
         // Get existing balance
         ErpContractBalance balance = erpContractBalanceRepo.findByCompanyIdAndContractId(cid, headerDTO.getContractId());
 
@@ -533,6 +536,28 @@ public class TreasuryProfileService {
             erpContractBalanceRepo.save(balance);
         }
     }
+
+    private void syncContractObject(TreasuryProfileDTO headerDTO, ErpContract contract) {
+        if (!Constants.PROFILE_TYPE.LOAN.v().equals(headerDTO.getProfileType())
+                && !Constants.PROFILE_TYPE.DEPOSIT.v().equals(headerDTO.getProfileType())) {
+            return;
+        }
+
+        String objectType = contract.getObjectType();
+        Long objectId = contract.getObjectId();
+
+        if ("CUSTOMER".equalsIgnoreCase(objectType)) {
+            headerDTO.setCustomerId(objectId);
+            headerDTO.setVendorId(null);
+        } else if ("VENDOR".equalsIgnoreCase(objectType)) {
+            headerDTO.setVendorId(objectId);
+            headerDTO.setCustomerId(null);
+        } else {
+            headerDTO.setCustomerId(null);
+            headerDTO.setVendorId(null);
+        }
+    }
+
 
     // Phải có ít nhất một interest ACTIVE có hiệu lực bằng hoặc trước ngày hiệu lực của profile.
     private void validateTreasuryInterests(TreasuryProfileDTO headerDTO) {
@@ -1144,6 +1169,8 @@ public class TreasuryProfileService {
         addChange(changes, "PROFILE", header.getId(), "borrowerBankAccount", header.getBorrowerBankAccount(), dto.getBorrowerBankAccount());
         addChange(changes, "PROFILE", header.getId(), "borrowerBank", header.getBorrowerBank(), dto.getBorrowerBank());
         addChange(changes, "PROFILE", header.getId(), "transactionTypeId", header.getTransactionTypeId(), dto.getTransactionTypeId());
+        addChange(changes, "PROFILE", header.getId(), "customerId", header.getCustomerId(), dto.getCustomerId());
+        addChange(changes, "PROFILE", header.getId(), "vendorId", header.getVendorId(), dto.getVendorId());
     }
 
     private void normalizedOutput(TreasuryProfileDTO dto) {
