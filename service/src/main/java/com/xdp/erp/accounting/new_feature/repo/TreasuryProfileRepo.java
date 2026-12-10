@@ -6,6 +6,8 @@ import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryProfileFilter;
 import com.xdp.erp.accounting.new_feature.dto.request.TreasuryProfileReportRequest;
 import com.xdp.erp.accounting.new_feature.model.TreasuryProfile;
 import com.xdp.lib.repo.BaseRepo;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.domain.Page;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -137,6 +139,13 @@ public interface TreasuryProfileRepo extends BaseRepo<TreasuryProfile, Long> {
     Page<Map<String, Object>> search(@Param("filter") TreasuryProfileFilter filter, Pageable pageable);
 
     Optional<TreasuryProfile> findByCompanyIdAndId(Long companyId, Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from TreasuryProfile p where p.companyId = :companyId and p.id = :id")
+    Optional<TreasuryProfile> findByCompanyIdAndIdForUpdate(
+            @Param("companyId") Long companyId,
+            @Param("id") Long id
+    );
 
     Optional<TreasuryProfile> findByIdAndStatus(Long id, Integer status);
 
