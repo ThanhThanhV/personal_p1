@@ -310,32 +310,24 @@ public class TreasuryInterestService {
             return cancelHeaderMapping;
         }
 
-        Set<Long> headerIds = records.stream()
+        List<Long> candidateHeaderIds = records.stream()
                 // Bỏ history của phiếu hủy.
                 .filter(record -> record.getReferenceId() == null)
                 .map(TransactionPaymentHistory::getTreasuryHeaderId)
                 .filter(Objects::nonNull)
-                // Chỉ đảo phiếu gốc còn hiệu lực và chưa có phiếu hủy được tạo.
-                .filter(headerId -> {
-                    TreasuryHeader header = treasuryHeaderRepo
-                            .findByCompanyIdAndId(cid, headerId)
-                            .orElse(null);
-                    if (header == null
-                            || !Objects.equals(header.getStatus(), Constants.ENTITY_ACTIVE)
-                            || (header.getCancelStatus() != null
-                            && !Objects.equals(header.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL))) {
-                        return false;
-                    }
+                .distinct()
+                .toList();
 
-                    return !treasuryHeaderRepo
-                            .existsByCompanyIdAndStatusAndCancelFromIdAndTransactionStageNot(
-                                    cid,
-                                    Constants.ENTITY_ACTIVE,
-                                    headerId,
-                                    Constants.TRANSACTION_HEADER_STATUS.reject.v()
-                            );
-                })
-                .collect(Collectors.toCollection(LinkedHashSet::new));
+        // Lấy một lần các phiếu gốc còn hiệu lực, chưa bị hủy và chưa có phiếu hủy đang xử lý.
+        Set<Long> headerIds = candidateHeaderIds.isEmpty()
+                ? Collections.emptySet()
+                : new LinkedHashSet<>(treasuryHeaderRepo.findEligibleHeadersForCancellation(
+                        cid,
+                        Constants.ENTITY_ACTIVE,
+                        Constants.CANCEL_STATUS_NORMAL,
+                        Constants.TRANSACTION_HEADER_STATUS.reject.v(),
+                        candidateHeaderIds
+                ));
 
         List<Long> rootHeaderIdsToSync = new ArrayList<>();
 
