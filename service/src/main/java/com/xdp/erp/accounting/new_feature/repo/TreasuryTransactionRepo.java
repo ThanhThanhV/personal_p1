@@ -6,6 +6,8 @@ import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryTransactionFilter;
 import com.xdp.erp.accounting.new_feature.model.TreasuryHeader;
 import com.xdp.erp.accounting.new_feature.model.TreasuryTransaction;
 import com.xdp.lib.repo.BaseRepo;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Modifying;
@@ -25,6 +27,13 @@ public interface TreasuryTransactionRepo extends BaseRepo<TreasuryTransaction, L
     // Tra giao dịch gốc theo id (cancelFromId FE truyền lên) khi tạo giao dịch hủy - xem
     // TreasuryTransactionService#resolveRootTransactionForCancel.
     Optional<TreasuryTransaction> findByCompanyIdAndId(Long companyId, Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select t from TreasuryTransaction t where t.companyId = :companyId and t.id = :id")
+    Optional<TreasuryTransaction> findByCompanyIdAndIdForUpdate(
+            @Param("companyId") Long companyId,
+            @Param("id") Long id
+    );
 
     List<TreasuryTransaction> findByForecastIdAndCancelStatus(Long forecastId, Integer cancelStatus);
 
