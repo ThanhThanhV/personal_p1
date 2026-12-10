@@ -276,38 +276,50 @@ public class TreasuryProfileService {
 
     @Transactional
     public TreasuryProfile sendRequest(Long cid, Long id, String uid, Integer state) {
-        // ? include TODO
-        TreasuryProfile form = treasuryProfileRepo.findByCompanyIdAndId(cid, id).
-                orElseThrow(() -> new EntityNotFoundException(TreasuryProfile.class, id));
-        // waiting -> draft
-        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.draft.v())
-                && Constants.TRANSACTION_HEADER_STATUS.waiting.v().equals(form.getTreasuryProfileState())) {
-            workflowService.cancelRequest(RequestContext.of(cid, uid), form.getId(), "treasury_profile", form.getType());
-            form.setTreasuryProfileState(state);
-            treasuryProfileRepo.save(form);
-            return form;
-        } else if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.draft.v())
-                && Constants.TRANSACTION_HEADER_STATUS.draft.v().equals(form.getTreasuryProfileState())) {
-            // draft -> reject
-            form.setTreasuryProfileState(Constants.TRANSACTION_HEADER_STATUS.reject.v());
-            treasuryProfileRepo.save(form);
-            return form;
-        } else if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.draft.v())
-                && Constants.TRANSACTION_HEADER_STATUS.approved.v().equals(form.getTreasuryProfileState())
-                && (Constants.PROFILE_TYPE.CAPITAL_CONTRIBUTION.v().equals(form.getProfileType())
-                || Constants.PROFILE_TYPE.CAPITAL_CONTRIBUTION_RECEIVED.v().equals(form.getProfileType()))) {
-            // Hủy hồ sơ góp vốn/nhận góp vốn đã duyệt: đảo các phiếu thanh toán (nếu có)
-            // trước khi chuyển trạng thái hồ sơ sang reject.
-            treasuryInterestService.cancelPaymentsForDisbursement(cid, uid, form.getId());
-            form.setTreasuryProfileState(Constants.TRANSACTION_HEADER_STATUS.reject.v());
-            treasuryProfileRepo.save(form);
-            return form;
+        TreasuryProfile form = treasuryProfileRepo.findByCompanyIdAndId(cid, id)
+                .orElseThrow(() -> new EntityNotFoundException(TreasuryProfile.class, id));
+
+        Integer currentState = form.getTreasuryProfileState();
+        boolean capitalContribution = Constants.PROFILE_TYPE.CAPITAL_CONTRIBUTION.v().equals(form.getProfileType())
+                || Constants.PROFILE_TYPE.CAPITAL_CONTRIBUTION_RECEIVED.v().equals(form.getProfileType());
+
+        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
+            // Hủy hồ sơ đang chờ duyệt: thu hồi workflow và đưa hồ sơ về DRAFT.
+            if (Objects.equals(currentState, Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
+                workflowService.cancelRequest(
+                        RequestContext.of(cid, uid), form.getId(), "treasury_profile", form.getType());
+                form.setTreasuryProfileState(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+                return treasuryProfileRepo.save(form);
+            }
+
+            // Hủy hồ sơ nháp.
+            if (Objects.equals(currentState, Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
+                form.setTreasuryProfileState(Constants.TRANSACTION_HEADER_STATUS.reject.v());
+                return treasuryProfileRepo.save(form);
+            }
+
+            // Chỉ hồ sơ góp vốn/nhận vốn góp được hủy sau khi duyệt.
+            // Hai loại hồ sơ này chỉ có giao dịch DISBURSEMENT nên chỉ đảo các phiếu thanh toán của giao dịch đó.
+            if (Objects.equals(currentState, Constants.TRANSACTION_HEADER_STATUS.approved.v())
+                    && capitalContribution) {
+                treasuryInterestService.cancelPaymentsForDisbursement(cid, uid, form.getId());
+                form.setTreasuryProfileState(Constants.TRANSACTION_HEADER_STATUS.reject.v());
+                return treasuryProfileRepo.save(form);
+            }
+
+            // LOAN/DEPOSIT đã APPROVED và mọi trạng thái không hợp lệ đều không được hủy.
+            throw new BusinessException(Constants.ValidationCode.invalid_workflow);
         }
 
-        startProcess(cid, uid, form);
-        form.setTreasuryProfileState(state);
-        treasuryProfileRepo.save(form);
-        return form;
+        // Chỉ cho phép gửi duyệt từ DRAFT sang WAITING.
+        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.waiting.v())
+                && Objects.equals(currentState, Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
+            startProcess(cid, uid, form);
+            form.setTreasuryProfileState(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
+            return treasuryProfileRepo.save(form);
+        }
+
+        throw new BusinessException(Constants.ValidationCode.invalid_workflow);
     }
 
     public TaskCountResponse countTask(RequestContext context) {
