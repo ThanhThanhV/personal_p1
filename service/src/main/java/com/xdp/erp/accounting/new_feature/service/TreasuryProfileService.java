@@ -265,12 +265,25 @@ public class TreasuryProfileService {
     @Transactional
     public TreasuryProfileDTO delete(Long cid, String uid, Long id) {
         log.info("delete treasury profile header cid={}, uid={}", cid, uid);
-        // delete header
-        TreasuryProfile header = getHeader(id, cid);
+        TreasuryProfile header = treasuryProfileRepo.findByCompanyIdAndIdForUpdate(cid, id)
+                .filter(profile -> Objects.equals(profile.getStatus(), Constants.ENTITY_ACTIVE))
+                .orElseThrow(() -> new EntityNotFoundException(TreasuryProfile.class, id));
+
+        Integer currentState = header.getTreasuryProfileState();
+        boolean draft = Objects.equals(currentState, Constants.TRANSACTION_HEADER_STATUS.draft.v());
+        boolean rejected = Objects.equals(currentState, Constants.TRANSACTION_HEADER_STATUS.reject.v());
+        if (!draft && !rejected) {
+            throw new BusinessException(Constants.ValidationCode.invalid_workflow);
+        }
+
+        // DRAFT đã giữ hạn mức khi tạo hồ sơ; hoàn đúng một lần trước khi xóa.
+        // REJECTED không hoàn lại vì hạn mức đã được giải phóng tại thời điểm hủy/từ chối.
+        if (draft) {
+            releaseContractBalance(cid, header);
+        }
+
         softDelete(uid, header);
         TreasuryProfile savedHeader = treasuryProfileRepo.save(header);
-        // tang han muc hop dong
-        releaseContractBalance(cid, savedHeader);
         return TreasuryProfile.toDTO(savedHeader);
     }
 
@@ -292,8 +305,9 @@ public class TreasuryProfileService {
                 return treasuryProfileRepo.save(form);
             }
 
-            // Hủy hồ sơ nháp.
+            // Hủy hồ sơ nháp: giải phóng hạn mức đã giữ khi tạo hồ sơ, sau đó chuyển REJECT.
             if (Objects.equals(currentState, Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
+                releaseContractBalance(cid, form);
                 form.setTreasuryProfileState(Constants.TRANSACTION_HEADER_STATUS.reject.v());
                 return treasuryProfileRepo.save(form);
             }
