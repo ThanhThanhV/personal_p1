@@ -201,35 +201,50 @@ public class TreasuryTransactionService {
             if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
                 throw new BusinessException(Constants.ValidationCode.invalid_workflow);
             }
-            // update trang thai phe duyet
+
             TreasuryTransaction form = transactionRepo
                     .findByCompanyIdAndId(cid, rootId)
                     .orElseThrow(() -> new EntityNotFoundException(TreasuryTransaction.class, rootId));
-            form.setTreasuryTransactionState(state);
-            List<TreasuryTransactionDetail> details = getDetailsById(form.getId());
-            // Sync GL theo tai khoan config tu transactionType
-            GlTransHeaderDTO syncGl = createTreasuryGeneralLedger(cid, uid, form, details);
-            log.info("finish request treasury tran by uid {}", syncGl.getCreateBy());
 
-            // Giao dịch hủy (cancelStatus = OPEN) chỉ chính thức đánh dấu giao dịch GỐC là CANCEL khi bản
-            // thân nó được DUYỆT - nếu bị từ chối giữa chừng thì giao dịch gốc vẫn giữ nguyên trạng thái.
-            // Mirror TreasuryHeaderService#finishRequest / ApTransHeaderService/ArTransHeaderService#changeStage().
-            if (Objects.equals(state, Constants.WORKFLOW_STATUS.approved.v())
-                    && Objects.equals(form.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)
-                    && form.getCancelFromId() != null) {
-                transactionRepo.findByCompanyIdAndId(cid, form.getCancelFromId()).ifPresent(rootTransaction -> {
-                    rootTransaction.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
-                    rootTransaction.setCancelFromId(form.getId());
-                    rootTransaction.setUpdateBy(uid);
-                    rootTransaction.setModifiedDate(Instant.now());
-                    rootTransaction.setTreasuryTransactionState(Constants.WORKFLOW_STATUS.reject.v());
-                    transactionRepo.save(rootTransaction);
-                });
+            boolean approved = Objects.equals(state, Constants.WORKFLOW_STATUS.approved.v());
+            boolean rejected = Objects.equals(state, Constants.WORKFLOW_STATUS.reject.v());
+            if (!approved && !rejected) {
+                throw new BusinessException(Constants.ValidationCode.invalid_workflow);
             }
-            // Xoa log loi khi thanh cong
+            if (rejected && Objects.equals(
+                    form.getTreasuryTransactionState(), Constants.WORKFLOW_STATUS.approved.v())) {
+                throw new BusinessException(Constants.ValidationCode.invalid_workflow);
+            }
+
+            Integer previousState = form.getTreasuryTransactionState();
+            boolean approving = approved
+                    && !Objects.equals(previousState, Constants.WORKFLOW_STATUS.approved.v());
+            form.setTreasuryTransactionState(state);
+
+            // Chỉ đồng bộ GL khi giao dịch thực sự được duyệt lần đầu.
+            // Callback REJECT tuyệt đối không tạo bút toán; callback APPROVED lặp lại không tạo GL trùng.
+            if (approving) {
+                List<TreasuryTransactionDetail> details = getDetailsById(form.getId());
+                GlTransHeaderDTO syncGl = createTreasuryGeneralLedger(cid, uid, form, details);
+                log.info("finish request treasury tran by uid {}", syncGl.getCreateBy());
+
+                // Giao dịch hủy chỉ đánh dấu giao dịch gốc sau khi chứng từ hủy được duyệt.
+                if (Objects.equals(form.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)
+                        && form.getCancelFromId() != null) {
+                    transactionRepo.findByCompanyIdAndId(cid, form.getCancelFromId()).ifPresent(rootTransaction -> {
+                        rootTransaction.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                        rootTransaction.setCancelFromId(form.getId());
+                        rootTransaction.setUpdateBy(uid);
+                        rootTransaction.setModifiedDate(Instant.now());
+                        rootTransaction.setTreasuryTransactionState(Constants.WORKFLOW_STATUS.reject.v());
+                        transactionRepo.save(rootTransaction);
+                    });
+                }
+            }
+
+            transactionRepo.save(form);
             commonErrorLogService.afterSuccess(cid, rootId, logType);
-        } catch (Exception e){
-            // Create err log
+        } catch (Exception e) {
             commonErrorLogService.createLog(cid, uid, logType, rootId, e);
             if (e instanceof BusinessException) {
                 throw (BusinessException) e;
