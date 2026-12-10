@@ -27,6 +27,7 @@ public class TreasuryInterestService {
     private final TreasuryInterestRepo treasuryInterestRepo;
     private final TreasuryForecastRepo treasuryForecastRepo;
     private final TreasuryTransactionRepo treasuryTransactionRepo;
+    private final TreasuryHeaderRepo treasuryHeaderRepo;
     private final TransactionPaymentHistoryRepo transactionPaymentHistoryRepo;
     private final TreasuryRepaymentHistoryRepo treasuryRepaymentHistoryRepo;
 
@@ -310,9 +311,30 @@ public class TreasuryInterestService {
         }
 
         Set<Long> headerIds = records.stream()
+                // Bỏ history của phiếu hủy.
                 .filter(record -> record.getReferenceId() == null)
                 .map(TransactionPaymentHistory::getTreasuryHeaderId)
                 .filter(Objects::nonNull)
+                // Chỉ đảo phiếu gốc còn hiệu lực và chưa có phiếu hủy được tạo.
+                .filter(headerId -> {
+                    TreasuryHeader header = treasuryHeaderRepo
+                            .findByCompanyIdAndId(cid, headerId)
+                            .orElse(null);
+                    if (header == null
+                            || !Objects.equals(header.getStatus(), Constants.ENTITY_ACTIVE)
+                            || (header.getCancelStatus() != null
+                            && !Objects.equals(header.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL))) {
+                        return false;
+                    }
+
+                    return !treasuryHeaderRepo
+                            .existsByCompanyIdAndStatusAndCancelFromIdAndTransactionStageNot(
+                                    cid,
+                                    Constants.ENTITY_ACTIVE,
+                                    headerId,
+                                    Constants.TRANSACTION_HEADER_STATUS.reject.v()
+                            );
+                })
                 .collect(Collectors.toCollection(LinkedHashSet::new));
 
         List<Long> rootHeaderIdsToSync = new ArrayList<>();
