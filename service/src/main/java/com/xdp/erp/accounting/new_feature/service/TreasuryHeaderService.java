@@ -256,8 +256,9 @@ public class TreasuryHeaderService {
                 throw new BusinessException(Constants.ValidationCode.invalid_workflow);
             }
 
+            Integer previousStage = form.getTransactionStage();
             boolean approving = approved
-                    && !Objects.equals(form.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v());
+                    && !Objects.equals(previousStage, Constants.TRANSACTION_HEADER_STATUS.approved.v());
             form.setTransactionStage(state);
 
             if (approving) {
@@ -295,8 +296,10 @@ public class TreasuryHeaderService {
             }
 
             // Cập nhật trạng thái liên kết cho cả APPROVED và REJECT; thao tác này không tự tạo GL/AP.
-            treasuryPaymentService.changeState(
-                    cid, uid, Constants.CLASS_NAME.TREASURY_HEADER.v(), form.getId(), state);
+            if (!Objects.equals(previousStage, state)) {
+                treasuryPaymentService.changeState(
+                        cid, uid, Constants.CLASS_NAME.TREASURY_HEADER.v(), form.getId(), state);
+            }
             treasuryHeaderRepo.save(form);
 
             commonErrorLogService.afterSuccess(cid, rootId, logType);
