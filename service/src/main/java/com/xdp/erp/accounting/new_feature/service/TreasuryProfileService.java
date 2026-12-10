@@ -1618,8 +1618,8 @@ public class TreasuryProfileService {
         }
 
         // profileType = null là dữ liệu LOAN/DEPOSIT cũ trước khi bổ sung phân loại hồ sơ.
-        ErpContractBalance balance = erpContractBalanceRepo.findByCompanyIdAndContractId(
-                cid, profile.getContractId());
+        ErpContractBalance balance = erpContractBalanceRepo.findByCompanyIdAndContractIdForUpdate(
+                cid, profile.getContractId()).orElse(null);
         if (balance == null || balance.getBalance() == null) {
             return;
         }
