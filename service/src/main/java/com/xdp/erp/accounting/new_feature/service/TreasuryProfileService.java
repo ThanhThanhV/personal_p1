@@ -1596,13 +1596,14 @@ public class TreasuryProfileService {
 
     private void releaseContractBalance(Long cid, TreasuryProfile profile){
         if (profile == null
-                || !(Constants.PROFILE_TYPE.LOAN.v().equals(profile.getProfileType())
-                || Constants.PROFILE_TYPE.DEPOSIT.v().equals(profile.getProfileType()))
+                || Constants.PROFILE_TYPE.CAPITAL_CONTRIBUTION.v().equals(profile.getProfileType())
+                || Constants.PROFILE_TYPE.CAPITAL_CONTRIBUTION_RECEIVED.v().equals(profile.getProfileType())
                 || profile.getContractId() == null
                 || profile.getAmount() == null) {
             return;
         }
 
+        // profileType = null là dữ liệu LOAN/DEPOSIT cũ trước khi bổ sung phân loại hồ sơ.
         ErpContractBalance balance = erpContractBalanceRepo.findByCompanyIdAndContractId(
                 cid, profile.getContractId());
         if (balance == null || balance.getBalance() == null) {
