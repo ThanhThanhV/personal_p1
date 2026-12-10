@@ -243,7 +243,7 @@ public class TreasuryHeaderService {
                 throw new BusinessException(Constants.ValidationCode.invalid_workflow);
             }
 
-            TreasuryHeader form = treasuryHeaderRepo.findByCompanyIdAndId(cid, rootId)
+            TreasuryHeader form = treasuryHeaderRepo.findByCompanyIdAndIdForUpdate(cid, rootId)
                     .orElseThrow(() -> new EntityNotFoundException(TreasuryHeader.class, rootId));
 
             boolean approved = Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v());
@@ -251,14 +251,17 @@ public class TreasuryHeaderService {
             if (!approved && !rejected) {
                 throw new BusinessException(Constants.ValidationCode.invalid_workflow);
             }
-            if (rejected && Objects.equals(
-                    form.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+            Integer previousStage = form.getTransactionStage();
+            if (Objects.equals(previousStage, state)) {
+                commonErrorLogService.afterSuccess(cid, rootId, logType);
+                return;
+            }
+            if (Objects.equals(previousStage, Constants.TRANSACTION_HEADER_STATUS.approved.v())
+                    || Objects.equals(previousStage, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
                 throw new BusinessException(Constants.ValidationCode.invalid_workflow);
             }
 
-            Integer previousStage = form.getTransactionStage();
-            boolean approving = approved
-                    && !Objects.equals(previousStage, Constants.TRANSACTION_HEADER_STATUS.approved.v());
+            boolean approving = approved;
             form.setTransactionStage(state);
 
             if (approving) {
