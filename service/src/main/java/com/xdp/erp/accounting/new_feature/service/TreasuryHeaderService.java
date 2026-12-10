@@ -251,6 +251,10 @@ public class TreasuryHeaderService {
             if (!approved && !rejected) {
                 throw new BusinessException(Constants.ValidationCode.invalid_workflow);
             }
+            if (rejected && Objects.equals(
+                    form.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+                throw new BusinessException(Constants.ValidationCode.invalid_workflow);
+            }
 
             boolean approving = approved
                     && !Objects.equals(form.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v());
