@@ -276,7 +276,7 @@ public class TreasuryProfileService {
 
     @Transactional
     public TreasuryProfile sendRequest(Long cid, Long id, String uid, Integer state) {
-        TreasuryProfile form = treasuryProfileRepo.findByCompanyIdAndId(cid, id)
+        TreasuryProfile form = treasuryProfileRepo.findByCompanyIdAndIdForUpdate(cid, id)
                 .orElseThrow(() -> new EntityNotFoundException(TreasuryProfile.class, id));
 
         Integer currentState = form.getTreasuryProfileState();
@@ -336,16 +336,32 @@ public class TreasuryProfileService {
             if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
                 throw new BusinessException(Constants.ValidationCode.invalid_workflow);
             }
-            TreasuryProfile form = treasuryProfileRepo.findByCompanyIdAndId(cid, rootId)
+            TreasuryProfile form = treasuryProfileRepo.findByCompanyIdAndIdForUpdate(cid, rootId)
                     .orElseThrow(() -> new EntityNotFoundException(TreasuryProfile.class, rootId));
-            // phe duyet ho so vay thi tao transaction giai ngan goc
-            if (Constants.WORKFLOW_STATUS.approved.v().equals(state)){
+
+            boolean approved = Objects.equals(state, Constants.WORKFLOW_STATUS.approved.v());
+            boolean rejected = Objects.equals(state, Constants.WORKFLOW_STATUS.reject.v());
+            if (!approved && !rejected) {
+                throw new BusinessException(Constants.ValidationCode.invalid_workflow);
+            }
+
+            Integer previousState = form.getTreasuryProfileState();
+            // Callback lặp lại cùng kết quả là idempotent; không tạo lại giao dịch/hoàn hạn mức.
+            if (Objects.equals(previousState, state)) {
+                commonErrorLogService.afterSuccess(cid, rootId, logType);
+                return;
+            }
+            // Chỉ hồ sơ đang WAITING mới được nhận kết quả workflow. Không cho callback cũ
+            // ghi đè trạng thái cuối cùng (ví dụ APPROVED -> REJECT).
+            if (!Objects.equals(previousState, Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
+                throw new BusinessException(Constants.ValidationCode.invalid_workflow);
+            }
+
+            if (approved) {
                 treasuryTransactionService.createDisbursement(cid, uid, form.getId());
-            }else if (Constants.WORKFLOW_STATUS.reject.v().equals(state)){
-                // reject thi khoi phuc han muc hop dong
+            } else {
+                // Chỉ LOAN/DEPOSIT có giữ hạn mức hợp đồng; góp vốn không có khoản hạn mức để hoàn.
                 releaseContractBalance(cid, form);
-            }else{
-                log.error("treasury profile invalid status is {}", state);
             }
 
             form.setTreasuryProfileState(state);
@@ -1579,12 +1595,22 @@ public class TreasuryProfileService {
     }
 
     private void releaseContractBalance(Long cid, TreasuryProfile profile){
-        ErpContractBalance balance = erpContractBalanceRepo.findByCompanyIdAndContractId(cid, profile.getContractId());
-        if (balance.getBalance() != null){
-            BigDecimal newBalance = balance.getBalance().add(profile.getAmount());
-            balance.setBalance(newBalance);
-            erpContractBalanceRepo.save(balance);
+        if (profile == null
+                || !(Constants.PROFILE_TYPE.LOAN.v().equals(profile.getProfileType())
+                || Constants.PROFILE_TYPE.DEPOSIT.v().equals(profile.getProfileType()))
+                || profile.getContractId() == null
+                || profile.getAmount() == null) {
+            return;
         }
+
+        ErpContractBalance balance = erpContractBalanceRepo.findByCompanyIdAndContractId(
+                cid, profile.getContractId());
+        if (balance == null || balance.getBalance() == null) {
+            return;
+        }
+
+        balance.setBalance(balance.getBalance().add(profile.getAmount()));
+        erpContractBalanceRepo.save(balance);
     }
 
 
