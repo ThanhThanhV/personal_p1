@@ -203,7 +203,7 @@ public class TreasuryTransactionService {
             }
 
             TreasuryTransaction form = transactionRepo
-                    .findByCompanyIdAndId(cid, rootId)
+                    .findByCompanyIdAndIdForUpdate(cid, rootId)
                     .orElseThrow(() -> new EntityNotFoundException(TreasuryTransaction.class, rootId));
 
             boolean approved = Objects.equals(state, Constants.WORKFLOW_STATUS.approved.v());
@@ -211,14 +211,17 @@ public class TreasuryTransactionService {
             if (!approved && !rejected) {
                 throw new BusinessException(Constants.ValidationCode.invalid_workflow);
             }
-            if (rejected && Objects.equals(
-                    form.getTreasuryTransactionState(), Constants.WORKFLOW_STATUS.approved.v())) {
+            Integer previousState = form.getTreasuryTransactionState();
+            if (Objects.equals(previousState, state)) {
+                commonErrorLogService.afterSuccess(cid, rootId, logType);
+                return;
+            }
+            if (Objects.equals(previousState, Constants.WORKFLOW_STATUS.approved.v())
+                    || Objects.equals(previousState, Constants.WORKFLOW_STATUS.reject.v())) {
                 throw new BusinessException(Constants.ValidationCode.invalid_workflow);
             }
 
-            Integer previousState = form.getTreasuryTransactionState();
-            boolean approving = approved
-                    && !Objects.equals(previousState, Constants.WORKFLOW_STATUS.approved.v());
+            boolean approving = approved;
             form.setTreasuryTransactionState(state);
 
             // Chỉ đồng bộ GL khi giao dịch thực sự được duyệt lần đầu.
