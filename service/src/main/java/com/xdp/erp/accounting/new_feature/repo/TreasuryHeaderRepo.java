@@ -154,8 +154,29 @@ public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
 
     Optional<TreasuryHeader> findByCompanyIdAndId(Long cid, Long id);
 
-    boolean existsByCompanyIdAndStatusAndCancelFromIdAndTransactionStageNot(
-            Long companyId, Integer status, Long cancelFromId, Integer transactionStage);
+    @Query("""
+        select h.id
+        from TreasuryHeader h
+        where h.companyId = :companyId
+          and h.status = :status
+          and h.id in :headerIds
+          and (h.cancelStatus is null or h.cancelStatus = :normalCancelStatus)
+          and not exists (
+              select c.id
+              from TreasuryHeader c
+              where c.companyId = :companyId
+                and c.status = :status
+                and c.cancelFromId = h.id
+                and c.transactionStage <> :rejectedStage
+          )
+        """)
+    List<Long> findEligibleHeadersForCancellation(
+            @Param("companyId") Long companyId,
+            @Param("status") Integer status,
+            @Param("normalCancelStatus") Integer normalCancelStatus,
+            @Param("rejectedStage") Integer rejectedStage,
+            @Param("headerIds") List<Long> headerIds
+    );
 
     List<TreasuryHeader> findByCompanyIdAndIdIn(Long cid, List<Long> ids);
 
