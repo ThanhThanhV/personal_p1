@@ -7619,7 +7619,8 @@ public class ApTransHeaderService {
         if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
             throw new BusinessException(Constants.ValidationCode.invalid_workflow);
         }
-        ApTransHeader apTransHeader = repo.findByCompanyIdAndId(cid, rootId)
+        // Serialize duplicate/concurrent workflow callbacks for the same AP document.
+        ApTransHeader apTransHeader = repo.findByCompanyIdAndIdForUpdate(cid, rootId)
                 .orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, rootId));
         boolean approving = Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v()) &&
                 !Objects.equals(apTransHeader.getTransStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v());
