@@ -319,6 +319,12 @@ public class TreasuryInterestService {
                 .toList();
 
         // Lấy một lần các phiếu gốc còn hiệu lực, chưa bị hủy và chưa có phiếu hủy đang xử lý.
+        // Khóa các phiếu gốc theo thứ tự ID trước khi kiểm tra và tạo phiếu hủy.
+        // Callback/hủy đồng thời sẽ phải chờ, sau đó đọc lại trạng thái và thấy phiếu hủy đã tồn tại.
+        if (!candidateHeaderIds.isEmpty()) {
+            treasuryHeaderRepo.findByCompanyIdAndIdInForUpdate(cid, candidateHeaderIds);
+        }
+
         Set<Long> headerIds = candidateHeaderIds.isEmpty()
                 ? Collections.emptySet()
                 : new LinkedHashSet<>(treasuryHeaderRepo.findEligibleHeadersForCancellation(
