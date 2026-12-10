@@ -4,6 +4,8 @@ import com.xdp.erp.accounting.dto.TaskCountResponse;
 import com.xdp.erp.accounting.new_feature.dto.filter.TreasuryHeaderFilter;
 import com.xdp.erp.accounting.new_feature.model.TreasuryHeader;
 import com.xdp.lib.repo.BaseRepo;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -154,6 +156,20 @@ public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
 
     Optional<TreasuryHeader> findByCompanyIdAndId(Long cid, Long id);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select h from TreasuryHeader h where h.companyId = :cid and h.id in :ids order by h.id")
+    List<TreasuryHeader> findByCompanyIdAndIdInForUpdate(
+            @Param("cid") Long cid,
+            @Param("ids") Collection<Long> ids
+    );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select h from TreasuryHeader h where h.companyId = :cid and h.id = :id")
+    Optional<TreasuryHeader> findByCompanyIdAndIdForUpdate(
+            @Param("cid") Long cid,
+            @Param("id") Long id
+    );
+
     @Query("""
         select h.id
         from TreasuryHeader h
@@ -167,7 +183,7 @@ public interface TreasuryHeaderRepo extends BaseRepo<TreasuryHeader, Long> {
               where c.companyId = :companyId
                 and c.status = :status
                 and c.cancelFromId = h.id
-                and c.transactionStage <> :rejectedStage
+                and (c.transactionStage is null or c.transactionStage <> :rejectedStage)
           )
         """)
     List<Long> findEligibleHeadersForCancellation(
